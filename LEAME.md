@@ -1,0 +1,57 @@
+# Gestor de Cobranzas · DATAMARK360 — LEAME
+
+Prototipo funcional del aplicativo de cobranza: cartera auditada desde la compra, reparto a casas y asesores,
+gestión con árbol de tipificación, negociación con política y atribuciones, comité de excepciones, campañas SMS
+promo, recaudo identificado (pasarela y soportes contra extracto), aplicación al saldo, paz y salvos y tableros.
+
+## Cómo abrirlo
+
+Doble clic en `app/index.html` (funciona sin internet), o en una terminal:
+
+```
+python -m http.server 8765 --directory app
+```
+
+y abrir http://localhost:8765. Datos 100 % ficticios; botón de reinicio arriba a la derecha.
+
+| Perfil | Usuario | Clave |
+|---|---|---|
+| Dirección de cobranza | direccion | DIR1234 |
+| Coordinador de casa (Gestión Atlas) | coordinador | COO1234 |
+| Asesor (equipo interno) | asesor | ASE1234 |
+| Back office de recaudo | recaudo | REC1234 |
+| Administrador | admin | ADM1234 |
+
+## Editar y construir
+
+Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/index.html` con las fuentes embebidas).
+
+## Estado actual
+
+- ✅ Portada animada (red de datos en movimiento, logo vivo, cifras que cuentan) con ingreso por perfil.
+- ✅ Tablero de dirección: recaudo vs meta, proyección de cierre por ritmo, acumulado diario vs promedio de 3 meses,
+  recaudo por casa, recaudo mensual, embudo de gestión, cartera por franja, identificación del recaudo y lectura
+  automática de hallazgos. Versión filtrada para el coordinador de cada casa.
+- ✅ Cartera y portafolios: compra, precio, recaudo y retorno por portafolio; composición por franja, producto y tipo
+  de titular (mono, multiproducto, multibanco); estados especiales fuera del marcador.
+- ✅ Auditoría de saldos (conciliación inicial) con hallazgos sembrados, incluido "saldo en cero sin recaudo".
+- ✅ Reparto del mes con regla, propuesta y aplicación; reasignación masiva con historial.
+- ✅ Bandeja del asesor priorizada (cuotas vencidas, promesas, agendados, SMS promo, sin gestión).
+- ✅ Ficha del titular: gestión con árbol de tipificación (tercero obligatorio), negociación con simulador de política
+  y atribuciones, acuerdo con documento y correo (simulado), carga de soportes, historial y contacto.
+- ✅ Comité de excepciones (aprobar, negar, reconsiderar) con historial del titular y trazabilidad.
+- ✅ Acuerdos de pago con plan de cuotas y cumplimiento; campañas SMS promo con conversión.
+- ✅ Recaudo: cruce automático animado, sin identificar con identificación manual, aplicación al saldo, cierre de mes.
+- ✅ Paz y salvos programados, retenidos por validación y emitidos (documento).
+- ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
+- ✅ Vista de celular sin desbordes.
+- ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
+  condonación, tipificaciones del CRM actual, pasarela y extractos.
+
+## Bitácora
+
+Una entrada por avance, la más reciente arriba.
+
+- **2026-10-15** · Primera versión del prototipo. Estructura `src/` + armador de archivo único, marca DATAMARK360,
+  generador de datos ficticios (4 portafolios, 2.320 obligaciones, 6 casas, 23 usuarios), reglas de negocio puras y
+  las pantallas de los cinco perfiles. Documentados el modelo de datos SQL y la infraestructura para producción.

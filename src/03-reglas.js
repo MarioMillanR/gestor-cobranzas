@@ -1,0 +1,257 @@
+/* ============================================================================
+   03 · REGLAS DE NEGOCIO — funciones puras sobre el estado S (sin pintar nada)
+   Estas reglas son las que pasarán tal cual a la API cuando el sistema vaya a SQL.
+   Fuentes: conversación con la directora de cobranza (2026-10-14) y práctica del sector.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------- mora y franjas */
+const diasMora = o => Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA));
+const franjaDe = o => FRANJAS.find(f=>{ const d = diasMora(o); return d >= f.min && d <= f.max; }) || FRANJAS[0];
+/* franjas = escala de severidad en una sola tinta (marca: máximo 3 series; la mora es negativa → fucsia) */
+const COL_FRANJA = {F1:'#FF3D9A40', F2:'#FF3D9A66', F3:'#FF3D9A99', F4:'#FF3D9ACC', F5:'#FF3D9A'};
+
+/* ---------------------------------------------------------------- titular: tipo de cartera
+   monoproducto (1 obligación) · multiproducto (2+ con el mismo banco) · multibanco (2+ bancos) */
+function tipoCartera(ced){
+  const obs = IX.obsDe[ced] || [];
+  if(obs.length <= 1) return 'Monoproducto';
+  return unico(obs.map(o=>o.banco)).length > 1 ? 'Multibanco' : 'Multiproducto';
+}
+const saldoTitular = ced => sum(IX.obsDe[ced]||[], o=>o.saldo);
+const enMarcador = o => !o.esp && o.estado!=='PAGADA' && o.estado!=='DEVUELTA';
+const asigDe = id => S.asig[id] || null;
+
+/* ---------------------------------------------------------------- gestión y contactabilidad */
+const gestionesDe = id => (IX.gesDe[id] || []);
+const ultimaGestion = id => { const g = gestionesDe(id); return g.length ? g[g.length-1] : null; };
+const esContactoDirecto = g => g.contacto==='DIRECTO';
+const esEfectivo = g => !!TIP[g.tip]?.ef;
+/** Promesas incumplidas del titular: promesa con fecha vencida y sin pago entre la promesa y la fecha. */
+function promesasIncumplidas(ced){
+  const obs = IX.obsDe[ced] || [];
+  return obs.reduce((n,o)=>n + gestionesDe(o.id).filter(g=>g.tip==='PRO' && g.agenda && g.agenda < iso(HOY) &&
+    !(IX.pagDe[o.id]||[]).some(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2))).length, 0);
+}
+
+/* ---------------------------------------------------------------- política de condonación
+   Descuento máximo de política = matriz[franja de mora][tramo de capital] × factor de la modalidad.
+   Pago total: 100 % del máximo · cuotas: se reduce según el plazo · abono: sin descuento. */
+function tramoCapital(saldo){ const t = S.politica.tramosCap; return saldo <= t[0] ? 0 : saldo <= t[1] ? 1 : 2; }
+function factorModalidad(modalidad, cuotas){
+  const f = S.politica.factor;
+  if(modalidad==='TOTAL') return f.TOTAL; if(modalidad==='ABONO') return f.ABONO;
+  return cuotas <= 6 ? f.C6 : cuotas <= 12 ? f.C12 : f.C24;
+}
+function descuentoMaxPolitica(o, modalidad='TOTAL', cuotas=1){
+  if(!S.politica.activa) return 0;
+  const fi = FRANJAS.indexOf(franjaDe(o));
+  return Math.round(S.politica.matriz[fi][tramoCapital(o.saldo)] * factorModalidad(modalidad, cuotas) * 10) / 10;
+}
+/** Campaña SMS promo vigente para la obligación (salta la tabla de política si el valor se respeta). */
+function promoVigente(obId, fechaRef=iso(HOY)){
+  for(const c of S.campanas){ if(c.desde <= fechaRef && c.hasta >= fechaRef){ const it = c.items.find(i=>i.ob===obId); if(it) return {...it, campana:c}; } }
+  return null;
+}
+const NIVELES = ['asesor','coordinador','direccion'];
+/** Quién puede aprobar una negociación. Atribución por cargo y nunca por encima de la política,
+    salvo dirección (comité). Devuelve {nivel, enLinea, fueraPolitica, motivo}. */
+function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual){
+  const max = descuentoMaxPolitica(o, modalidad, cuotas), a = S.atrib;
+  const promo = promoVigente(o.id);
+  if(promo && modalidad==='TOTAL' && Math.round(o.saldo*(1-descPct/100)) >= promo.valor)
+    return {nivel:'asesor', enLinea:true, fueraPolitica:false, promo:true, max, motivo:'SMS promo vigente: el valor respeta la promoción y no pasa por la tabla de política.'};
+  if(descPct <= 0) return {nivel:'asesor', enLinea:true, max, motivo:'Sin descuento.'};
+  const fuera = descPct > max;
+  let nivel = fuera ? 'direccion' : descPct <= Math.min(max, a.asesor) ? 'asesor' : descPct <= Math.min(max, a.coordinador) ? 'coordinador' : 'direccion';
+  const propio = NIVELES.indexOf(rolActual==='admin' ? 'direccion' : rolActual);
+  const enLinea = propio >= 0 && NIVELES.indexOf(nivel) <= propio;
+  return {nivel, enLinea, fueraPolitica:fuera, max,
+    motivo: fuera ? `El descuento supera el máximo de política (${pct(max)}): va a comité de dirección.` :
+            enLinea ? 'Dentro de su atribución: el acuerdo se aprueba en línea.' :
+            `Supera su atribución: lo aprueba ${nivel==='coordinador' ? 'el coordinador de la casa' : 'la dirección'}.`};
+}
+/** Plan de cuotas: la última absorbe el redondeo. */
+function planCuotas(valor, n, f0){
+  const base = Math.floor(valor/n/1000)*1000, out = [];
+  for(let k=0;k<n;k++) out.push({n:k+1, fecha:iso(new Date(aFecha(f0).getTime() + k*30*DIA)), valor: k===n-1 ? valor - base*(n-1) : base, pagado:0});
+  return out;
+}
+
+/* ---------------------------------------------------------------- acuerdos */
+const acuerdosDe = id => IX.acDe[id] || [];
+const acuerdoVigente = id => acuerdosDe(id).find(a=>a.estado==='VIGENTE') || null;
+const porRecaudarAcuerdo = a => sum(a.cuotas, c=>Math.max(0, c.valor - c.pagado));
+const proximaCuota = a => a.cuotas.find(c=>c.pagado < c.valor) || null;
+function cumplimientoAcuerdos(lista){
+  const exigibles = lista.flatMap(a=>a.cuotas.filter(c=>c.fecha <= iso(HOY)));
+  return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : 0;
+}
+function nuevoIdAcuerdo(){ const n = S.seq.ac++; return {id:`AC-2026-${String(n).padStart(6,'0')}`, ref:'REF'+String(700000+n*7)}; }
+
+/* ---------------------------------------------------------------- recaudo: cruce automático
+   Plan A: la pasarela trae la referencia del acuerdo → identificado sin intervención.
+   Plan B: soporte cargado por el asesor/casa ↔ movimiento del extracto (misma cuenta, mismo valor, ±3 días).
+   Lo que no cruza queda "sin identificar" para gestión manual. Devuelve los pares encontrados. */
+function cruzarRecaudo(){
+  const pend = S.movimientos.filter(m=>m.estado==='PENDIENTE'), sops = S.soportes.filter(s=>s.estado==='PENDIENTE');
+  const res = [];
+  pend.forEach(m=>{
+    let par = null;
+    if(m.cuenta==='PAS'){
+      const ref = (m.desc.match(/REF\d+/)||[])[0], ac = ref && S.acuerdos.find(a=>a.ref===ref);
+      if(ac) par = {tipo:'PASARELA', ac};
+    }else{
+      const s = sops.find(s=>!s._usado && s.cuenta===m.cuenta && s.valor===m.valor && Math.abs(aFecha(s.fecha)-aFecha(m.fecha)) <= 3*DIA);
+      if(s){ s._usado = true; par = {tipo:'SOPORTE', s}; }
+    }
+    res.push({m, par});
+  });
+  sops.forEach(s=>delete s._usado);
+  return res;
+}
+/** Registra el resultado del cruce: crea pagos IDENTIFICADOS y marca lo que quedó sin identificar. */
+function registrarCruce(res, uId){
+  let ok = 0, no = 0;
+  res.forEach(({m, par})=>{
+    if(!par){ m.estado = 'SIN_IDENTIFICAR'; no++; return; }
+    const obId = par.tipo==='PASARELA' ? par.ac.ob : par.s.ob, o = ob(obId), a = asigDe(obId);
+    const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal: par.tipo==='PASARELA' ? 'Pasarela' : 'Consignación', cuenta:m.cuenta,
+      origen:par.tipo, estado:'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo: par.tipo==='PASARELA' ? par.ac.id : (acuerdoVigente(obId)?.id||null),
+      tipo: par.tipo==='PASARELA' ? (par.ac.modalidad==='TOTAL' ? 'Pago total' : 'Cuota de acuerdo') : 'Cuota de acuerdo', mov:m.id};
+    S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
+    if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; }
+    ok++;
+  });
+  auditar(uId, 'Cruce de recaudo', `${ok} movimientos identificados · ${no} sin identificar`);
+  indexar(); guardar();
+  return {ok, no};
+}
+/** Asignación manual de un movimiento sin identificar a una obligación. */
+function identificarManual(movId, obId, uId){
+  const m = S.movimientos.find(x=>x.id===movId), o = ob(obId), a = asigDe(obId); if(!m || !o) return null;
+  const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal:'Consignación', cuenta:m.cuenta,
+    origen:'MANUAL', estado:'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
+  S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
+  auditar(uId, 'Identificación manual', `${m.id} (${money(m.valor)}) asignado a ${obId} · ${tit(o.ced).nombre}`);
+  indexar(); guardar(); return p;
+}
+
+/* ---------------------------------------------------------------- aplicación de pagos al saldo
+   Aplica a capital (como opera hoy la empresa), descuenta la cuota del acuerdo y, si se cumple un
+   acuerdo de pago total, condona el resto, cierra la obligación y programa el paz y salvo a 3 días
+   hábiles con prevalidación (la tipificación del asesor debe coincidir: "tipifican con las patas"). */
+function aplicarPago(p, uId){
+  const o = ob(p.ob); if(!o || p.estado!=='IDENTIFICADO') return null;
+  const ac = p.acuerdo ? S.acuerdos.find(a=>a.id===p.acuerdo) : acuerdoVigente(o.id);
+  let resto = p.valor, cerrado = false;
+  if(ac && ac.estado==='VIGENTE'){
+    for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
+    if(ac.cuotas.every(c=>c.pagado >= c.valor)){
+      ac.estado = 'CUMPLIDO';
+      o.condonado += Math.max(0, o.saldo - p.valor); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true;
+    }
+  }
+  if(!cerrado){ o.saldo = Math.max(0, o.saldo - p.valor); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  o.saldoADA = o.saldo;
+  p.estado = 'APLICADO'; p.aplicadoTs = ahora();
+  if(cerrado){
+    const ug = ultimaGestion(o.id), tipOk = !ug || ['ACT','CPT','SMP'].includes(ug.tip) || (ac && ac.modalidad==='TOTAL');
+    const val = ['Pago aplicado y obligación en cero'];
+    if(ac) val.push(ac.modalidad==='TOTAL' ? 'Acuerdo de pago total cumplido' : 'Plan de cuotas cumplido');
+    if(tipOk) val.push('Tipificación coherente con el pago'); else val.push('La tipificación no corresponde a un pago total');
+    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3),
+      estado: tipOk ? 'PROGRAMADO' : 'RETENIDO', validaciones:val, motivo: tipOk ? null : `Última tipificación: "${TIP[ug.tip]?.n}". Revisar antes de emitir.`});
+  }
+  return {cerrado};
+}
+function aplicarPagos(ids, uId){
+  let n = 0, v = 0, cerrados = 0;
+  ids.forEach(id=>{ const p = S.pagos.find(x=>x.id===id); const r = p && aplicarPago(p, uId); if(r){ n++; v += p.valor; if(r.cerrado) cerrados++; } });
+  auditar(uId, 'Aplicación de pagos', `${n} pagos aplicados por ${money(v)} · ${cerrados} obligaciones cerradas`);
+  indexar(); guardar(); return {n, v, cerrados};
+}
+
+/* ---------------------------------------------------------------- recaudo, metas y proyección */
+const pagosPeriodo = (per, f=()=>true) => S.pagos.filter(p=>p.fecha.startsWith(per) && f(p));
+const recaudoPeriodo = (per, f) => sum(pagosPeriodo(per, f), p=>p.valor);
+/** Acumulado diario del mes (índice 0 = día 1). hasta = último día a incluir. */
+function acumuladoDiario(per, f, hasta){
+  const [y,m] = per.split('-').map(Number), ult = new Date(y, m, 0).getDate(), n = Math.min(hasta||ult, ult), v = new Array(ult).fill(0);
+  pagosPeriodo(per, f).forEach(p=>{ v[+p.fecha.slice(8)-1] += p.valor; });
+  let acc = 0; return v.map((x,i)=> i < n ? (acc += x) : null);
+}
+function periodosAnteriores(n, desde=PER_ACTUAL){
+  const [y,m] = desde.split('-').map(Number), out = [];
+  for(let k=n;k>=1;k--){ const d = new Date(y, m-1-k, 1); out.push(periodo(d)); } return out;
+}
+/** Proyección de cierre: ritmo frente al promedio de los 3 meses anteriores al mismo día.
+    proyección = recaudo total promedio × (acumulado hoy ÷ acumulado promedio al mismo día). */
+function proyeccionCierre(f=()=>true){
+  const dia = HOY.getDate(), prev = periodosAnteriores(3);
+  const accHoy = (acumuladoDiario(PER_ACTUAL, f, dia)[dia-1]) || 0;
+  const accPrev = prev.map(per=>acumuladoDiario(per, f)[dia-1] || 0), totPrev = prev.map(per=>recaudoPeriodo(per, f));
+  const promAcc = sum(accPrev)/prev.length, promTot = sum(totPrev)/prev.length;
+  const ritmo = promAcc ? accHoy/promAcc : 0;
+  return {accHoy, promAcc, promTot, ritmo, proyeccion: Math.round(promTot*ritmo), dia};
+}
+const metaDe = (per, casaId) => { const m = S.metas[per] || 0; if(!casaId) return m;
+  const c = casa(casaId); if(c.id==='INT') return m*.24; if(c.id==='ORI') return 0; return m*.76*(c.participacion||0)/100; };   // jurídica: procesos de insolvencia, sin meta de recaudo mensual
+
+/* ---------------------------------------------------------------- productividad del asesor */
+function productividad(uId, per=PER_ACTUAL){
+  const gs = S.gestiones.filter(g=>g.u===uId && iso(g.ts).startsWith(per));
+  const directos = gs.filter(esContactoDirecto).length, efectivos = gs.filter(esEfectivo).length;
+  const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per));
+  const rec = recaudoPeriodo(per, p=>p.asesor===uId);
+  return {gestiones:gs.length, directos, efectivos, contactabilidad: gs.length ? directos/gs.length*100 : 0,
+    efectividad: directos ? efectivos/directos*100 : 0, acuerdos:acs.length, valorAcuerdos:sum(acs,a=>a.valor), recaudo:rec,
+    titulares: unico(gs.map(g=>g.ced)).length};
+}
+
+/* ---------------------------------------------------------------- auditoría de saldos (conciliación inicial)
+   capital comprado − pagos verticales (todo lo identificado) − condonaciones = saldo esperado;
+   se compara con el saldo de la base maestra (ADA). Cualquier diferencia se explica o se corrige. */
+function saldoEsperado(o){ return o.capital - o.pagadoAntes - sum((IX.pagDe[o.id]||[]).filter(p=>p.estado==='APLICADO'), p=>p.valor) - o.condonado; }
+function diferenciasSaldo(){
+  return S.obligaciones.filter(o=>o.estado!=='DEVUELTA').map(o=>{ const esp = Math.max(0, saldoEsperado(o)); return {o, esperado:esp, ada:o.saldoADA, dif:o.saldoADA - esp}; })
+    .filter(x=>Math.abs(x.dif) >= 1000);
+}
+
+/* ---------------------------------------------------------------- reparto
+   Regla por defecto: insolvencias y liquidaciones a la casa jurídica; saldos altos al equipo interno;
+   lo que tiene acuerdo vigente se queda con quien lo logró; el resto se reparte entre las casas
+   externas según su participación, equilibrando el saldo. */
+function propuestaReparto(){
+  const ext = S.casas.filter(c=>c.tipo==='Externa' && c.participacion>0), cargaSaldo = {}, out = [];
+  ext.forEach(c=>cargaSaldo[c.id] = 0);
+  const totalExt = sum(S.obligaciones.filter(o=>enMarcador(o) && o.saldo <= 30000000), o=>o.saldo);
+  S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && o.estado!=='PAGADA').sort((a,b)=>b.saldo-a.saldo).forEach(o=>{
+    const act = asigDe(o.id); let destino, motivo;
+    if(o.esp==='INSOLVENCIA' || o.esp==='LIQUIDACION'){ destino = 'ORI'; motivo = 'Proceso de insolvencia'; }
+    else if(acuerdoVigente(o.id) && act){ destino = act.casa; motivo = 'Acuerdo vigente: se queda con quien lo logró'; }
+    else if(o.saldo > 30000000){ destino = 'INT'; motivo = 'Saldo alto: cartera enfoque'; }
+    else { destino = ext.reduce((m,c)=> cargaSaldo[c.id]/(c.participacion/100*totalExt) < cargaSaldo[m.id]/(m.participacion/100*totalExt) ? c : m, ext[0]).id; cargaSaldo[destino] += o.saldo; motivo = 'Reparto por participación'; }
+    out.push({ob:o.id, desde:act?.casa||'—', hacia:destino, motivo, saldo:o.saldo});
+  });
+  return out;
+}
+
+/* ---------------------------------------------------------------- bandeja del asesor (cola priorizada) */
+function colaAsesor(uId){
+  const hoy = iso(HOY), manana = sumarHabiles(hoy, 2);
+  return S.obligaciones.filter(o=>S.asig[o.id]?.asesor===uId && enMarcador(o)).map(o=>{
+    const ac = acuerdoVigente(o.id), c = ac && proximaCuota(ac), ug = ultimaGestion(o.id), promo = promoVigente(o.id);
+    let prio = 0, razon = 'Por gestionar', ic = 'telefono', col = 'gris';
+    if(c && c.fecha < hoy){ prio = 100; razon = `Cuota vencida el ${fechaCorta(c.fecha)}`; ic = 'alerta'; col = 'fucsia'; }
+    else if(c && c.fecha <= manana){ prio = 90; razon = `Cuota vence el ${fechaCorta(c.fecha)}`; ic = 'calendario'; col = 'azul'; }
+    else if(ug && ug.tip==='PRO' && ug.agenda && ug.agenda <= hoy){ prio = 85; razon = `Promesa de pago para el ${fechaCorta(ug.agenda)}`; ic = 'acuerdo'; col = 'azul'; }
+    else if(ug && ug.agenda===hoy){ prio = 80; razon = 'Agendado para hoy'; ic = 'reloj'; col = 'azul'; }
+    else if(promo){ prio = 70; razon = `SMS promo vigente: ${money(promo.valor)}`; ic = 'sms'; col = 'menta'; }
+    else if(!ug || (HOY - ug.ts) > 10*DIA){ prio = 40 + Math.min(20, o.saldo/2e6); razon = ug ? `Sin gestión desde el ${fechaCorta(ug.ts)}` : 'Nunca gestionado'; ic = 'reloj'; col = 'gris'; }
+    else prio = 10 + Math.min(20, o.saldo/3e6);
+    return {o, prio, razon, ic, col, ug, ac, promo};
+  }).sort((a,b)=>b.prio-a.prio || b.o.saldo-a.o.saldo);
+}
+
+/* ---------------------------------------------------------------- auditoría */
+function auditar(uId, accion, det){ S.audit.push({ts:ahora(), u:uId, accion, det}); }

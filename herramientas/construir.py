@@ -1,0 +1,61 @@
+"""Arma app/index.html (archivo único, sin internet) a partir de src/.
+
+Une la plantilla, los estilos y los scripts en orden, y embebe las fuentes de marca
+DATAMARK360 en base64 para que el archivo se vea igual en cualquier equipo.
+
+Uso:  python herramientas/construir.py
+"""
+import base64
+import pathlib
+import re
+import sys
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+SRC = RAIZ / "src"
+SALIDA = RAIZ / "app" / "index.html"
+
+FUENTES = [  # (familia, peso, archivo)
+    ("Barlow Condensed", 500, "BarlowCond500.ttf"),
+    ("Barlow Condensed", 700, "BarlowCond700.ttf"),
+    ("Inter", "100 900", "Inter.ttf"),
+    ("JetBrains Mono", 400, "JetBrainsMono400.ttf"),
+    ("JetBrains Mono", 700, "JetBrainsMono700.ttf"),
+]
+
+
+def fuentes_css() -> str:
+    bloques = []
+    for familia, peso, archivo in FUENTES:
+        datos = base64.b64encode((SRC / "fuentes" / archivo).read_bytes()).decode()
+        bloques.append(
+            "@font-face{font-family:'%s';font-weight:%s;font-style:normal;font-display:swap;"
+            "src:url(data:font/ttf;base64,%s) format('truetype')}" % (familia, peso, datos)
+        )
+    return "\n".join(bloques)
+
+
+def main() -> None:
+    plantilla = (SRC / "plantilla.html").read_text(encoding="utf-8")
+    css = (SRC / "estilos.css").read_text(encoding="utf-8")
+    scripts = sorted(p for p in SRC.glob("*.js") if re.match(r"^\d\d-", p.name))
+    js = "\n".join(
+        f"/* ===== {p.name} ===== */\n" + p.read_text(encoding="utf-8") for p in scripts
+    )
+    favicon = base64.b64encode((SRC / "favicon-grande.svg").read_bytes()).decode()
+
+    html = (
+        plantilla.replace("/*@@FUENTES@@*/", fuentes_css())
+        .replace("/*@@CSS@@*/", css)
+        .replace("/*@@JS@@*/", js)
+        .replace("@@FAVICON@@", favicon)
+    )
+    for marca in ("@@FUENTES@@", "@@CSS@@", "@@JS@@", "@@FAVICON@@"):
+        if marca in html:
+            sys.exit(f"Quedó sin reemplazar: {marca}")
+    SALIDA.parent.mkdir(exist_ok=True)
+    SALIDA.write_text(html, encoding="utf-8")
+    print(f"OK {SALIDA.relative_to(RAIZ)} · {SALIDA.stat().st_size:,} bytes · {len(scripts)} scripts")
+
+
+if __name__ == "__main__":
+    main()

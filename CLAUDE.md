@@ -1,0 +1,65 @@
+# Gestor de Cobranzas · DATAMARK360
+
+Aplicativo de cobranza construido desde cero por DATAMARK360 con lo que pidió la Dra. Liliana Niño (directora de
+cobranza, conversación del 2026-10-14, transcripción en `DRA LILIANA COBRANZAS_20261014.pdf`). Empresa objetivo:
+una compradora de cartera castigada que hoy opera en Excel. **En la demo el cliente es ficticio** (Zenit
+Recuperaciones S.A.S.); el nombre real solo se pone si hay contrato. Nombre del producto provisional:
+"Gestor de Cobranzas" (luego se busca uno de marketing).
+
+Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS se trabajan en otros chats.
+
+## Dónde está cada cosa
+
+- `src/` — **fuente**. `plantilla.html`, `estilos.css` y los scripts numerados (se unen en orden):
+  `01-base.js` utilidades, íconos, Excel, tabla tipo Excel, gráficas SVG animadas ·
+  `02-datos.js` catálogos y generador de datos ficticios (determinista) ·
+  `03-reglas.js` reglas de negocio puras · `04-app.js` sesión, portada, menús y enrutador ·
+  `05-vistas-direccion.js` · `06-vistas-gestion.js` · `07-vistas-recaudo.js` · `99-arranque.js`.
+- `app/index.html` — **generado**: archivo único, sin internet, con las fuentes de marca embebidas.
+  Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
+- `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
+- `docs/infraestructura.md` — qué se necesita para llevarlo a producción (Azure) y costos.
+- Ver en el navegador: `python -m http.server 8765 --directory app` (o la configuración `gestor-cobranzas`).
+
+## Reglas duras
+
+- **Marca DATAMARK360** (skill `datamark360-marca`): fondo oscuro, menta `#00E5A0` primario, azul `#5B8CFF`,
+  fucsia `#FF3D9A`; Barlow Condensed (títulos), Inter (texto), JetBrains Mono (cifras). Positivo = menta,
+  negativo = fucsia. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en Inter.
+- **Animado** (pedido de Mario): entradas escalonadas, cifras que cuentan, barras que crecen, líneas que se trazan,
+  arcos que giran, cruce de recaudo animado. Todo cubierto por `prefers-reduced-motion`.
+- Cifras de dinero **siempre completas** (`$ 30.200.000`), nunca abreviadas.
+- Toda tabla de datos es `tablaX` (ordenar, filtrar por valores, pantalla completa, descarga .xlsx real).
+  Todo tablero tiene "Ver datos" descargable. Toda cantidad va con su valor en pesos.
+- Cada perfil ve solo lo suyo (`alcance()`); para cambiar de perfil se cierra sesión.
+- Datos 100 % ficticios: empresas, bancos, personas. Nunca datos ni código de VANTAGE.
+- Reglas de negocio en `03-reglas.js`, separadas de las vistas: son las que pasarán a la API.
+- Si se cambia el generador, subir `CONFIG.LS_KEY` para que los navegadores regeneren los datos.
+
+## Reglas de negocio (de la directora)
+
+- Auditoría de saldos: capital comprado − pagos verticales − condonado = saldo esperado vs base maestra.
+- Reparto de apertura: insolvencias → casa jurídica; saldo > $ 30.000.000 → equipo interno; con acuerdo vigente
+  se queda con quien lo logró; resto por participación de las casas externas. Asignación con historial.
+- Condonación: descuento máximo = matriz[franja de mora][tramo de capital] × factor de modalidad.
+  Atribuciones: asesor 15 %, coordinador 35 %, dirección sin tope. Nunca por encima de la política (comité).
+- SMS promo: si el valor de una campaña vigente se respeta, el acuerdo pasa directo. Solo dirección y coordinador
+  cargan campañas.
+- Excepciones: En estudio → Aprobado / Negado / Reconsiderado, con soportes y nota obligatoria al negar.
+- Recaudo: plan A pasarela con referencia del acuerdo; plan B soporte ↔ extracto (cuenta, valor, ±3 días);
+  lo demás queda sin identificar. Aplicación a capital; pago total cumplido cierra la obligación y programa
+  paz y salvo a 3 días hábiles con prevalidación de la tipificación.
+- Tipificaciones especiales (insolvencia, liquidación, PQR, recompra, sustitución, fallecido) salen del marcador.
+- Contacto con tercero: nombre y parentesco obligatorios. Confirmaciones no cuentan doble como contacto efectivo.
+- Proyección de cierre: recaudo promedio de 3 meses × (acumulado hoy ÷ acumulado promedio al mismo día).
+- Fecha fija de la demo: `HOY` = 15 oct 2026.
+
+## Perfiles de demostración
+
+direccion/DIR1234 · coordinador/COO1234 (Gestión Atlas) · asesor/ASE1234 (equipo interno) · recaudo/REC1234 ·
+admin/ADM1234. Acceso directo: `index.html#direccion` (o el usuario).
+
+## Cómo trabaja Mario aquí
+
+Itera sobre el prototipo: proponer, mostrar en el navegador, esperar su indicación antes de cambios grandes.
+Tras cada avance: bitácora en `LEAME.md`, este archivo al día y commit.

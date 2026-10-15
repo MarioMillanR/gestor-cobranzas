@@ -1,0 +1,137 @@
+/* ============================================================================
+   07 · VISTAS DE RECAUDO — cruce automático (pasarela + soportes vs extracto), pagos
+   sin identificar, aplicación al saldo, cierre de mes y paz y salvos.
+   Meta de la directora: cierre oficial al día 3 hábil con el 100 % del recaudo aplicado.
+   ============================================================================ */
+VISTAS.conciliacion = function(){
+  const tab = R.tab || 'cruce', per = PER_ACTUAL;
+  const pend = S.movimientos.filter(m=>m.estado==='PENDIENTE'), sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');
+  const porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO'), sops = S.soportes.filter(s=>s.estado==='PENDIENTE');
+  const recMes = recaudoPeriodo(per), identificado = recMes, total = identificado + sum([...sinId,...pend], m=>m.valor);
+  head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
+    `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
+  const tabs = `<div class="tabs">${[['cruce',`Cruce del día<span class="cnt">${pend.length}</span>`],['sin',`Sin identificar<span class="cnt">${sinId.length}</span>`],['aplicar',`Por aplicar<span class="cnt">${porAplicar.length}</span>`],['soportes',`Soportes por cruzar<span class="cnt">${sops.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const kpis = `<div class="kpis k4">
+    ${kpi(0,'Recaudo identificado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
+    ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
+    ${kpi(2,'Sin identificar', cuenta(sum(sinId,m=>m.valor)), `${sinId.length} consignaciones sin dueño`, {ic:'alerta', c:'var(--fucsia)'})}
+    ${kpi(3,'Identificado sin aplicar', cuenta(sum(porAplicar,p=>p.valor)), `${porAplicar.length} pagos esperan afectar el saldo`, {ic:'reloj', c:'var(--azul)'})}
+  </div>`;
+  let cuerpo = '';
+  if(tab==='cruce'){
+    const pas = pend.filter(m=>m.cuenta==='PAS'), banc = pend.filter(m=>m.cuenta!=='PAS');
+    cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Así cruza el sistema</b><p><b>Plan A:</b> la pasarela trae la referencia del acuerdo y el pago se identifica solo. <b>Plan B:</b> el soporte que cargó el asesor o la casa se cruza con el extracto por cuenta, valor y fecha (±3 días). Lo que no cruza queda en "Sin identificar".</p></div></div>
+      ${card('Extracto del día frente a soportes y pasarela', `${pend.length} movimientos pendientes · ${sops.length} soportes cargados`, pend.length ? `
+        <div class="cruce" id="cruce">
+          <div class="cruce-col"><div class="ante" style="margin-bottom:4px">Movimientos del banco</div>${pend.slice(0,18).map(m=>`<div class="cruce-it" id="cm-${m.id}"><span>${esc((CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'').split(' ')[0])} · ${fechaCorta(m.fecha)}<div class="mini">${esc(m.desc)}</div></span><b>${money(m.valor)}</b></div>`).join('')}</div>
+          <div class="cruce-mid"><svg id="cruceSvg"></svg></div>
+          <div class="cruce-col"><div class="ante" style="margin-bottom:4px">Soportes y referencias</div>${[...sops.slice(0,14).sort((a,b)=>tit(a.ced).nombre.localeCompare(tit(b.ced).nombre)).map(s=>`<div class="cruce-it" id="cs-${s.id}"><span>${esc(tit(s.ced).nombre.split(' ').slice(0,2).join(' '))} · ${fechaCorta(s.fecha)}<div class="mini">Soporte · ${esc(casa(s.casa).nombre)}</div></span><b>${money(s.valor)}</b></div>`),
+            ...pas.slice(0,6).map(m=>{ const ref = (m.desc.match(/REF\d+/)||[''])[0], ac = S.acuerdos.find(a=>a.ref===ref); return `<div class="cruce-it" id="cr-${m.id}"><span>${ac?esc(tit(ac.ced).nombre.split(' ').slice(0,2).join(' ')):'—'}<div class="mini">Acuerdo ${ac?ac.id:''} · ${ref}</div></span><b>${ac?money(proximaCuota(ac)?.valor||0):''}</b></div>`; })].join('')}</div>
+        </div>
+        <div class="fila" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="btnCruce" onclick="ejecutarCruce()">${svg('conciliar')} Ejecutar cruce automático</button></div>` : vacio('No hay movimientos pendientes', 'El extracto del día ya se cruzó.'))}`;
+  }else if(tab==='sin'){
+    cuerpo = card('Consignaciones sin identificar', 'Busca al titular y asígnale el pago · cada día sin identificar retrasa el cierre', sinId.length ? sinId.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map((m,i)=>`<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
+      <div class="item-b"><b>${money(m.valor)} · ${esc(CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'')}</b><p>${fecha(m.fecha)} · ${esc(m.desc)} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
+      <button class="btn btn-sec btn-sm" onclick="modalIdentificar('${m.id}')">${svg('buscar')} Identificar</button></div>`).join('') : vacio('Todo el recaudo está identificado'));
+  }else if(tab==='aplicar'){
+    cuerpo = card('Pagos identificados por aplicar', 'Al aplicar: baja el saldo, se marca la cuota y, si se cumple un pago total, se cierra la obligación y se programa el paz y salvo', porAplicar.length ? tablaX('porAplicar', [
+      {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ob', t:'Obligación'}, {k:'origenN', t:'Cómo se identificó'}, {k:'acuerdo', t:'Acuerdo'},
+      {k:'saldo', t:'Saldo antes', num:1, tipo:'money'}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
+      porAplicar.map(p=>({...p, nombre:tit(p.ced).nombre, origenN:{PASARELA:'Pasarela con referencia',SOPORTE:'Soporte ↔ extracto',MANUAL:'Identificación manual'}[p.origen]||p.origen, acuerdo:p.acuerdo||'—', saldo:ob(p.ob).saldo})),
+      {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) + `<div class="fila" style="justify-content:flex-end;padding:14px 20px"><button class="btn" onclick="aplicarTodos()">${svg('check')} Aplicar ${porAplicar.length} pagos al saldo</button></div>` : vacio('No hay pagos por aplicar'), {flush:true});
+  }else if(tab==='soportes'){
+    cuerpo = card('Soportes cargados que esperan su movimiento', 'Normal: la plata se ve en el banco al día hábil siguiente', tablaX('sopPend', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'archivo', t:'Archivo'}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
+      sops.map(s=>({...s, nombre:tit(s.ced).nombre, casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:CUENTAS.find(c=>c.id===s.cuenta)?.nombre})), {totales:['valor'], click:f=>`verTitular('${f.ced}')`}), {flush:true});
+  }else{
+    const checks = [
+      ['Extracto del mes cruzado', pend.length===0, pend.length ? `${pend.length} movimientos sin cruzar` : 'Todo cruzado'],
+      ['Recaudo sin identificar resuelto', sinId.length===0, sinId.length ? `${sinId.length} consignaciones por ${money(sum(sinId,m=>m.valor))}` : 'Sin pendientes'],
+      ['Pagos identificados aplicados', porAplicar.length===0, porAplicar.length ? `${porAplicar.length} pagos por ${money(sum(porAplicar,p=>p.valor))}` : 'Todo aplicado'],
+      ['Paz y salvos retenidos revisados', !S.pys.some(p=>p.estado==='RETENIDO'), `${S.pys.filter(p=>p.estado==='RETENIDO').length} retenidos`],
+    ];
+    const listo = checks.every(c=>c[1]);
+    cuerpo = `<div class="g-21">${card(`Cierre de ${mesNombre(per)}`, `Meta: cierre oficial al día 3 hábil (${fecha(sumarHabiles(iso(new Date(HOY.getFullYear(), HOY.getMonth()+1, 0)),3))})`, `
+      ${checks.map(([t,ok,d],i)=>`<div class="item" style="--i:${i};--c:${ok?'var(--menta)':'var(--fucsia)'}"><div class="item-ic">${svg(ok?'check':'alerta')}</div><div class="item-b"><b>${t}</b><p>${d}</p></div><span class="bdg ${ok?'bdg-menta':'bdg-fucsia'}">${ok?'Listo':'Pendiente'}</span></div>`).join('')}
+      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="toast('ok','Mes cerrado','Foto de cierre guardada')">${svg('candado')} Cerrar ${mesNombre(per)}</button>
+      ${listo?'':`<p class="mini" style="text-align:center;margin-top:8px">El cierre se habilita cuando todos los puntos estén listos.</p>`}`)}
+      ${card('Cierres anteriores', 'Recaudo frente a la meta y día de cierre', tablaX('cierres', [{k:'per', t:'Mes'}, {k:'meta', t:'Meta', num:1, tipo:'money'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'}, {k:'cumpl', t:'Cumplimiento', num:1, tipo:'pct'}, {k:'fechaCierre', t:'Cerrado el', tipo:'fecha'}],
+        S.cierres.slice().reverse().map(c=>({...c, per:mesNombre(c.periodo), cumpl:c.recaudo/c.meta*100}))), {flush:true})}</div>`;
+  }
+  return kpis + tabs + cuerpo;
+};
+function verDatosMovs(){
+  verDatos(`Extracto bancario de ${mesNombre(PER_ACTUAL)}`, [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Movimiento'}, {k:'cuentaN', t:'Cuenta'}, {k:'desc', t:'Descripción'}, {k:'estadoN', t:'Estado'}, {k:'pago', t:'Pago'}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
+    S.movimientos.map(m=>({...m, cuentaN:CUENTAS.find(c=>c.id===m.cuenta)?.nombre, estadoN:{CONCILIADO:'Conciliado',PENDIENTE:'Por cruzar',SIN_IDENTIFICAR:'Sin identificar'}[m.estado], pago:m.pago||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {totales:['valor']});
+}
+/** Cruce con animación: escanea cada movimiento, dibuja la línea con su par y lo marca. */
+async function ejecutarCruce(){
+  const btn = $('#btnCruce'); btn.disabled = true; btn.innerHTML = `<span class="giro"></span> Cruzando…`;
+  const res = cruzarRecaudo(), cont = $('#cruce'), svgEl = $('#cruceSvg'), reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const espera = ms => new Promise(r=>setTimeout(r, reducir ? 0 : ms));
+  for(const {m, par} of res){
+    const izq = $('#cm-'+m.id); if(!izq) continue;
+    izq.classList.add('escaneo'); izq.scrollIntoView({block:'nearest', behavior: reducir?'auto':'smooth'}); await espera(160);
+    const der = par ? (par.tipo==='SOPORTE' ? $('#cs-'+par.s.id) : $('#cr-'+m.id)) : null;
+    izq.classList.remove('escaneo'); izq.classList.add(par ? 'ok' : 'no');
+    if(der){ der.classList.add('ok');
+      const rc = cont.getBoundingClientRect(), rm = svgEl.getBoundingClientRect(), a = izq.getBoundingClientRect(), b = der.getBoundingClientRect();
+      const y1 = a.top + a.height/2 - rm.top, y2 = b.top + b.height/2 - rm.top, w = rm.width;
+      const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d', `M0,${y1} C${w/2},${y1} ${w/2},${y2} ${w},${y2}`); p.setAttribute('fill','none'); p.setAttribute('stroke', par.tipo==='PASARELA' ? COL.menta : COL.azul); p.setAttribute('stroke-width','2');
+      p.setAttribute('class','linea'); p.style.setProperty('--L', Math.ceil(Math.hypot(w, y2-y1))+10); p.style.setProperty('--d','0s'); svgEl.appendChild(p);
+    }
+    await espera(120);
+  }
+  const r = registrarCruce(res, SES.id);
+  await espera(500);
+  toast('ok', 'Cruce terminado', `${r.ok} identificados · ${r.no} quedan sin identificar`);
+  R.tab = r.ok ? 'aplicar' : 'sin'; render();
+}
+function modalIdentificar(movId){
+  const m = S.movimientos.find(x=>x.id===movId);
+  const cand = S.soportes.filter(s=>s.estado==='PENDIENTE' && Math.abs(s.valor-m.valor) <= m.valor*.02).slice(0,4);
+  modal(`<div class="modal-h"><div><h3>Identificar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'')} · ${esc(m.desc)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+    <div class="modal-b">${cand.length?`<div class="ante" style="margin-bottom:8px">Soportes con valor parecido</div>${cand.map((s,i)=>`<div class="item click" style="--i:${i}" onclick="confirmarIdentificar('${movId}','${s.ob}')"><div class="item-ic">${svg('documento')}</div><div class="item-b"><b>${esc(tit(s.ced).nombre)}</b><p>${s.ob} · soporte de ${money(s.valor)} del ${fecha(s.fecha)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>`:''}
+    <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="idQ" placeholder="Cédula, nombre u obligación" oninput="buscarParaIdentificar('${movId}', this.value)"></div><div id="idRes" style="margin-top:10px"></div></div>`, 'ancho');
+}
+function buscarParaIdentificar(movId, q){
+  q = q.toLowerCase().trim(); if(q.length < 3){ $('#idRes').innerHTML = ''; return; }
+  const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && (o.ced.includes(q) || o.id.toLowerCase()===q || tit(o.ced).nombre.toLowerCase().includes(q))).slice(0,12);
+  $('#idRes').innerHTML = obs.map((o,i)=>`<div class="item click" style="--i:${i}" onclick="confirmarIdentificar('${movId}','${o.id}')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)}</p></div><div class="item-v"><b>${money(o.saldo)}</b><span>saldo</span></div></div>`).join('') || vacio('Sin resultados');
+}
+function confirmarIdentificar(movId, obId){ identificarManual(movId, obId, SES.id); cerrarModal(); render(); toast('ok','Pago identificado','Queda listo para aplicar al saldo'); }
+function aplicarTodos(){
+  const ids = S.pagos.filter(p=>p.estado==='IDENTIFICADO').map(p=>p.id), r = aplicarPagos(ids, SES.id);
+  render(); toast('ok', `${r.n} pagos aplicados`, `${money(r.v)} · ${r.cerrados} obligaciones cerradas${r.cerrados?' con paz y salvo programado':''}`);
+}
+
+/* ================================================================ PAZ Y SALVOS */
+VISTAS.pazysalvos = function(){
+  const tab = R.tab || 'PROGRAMADO', lista = S.pys.filter(p=>tab==='TODOS' || p.estado===tab).sort((a,b)=>b.fechaPago.localeCompare(a.fechaPago));
+  head('Paz y salvos', 'Se emiten solos a los 3 días hábiles del pago total, después de validar que todo cuadre');
+  return `<div class="kpis k3">
+    ${kpi(0,'Programados', cuenta(S.pys.filter(p=>p.estado==='PROGRAMADO').length,'num'), 'se emiten automáticamente', {ic:'reloj', c:'var(--azul)'})}
+    ${kpi(1,'Retenidos por validación', cuenta(S.pys.filter(p=>p.estado==='RETENIDO').length,'num'), 'la tipificación o el valor no cuadran', {ic:'alerta', c:'var(--fucsia)'})}
+    ${kpi(2,'Emitidos', cuenta(S.pys.filter(p=>p.estado==='EMITIDO').length,'num'), 'enviados al titular', {ic:'pazysalvo'})}
+  </div>
+  <div class="alerta al-azul">${svg('escudo')}<div><b>Doble validación antes de emitir</b><p>El sistema revisa que el pago aplicado iguale el valor acordado, que el acuerdo sea de pago total y que la tipificación del asesor coincida. Si algo no cuadra, el paz y salvo se retiene para revisión humana.</p></div></div>
+  <div class="tabs">${[['PROGRAMADO','Programados'],['RETENIDO','Retenidos'],['EMITIDO','Emitidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?S.pys.length:S.pys.filter(p=>p.estado===k).length}</span></button>`).join('')}</div>
+  ${lista.length ? lista.slice(0,60).map((p,i)=>{ const t = tit(p.ced), o = ob(p.ob);
+    return `<div class="item" style="--i:${i};--c:${p.estado==='RETENIDO'?'var(--fucsia)':p.estado==='EMITIDO'?'var(--menta)':'var(--azul)'}"><div class="item-ic">${svg(p.estado==='RETENIDO'?'alerta':'pazysalvo')}</div>
+      <div class="item-b"><b>${esc(t.nombre)} · ${p.ob}</b><p>${esc(o.banco)} · pago del ${fecha(p.fechaPago)} · ${p.estado==='EMITIDO'?'emitido el':'emisión'} ${fecha(p.emision)}${p.motivo?` · <span class="neg">${esc(p.motivo)}</span>`:''}</p></div>
+      <div class="fila" style="gap:6px;flex:none">${p.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${p.ced}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${p.id}')">Liberar y emitir</button>`:''}${p.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${p.id}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${p.id}')">${svg('ojo')} Ver</button></div></div>`; }).join('') : card('Sin registros', '', vacio('No hay paz y salvos en este estado'))}`;
+};
+function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); guardar(); render(); verPys(id); }
+function verPys(id){
+  const p = S.pys.find(x=>x.id===id), t = tit(p.ced), o = ob(p.ob);
+  modal(`<div class="modal-h"><div><h3>Paz y salvo ${p.id}</h3><p>${p.estado==='EMITIDO'?'Enviado a '+esc(t.email):'Vista previa'}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+    <div class="modal-b"><div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:26px;font-size:13px;line-height:1.6">
+      <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">PAZ Y SALVO</b><div class="dato">${p.id}</div></div></div>
+      <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
+      <p>${esc(CONFIG.empresa)} certifica que <b>${esc(t.nombre)}</b>, identificado(a) con cédula de ciudadanía ${t.ced}, se encuentra a <b>paz y salvo</b> por concepto de la obligación ${o.numOrig} originada en ${esc(o.banco)} y adquirida por esta compañía, la cual fue cancelada el ${fecha(p.fechaPago)}.</p>
+      <p style="margin-top:10px">Se solicitará la actualización de la información ante las centrales de riesgo en los términos de ley.</p>
+      <p style="margin-top:10px">Validaciones: ${p.validaciones.map(v=>esc(v)).join(' · ')}.</p>
+      <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
+      <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button></div>`, 'ancho');
+}

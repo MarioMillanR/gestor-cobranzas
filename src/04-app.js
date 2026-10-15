@@ -1,0 +1,184 @@
+/* ============================================================================
+   04 · APLICACIÓN — sesión, portada animada, menús por perfil, enrutador y layout
+   Cada perfil ve solo lo suyo; para cambiar de perfil se cierra sesión.
+   ============================================================================ */
+let SES = null;                                        // usuario en sesión
+const R = {vista:null, sel:null, tab:null, prev:null}; // estado de navegación
+
+const MENUS = {
+  direccion: [
+    {g:'Dirección', items:[['tablero','Tablero de dirección','tablero'],['cartera','Cartera y portafolios','cartera'],['reparto','Reparto del mes','reparto']]},
+    {g:'Gestión', items:[['buscar','Buscar titular','buscar'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad']]},
+    {g:'Recaudo', items:[['conciliacion','Recaudo y conciliación','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
+    {g:'Políticas', items:[['politicas','Condonación y atribuciones','politica'],['campanas','Campañas SMS promo','sms']]},
+    {g:'Plataforma', items:[['usuarios','Usuarios y casas','usuarios'],['auditoria','Auditoría','auditoria']]},
+  ],
+  coordinador: [
+    {g:'Mi casa', items:[['tablero','Tablero de la casa','tablero'],['reparto','Asignación de asesores','reparto'],['productividad','Productividad','productividad']]},
+    {g:'Gestión', items:[['buscar','Buscar titular','buscar'],['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['campanas','Campañas SMS promo','sms']]},
+  ],
+  asesor: [
+    {g:'Mi trabajo', items:[['bandeja','Mi bandeja','bandeja','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi productividad','productividad']]},
+    {g:'Consulta', items:[['buscar','Buscar titular','buscar']]},
+  ],
+  recaudo: [
+    {g:'Recaudo', items:[['conciliacion','Recaudo y conciliación','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo'],['cartera','Cartera y auditoría de saldos','cartera']]},
+    {g:'Consulta', items:[['buscar','Buscar titular','buscar'],['acuerdos','Acuerdos de pago','acuerdo']]},
+  ],
+  admin: [
+    {g:'Plataforma', items:[['usuarios','Usuarios y casas','usuarios'],['politicas','Condonación y atribuciones','politica'],['auditoria','Auditoría','auditoria']]},
+    {g:'Consulta', items:[['tablero','Tablero de dirección','tablero'],['cartera','Cartera y portafolios','cartera']]},
+  ],
+};
+const inicioDe = rol => ({direccion:'tablero', coordinador:'tablero', asesor:'bandeja', recaudo:'conciliacion', admin:'usuarios'})[rol];
+const puedeVer = v => v==='cliente' || (MENUS[SES.rol]||[]).some(g=>g.items.some(i=>i[0]===v));
+
+/* contadores del menú */
+function contador(clave){
+  if(clave==='excPend') return excepcionesPara(SES).length;
+  if(clave==='sinId') return S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE').length;
+  if(clave==='cola') return colaAsesor(SES.id).filter(x=>x.prio>=70).length;
+  return 0;
+}
+function excepcionesPara(u){
+  return S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && (u.rol==='direccion' || u.rol==='admin' ? e.nivel==='direccion' : u.rol==='coordinador' ? e.nivel==='coordinador' && e.casa===u.casa : false));
+}
+/** Qué obligaciones ve el usuario (alcance por perfil). */
+function alcance(u=SES){
+  if(u.rol==='asesor') return o=>S.asig[o.id]?.asesor===u.id;
+  if(u.rol==='coordinador') return o=>S.asig[o.id]?.casa===u.casa;
+  return ()=>true;
+}
+
+/* ================================================================ PORTADA */
+const PERFILES_DEMO = [['direccion','DIR1234','direccion'],['coordinador','COO1234','coordinador'],['asesor','ASE1234','asesor'],['recaudo','REC1234','recaudo'],['admin','ADM1234','admin']];
+function vPortada(){
+  const totCartera = sum(S.obligaciones.filter(o=>o.estado!=='DEVUELTA'), o=>o.saldo);
+  $('#raiz').innerHTML = `
+  <div class="portada">
+    <div class="p-fondo"><canvas id="pCanvas"></canvas></div>
+    <div class="p-izq">
+      <div class="p-marca">${isotipo(48, true)}<div><div class="ante" style="color:var(--txt)">Plataforma de cobranza</div>${logoTexto(15)}</div></div>
+      <div class="p-hero">
+        <div class="ante" style="margin-bottom:16px;color:var(--menta)">${esc(CONFIG.producto)}</div>
+        <h1>Del primer contacto<br>al <em>paz y salvo</em>,<br>en un solo lugar.</h1>
+        <p>Cartera auditada desde la compra, reparto a casas y asesores, negociación con atribuciones, comité de excepciones, recaudo identificado y saldos en línea. Con tableros que muestran cómo va a cerrar el mes.</p>
+        <div class="p-ciclo">${['<b>Capturar</b> la gestión','<b>Ordenar</b> la cartera','<b>Mostrar</b> el recaudo','<b>Actuar</b> antes del cierre'].map((t,i)=>`<span style="--i:${i}">${t}</span>`).join('')}</div>
+      </div>
+      <div>
+        <div class="p-cifras">
+          <div class="p-cifra" style="--i:0"><b>${cuenta(S.obligaciones.length,'num','data-retraso="1300"')}</b><span>obligaciones en la demo</span></div>
+          <div class="p-cifra" style="--i:1"><b>${cuenta(S.casas.length,'num','data-retraso="1450"')}</b><span>casas de cobranza</span></div>
+          <div class="p-cifra" style="--i:2"><b style="font-size:17px">${cuenta(totCartera,'money','data-retraso="1600"')}</b><span>en saldo de capital</span></div>
+        </div>
+        <div class="p-pie" style="margin-top:22px">Prototipo con datos 100 % ficticios · ${esc(CONFIG.empresa)} es una empresa de demostración</div>
+      </div>
+    </div>
+    <div class="p-der">
+      <form class="ingreso" onsubmit="event.preventDefault();ingresar()">
+        <div class="ante" style="color:var(--menta)">Ingreso</div>
+        <h2>Bienvenido</h2>
+        <div class="mini">Elige un perfil de demostración o escribe tu usuario.</div>
+        <div class="perfiles">${PERFILES_DEMO.map(([u,c,r],i)=>`<button type="button" class="perfil" style="--i:${i}" data-u="${u}" onclick="elegirPerfil('${u}','${c}')">${svg(ROLES[r].ic)}<span>${ROLES[r].corto}</span></button>`).join('')}</div>
+        <div class="campo" style="margin-bottom:12px"><label>Usuario</label><input class="inp" id="lgU" autocomplete="username" placeholder="usuario"></div>
+        <div class="campo" style="margin-bottom:18px"><label>Clave</label><input class="inp" id="lgC" type="password" autocomplete="current-password" placeholder="••••••"></div>
+        <button class="btn btn-bloque" id="lgBtn">${svg('flecha')} Ingresar</button>
+        <div class="mini" style="margin-top:14px;text-align:center">Fecha de la demo: ${fecha(HOY)} · <button type="button" class="azul" style="font-size:12px" onclick="reiniciarDatos()">reiniciar datos</button></div>
+      </form>
+    </div>
+  </div>`;
+  animarCifras();
+  iniciarFondo();
+}
+function elegirPerfil(u, c){
+  $('#lgU').value = u; $('#lgC').value = c;
+  $$('.perfil').forEach(p=>p.classList.toggle('on', p.dataset.u===u));
+  const r = S.usuarios.find(x=>x.usuario===u); $('#lgBtn').innerHTML = `${svg('flecha')} Entrar como ${esc(ROLES[r.rol].corto.toLowerCase())}`;
+}
+function ingresar(){
+  const u = $('#lgU').value.trim().toLowerCase(), c = $('#lgC').value.trim();
+  const x = S.usuarios.find(z=>z.usuario===u && z.clave===c);
+  if(!x) return toast('err','Usuario o clave incorrectos','Prueba con uno de los perfiles de demostración.');
+  SES = x; try{ sessionStorage.setItem('gc_ses', x.id); }catch(e){}
+  detenerFondo(); auditar(x.id, 'Ingreso', 'Inicio de sesión'); guardar();
+  R.vista = inicioDe(x.rol); R.sel = null; R.tab = null; render();
+  toast('ok', `Hola, ${x.nombre.split(' ')[0]}`, ROLES[x.rol].nombre);
+}
+function salir(){ SES = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
+
+/* fondo animado de la portada: red de datos que fluye (puntos y enlaces en los tres acentos) */
+let FONDO = null;
+function iniciarFondo(){
+  const cv = $('#pCanvas'); if(!cv) return; const ctx = cv.getContext('2d');
+  const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cols = ['0,229,160','91,140,255','255,61,154'];
+  let W, H, pts;
+  const ajustar = () => { const d = devicePixelRatio||1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0);
+    pts = Array.from({length: Math.round(W*H/16000)}, (_,i)=>({x:Math.random()*W, y:Math.random()*H, vx:(Math.random()-.5)*.35, vy:(Math.random()-.5)*.35, c:cols[i%3], r:Math.random()*1.6+.6})); };
+  ajustar(); addEventListener('resize', ajustar);
+  const paso = () => {
+    ctx.clearRect(0,0,W,H);
+    for(const p of pts){ p.x += p.vx; p.y += p.vy; if(p.x<0||p.x>W) p.vx*=-1; if(p.y<0||p.y>H) p.vy*=-1; }
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const a = pts[i], b = pts[j], d = Math.hypot(a.x-b.x, a.y-b.y);
+      if(d < 120){ ctx.strokeStyle = `rgba(${a.c},${(1-d/120)*.16})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); } }
+    for(const p of pts){ ctx.fillStyle = `rgba(${p.c},.7)`; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); }
+    if(!reducir) FONDO = requestAnimationFrame(paso);
+  };
+  paso();
+}
+function detenerFondo(){ if(FONDO) cancelAnimationFrame(FONDO); FONDO = null; }
+
+/* ================================================================ LAYOUT Y ENRUTADOR */
+const VISTAS = {};                                  // se llenan en los módulos 05–07
+function ir(v, sel=null, tab=null){
+  if(!puedeVer(v)) return toast('warn','Sin acceso','Esta pantalla no hace parte de tu perfil.');
+  R.prev = {vista:R.vista, sel:R.sel, tab:R.tab}; R.vista = v; R.sel = sel; R.tab = tab;
+  $('.app')?.classList.remove('menu-on'); render(); scrollTo({top:0, behavior:'instant'});
+}
+function volver(){ if(R.prev){ const p = R.prev; R.prev = null; R.vista = p.vista; R.sel = p.sel; R.tab = p.tab; render(); } else ir(inicioDe(SES.rol)); }
+const verTitular = ced => ir('cliente', ced);
+
+let HEAD = {t:'', s:'', acc:''};
+const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };
+function render(){
+  if(!SES) return vPortada();
+  txCerrar();
+  const v = VISTAS[R.vista] || VISTAS[inicioDe(SES.rol)];
+  HEAD = {t:'', s:'', acc:''};
+  const cuerpo = v();                               // la vista llama head() y devuelve su HTML
+  const c = casa(SES.casa);
+  $('#raiz').innerHTML = `<div class="app">
+    <aside class="lateral">
+      <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
+      <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
+      <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo"><div class="ante">${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
+        return `<button class="lat-it ${R.vista===id || (R.vista==='cliente' && id===(SES.rol==='asesor'?'bandeja':'buscar'))?'on':''}" onclick="ir('${id}')">${svg(ic)}<span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
+      <div class="lat-pie"><div class="avatar">${iniciales(SES.nombre)}</div><div style="min-width:0;flex:1"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SES.nombre)}</b><span class="mini">${esc(ROLES[SES.rol].nombre)}</span></div>
+        <button class="btn-ic" title="Cerrar sesión" onclick="salir()">${svg('salir')}</button></div>
+    </aside>
+    <main class="principal">
+      <header class="superior">
+        <button class="btn-ic btn-menu" onclick="$('.app').classList.toggle('menu-on')" aria-label="Menú">${svg('menu')}</button>
+        <div style="min-width:0"><h1>${HEAD.t}</h1>${HEAD.s?`<div class="sub">${HEAD.s}</div>`:''}</div>
+        <div class="sup-acc">${HEAD.acc}<span class="chip-fecha">${svg('calendario',13)} ${fechaCorta(HOY)} ${HOY.getFullYear()}</span>
+          <button class="btn-ic" title="Reiniciar datos de demostración" onclick="if(confirm('¿Reiniciar todos los datos de la demostración?')) reiniciarDatos()">${svg('reiniciar')}</button></div>
+      </header>
+      <section class="contenido" id="cont">${cuerpo}</section>
+    </main>
+  </div>`;
+  document.addEventListener('click', cerrarMenuFuera, {once:true});
+  requestAnimationFrame(()=>{ animarCifras($('#cont')); R._post?.(); R._post = null; });
+}
+function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('menu-on') && e.target === app) app.classList.remove('menu-on'); }
+
+/* ================================================================ ARRANQUE */
+function arrancar(){
+  cargarEstado(); indexar();
+  let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
+  const directo = (location.hash||'').replace('#','');
+  const porHash = PERFILES_DEMO.find(p=>p[0]===directo);
+  if(porHash){ SES = S.usuarios.find(u=>u.usuario===porHash[0]); }
+  else if(id) SES = S.usuarios.find(u=>u.id===id) || null;
+  if(SES){ R.vista = inicioDe(SES.rol); render(); } else vPortada();
+}

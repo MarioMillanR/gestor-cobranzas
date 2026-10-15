@@ -1,0 +1,387 @@
+/* ============================================================================
+   01 · BASE — utilidades, formatos, íconos, avisos, modal, Excel, tablas y gráficas
+   Nada de reglas de negocio aquí: solo herramientas reutilizables.
+   ============================================================================ */
+'use strict';
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = (a, f=x=>x) => a.reduce((s,x)=>s+(+f(x)||0), 0);
+const agrupar = (a, f) => a.reduce((m,x)=>{ const k = f(x); (m[k] ||= []).push(x); return m; }, {});
+const unico = a => [...new Set(a)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DIA = 86400000;
+
+/* ---------------------------------------------------------------- formatos
+   Regla de Mario: cifras de dinero SIEMPRE completas ($ 30.200.000), nunca abreviadas. */
+const NF = new Intl.NumberFormat('es-CO', {maximumFractionDigits:0});
+const money = v => (v < 0 ? '-' : '') + '$ ' + NF.format(Math.abs(Math.round(v || 0)));
+const num = v => NF.format(Math.round(v || 0));
+const pct = (v, d=1) => (isFinite(v) ? v : 0).toLocaleString('es-CO', {minimumFractionDigits:d, maximumFractionDigits:d}) + ' %';
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const aFecha = t => new Date(typeof t === 'string' ? t + (t.length===10 ? 'T12:00:00' : '') : t);
+const iso = t => { const d = aFecha(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const fecha = t => { const d = aFecha(t); return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`; };
+const fechaCorta = t => { const d = aFecha(t); return `${d.getDate()} ${MESES[d.getMonth()]}`; };
+const fechaHora = t => { const d = aFecha(t); let h = d.getHours(); const ap = h>=12?'p.m.':'a.m.'; h = h%12||12;
+  return `${fecha(t)} ${String(h).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} ${ap}`; };
+const mesNombre = p => { const [a,m] = p.split('-'); return `${MESES_L[+m-1]} ${a}`; };
+const mesCorto = p => { const [a,m] = p.split('-'); return `${MESES[+m-1]} ${a.slice(2)}`; };
+const periodo = t => iso(t).slice(0,7);
+const iniciales = n => String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+const soloNum = s => Number(String(s ?? '').replace(/[^\d-]/g,'')) || 0;
+
+/* ---------------------------------------------------------------- azar determinista */
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function semilla(txt){ let h = 1779033703 ^ txt.length; for(let i=0;i<txt.length;i++){ h = Math.imul(h ^ txt.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+
+/* ---------------------------------------------------------------- íconos (trazo, 24 px) */
+const IC = {
+  tablero:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  cartera:'<path d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M3 12h18"/>',
+  reparto:'<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 17M12 11.5l5.5 5.5"/>',
+  bandeja:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  buscar:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  acuerdo:'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
+  excepcion:'<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
+  comite:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  recaudo:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  conciliar:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+  pazysalvo:'<path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="m9 14 2 2 4-4"/>',
+  politica:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  sms:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+  usuarios:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M22 11h-6"/>',
+  auditoria:'<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>',
+  productividad:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/>',
+  telefono:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  correo:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  descargar:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  subir:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  alerta:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+  flecha:'<path d="M5 12h14M12 5l7 7-7 7"/>',
+  atras:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  salir:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  reiniciar:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  ampliar:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  reloj:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  calendario:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  casa:'<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>',
+  persona:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1"/>',
+  escudo:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  candado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  rayo:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  diana:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  banco:'<path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>',
+  documento:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  ojo:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+  mas:'<path d="M12 5v14M5 12h14"/>',
+  filtro:'<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
+  engranaje:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  balanza:'<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>',
+};
+const svg = (n, s=18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.info}</svg>`;
+
+/* logo DATAMARK360 (isotipo) — el degradado de marca solo vive aquí */
+let _gid = 0;
+function isotipo(alto=40, vivo=false){
+  const g = 'dmg' + (++_gid);
+  return `<svg class="${vivo?'logo-vivo':''}" viewBox="0 -22 100 150" height="${alto}" aria-label="DATAMARK360"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00E5A0"/><stop offset="0.5" stop-color="#5B8CFF"/><stop offset="1" stop-color="#FF3D9A"/></linearGradient></defs>
+  ${alto>=30 ? `<g class="cu cu1"><polygon points="-5,6 5,6 0,-6" fill="#E8EBF0" transform="translate(11.82,1.82) rotate(-45)"/></g><g class="cu cu2"><polygon points="-5,6 5,6 0,-6" fill="#E8EBF0" transform="translate(50,-14)"/></g><g class="cu cu3"><polygon points="-5,6 5,6 0,-6" fill="#E8EBF0" transform="translate(88.18,1.82) rotate(45)"/></g>` : ''}
+  <path class="vidrio" d="M43.76,8.61 L56.24,8.61 L67.78,13.39 L76.61,22.22 L81.39,33.76 L81.39,46.24 L75,59 L63,73 L63,84 L37,84 L37,73 L25,59 L18.61,46.24 L18.61,33.76 L23.39,22.22 L32.22,13.39 Z" fill="none" stroke="url(#${g})" stroke-width="10" stroke-linejoin="miter"/>
+  <rect class="b1" x="33.5" y="42" width="9" height="16" fill="#00E5A0"/><rect class="b2" x="45.5" y="32" width="9" height="26" fill="#5B8CFF"/><rect class="b3" x="57.5" y="24" width="9" height="34" fill="#FF3D9A"/>
+  <rect x="36" y="88" width="28" height="7.5" fill="#00E5A0"/><rect x="38" y="99.5" width="24" height="7.5" fill="#5B8CFF"/><rect x="40" y="111" width="20" height="7.5" fill="#FF3D9A"/><rect x="43" y="118.5" width="14" height="7" fill="#FF3D9A"/></svg>`;
+}
+/* logotipo horizontal en texto (la palabra se dibuja con la fuente de marca) */
+const logoTexto = (tam=14) => `<span style="font-family:var(--f-tit);font-weight:700;font-size:${tam}px;letter-spacing:.02em;color:var(--txt)">DATAMARK<span style="color:var(--menta)">360</span></span>`;
+
+/* ---------------------------------------------------------------- avisos */
+function toast(tipo, titulo, txt=''){
+  const c = {ok:'var(--menta)', err:'var(--fucsia)', warn:'var(--azul)', info:'var(--azul)'}[tipo] || 'var(--azul)';
+  const ic = {ok:'check', err:'alerta', warn:'info', info:'info'}[tipo] || 'info';
+  const el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--c', c);
+  el.innerHTML = `${svg(ic)}<div><b>${esc(titulo)}</b>${txt?`<span>${esc(txt)}</span>`:''}</div>`;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{ el.classList.add('sale'); setTimeout(()=>el.remove(), 380); }, 3600);
+}
+
+/* ---------------------------------------------------------------- modal */
+function modal(html, clase=''){
+  const v = $('#modal'); v.innerHTML = `<div class="modal ${clase}" role="dialog" aria-modal="true">${html}</div>`;
+  v.classList.add('on'); v.setAttribute('aria-hidden','false');
+  setTimeout(()=>$('.modal input:not([type=hidden]), .modal select, .modal textarea', v)?.focus(), 60);
+  animarCifras(v);
+}
+function cerrarModal(){ const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
+document.addEventListener('mousedown', e=>{ if(e.target.id==='modal') cerrarModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on') && !$('#txPop.on')) cerrarModal(); });
+
+/* efecto de onda en botones */
+document.addEventListener('pointerdown', e=>{
+  const b = e.target.closest('.btn'); if(!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), o = document.createElement('span');
+  o.className = 'onda'; o.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
+  b.appendChild(o); setTimeout(()=>o.remove(), 650);
+});
+
+/* ---------------------------------------------------------------- cifras que cuentan
+   Cualquier elemento con data-cuenta="123" data-fmt="money|num|pct" anima de 0 al valor. */
+function animarCifras(raiz=document){
+  const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $$('[data-cuenta]', raiz).forEach(el=>{
+    if(el._contado) return; el._contado = true;
+    const fin = +el.dataset.cuenta, fmt = el.dataset.fmt || 'num', dec = +(el.dataset.dec || 1);
+    const pinta = v => el.textContent = fmt==='money' ? money(v) : fmt==='pct' ? pct(v, dec) : num(v);
+    if(reducir || !isFinite(fin)){ pinta(fin); return; }
+    const dur = 1100 + Math.min(700, Math.log10(Math.abs(fin)+1)*60), t0 = performance.now() + (+el.dataset.retraso || 0);
+    const paso = t => { const p = clamp((t - t0)/dur, 0, 1), e = 1 - Math.pow(1-p, 4);
+      pinta(fin * e); if(p < 1) requestAnimationFrame(paso); else pinta(fin); };
+    pinta(0); requestAnimationFrame(paso);
+  });
+}
+const cuenta = (v, fmt='money', extra='') => `<span data-cuenta="${v}" data-fmt="${fmt}" ${extra}>${fmt==='money'?money(v):fmt==='pct'?pct(v):num(v)}</span>`;
+
+/* ---------------------------------------------------------------- descargas */
+const XL_TIPO = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function descargar(nombre, contenido, tipo){
+  const datos = typeof contenido === 'string' ? '﻿' + contenido : contenido;
+  if(window.claude && typeof window.claude.use === 'function'){
+    let dl = null; try{ dl = await window.claude.use('downloads'); }catch(e){}
+    if(!dl) return toast('warn','Descarga no disponible','Esta vista no permite guardar archivos.');
+    try{ await dl.save({filename:nombre, data:datos}); toast('ok','Archivo generado', nombre); }
+    catch(e){ if(e?.code!=='declined') toast('err','No fue posible descargar','Intenta de nuevo.'); }
+    return;
+  }
+  const blob = new Blob([datos], {type: typeof datos==='string' ? (tipo||'text/plain')+';charset=utf-8' : (tipo||XL_TIPO)});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  toast('ok','Archivo generado', nombre);
+}
+
+/* ---------------------------------------------------------------- Excel real (.xlsx) sin librerías
+   Encabezado con el color base de DATAMARK360, congelado, con autofiltro; pesos y fechas como valores. */
+const CRC_T = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for(let i=0;i<b.length;i++) c = CRC_T[(c^b[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function zipSimple(archivos){
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  for(const a of archivos){
+    const nom = enc.encode(a.nombre), dat = enc.encode(a.texto), crc = crc32(dat);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true); h.setUint32(18,dat.length,true); h.setUint32(22,dat.length,true); h.setUint16(26,nom.length,true);
+    partes.push(new Uint8Array(h.buffer), nom, dat);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true); c.setUint32(20,dat.length,true); c.setUint32(24,dat.length,true); c.setUint16(28,nom.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), nom); off += 30 + nom.length + dat.length;
+  }
+  const tam = sum(central, x=>x.length), fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0,0x06054b50,true); fin.setUint16(8,archivos.length,true); fin.setUint16(10,archivos.length,true); fin.setUint32(12,tam,true); fin.setUint32(16,off,true);
+  const todo = [...partes, ...central, new Uint8Array(fin.buffer)], out = new Uint8Array(sum(todo, x=>x.length));
+  let p = 0; for(const x of todo){ out.set(x,p); p += x.length; } return out;
+}
+const xmlEsc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const colLetra = i => { let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
+const XL_EST = {txt:0, num:2, money:3, fecha:4, fechahora:5, pct:6, dec:7};
+const serialExcel = t => { const d = aFecha(t); return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()) - Date.UTC(1899,11,30)) / DIA; };
+/** hojas: [{nombre, cols:[{t,tipo}], filas:[[v]]}] · tipo: txt num dec money pct fecha fechahora */
+function libroExcel(hojas){
+  hojas = hojas.map((h,k)=>({...h, nombre:String(h.nombre||'Hoja '+(k+1)).replace(/[\[\]:*?\/\\]/g,' ').slice(0,31)}));
+  const ancho = (h,i) => { const c = h.cols[i]; if(c.tipo==='fecha') return 12; if(c.tipo==='fechahora') return 18; if(c.tipo==='money') return 18;
+    return Math.max(9, Math.min(48, Math.max(c.t.length, ...h.filas.slice(0,400).map(f=>String(f[i]??'').length)) + 2)); };
+  const celda = (v, ref, tipo) => {
+    if(v===null || v===undefined || v==='' || (typeof v==='number' && !isFinite(v))) return '';
+    if((tipo==='fecha'||tipo==='fechahora') && (typeof v==='number' || /^\d{4}-\d{2}-\d{2}/.test(v))) return `<c r="${ref}" s="${XL_EST[tipo]}"><v>${serialExcel(v)}</v></c>`;
+    if(typeof v==='number') return `<c r="${ref}" s="${tipo==='num'||!XL_EST[tipo] ? (Number.isInteger(v)?2:7) : XL_EST[tipo]}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
+  const hojaXML = (h,k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t>${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
+  const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  return zipSimple([
+    {nombre:'[Content_Types].xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/>${hojas.map((h,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')}</Types>`},
+    {nombre:'_rels/.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {nombre:'xl/workbook.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map((h,k)=>`<sheet name="${xmlEsc(h.nombre)}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets><definedNames>${hojas.map((h,k)=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${k}" hidden="1">'${xmlEsc(h.nombre.replace(/'/g,"''"))}'!$A$1:$${colLetra(h.cols.length-1)}$${h.filas.length+1}</definedName>`).join('')}</definedNames></workbook>`},
+    {nombre:'xl/_rels/workbook.xml.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {nombre:'xl/styles.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="167" formatCode="0.0\\ &quot;%&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF00E5A0"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0E15"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...hojas.map((h,k)=>({nombre:`xl/worksheets/sheet${k+1}.xml`, texto:hojaXML(h,k)}))
+  ]);
+}
+
+/* ---------------------------------------------------------------- TABLA TIPO EXCEL
+   tablaX(id, cols, filas, opts) · col: {k, t, num?, tipo? (money|num|pct|fecha|fechahora|txt), html?(f), txt?(f), val?(f)}
+   Ordenar y filtrar desde cada encabezado, pantalla completa y descarga .xlsx de lo filtrado.
+   El estado vive en TX[id] y sobrevive a los repintados. Regla: TODA tabla de datos es así. */
+const TX = {};
+const txTxt = (c,f) => c.txt ? c.txt(f) : c.tipo==='money' ? money(f[c.k]) : c.tipo==='pct' ? pct(f[c.k]) : c.tipo==='fecha' ? (f[c.k] ? fecha(f[c.k]) : '') : c.tipo==='num' ? num(f[c.k]) : String(f[c.k] ?? '');
+const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f[c.k]).getTime() : 0) : f[c.k]);
+function tablaX(id, cols, filas, opts={}){
+  const st = TX[id] ||= {orden:null, filtros:{}};
+  if(st.vista !== R.vista){ st.full = false; st.vista = R.vista; }
+  Object.assign(st, {cols, filas, opts});
+  return `<div class="tx${st.full?' tx-full':''}" id="tx-${id}">${txCuerpo(id)}</div>`;
+}
+function txVisibles(id){
+  const st = TX[id];
+  let fs = st.filas.filter(f=>Object.entries(st.filtros).every(([k,set])=>{ const c = st.cols.find(x=>x.k===k); return !c || set.has(txTxt(c,f)); }));
+  if(st.orden){ const c = st.cols.find(x=>x.k===st.orden.k), d = st.orden.dir;
+    if(c) fs = [...fs].sort((a,b)=>{ const x = txVal(c,a), y = txVal(c,b);
+      return (typeof x==='number' && typeof y==='number' ? x-y : String(x??'').localeCompare(String(y??''),'es',{numeric:true})) * d; }); }
+  return fs;
+}
+function txCuerpo(id){
+  const st = TX[id], fs = txVisibles(id), nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
+  const flecha = k => st.orden?.k===k ? (st.orden.dir>0?' ▲':' ▼') : '';
+  const totales = st.opts.totales ? `<tfoot><tr>${st.cols.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (c.tipo==='money'?money(sum(fs,f=>f[c.k])):num(sum(fs,f=>f[c.k]))) : ''}</td>`).join('')}</tr></tfoot>` : '';
+  return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
+  <div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
+    <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
+    <button class="btn btn-sec btn-xs" onclick="txDescargar('${id}')">${svg('descargar')} Excel</button>
+    <button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button></div></div>
+  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${st.cols.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
+  <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${st.cols.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${st.cols.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
+}
+function txPintar(id){ const el = $('#tx-'+id); if(el){ el.classList.toggle('tx-full', !!TX[id].full); el.innerHTML = txCuerpo(id); } }
+function txLimpiar(id){ TX[id].filtros = {}; TX[id].orden = null; txPintar(id); }
+function txAmpliar(id){ const st = TX[id]; if(!st.opts.titulo) st.opts.titulo = $('#tx-'+id)?.closest('.card')?.querySelector('.card-h h2')?.textContent?.trim() || 'Tabla'; st.full = !st.full; txCerrar(); txPintar(id); }
+function txAbrir(ev, id, k){
+  ev.stopPropagation();
+  const st = TX[id], c = st.cols.find(x=>x.k===k), conteo = {}, primero = {};
+  st.filas.forEach(f=>{ const t = txTxt(c,f); conteo[t] = (conteo[t]||0)+1; if(!(t in primero)) primero[t] = f; });
+  const valores = Object.keys(conteo).sort((a,b)=>{ const x = txVal(c,primero[a]), y = txVal(c,primero[b]); return typeof x==='number'&&typeof y==='number' ? x-y : a.localeCompare(b,'es',{numeric:true}); });
+  const sel = st.filtros[k], esNum = st.filas.some(f=>typeof txVal(c,f)==='number');
+  let pop = $('#txPop'); if(!pop){ pop = document.createElement('div'); pop.id = 'txPop'; document.body.appendChild(pop); }
+  pop.innerHTML = `<button class="tx-op" onclick="txOrdenar('${id}','${k}',1)">${svg('productividad',14)} ${esNum?'De menor a mayor':'De A a Z'}</button>
+    <button class="tx-op" onclick="txOrdenar('${id}','${k}',-1)">${svg('productividad',14)} ${esNum?'De mayor a menor':'De Z a A'}</button><div class="tx-sep"></div>
+    <input class="inp" style="padding:6px 9px;font-size:12.5px" placeholder="Buscar" oninput="txBuscar(this.value)">
+    <label class="tx-chk"><input type="checkbox" ${!sel?'checked':''} onchange="txTodos(this.checked)"> <b>Seleccionar todo</b></label>
+    <div class="tx-lista">${valores.slice(0,800).map(v=>`<label class="tx-chk" data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${!sel||sel.has(v)?'checked':''}> <span>${esc(v||'(vacío)')}</span><em>${conteo[v]}</em></label>`).join('')}</div>
+    <div class="tx-pie"><button class="btn btn-sec btn-xs" onclick="txCerrar()">Cancelar</button><button class="btn btn-xs" onclick="txAplicar('${id}','${k}')">Aceptar</button></div>`;
+  pop.classList.add('on');
+  const r = ev.currentTarget.getBoundingClientRect(), w = Math.min(280, innerWidth-16);
+  pop.style.width = w+'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth-w-8))+'px';
+  pop.style.top = Math.max(8, Math.min(r.bottom+6, innerHeight-pop.offsetHeight-8))+'px';
+}
+function txCerrar(){ $('#txPop')?.classList.remove('on'); }
+function txBuscar(q){ q = q.toLowerCase().trim(); $$('#txPop .tx-lista .tx-chk').forEach(l=>l.style.display = !q||l.dataset.v.includes(q) ? '' : 'none'); }
+function txTodos(on){ $$('#txPop .tx-lista .tx-chk').forEach(l=>{ if(l.style.display!=='none') $('input',l).checked = on; }); }
+function txAplicar(id, k){ const ins = $$('#txPop .tx-lista input'), m = ins.filter(i=>i.checked).map(i=>i.value);
+  if(m.length===ins.length) delete TX[id].filtros[k]; else TX[id].filtros[k] = new Set(m); txCerrar(); txPintar(id); }
+function txOrdenar(id, k, dir){ TX[id].orden = {k,dir}; txCerrar(); txPintar(id); }
+function txDescargar(id){
+  const st = TX[id], fs = txVisibles(id), cs = st.cols.filter(c=>c.t && !c.noXl);
+  const titulo = st.opts.titulo || $('#tx-'+id)?.closest('.card')?.querySelector('.card-h h2')?.textContent?.trim() || 'Datos';
+  const nombre = (st.opts.archivo || titulo).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const tipoDe = c => c.tipo || (fs.every(f=>typeof f[c.k]==='number') ? 'num' : 'txt');
+  descargar(`${nombre}.xlsx`, libroExcel([{nombre:titulo, cols:cs.map(c=>({t:c.t, tipo:tipoDe(c)})),
+    filas:fs.map(f=>cs.map(c=>{ const tp = tipoDe(c); if(c.xl) return c.xl(f); if(tp==='txt') return txTxt(c,f); return f[c.k]; }))}]), XL_TIPO);
+}
+document.addEventListener('click', e=>{ const p = $('#txPop'); if(p?.classList.contains('on') && !p.contains(e.target)) txCerrar(); });
+document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('#txPop.on')) return txCerrar();
+  Object.entries(TX).forEach(([id,st])=>{ if(st.full){ st.full = false; txPintar(id); } }); });
+
+/* ---------------------------------------------------------------- GRÁFICAS SVG ANIMADAS
+   Marca: serie 1 menta, serie 2 azul, serie 3 fucsia; positivo menta, negativo fucsia.
+   Cada gráfica entra con movimiento (barras que crecen, líneas que se trazan, arcos que giran). */
+const COL = {menta:'#00E5A0', azul:'#5B8CFF', fucsia:'#FF3D9A', blanco:'#E8EBF0', gris:'#8B94A6', linea:'#2A3140'};
+const SERIES = [COL.menta, COL.azul, COL.fucsia, COL.blanco];
+const tipAttr = html => `data-tip="${esc(html)}"`;
+function escalaNice(max){ if(max<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))), n = max/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; }
+function moneyEje(v){ if(v===0) return '0'; return money(v); }
+
+/** Barras verticales. datos: [{l, v, v2?, c?, tip?}] · opts: {alto, fmt, serie2, nombres} */
+function grafBarras(datos, opts={}){
+  const W = 640, H = opts.alto || 230, mi = opts.mi ?? 104, md = 8, ms = 14, mb = 28;
+  const max = escalaNice(Math.max(...datos.map(d=>Math.max(d.v, d.v2||0)), 1));
+  const iw = W-mi-md, ih = H-ms-mb, bw = iw/datos.length, fmt = opts.fmt || moneyEje;
+  const y = v => ms + ih - v/max*ih;
+  const guias = [0,.25,.5,.75,1].map(p=>`<line class="guia" x1="${mi}" x2="${W-md}" y1="${y(max*p)}" y2="${y(max*p)}"/><text x="${mi-8}" y="${y(max*p)+3}" text-anchor="end">${fmt(max*p)}</text>`).join('');
+  const dos = datos.some(d=>d.v2!==undefined), g = dos ? bw*.62 : bw*.6;
+  const barras = datos.map((d,i)=>{ const x = mi + i*bw + (bw-g)/2, w = dos ? g/2 - 2 : g;
+    const b1 = `<rect class="barra-v" style="--i:${i}" x="${x}" y="${y(d.v)}" width="${w}" height="${Math.max(0,ih-(y(d.v)-ms))}" rx="3" fill="${d.c||SERIES[0]}" ${tipAttr(d.tip || `${d.l}<br><b>${fmt(d.v)}</b>`)}/>`;
+    const b2 = dos ? `<rect class="barra-v" style="--i:${i+.5}" x="${x+w+4}" y="${y(d.v2)}" width="${w}" height="${Math.max(0,ih-(y(d.v2)-ms))}" rx="3" fill="${opts.c2||SERIES[1]}" ${tipAttr(d.tip2 || `${d.l}<br><b>${fmt(d.v2)}</b>`)}/>` : '';
+    return b1 + b2 + `<text class="etq" style="--i:${i}" x="${mi+i*bw+bw/2}" y="${H-10}" text-anchor="middle">${esc(d.l)}</text>`; }).join('');
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${barras}</svg>`;
+}
+
+/** Barras horizontales con etiqueta y valor. datos: [{l, v, c?, extra?, tip?, onclick?}] */
+function grafBarrasH(datos, opts={}){
+  const max = Math.max(...datos.map(d=>d.v), 1), fmt = opts.fmt || money;
+  return `<div class="embudo">${datos.map((d,i)=>`<div class="emb-f" ${d.onclick?`style="cursor:pointer" onclick="${d.onclick}"`:''} ${tipAttr(d.tip || `${esc(d.l)}<br><b>${fmt(d.v)}</b>`)}>
+    <div class="lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.l)}</div>
+    <div class="emb-bar"><i style="--i:${i};--w:${Math.max(1.5, d.v/max*100)}%;--c:${d.c||SERIES[0]}"></i></div>
+    <div class="val">${fmt(d.v)}${d.extra?`<div class="mini">${d.extra}</div>`:''}</div></div>`).join('')}</div>`;
+}
+
+/** Líneas (acumulados, tendencias). series: [{nombre, c, pts:[v...], punteada?}] · etiquetas: [..] */
+function grafLineas(series, etiquetas, opts={}){
+  const W = 640, H = opts.alto || 240, mi = opts.mi ?? 104, md = 14, ms = 14, mb = 26;
+  const todos = series.flatMap(s=>s.pts.filter(v=>v!==null)), max = escalaNice(Math.max(...todos, opts.min||1));
+  const n = etiquetas.length, iw = W-mi-md, ih = H-ms-mb, fmt = opts.fmt || moneyEje;
+  const x = i => mi + (n<=1 ? iw/2 : i*iw/(n-1)), y = v => ms + ih - v/max*ih;
+  const guias = [0,.25,.5,.75,1].map(p=>`<line class="guia" x1="${mi}" x2="${W-md}" y1="${y(max*p)}" y2="${y(max*p)}"/><text x="${mi-8}" y="${y(max*p)+3}" text-anchor="end">${fmt(max*p)}</text>`).join('');
+  const paso = Math.ceil(n / (opts.etqMax || 10));
+  const etq = etiquetas.map((e,i)=> i%paso===0 || i===n-1 ? `<text class="etq" style="--i:${i/paso}" x="${x(i)}" y="${H-8}" text-anchor="middle">${esc(e)}</text>` : '').join('');
+  const lineas = series.map((s,k)=>{
+    const pts = s.pts.map((v,i)=>v===null?null:[x(i),y(v)]).filter(Boolean); if(!pts.length) return '';
+    const d = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    let L = 0; for(let i=1;i<pts.length;i++) L += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+    const area = s.area ? `<path class="area" style="--d:${k*.3+.2}s" d="${d} L${pts[pts.length-1][0]},${ms+ih} L${pts[0][0]},${ms+ih} Z" fill="${s.c}" fill-opacity=".09"/>` : '';
+    const ult = pts[pts.length-1];
+    return area + `<path class="linea" style="--L:${Math.ceil(L)+2};--d:${k*.3+.2}s" d="${d}" stroke="${s.c}" ${s.punteada?'stroke-dasharray="5 5" stroke-opacity=".75"':''}/>`
+      + (s.vivo ? `<circle class="pto pto-vivo" style="--d:${k*.3+1.9}s" cx="${ult[0]}" cy="${ult[1]}" r="4" fill="${s.c}"/>` : '');
+  }).join('');
+  /* zonas invisibles para el tooltip por punto */
+  const zonas = etiquetas.map((e,i)=>`<rect class="hover-zona" x="${x(i)-iw/(2*Math.max(n-1,1))}" y="${ms}" width="${iw/Math.max(n-1,1)}" height="${ih}" ${tipAttr(`<span class="mini">${esc(e)}</span>`+series.filter(s=>s.pts[i]!==null&&s.pts[i]!==undefined).map(s=>`<br><span style="color:${s.c}">●</span> ${esc(s.nombre)}: <b>${fmt(s.pts[i])}</b>`).join(''))}/>`).join('');
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${lineas}${etq}${zonas}</svg>`;
+}
+
+/** Dona. datos: [{l, v, c}] · centro: html */
+function grafDona(datos, centro='', opts={}){
+  const R = 70, C = 2*Math.PI*R, tot = sum(datos, d=>d.v) || 1, grosor = opts.grosor || 20; let acc = 0;
+  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(`${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}/>`; acc += a; return s; }).join('');
+  return `<svg class="graf" viewBox="0 0 200 200" style="max-width:${opts.max||220}px;margin:0 auto"><circle cx="100" cy="100" r="${R}" fill="none" stroke="${COL.linea}" stroke-width="${grosor}" opacity=".5"/>${arcos}
+    <foreignObject x="30" y="62" width="140" height="76"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-family:var(--f-dato);color:var(--txt)">${centro}</div></foreignObject></svg>`;
+}
+
+/** Medidor semicircular de avance contra meta. */
+function grafMedidor(valor, meta, opts={}){
+  const p = meta ? clamp(valor/meta, 0, 1.2) : 0, R = 80, L = Math.PI*R, c = p >= (opts.umbral||1) ? COL.menta : p >= .7 ? COL.azul : COL.fucsia;
+  return `<div class="medidor"><svg class="graf" viewBox="0 0 200 116"><path d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="${COL.linea}" stroke-width="16" stroke-linecap="round"/>
+    <path class="arco" style="--i:0;--a:${Math.min(1,p)*L}" d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="${c}" stroke-width="16" stroke-linecap="round"/>
+    ${opts.proy ? `<line x1="${100-80*Math.cos(Math.PI*Math.min(1,opts.proy/meta))}" y1="${100-80*Math.sin(Math.PI*Math.min(1,opts.proy/meta))}" x2="${100-96*Math.cos(Math.PI*Math.min(1,opts.proy/meta))}" y2="${100-96*Math.sin(Math.PI*Math.min(1,opts.proy/meta))}" stroke="${COL.blanco}" stroke-width="3" class="etq" style="--i:6"/>` : ''}</svg>
+    <div class="cifra"><b style="color:${c}">${cuenta(p*100,'pct')}</b><span class="mini">${opts.etq || 'de la meta'}</span></div></div>`;
+}
+
+/** Mini tendencia (sparkline) */
+function sparkline(pts, c=COL.menta){
+  if(!pts.length) return ''; const W = 120, H = 30, max = Math.max(...pts, 1), min = Math.min(...pts, 0);
+  const x = i => i*W/Math.max(pts.length-1,1), y = v => H - (v-min)/(max-min||1)*(H-4) - 2;
+  const d = pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px"><path class="linea" style="--L:300" d="${d}" stroke="${c}" stroke-width="2"/></svg>`;
+}
+
+/* tooltip de gráficas */
+document.addEventListener('mousemove', e=>{
+  const t = e.target.closest?.('[data-tip]'); let tip = $('#gTip');
+  if(!t){ tip?.classList.remove('on'); return; }
+  if(!tip){ tip = document.createElement('div'); tip.id = 'gTip'; document.body.appendChild(tip); }
+  tip.innerHTML = t.dataset.tip; tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(innerWidth-w-10, e.clientX+14)+'px'; tip.style.top = Math.max(8, Math.min(innerHeight-h-8, e.clientY-h-12))+'px';
+});
+
+/* piezas de tarjeta reutilizables */
+function kpi(i, ante, valorHtml, sub='', o={}){
+  return `<div class="kpi ${o.click?'click':''}" style="--i:${i};--c:${o.c||'var(--menta)'}" ${o.click?`onclick="${o.click}"`:''}>
+    ${o.ic?`<div class="ic">${svg(o.ic)}</div>`:''}<div class="ante">${ante}</div><div class="v ${o.grande?'grande':''}">${valorHtml}</div>${sub?`<div class="s">${sub}</div>`:''}<div class="barra-k" style="--w:${o.w??100}%"></div></div>`;
+}
+const card = (titulo, sub, cuerpo, o={}) => `<div class="card ${o.clase||''}" ${o.id?`id="${o.id}"`:''}><div class="card-h"><div><h2>${titulo}</h2>${sub?`<p>${sub}</p>`:''}</div>${o.acc?`<div class="fila" style="gap:6px">${o.acc}</div>`:''}</div><div class="card-b ${o.flush?'flush':''}">${cuerpo}</div></div>`;
+const vacio = (t, s='') => `<div class="vacio">${svg('info',34)}<div><b>${esc(t)}</b></div>${s?`<div class="mini">${esc(s)}</div>`:''}</div>`;
+const barra = (p, c='var(--menta)', d=.2) => `<div class="barra"><i style="--w:${clamp(p,0,100)}%;--c:${c};--d:${d}s"></i></div>`;
+const varPct = (v, invertir=false) => { const bueno = invertir ? v<=0 : v>=0; return `<span class="var ${bueno?'up':'down'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))}</span>`; };

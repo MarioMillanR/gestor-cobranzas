@@ -1,0 +1,363 @@
+/* ============================================================================
+   06 · VISTAS DE GESTIÓN — bandeja del asesor, búsqueda, ficha del titular (gestión,
+   negociación, acuerdos, pagos, historial), acuerdos de pago y comité de excepciones.
+   ============================================================================ */
+
+/* ================================================================ BANDEJA DEL ASESOR */
+VISTAS.bandeja = function(){
+  const cola = colaAsesor(SES.id), p = productividad(SES.id), hoy = iso(HOY);
+  const gHoy = S.gestiones.filter(g=>g.u===SES.id && iso(g.ts)===hoy);
+  const meta = metaDe(PER_ACTUAL, SES.casa) / Math.max(1, S.usuarios.filter(u=>u.rol==='asesor' && u.casa===SES.casa).length);
+  const filtro = R.tab || 'prioridad';
+  const lista = filtro==='prioridad' ? cola.filter(x=>x.prio>=70) : filtro==='promo' ? cola.filter(x=>x.promo) : filtro==='sin' ? cola.filter(x=>!x.ug || (HOY-x.ug.ts)>10*DIA) : cola;
+  head('Mi bandeja', `${esc(casa(SES.casa).nombre)} · ${num(cola.length)} obligaciones asignadas en el marcador`);
+  return `<div class="kpis k4">
+    ${kpi(0,'Gestiones de hoy', cuenta(gHoy.length,'num'), `${gHoy.filter(esContactoDirecto).length} con contacto directo`, {ic:'telefono'})}
+    ${kpi(1,'Prioridades', cuenta(cola.filter(x=>x.prio>=70).length,'num'), 'cuotas, promesas y agendados', {ic:'alerta', c:'var(--fucsia)'})}
+    ${kpi(2,'Acuerdos del mes', cuenta(p.acuerdos,'num'), money(p.valorAcuerdos), {ic:'acuerdo', c:'var(--azul)'})}
+    ${kpi(3,'Recaudo de mi cartera', cuenta(p.recaudo), `${pct(p.recaudo/meta*100)} de mi meta de ${money(meta)}`, {ic:'recaudo', w:clamp(p.recaudo/meta*100,0,100)})}
+  </div>
+  <div class="fila-sp" style="margin-bottom:14px;flex-wrap:wrap">
+    <div class="seg">${[['prioridad','Prioridades'],['promo','SMS promo'],['sin','Sin gestión reciente'],['todas','Toda mi cartera']].map(([k,t])=>`<button class="${filtro===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>
+    <div class="buscador" style="min-width:260px"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por cédula o nombre" oninput="filtrarBandeja(this.value)"></div>
+  </div>
+  <div id="bandejaLista">${pintarBandeja(lista)}</div>`;
+};
+function pintarBandeja(lista){
+  if(!lista.length) return card('Sin pendientes', '', vacio('No hay obligaciones en este filtro', 'Prueba con "Toda mi cartera".'));
+  return lista.slice(0, 120).map((x,i)=>{ const t = tit(x.o.ced);
+    return `<div class="item click" style="--i:${i};--c:var(--${x.col==='gris'?'suave':x.col})" onclick="verTitular('${x.o.ced}')" data-b="${esc((t.nombre+' '+t.ced).toLowerCase())}">
+      <div class="item-ic">${svg(x.ic)}</div>
+      <div class="item-b"><b>${esc(t.nombre)}</b><p>${t.ced} · ${esc(x.o.banco)} · ${esc(x.o.producto)} · ${franjaDe(x.o).nombre}</p></div>
+      <div style="flex:none;text-align:right;margin-right:8px" class="mini">${x.razon}${x.ug?`<div class="tenue">Última: ${TIP[x.ug.tip]?.n||''}</div>`:''}</div>
+      <div class="item-v"><b>${money(x.o.saldo)}</b><span>saldo</span></div></div>`; }).join('') + (lista.length>120 ? `<p class="mini" style="text-align:center;margin-top:10px">Se muestran 120 de ${num(lista.length)}. Usa el buscador para encontrar una en particular.</p>` : '');
+}
+function filtrarBandeja(q){ q = q.toLowerCase().trim(); $$('#bandejaLista .item').forEach(el=>el.style.display = !q || el.dataset.b.includes(q) ? '' : 'none'); }
+
+/* ================================================================ BUSCAR TITULAR */
+VISTAS.buscar = function(){
+  head('Buscar titular', 'Por cédula, nombre, número de obligación o referencia de pago');
+  R._post = () => { const i = $('#bq'); if(i){ i.focus(); if(R.sel) buscarTitular(R.sel); } };
+  return card('Búsqueda', SES.rol==='asesor' ? 'Solo verás titulares de tu cartera asignada' : SES.rol==='coordinador' ? 'Cartera de tu casa' : 'Toda la cartera',
+    `<div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="bq" placeholder="Ej.: 1032456789, Gómez, OB00123 o REF700014" value="${esc(R.sel||'')}" oninput="R.sel=this.value;buscarTitular(this.value)"></div><div id="bres" style="margin-top:14px">${vacio('Escribe al menos 3 caracteres')}</div>`);
+};
+function buscarTitular(q){
+  q = (q||'').toLowerCase().trim(); const out = $('#bres'); if(!out) return;
+  if(q.length < 3){ out.innerHTML = vacio('Escribe al menos 3 caracteres'); return; }
+  const f = alcance(), ref = S.acuerdos.find(a=>a.ref.toLowerCase()===q);
+  const ceds = unico(S.obligaciones.filter(o=>f(o) && (o.ced.includes(q) || o.id.toLowerCase()===q || (ref && ref.ob===o.id) || tit(o.ced).nombre.toLowerCase().includes(q))).map(o=>o.ced)).slice(0, 40);
+  out.innerHTML = ceds.length ? ceds.map((c,i)=>{ const t = tit(c), obs = IX.obsDe[c]; return `<div class="item click" style="--i:${i}" onclick="verTitular('${c}')"><div class="item-ic"><span class="tit" style="font-size:16px">${iniciales(t.nombre)}</span></div>
+    <div class="item-b"><b>${esc(t.nombre)}</b><p>${c} · ${esc(t.ciudad)} · ${obs.length} obligación(es) · ${tipoCartera(c)}</p></div><div class="item-v"><b>${money(saldoTitular(c))}</b><span>saldo total</span></div></div>`; }).join('')
+    : vacio('Sin resultados en tu alcance');
+}
+
+/* ================================================================ FICHA DEL TITULAR */
+VISTAS.cliente = function(){
+  const ced = R.sel, t = tit(ced); if(!t){ head('Titular'); return vacio('Titular no encontrado'); }
+  const f = alcance(), obs = (IX.obsDe[ced]||[]);
+  if(!obs.some(f)){ head('Titular'); return card('Sin acceso', '', vacio('Este titular no hace parte de tu cartera asignada')); }
+  const tab = R.tab || 'gestionar', saldo = sum(obs,o=>o.saldo);
+  const promInc = promesasIncumplidas(ced), excPrev = obs.flatMap(o=>IX.excDe[o.id]||[]);
+  const promo = obs.map(o=>promoVigente(o.id)).find(Boolean), a = S.asig[obs[0].id];
+  const esp = obs.find(o=>o.esp);
+  const acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean);
+  head(esc(t.nombre), `C.C. ${ced} · ${esc(t.ciudad)} · ${tipoCartera(ced)}`, `<button class="btn btn-sec btn-sm" onclick="volver()">${svg('atras')} Volver</button>`);
+  const tabs = [['gestionar','Gestionar'],['negociar','Negociar'],['acuerdos',`Acuerdos<span class="cnt">${obs.flatMap(o=>acuerdosDe(o.id)).length}</span>`],['pagos',`Pagos<span class="cnt">${obs.flatMap(o=>IX.pagDe[o.id]||[]).length}</span>`],['historial',`Historial<span class="cnt">${obs.flatMap(o=>gestionesDe(o.id)).length}</span>`],['contacto','Datos de contacto']];
+  let cuerpo = '';
+  if(tab==='gestionar') cuerpo = formGestion(ced, obs);
+  else if(tab==='negociar') cuerpo = panelNegociacion(ced, obs);
+  else if(tab==='acuerdos') cuerpo = panelAcuerdos(obs);
+  else if(tab==='pagos') cuerpo = panelPagos(ced, obs);
+  else if(tab==='historial') cuerpo = panelHistorial(obs);
+  else cuerpo = panelContacto(t);
+  return `
+  <div class="card"><div class="card-b"><div class="ficha-h">
+    <div class="ficha-av">${iniciales(t.nombre)}</div>
+    <div style="flex:1;min-width:220px"><h2>${esc(t.nombre)}</h2>
+      <div class="fila" style="margin-top:8px;gap:6px">
+        <span class="bdg bdg-blanco">${tipoCartera(ced)}</span>
+        ${a?`<span class="bdg bdg-azul">${esc(casa(a.casa).nombre)} · ${esc(usr(a.asesor).nombre)}</span>`:''}
+        ${esp?`<span class="bdg bdg-${ESPECIALES[esp.esp].c==='fucsia'?'fucsia':'azul'}">${svg('candado',11)} ${ESPECIALES[esp.esp].nombre} · fuera del marcador</span>`:''}
+        ${promo?`<span class="bdg bdg-menta vivo">SMS promo hasta el ${fechaCorta(promo.campana.hasta)}: ${money(promo.valor)}</span>`:''}
+        ${acsV.length?`<span class="bdg bdg-menta">${acsV.length} acuerdo(s) vigente(s)</span>`:''}
+        ${promInc?`<span class="bdg bdg-fucsia">${promInc} promesa(s) incumplida(s)</span>`:''}
+        ${excPrev.length?`<span class="bdg bdg-gris">${excPrev.length} excepción(es) previas</span>`:''}
+      </div></div>
+    <div class="dl" style="flex:1;min-width:300px;grid-template-columns:repeat(3,1fr)">
+      <div class="dt"><div class="dt-l">Saldo total</div><div class="dt-v">${cuenta(saldo)}</div></div>
+      <div class="dt"><div class="dt-l">Obligaciones</div><div class="dt-v">${obs.length}</div><div class="dt-s">${unico(obs.map(o=>o.banco)).length} banco(s)</div></div>
+      <div class="dt"><div class="dt-l">Mora máxima</div><div class="dt-v">${num(Math.max(...obs.map(diasMora)))} d</div><div class="dt-s">${franjaDe(obs.reduce((m,o)=>diasMora(o)>diasMora(m)?o:m)).nombre}</div></div>
+    </div></div></div></div>
+  ${card('Obligaciones del titular', 'Compradas a los bancos · saldo de capital al día', `<div class="tbl-wrap"><table class="t"><thead><tr><th>Obligación</th><th>Banco / portafolio</th><th>Producto</th><th class="num">Capital comprado</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
+    ${obs.map((o,i)=>`<tr class="anim" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. banco ${o.numOrig}</div></td><td>${esc(o.banco)}<div class="mini">${o.port} · compra ${fecha(IX.port[o.port].compra)}</div></td><td>${esc(o.producto)}</td>
+      <td class="num">${money(o.capital)}</td><td class="num"><b>${money(o.saldo)}</b>${o.condonado?`<div class="mini">condonado ${money(o.condonado)}</div>`:''}</td><td class="num">${num(diasMora(o))}</td>
+      <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':o.estado==='ACUERDO'?'bdg-azul':'bdg-gris'}">${estadoOb(o)}</span>`}</td></tr>`).join('')}</tbody></table></div>`, {flush:true})}
+  <div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>
+  ${cuerpo}`;
+};
+
+/* ---------------------------------------------------------------- gestionar */
+function formGestion(ced, obs){
+  const vivas = obs.filter(enMarcador), esp = obs.find(o=>o.esp);
+  const ug = obs.flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts).slice(0,4);
+  if(SES.rol==='recaudo' || SES.rol==='admin') return card('Gestión', '', vacio('Tu perfil consulta, no gestiona', 'La gestión la registran asesores y coordinadores.'));
+  return `<div class="g-21">${card('Registrar gestión', 'El árbol cambia según el tipo de contacto', `
+    ${esp?`<div class="alerta al-azul">${svg('candado')}<div><b>${ESPECIALES[esp.esp].nombre}</b><p>Esta obligación está excluida del marcador. Solo se registran novedades del proceso; no se negocia.</p></div></div>`:''}
+    <div class="form-g">
+      <div class="campo"><label>Obligación</label><select class="inp" id="gOb">${obs.map(o=>`<option value="${o.id}" ${!enMarcador(o)?'':''}>${o.id} · ${esc(o.banco)} · ${money(o.saldo)}</option>`).join('')}</select></div>
+      <div class="campo"><label>Canal</label><select class="inp" id="gCanal"><option>Llamada saliente</option><option>Llamada entrante</option><option>WhatsApp</option><option>SMS</option><option>Correo</option><option>Visita</option></select></div>
+      <div class="campo span2"><label>Tipo de contacto</label><div class="seg" id="gCont">${Object.entries(TIPIF).map(([k,g],i)=>`<button type="button" class="${i===0?'on':''}" data-k="${k}" onclick="elegirContacto('${k}')">${g.nombre}</button>`).join('')}</div></div>
+      <div class="campo span2"><label>Resultado</label><select class="inp" id="gTip" onchange="cambioTip()"></select></div>
+      <div class="campo" id="gTerc1" style="display:none"><label>Nombre del tercero</label><input class="inp" id="gTercero" placeholder="Obligatorio"></div>
+      <div class="campo" id="gTerc2" style="display:none"><label>Parentesco</label><select class="inp" id="gParen"><option value="">Selecciona</option>${PARENTESCOS.map(p=>`<option>${p}</option>`).join('')}</select></div>
+      <div class="campo" id="gMnpC"><label>Motivo de no pago</label><select class="inp" id="gMnp"><option value="">No informa</option>${MOTIVOS_NP.map(m=>`<option ${obs[0].mnp===m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="campo" id="gAgC"><label>Próximo contacto / fecha de promesa</label><input class="inp" id="gAg" type="date" value="${sumarHabiles(iso(HOY),2)}"></div>
+      <div class="campo span2"><label>Observación</label><textarea class="inp" id="gNota" placeholder="Qué dijo el titular, compromisos y próximos pasos"></textarea></div>
+    </div>
+    <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${ced}')">${svg('check')} Guardar gestión</button></div>`)}
+    ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(usr(g.u).nombre)}</div><p>${esc(g.nota)}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
+  </div>`;
+}
+function elegirContacto(k){
+  $$('#gCont button').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
+  const items = Object.entries(TIPIF[k].items);
+  $('#gTip').innerHTML = items.map(([c,t])=>`<option value="${c}">${t.n}</option>`).join('');
+  $('#gTerc1').style.display = $('#gTerc2').style.display = k==='TERCERO' ? '' : 'none';
+  $('#gMnpC').style.display = k==='DIRECTO' ? '' : 'none';
+  cambioTip();
+}
+function cambioTip(){ const t = TIP[$('#gTip')?.value]; if($('#gAgC')) $('#gAgC').style.opacity = t?.agenda ? 1 : .55; }
+VISTAS.cliente._post = null;
+function guardarGestion(ced){
+  const k = $('#gCont button.on').dataset.k, tip = $('#gTip').value, nota = $('#gNota').value.trim(), obId = $('#gOb').value;
+  if(k==='TERCERO' && (!$('#gTercero').value.trim() || !$('#gParen').value)) return toast('err','Falta el tercero','Con contacto de tercero son obligatorios el nombre y el parentesco.');
+  if(!nota) return toast('err','Escribe la observación');
+  const g = {id:'G'+String(S.seq.g++).padStart(6,'0'), ob:obId, ced, u:SES.id, ts:ahora(), contacto:k, tip, nota, canal:$('#gCanal').value};
+  if(k==='TERCERO'){ g.tercero = $('#gTercero').value.trim(); g.parentesco = $('#gParen').value; tit(ced).terceros.push({nombre:g.tercero, parentesco:g.parentesco, ts:g.ts}); }
+  if(k==='DIRECTO' && $('#gMnp').value){ g.mnp = $('#gMnp').value; ob(obId).mnp = g.mnp; }
+  if(TIP[tip]?.agenda) g.agenda = $('#gAg').value;
+  if(TIP[tip]?.esp){ const o = ob(obId); o.esp = TIP[tip].esp; auditar(SES.id, 'Estado especial', `${obId} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
+  S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIP[tip].n}`); indexar(); guardar();
+  toast('ok','Gestión guardada', TIP[tip].n);
+  if(TIP[tip]?.neg){ R.tab = 'negociar'; R.neg = {ob:obId, modalidad:TIP[tip].neg}; } render();
+  if(TIP[tip]?.esp) toast('info','Fuera del marcador', 'La obligación ya no aparecerá en la bandeja.');
+}
+/* inicializa el árbol de tipificación al pintar la pestaña */
+const _renderBase = render;
+render = function(){ _renderBase(); if(R.vista==='cliente' && (R.tab||'gestionar')==='gestionar' && $('#gTip')) elegirContacto('DIRECTO'); if(R.vista==='cliente' && R.tab==='negociar' && $('#ngOb')) calcNegociacion(true); };
+
+/* ---------------------------------------------------------------- negociar */
+function panelNegociacion(ced, obs){
+  const vivas = obs.filter(o=>enMarcador(o) && !acuerdoVigente(o.id));
+  if(SES.rol==='recaudo' || SES.rol==='admin') return card('Negociación', '', vacio('Tu perfil no negocia'));
+  if(!vivas.length) return card('Negociación', '', vacio('No hay obligaciones disponibles para negociar', 'Todas están pagadas, con acuerdo vigente o fuera del marcador.'));
+  const sel = R.neg?.ob && vivas.some(o=>o.id===R.neg.ob) ? R.neg.ob : vivas[0].id, mod = R.neg?.modalidad || 'TOTAL';
+  return `<div class="g-21">
+    ${card('Simulador de negociación', 'Política del mes + atribución de tu cargo, en vivo', `<div class="form-g">
+      <div class="campo span2"><label>Obligación</label><select class="inp" id="ngOb" onchange="calcNegociacion(true)">${vivas.map(o=>`<option value="${o.id}" ${o.id===sel?'selected':''}>${o.id} · ${esc(o.banco)} · ${esc(o.producto)} · saldo ${money(o.saldo)} · ${num(diasMora(o))} días</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Modalidad</label><div class="seg" id="ngMod">${[['TOTAL','Pago total'],['CUOTAS','Acuerdo a cuotas'],['ABONO','Abono']].map(([k,t])=>`<button type="button" class="${k===mod?'on':''}" data-k="${k}" onclick="$$('#ngMod button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'));calcNegociacion(true)">${t}</button>`).join('')}</div></div>
+      <div class="campo" id="ngCuoC"><label>Número de cuotas</label><select class="inp" id="ngCuo" onchange="calcNegociacion()">${[2,3,4,5,6,8,10,12,18,24].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
+      <div class="campo span2" id="ngAboC" style="display:none"><label>Valor del abono</label><input class="inp num" id="ngAbo" value="500000" oninput="calcNegociacion()"></div>
+      <div class="campo span2" id="ngDescC"><label>Descuento sobre el saldo: <b class="dato" id="ngDv" style="color:var(--txt)">0 %</b></label><input type="range" class="rango" id="ngD" min="0" max="90" step="1" value="0" oninput="calcNegociacion()"><div class="fila-sp mini"><span>0 %</span><span id="ngMaxTxt"></span><span>90 %</span></div></div>
+    </div>`)}
+    <div>${card('Resultado', '', `<div id="ngRes"></div>`)}</div>
+  </div>`;
+}
+function calcNegociacion(reset){
+  const o = ob($('#ngOb').value), mod = $('#ngMod button.on').dataset.k, n = mod==='CUOTAS' ? +$('#ngCuo').value : 1;
+  $('#ngCuoC').style.display = mod==='CUOTAS' ? '' : 'none'; $('#ngAboC').style.display = mod==='ABONO' ? '' : 'none'; $('#ngDescC').style.display = mod==='ABONO' ? 'none' : '';
+  const max = descuentoMaxPolitica(o, mod, n), promo = promoVigente(o.id);
+  if(reset){ $('#ngD').value = mod==='TOTAL' && promo ? Math.round((1-promo.valor/o.saldo)*100) : Math.min(max, S.atrib[SES.rol==='coordinador'?'coordinador':'asesor']); }
+  const d = mod==='ABONO' ? 0 : +$('#ngD').value;
+  $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
+  let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
+  if(promo && mod==='TOTAL' && Math.abs(valor - promo.valor) < 1000) valor = promo.valor;
+  const nv = nivelAprobacion(o, mod, n, d, SES.rol), plan = mod==='CUOTAS' ? planCuotas(valor, n, $('#ngF').value) : [{n:1, fecha:$('#ngF').value, valor}];
+  const cuotaBaja = mod==='CUOTAS' && plan[0].valor < S.politica.cuotaMin;
+  const colN = {asesor:'var(--menta)', coordinador:'var(--azul)', direccion:'var(--fucsia)'};
+  $('#ngRes').innerHTML = `<div class="sim-res">
+      <span class="ante">${mod==='TOTAL'?'El titular paga':mod==='CUOTAS'?`Valor del acuerdo en ${n} cuotas`:'Abono a capital'}</span>
+      <div class="grande" style="color:var(--menta)">${money(valor)}</div>
+      <div class="fila" style="margin-top:8px;gap:14px"><span class="mini">Saldo ${money(o.saldo)}</span>${mod!=='ABONO'?`<span class="mini">Condonación <b class="neg dato">${money(o.saldo-valor)}</b></span>`:''}</div>
+      <div class="ante" style="margin-top:16px">Quién aprueba</div>
+      <div class="nivel">${['asesor','coordinador','direccion'].map(k=>`<span class="${nv.nivel===k?'on':''}" style="--c:${colN[k]}">${{asesor:'Asesor (en línea)',coordinador:'Coordinador',direccion:'Comité de dirección'}[k]}</span>`).join('')}</div>
+      <div class="alerta ${nv.promo?'al-menta':nv.enLinea?'al-menta':nv.fueraPolitica?'al-fucsia':'al-azul'}" style="margin:12px 0 0">${svg(nv.enLinea?'check':'comite')}<div><b>${nv.promo?'SMS promo vigente':nv.enLinea?'Aprobación en línea':'Requiere aprobación'}</b><p>${nv.motivo}</p></div></div>
+      ${cuotaBaja?`<div class="alerta al-fucsia" style="margin:10px 0 0">${svg('alerta')}<div><b>Cuota por debajo del mínimo</b><p>La cuota mínima es ${money(S.politica.cuotaMin)}.</p></div></div>`:''}
+      ${mod==='CUOTAS'?`<table class="t" style="margin-top:12px"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th></tr></thead><tbody>${plan.map((c,i)=>`<tr class="anim" style="--i:${i}"><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td></tr>`).join('')}</tbody></table>`:''}
+      ${!nv.enLinea?`<div class="campo" style="margin-top:12px"><label>Soportes que acompañan la excepción</label><div style="display:grid;gap:4px">${SOPORTES_EXC.map(s=>`<label class="tx-chk"><input type="checkbox" class="ngSop" value="${esc(s)}"> ${esc(s)}</label>`).join('')}</div></div>
+        <div class="campo" style="margin-top:10px"><label>Justificación</label><textarea class="inp" id="ngJus" placeholder="Por qué se pide este descuento"></textarea></div>`:''}
+      <button class="btn btn-bloque ${nv.enLinea?'':'btn-az'}" style="margin-top:14px" ${cuotaBaja||valor<=0?'disabled':''} onclick="confirmarNegociacion()">${nv.enLinea ? svg('acuerdo')+' Crear acuerdo y enviar al correo' : svg('comite')+' Enviar a '+(nv.nivel==='coordinador'?'coordinador':'comité de dirección')}</button>
+    </div>`;
+  R._negCalc = {o, mod, n, d, valor, plan, nv};
+}
+function confirmarNegociacion(){
+  const {o, mod, n, d, valor, plan, nv} = R._negCalc;
+  if(nv.enLinea) return crearAcuerdo(o, mod, d, valor, plan, nv.promo ? 'SMS_PROMO' : 'POLITICA', SES.id);
+  const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim();
+  if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
+  const a = S.asig[o.id];
+  const e = {id:'EXC-'+String(S.seq.exc++).padStart(5,'0'), ob:o.id, ced:o.ced, u:SES.id, casa:a?.casa||SES.casa, ts:ahora(), nivel:nv.nivel,
+    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[]};
+  S.excepciones.push(e);
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
+  auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
+  R.neg = null; R.tab = 'historial'; render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
+}
+function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
+  const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:true};
+  S.acuerdos.push(ac); o.estado = 'ACUERDO';
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. Enviado a ${tit(o.ced).email}.`});
+  auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
+  R.neg = null; R.tab = 'acuerdos'; render(); verDocAcuerdo(id, true);
+}
+
+/* ---------------------------------------------------------------- acuerdos del titular */
+function panelAcuerdos(obs){
+  const acs = obs.flatMap(o=>acuerdosDe(o.id)).sort((a,b)=>b.ts-a.ts);
+  if(!acs.length) return card('Acuerdos', '', vacio('Sin acuerdos de pago', 'Se crean desde la pestaña Negociar.'));
+  return acs.map((a,i)=>{ const pag = sum(a.cuotas,c=>c.pagado), p = pag/a.valor*100;
+    return card(`${a.id} · ${a.modalidad==='TOTAL'?'Pago total':a.modalidad==='CUOTAS'?a.cuotas.length+' cuotas':'Abono'}`, `${fechaHora(a.ts)} · ${esc(usr(a.u).nombre)} · origen ${({POLITICA:'política',EXCEPCION:'excepción aprobada',SMS_PROMO:'SMS promo'})[a.origen]} · referencia ${a.ref}`, `
+      <div class="dl"><div class="dt"><div class="dt-l">Saldo base</div><div class="dt-v">${money(a.saldoBase)}</div></div><div class="dt"><div class="dt-l">Descuento</div><div class="dt-v">${pct(a.descPct,0)}</div></div>
+        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div></div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div></div>
+      <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
+      <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
+        return `<tr><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td><td class="num">${money(c.pagado)}</td><td><span class="bdg bdg-${est[1]}">${est[0]}</span></td></tr>`; }).join('')}</tbody></table>`,
+      {acc:`<span class="bdg ${a.estado==='VIGENTE'?'bdg-azul':a.estado==='CUMPLIDO'?'bdg-menta':'bdg-fucsia'}">${a.estado.toLowerCase()}</span><button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`}); }).join('');
+}
+function verDocAcuerdo(id, recien){
+  const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
+  modal(`<div class="modal-h"><div><h3>${recien?'Acuerdo creado y enviado':'Acuerdo de pago'}</h3><p>${recien?`Se envió a ${esc(t.email)} con la referencia de pago`:esc(a.id)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+    <div class="modal-b">${recien?`<div class="alerta al-menta">${svg('correo')}<div><b>Correo enviado (simulado en la demo)</b><p>El titular recibe el acuerdo con su número, el plan de pagos y la referencia para pagar en línea: el pago llega identificado solo.</p></div></div>`:''}
+    <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
+      <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">ACUERDO DE PAGO</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
+      <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
+      <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>
+      <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
+      <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#00E5A0"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
+      <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
+      <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':'Si incumple dos cuotas, el acuerdo se anula y el saldo vuelve a su valor original menos lo pagado.'}</p>
+      <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
+    </div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="toast('ok','Correo reenviado','${esc(t.email)}')">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
+}
+
+/* ---------------------------------------------------------------- pagos y soportes del titular */
+function panelPagos(ced, obs){
+  const ps = obs.flatMap(o=>IX.pagDe[o.id]||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)), sops = S.soportes.filter(s=>s.ced===ced).sort((a,b)=>b.ts-a.ts);
+  return `<div class="g-21">${card('Pagos', `${num(ps.length)} pagos · ${money(sum(ps,p=>p.valor))}`, tablaX('pagosTit', [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'}, {k:'tipo', t:'Tipo'},
+      {k:'estado', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${f.estado==='APLICADO'?'Aplicado':'Identificado'}</span>`}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
+    ${card('Cargar soporte de pago', 'Plan B: el titular pagó por fuera de la pasarela', SES.rol==='admin' ? vacio('Tu perfil no carga soportes') : `<div class="form-g">
+      <div class="campo span2"><label>Obligación</label><select class="inp" id="spOb">${obs.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.banco)}</option>`).join('')}</select></div>
+      <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>
+      <div class="campo span2"><label>Cuenta donde consignó</label><select class="inp" id="spC">${CUENTAS.filter(c=>c.id!=='PAS').map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Comprobante</label><input class="inp" type="file" id="spA" accept="image/*,application/pdf"></div></div>
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${ced}')">${svg('subir')} Cargar soporte</button>
+      ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(CUENTAS.find(c=>c.id===s.cuenta)?.nombre||'')}</p></div><span class="bdg ${s.estado==='CONCILIADO'?'bdg-menta':'bdg-azul'}">${s.estado==='CONCILIADO'?'Cruzado':'Por cruzar'}</span></div>`).join('')}`:''}`)}
+  </div>`;
+}
+function cargarSoporte(ced){
+  const v = soloNum($('#spV').value), obId = $('#spOb').value, a = S.asig[obId];
+  if(v <= 0) return toast('err','Escribe el valor del pago');
+  S.soportes.push({id:'SP'+String(S.seq.sop++).padStart(6,'0'), ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:$('#spA').files[0]?.name || `soporte_${ced}.jpg`});
+  auditar(SES.id, 'Soporte cargado', `${ced} · ${money(v)}`); guardar(); render(); toast('ok','Soporte cargado','Back office lo cruza contra el extracto del banco');
+}
+
+/* ---------------------------------------------------------------- historial y contacto */
+function panelHistorial(obs){
+  const ev = [
+    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${usr(g.u).nombre} · ${g.ob}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
+    ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
+    ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
+  ].sort((a,b)=>b.ts-a.ts);
+  return card('Historial del titular', `${num(ev.length)} eventos: gestiones, pagos y excepciones`, ev.length ? `<div class="tl">${ev.slice(0,60).map((e,i)=>`<div class="tl-it" style="--i:${i};--c:${e.c}"><b>${esc(e.t)}</b><div class="mini">${fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`).join('')}</div>` : vacio('Sin eventos'));
+}
+function panelContacto(t){
+  return `<div class="grid2">${card('Datos del titular', 'Se pide el mínimo necesario (Habeas Data)', `<div class="dl">
+      ${t.tels.map((x,i)=>`<div class="dt"><div class="dt-l">Teléfono ${i+1}</div><div class="dt-v">${x}</div></div>`).join('')}
+      <div class="dt" style="grid-column:span 2"><div class="dt-l">Correo</div><div class="dt-v" style="font-size:13px">${esc(t.email)}</div></div>
+      <div class="dt" style="grid-column:span 2"><div class="dt-l">Dirección</div><div class="dt-v" style="font-size:13px">${esc(t.direccion)} · ${esc(t.ciudad)}</div></div></div>`)}
+    ${card('Terceros contactados', 'Nombre y parentesco son obligatorios al registrar un tercero', t.terceros.length ? t.terceros.map((x,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(x.nombre)}</b><p>${esc(x.parentesco)} · ${fechaHora(x.ts)}</p></div></div>`).join('')
+      : (()=>{ const gs = (IX.obsDe[t.ced]||[]).flatMap(o=>gestionesDe(o.id)).filter(g=>g.tercero); return gs.length ? gs.slice(-6).reverse().map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(g.tercero)}</b><p>${esc(g.parentesco)} · ${fechaHora(g.ts)}</p></div></div>`).join('') : vacio('Sin terceros registrados'); })())}</div>`;
+}
+
+/* ================================================================ ACUERDOS DE PAGO */
+VISTAS.acuerdos = function(){
+  const f = alcance(), acs = S.acuerdos.filter(a=>f(ob(a.ob))), hoy = iso(HOY), en7 = iso(new Date(HOY.getTime()+7*DIA));
+  const vig = acs.filter(a=>a.estado==='VIGENTE'), tab = R.tab || 'VIGENTE';
+  const semana = vig.flatMap(a=>a.cuotas.filter(c=>c.pagado<c.valor && c.fecha>=hoy && c.fecha<=en7));
+  const vencidas = vig.flatMap(a=>a.cuotas.filter(c=>c.pagado<c.valor && c.fecha<hoy));
+  head(SES.rol==='asesor' ? 'Mis acuerdos' : 'Acuerdos de pago', 'Compromisos con su plan de cuotas y cumplimiento');
+  const lista = tab==='TODOS' ? acs : acs.filter(a=>a.estado===tab);
+  return `<div class="kpis k4">
+    ${kpi(0,'Acuerdos vigentes', cuenta(vig.length,'num'), `${money(sum(vig,porRecaudarAcuerdo))} por recaudar`, {ic:'acuerdo'})}
+    ${kpi(1,'Cuotas de esta semana', cuenta(sum(semana,c=>c.valor)), `${semana.length} cuotas vencen en 7 días`, {ic:'calendario', c:'var(--azul)'})}
+    ${kpi(2,'Cuotas vencidas', cuenta(sum(vencidas,c=>c.valor-c.pagado)), `${vencidas.length} sin pago`, {ic:'alerta', c:'var(--fucsia)'})}
+    ${kpi(3,'Cumplimiento', `<span data-cuenta="${cumplimientoAcuerdos(acs)}" data-fmt="pct">${pct(cumplimientoAcuerdos(acs))}</span>`, 'cuotas exigibles pagadas', {ic:'check', w:cumplimientoAcuerdos(acs)})}
+  </div>
+  <div class="tabs">${[['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div>
+  ${card('Acuerdos', 'Clic para abrir el titular', tablaX('acuerdos-'+tab, [
+    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${f.ced}</div>`}, {k:'modalidadN', t:'Modalidad'},
+    {k:'origenN', t:'Origen'}, {k:'casaN', t:'Casa'}, {k:'asesorN', t:'Asesor'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
+    {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''}, {k:'estadoN', t:'Estado'}],
+    lista.map(a=>{ const pc = proximaCuota(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
+      origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null, estadoN:a.estado.toLowerCase()}; })
+    .sort((a,b)=>(a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${f.ced}')`, totales:['valor','pagado']}), {flush:true})}`;
+};
+
+/* ================================================================ COMITÉ DE EXCEPCIONES */
+VISTAS.comite = function(){
+  const pend = excepcionesPara(SES).sort((a,b)=>a.ts-b.ts), dir = SES.rol==='direccion' || SES.rol==='admin';
+  const otras = dir ? S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && e.nivel==='coordinador') : [];
+  const hist = S.excepciones.filter(e=>e.estado!=='EN_ESTUDIO' && (dir || e.casa===SES.casa)).sort((a,b)=>b.ts-a.ts);
+  const aprob = hist.filter(e=>e.estado==='APROBADO').length;
+  head(dir ? 'Comité de excepciones' : 'Excepciones por aprobar', dir ? 'Negociaciones que superan la política o las atribuciones' : `Lo que supera la atribución de los asesores de ${esc(casa(SES.casa).nombre)}`);
+  return `<div class="kpis k4">
+    ${kpi(0,'En estudio', cuenta(pend.length,'num'), `${money(sum(pend,e=>e.propuesta.valor))} propuestos`, {ic:'comite', c:'var(--azul)'})}
+    ${kpi(1,'Condonación solicitada', cuenta(sum(pend,e=>e.propuesta.saldo-e.propuesta.valor)), 'si se aprueba todo', {ic:'balanza', c:'var(--fucsia)'})}
+    ${kpi(2,'Tasa de aprobación', `<span data-cuenta="${hist.length?aprob/hist.length*100:0}" data-fmt="pct">${pct(hist.length?aprob/hist.length*100:0)}</span>`, `${hist.length} decididas`, {ic:'check', w:hist.length?aprob/hist.length*100:0})}
+    ${kpi(3, dir?'En coordinadores':'Decididas por la casa', cuenta(dir?otras.length:hist.length,'num'), dir?'por debajo de su nivel':'histórico', {ic:'casa'})}
+  </div>
+  ${pend.length ? pend.map((e,i)=>tarjetaExcepcion(e,i)).join('') : card('Bandeja al día', '', vacio('No hay excepciones esperando tu decisión'))}
+  ${card('Decisiones anteriores', 'Trazabilidad: quién decidió, cuándo y por qué', tablaX('excHist', [{k:'id', t:'Excepción'}, {k:'fecha', t:'Radicada', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'},
+    {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor propuesto', num:1, tipo:'money'}, {k:'estado', t:'Decisión', html:f=>`<span class="bdg ${f.estado==='APROBADO'?'bdg-menta':f.estado==='NEGADO'?'bdg-fucsia':'bdg-azul'}">${f.estado.toLowerCase()}</span>`},
+    {k:'decide', t:'Decidió'}, {k:'nota', t:'Nota'}],
+    hist.map(e=>{ const d = e.decisiones[e.decisiones.length-1]; return {id:e.id, fecha:iso(e.ts), ced:e.ced, nombre:tit(e.ced).nombre, casaN:casa(e.casa).nombre, descPct:e.propuesta.descPct, valor:e.propuesta.valor, estado:e.estado, decide:d?usr(d.u).nombre:'—', nota:d?.nota||''}; }),
+    {click:f=>`verTitular('${f.ced}')`}), {flush:true})}`;
+};
+function tarjetaExcepcion(e, i){
+  const o = ob(e.ob), t = tit(e.ced), max = descuentoMaxPolitica(o, e.propuesta.modalidad, e.propuesta.cuotas);
+  const prom = promesasIncumplidas(e.ced), prev = S.excepciones.filter(x=>x.ced===e.ced && x.id!==e.id);
+  const pagos12 = sum((IX.pagDe[o.id]||[]), p=>p.valor), horas = Math.round((ahora()-e.ts)/3600000);
+  return `<div class="card" style="animation-delay:${i*.06}s"><div class="card-h"><div><span class="ante">${e.id} · radicada hace ${horas < 48 ? horas+' h' : Math.round(horas/24)+' días'} por ${esc(usr(e.u).nombre)} (${esc(casa(e.casa).nombre)})</span>
+      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">C.C. ${e.ced}</span></h2></div>
+      <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
+    <div class="card-b"><div class="dl">
+      <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
+      <div class="dt"><div class="dt-l">Propuesta</div><div class="dt-v pos">${money(e.propuesta.valor)}</div><div class="dt-s">${e.propuesta.modalidad==='TOTAL'?'pago total':e.propuesta.cuotas+' cuotas'}</div></div>
+      <div class="dt"><div class="dt-l">Descuento pedido</div><div class="dt-v ${e.propuesta.descPct>max?'neg':''}">${pct(e.propuesta.descPct,0)}</div><div class="dt-s">política permite ${pct(max,1)}</div></div>
+      <div class="dt"><div class="dt-l">Historial del titular</div><div class="dt-v" style="font-size:13px">${prom} promesas incumplidas</div><div class="dt-s">${prev.length} excepciones previas · ${money(pagos12)} pagados</div></div>
+    </div>
+    <p style="margin:14px 0 8px;font-size:13px">${esc(e.motivo)}</p>
+    <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('documento',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes adjuntos</span>'}</div>
+    <div class="fila" style="margin-top:14px;justify-content:flex-end"><input class="inp" id="nota-${e.id}" placeholder="Nota de la decisión (obligatoria para negar o reconsiderar)" style="flex:1;min-width:220px">
+      <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${e.id}','NEGADO')">${svg('x')} Negar</button>
+      <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${e.id}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
+      <button class="btn btn-sm" onclick="decidirExcepcion('${e.id}','APROBADO')">${svg('check')} Aprobar</button></div>
+  </div></div>`;
+}
+function decidirExcepcion(id, estado){
+  const e = S.excepciones.find(x=>x.id===id), nota = $('#nota-'+id).value.trim();
+  if(estado!=='APROBADO' && !nota) return toast('err','Escribe la nota','Al negar o reconsiderar, el asesor necesita saber por qué.');
+  e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: nota || 'Aprobado por comité.'});
+  const o = ob(e.ob);
+  if(estado==='APROBADO' && enMarcador(o) && !acuerdoVigente(o.id)){
+    const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
+    const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
+    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true});
+    o.estado = 'ACUERDO';
+  }
+  auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}`); indexar(); guardar(); render();
+  toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? 'Se creó el acuerdo y se envió al titular' : 'El asesor recibe la decisión en el historial');
+}

@@ -1,0 +1,445 @@
+/* ============================================================================
+   02 · DATOS — catálogos, modelo de datos y generador de datos ficticios
+   El estado S replica las tablas que tendrá la base SQL (ver docs/modelo-de-datos.md):
+   casas, usuarios, portafolios, titulares, obligaciones, asignaciones, gestiones,
+   acuerdos, excepciones, campañas, movimientos, soportes, pagos, paz y salvos, cierres, auditoría.
+   TODO es ficticio: empresas, bancos, personas y cifras. Determinista (semilla fija).
+   ============================================================================ */
+const CONFIG = {
+  producto: 'Gestor de Cobranzas',
+  empresa: 'Zenit Recuperaciones S.A.S.',      // cliente ficticio de la demo (configurable)
+  nitEmpresa: '901.000.000-0',
+  LS_KEY: 'gc_demo_v1',
+  SEMILLA: 'gestor-cobranzas-datamark360-v1',
+};
+const HOY = new Date(2026, 9, 15, 10, 30);       // fecha fija de la demo: 15 oct 2026
+const ahora = () => { const d = new Date(); return new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()).getTime(); };
+const PER_ACTUAL = periodo(HOY);
+
+/* ---------------------------------------------------------------- catálogos */
+const ROLES = {
+  direccion:   {nombre:'Dirección de cobranza', corto:'Dirección', ic:'diana'},
+  coordinador: {nombre:'Coordinador de casa', corto:'Coordinador', ic:'comite'},
+  asesor:      {nombre:'Asesor de cobranza', corto:'Asesor', ic:'telefono'},
+  recaudo:     {nombre:'Back office de recaudo', corto:'Recaudo', ic:'recaudo'},
+  admin:       {nombre:'Administrador', corto:'Admin', ic:'engranaje'},
+};
+const CUENTAS = [
+  {id:'BC-AH', nombre:'Bancolombia Ahorros ****4821'},
+  {id:'BC-CC', nombre:'Bancolombia Corriente ****1093'},
+  {id:'BV-AH', nombre:'BBVA Ahorros ****7752'},
+  {id:'PAS',   nombre:'Pasarela de pagos (recaudo en línea)'},
+];
+const FRANJAS = [
+  {id:'F1', nombre:'181 a 360 días', min:181, max:360},
+  {id:'F2', nombre:'361 a 720 días', min:361, max:720},
+  {id:'F3', nombre:'721 a 1.080 días', min:721, max:1080},
+  {id:'F4', nombre:'1.081 a 1.800 días', min:1081, max:1800},
+  {id:'F5', nombre:'Más de 1.800 días', min:1801, max:1e9},
+];
+const ESPECIALES = {
+  INSOLVENCIA: {nombre:'Ley de insolvencia', c:'azul'},
+  LIQUIDACION: {nombre:'Liquidación patrimonial', c:'azul'},
+  PQR:         {nombre:'PQR / Superintendencia', c:'fucsia'},
+  RECOMPRA:    {nombre:'Recompra al banco', c:'gris'},
+  SUSTITUCION: {nombre:'Sustitución del banco', c:'gris'},
+  FALLECIDO:   {nombre:'Titular fallecido', c:'gris'},
+};
+/* Árbol de tipificación: contacto → resultado. efectivo = cuenta como contacto efectivo
+   (las confirmaciones NO suman otra vez: el acuerdo ya contó). */
+const TIPIF = {
+  DIRECTO: {nombre:'Contacto directo (titular)', items:{
+    ACT:{n:'Acuerdo de pago total', ef:1, neg:'TOTAL'}, ACC:{n:'Acuerdo de pago a cuotas', ef:1, neg:'CUOTAS'}, ABO:{n:'Abono', ef:1, neg:'ABONO'},
+    PRO:{n:'Promesa de pago', ef:1, agenda:1}, CPT:{n:'Confirmación de pago total', ef:0}, CPC:{n:'Confirmación de pago de cuota', ef:0},
+    CPA:{n:'Confirmación de abono', ef:0}, VLL:{n:'Volver a llamar', ef:0, agenda:1}, NEG:{n:'Negativa de pago', ef:0},
+    EXC:{n:'Trámite de excepción', ef:1}, RCL:{n:'Reclamación / PQR', ef:0, esp:'PQR'}, INS:{n:'Informa proceso de insolvencia', ef:0, esp:'INSOLVENCIA'} }},
+  TERCERO: {nombre:'Contacto con tercero', items:{
+    MST:{n:'Deja mensaje con tercero', ef:0}, INF:{n:'Tercero brinda información', ef:0}, TFA:{n:'Tercero informa fallecimiento', ef:0, esp:'FALLECIDO'} }},
+  NO_CONTACTO: {nombre:'Sin contacto', items:{
+    NCT:{n:'No contesta', ef:0}, BUZ:{n:'Buzón de voz', ef:0}, ERR:{n:'Número errado', ef:0}, APA:{n:'Apagado / fuera de servicio', ef:0}, LOC:{n:'Localizado: nuevo dato de contacto', ef:0} }},
+};
+const TIP = Object.fromEntries(Object.entries(TIPIF).flatMap(([g,o])=>Object.entries(o.items).map(([k,v])=>[k,{...v, g}])));
+TIP.SMP = {n:'Confirmación SMS promo', ef:0, g:'DIRECTO', restringida:1};
+const PARENTESCOS = ['Cónyuge','Madre','Padre','Hijo(a)','Hermano(a)','Compañero(a) de trabajo','Vecino(a)','Otro familiar','Amigo(a)'];
+const MOTIVOS_NP = ['Desempleo','Disminución de ingresos','Sobreendeudamiento','Enfermedad','No reconoce la deuda','Prioriza otras deudas','Viaje / fuera del país','Otro'];
+const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de vivienda','Certificado de no propiedad de vehículo','Carta del titular','Soporte de desempleo','Historia clínica'];
+
+/* ---------------------------------------------------------------- estado */
+let S = null;
+const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
+function cargarEstado(){
+  try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
+  S = construirEstado(); guardar();
+}
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+
+/* índices en memoria (no se guardan) */
+let IX = {};
+function indexar(){
+  IX = {
+    tit: Object.fromEntries(S.titulares.map(t=>[t.ced,t])),
+    ob: Object.fromEntries(S.obligaciones.map(o=>[o.id,o])),
+    obsDe: agrupar(S.obligaciones, o=>o.ced),
+    usr: Object.fromEntries(S.usuarios.map(u=>[u.id,u])),
+    casa: Object.fromEntries(S.casas.map(c=>[c.id,c])),
+    port: Object.fromEntries(S.portafolios.map(p=>[p.id,p])),
+    gesDe: agrupar(S.gestiones, g=>g.ob),
+    acDe: agrupar(S.acuerdos, a=>a.ob),
+    pagDe: agrupar(S.pagos, p=>p.ob),
+    excDe: agrupar(S.excepciones, e=>e.ob),
+  };
+}
+const tit = ced => IX.tit[ced];
+const ob = id => IX.ob[id];
+const usr = id => IX.usr[id] || {nombre:'—'};
+const casa = id => IX.casa[id] || {nombre:'Sin asignar', id:'—'};
+
+/* ================================================================ GENERADOR */
+function construirEstado(){
+  const rnd = mulberry32(semilla(CONFIG.SEMILLA));
+  const r = (a,b) => a + rnd()*(b-a), ri = (a,b) => Math.floor(r(a,b+1)), pick = a => a[Math.floor(rnd()*a.length)];
+  const pickW = (pares) => { const t = sum(pares, p=>p[1]); let x = rnd()*t; for(const [v,w] of pares){ if((x-=w) <= 0) return v; } return pares[0][0]; };
+  const red = (v, m=1000) => Math.round(v/m)*m;
+  const NOM_F = ['Ana','Luisa','Carolina','Diana','Paula','Marcela','Sandra','Natalia','Claudia','Juliana','Andrea','Viviana','Lorena','Adriana','Mónica','Patricia','Gloria','Liliana','Yolanda','Daniela','Camila','Valentina','Esperanza','Rocío','Martha'];
+  const NOM_M = ['Carlos','Andrés','Jorge','Luis','Juan','Diego','Felipe','Óscar','Javier','Hernán','Fabio','Mauricio','Ricardo','Sergio','Iván','Wilson','Fernando','Alejandro','Camilo','Julián','Edwin','Héctor','Nelson','Gustavo','Álvaro'];
+  const APE = ['Gómez','Rodríguez','Martínez','López','García','Hernández','Pérez','Sánchez','Ramírez','Torres','Díaz','Vargas','Moreno','Rojas','Jiménez','Castro','Ruiz','Ortiz','Suárez','Mejía','Cárdenas','Velásquez','Ospina','Quintero','Bermúdez','Salazar','Arango','Cifuentes','Patiño','Restrepo','Gutiérrez','Medina','Guzmán','Pardo','Acosta','Peña','Cortés','Ríos','Valencia','Montoya'];
+  const nombre = () => `${rnd()<.5?pick(NOM_F):pick(NOM_M)} ${pick(APE)} ${pick(APE)}`;
+  const CIUDADES = [['Bogotá',30],['Medellín',13],['Cali',11],['Barranquilla',8],['Bucaramanga',6],['Cartagena',5],['Pereira',4],['Manizales',3],['Ibagué',4],['Villavicencio',4],['Cúcuta',5],['Neiva',3],['Pasto',2],['Santa Marta',2]];
+  const PRODUCTOS = [['Tarjeta de crédito',38],['Libre inversión',28],['Crédito rotativo',14],['Libranza',8],['Vehículo',5],['Microcrédito',7]];
+
+  /* casas y usuarios */
+  const casas = [
+    {id:'INT', nombre:'Equipo interno', tipo:'Interna', comision:0, enfoque:'Cartera enfoque y saldos altos', participacion:0},
+    {id:'ATL', nombre:'Gestión Atlas', tipo:'Externa', comision:30, enfoque:'Call center masivo', participacion:30},
+    {id:'PRI', nombre:'Recaudo Prisma', tipo:'Externa', comision:28, enfoque:'Call center y campo', participacion:25},
+    {id:'DEL', nombre:'Contacto Delta', tipo:'Externa', comision:25, enfoque:'Mensajería y call center', participacion:20},
+    {id:'VER', nombre:'Vértice Cobranzas', tipo:'Externa', comision:27, enfoque:'Call center', participacion:25},
+    {id:'ORI', nombre:'Jurídica Orión', tipo:'Externa', comision:20, enfoque:'Jurídica e insolvencias', participacion:0},
+  ];
+  const usuarios = [
+    {id:'U01', usuario:'direccion', clave:'DIR1234', nombre:'Andrea Restrepo Mejía', rol:'direccion', casa:'INT', cargo:'Directora de cobranza'},
+    {id:'U02', usuario:'recaudo', clave:'REC1234', nombre:'Camila Duarte Ríos', rol:'recaudo', casa:'INT', cargo:'Analista de recaudo y aplicación'},
+    {id:'U03', usuario:'admin', clave:'ADM1234', nombre:'Administrador de la plataforma', rol:'admin', casa:'INT', cargo:'Administración'},
+  ];
+  const nAse = {INT:4, ATL:3, PRI:3, DEL:2, VER:2, ORI:2};
+  let un = 4;
+  casas.forEach(c=>{
+    if(c.id!=='INT') usuarios.push({id:'U'+String(un++).padStart(2,'0'), usuario: c.id==='ATL' ? 'coordinador' : 'coord.'+c.id.toLowerCase(), clave: c.id==='ATL' ? 'COO1234' : 'COO1234', nombre:nombre(), rol:'coordinador', casa:c.id, cargo:'Coordinador de '+c.nombre});
+    for(let k=0;k<nAse[c.id];k++){
+      const primero = c.id==='INT' && k===0;
+      usuarios.push({id:'U'+String(un++).padStart(2,'0'), usuario: primero ? 'asesor' : `ase.${c.id.toLowerCase()}${k+1}`, clave:'ASE1234', nombre:nombre(), rol:'asesor', casa:c.id, cargo: c.id==='ORI' ? 'Abogado(a) de cobranza' : 'Asesor(a) de cobranza'});
+    }
+  });
+  const asesoresDe = id => usuarios.filter(u=>u.rol==='asesor' && u.casa===id);
+
+  /* portafolios comprados */
+  const portafolios = [
+    {id:'P01', banco:'Banco Altavista', compra:'2023-03-15', precioPct:8.5, n:700},
+    {id:'P02', banco:'Banco Meridiano', compra:'2024-02-20', precioPct:7.2, n:640},
+    {id:'P03', banco:'Financiera Nogal', compra:'2024-11-08', precioPct:9.4, n:520},
+    {id:'P04', banco:'Banco Cumbre', compra:'2025-08-25', precioPct:10.6, n:460},
+  ];
+
+  /* titulares y obligaciones */
+  const titulares = [], obligaciones = [];
+  let nOb = 1;
+  const nuevoTitular = () => {
+    let ced; do{ ced = String(ri(10000000, 1099999999)); }while(titulares.some(t=>t.ced===ced) && false);
+    const n = nombre(), base = n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(' ');
+    const t = {ced, nombre:n, ciudad:pickW(CIUDADES), tels:[`3${ri(0,2)}${ri(0,9)}${ri(1000000,9999999)}`], email:`${base[0]}.${base[1]}${ri(1,99)}@correo-demo.co`,
+      direccion:`${pick(['Calle','Carrera','Avenida','Transversal','Diagonal'])} ${ri(1,140)} # ${ri(1,99)}-${ri(1,99)}`, terceros:[]};
+    if(rnd()<.55) t.tels.push(`3${ri(0,2)}${ri(0,9)}${ri(1000000,9999999)}`);
+    if(rnd()<.3) t.tels.push(`60${ri(1,8)}${ri(2000000,7999999)}`);
+    titulares.push(t); return t;
+  };
+  portafolios.forEach(p=>{
+    const compra = aFecha(p.compra);
+    for(let i=0;i<p.n;i++){
+      /* 12 % de las obligaciones son de un titular que ya existe (multiproducto / multibanco) */
+      const t = titulares.length > 60 && rnd() < .12 ? titulares[Math.floor(rnd()*titulares.length)] : nuevoTitular();
+      const cap = red(Math.exp(r(Math.log(900000), Math.log(62000000))) * (rnd()<.08 ? 1.8 : 1), 1000);
+      const diasMoraCompra = ri(185, 1500);
+      const fMora = new Date(compra.getTime() - diasMoraCompra*DIA);
+      const antig = (HOY - compra) / (365*DIA);                          // años desde la compra
+      const pagadoAntes = rnd() < .38 ? red(cap * r(.02, Math.min(.45, .12 + antig*.12)), 1000) : 0;
+      obligaciones.push({id:'OB'+String(nOb++).padStart(5,'0'), port:p.id, ced:t.ced, banco:p.banco, producto:pickW(PRODUCTOS),
+        numOrig:String(ri(1e9, 9.9e9)).slice(0,10), capital:cap, pagadoAntes, fMora:iso(fMora), saldo:cap - pagadoAntes, condonado:0,
+        estado:'ACTIVA', esp:null, mnp:rnd()<.7 ? pickW(MOTIVOS_NP.map((m,k)=>[m,[22,26,24,10,6,8,2,2][k]])) : null, saldoADA:null});
+    }
+    p.capital = sum(obligaciones.filter(o=>o.port===p.id), o=>o.capital);
+    p.precio = red(p.capital * p.precioPct/100, 1000);
+    p.recaudoAntes = sum(obligaciones.filter(o=>o.port===p.id), o=>o.pagadoAntes);
+  });
+  /* estados especiales (excluidos del marcador) */
+  obligaciones.forEach(o=>{
+    const x = rnd();
+    o.esp = x < .028 ? 'INSOLVENCIA' : x < .036 ? 'LIQUIDACION' : x < .045 ? 'PQR' : x < .049 ? 'RECOMPRA' : x < .052 ? 'SUSTITUCION' : x < .056 ? 'FALLECIDO' : null;
+    if(o.esp==='RECOMPRA' || o.esp==='SUSTITUCION'){ o.estado = 'DEVUELTA'; }
+  });
+
+  /* ------------------------------------------------ asignación (reparto de octubre) */
+  const asig = {}, asigHist = [];
+  const repartir = (o) => {
+    if(o.esp==='INSOLVENCIA' || o.esp==='LIQUIDACION') return 'ORI';
+    if(o.saldo > 30000000) return 'INT';
+    return pickW([['ATL',30],['PRI',25],['DEL',20],['VER',25]]);
+  };
+  const cargaAse = {};
+  obligaciones.forEach(o=>{
+    if(o.estado==='DEVUELTA') return;
+    const c = repartir(o), ases = asesoresDe(c);
+    const a = ases.reduce((m,u)=>(cargaAse[u.id]||0) < (cargaAse[m.id]||0) ? u : m, ases[0]);
+    cargaAse[a.id] = (cargaAse[a.id]||0) + 1;
+    asig[o.id] = {casa:c, asesor:a.id, desde:'2026-10-01'};
+    /* el historial guarda solo los cambios; la asignación de apertura vive en asig (desde 2026-10-01) */
+  });
+
+  /* ------------------------------------------------ pagos históricos (abr–sep) y de octubre */
+  const pagos = [], acuerdos = [], pys = [];
+  let nPago = 1, nAc = 1, nPys = 1;
+  const pesoDia = (d, ultimo) => (d===15||d===16 ? 2.3 : d>=ultimo-2 ? 2.1 : d<=5 ? 1.5 : 1) ;
+  const diaPonderado = (y, m, hasta) => { const ult = new Date(y, m+1, 0).getDate(), top = Math.min(hasta||ult, ult);
+    const pares = []; for(let d=1; d<=top; d++){ const dw = new Date(y,m,d).getDay(); pares.push([d, pesoDia(d,ult) * (dw===0 ? .25 : dw===6 ? .6 : 1)]); } return pickW(pares); };
+  const canalDe = () => pickW([['Pasarela',60],['Consignación',29],['Transferencia',11]]);
+  const cuentaDe = canal => canal==='Pasarela' ? 'PAS' : pickW([['BC-AH',55],['BC-CC',25],['BV-AH',20]]);
+  const vivas = () => obligaciones.filter(o=>o.estado==='ACTIVA' && !o.esp && o.saldo > 200000);
+  const METAS_HIST = {'2026-04':588e6,'2026-05':612e6,'2026-06':640e6,'2026-07':603e6,'2026-08':655e6,'2026-09':631e6};
+  const nuevoAcuerdo = (o, modalidad, descPct, cuotas, f0, origen, u) => {
+    const base = o.saldo, valor = red(base*(1-descPct/100), 1000), plan = [];
+    const nC = modalidad==='CUOTAS' ? cuotas : 1;
+    for(let k=0;k<nC;k++){ const fc = new Date(aFecha(f0).getTime() + k*30*DIA); plan.push({n:k+1, fecha:iso(fc), valor: k===nC-1 ? valor - red(valor/nC,1000)*(nC-1) : red(valor/nC,1000), pagado:0}); }
+    const ac = {id:`AC-${aFecha(f0).getFullYear()}-${String(nAc).padStart(6,'0')}`, ref:'REF'+String(700000+nAc*7), ob:o.id, ced:o.ced, ts:aFecha(f0).getTime() - ri(1,6)*DIA, u,
+      casa:asig[o.id]?.casa, modalidad, saldoBase:base, descPct, valor, cuotas:plan, estado:'VIGENTE', origen, aprobadoPor:u, correo:true};
+    nAc++; acuerdos.push(ac); return ac;
+  };
+  const registrarPago = (o, fechaP, valor, extra={}) => {
+    const canal = extra.canal || canalDe(), a = asig[o.id];
+    const p = {id:'PG'+String(nPago++).padStart(6,'0'), ob:o.id, ced:o.ced, fecha:fechaP, valor, canal, cuenta:cuentaDe(canal),
+      origen: canal==='Pasarela' ? 'PASARELA' : 'SOPORTE', estado:'APLICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:extra.acuerdo||null, tipo:extra.tipo||'Abono', aplicadoTs:aFecha(fechaP).getTime()+DIA};
+    pagos.push(p); return p;
+  };
+  Object.entries(METAS_HIST).forEach(([per, meta])=>{
+    const [y, m] = per.split('-').map(Number), objetivo = meta * r(.9, 1.06);
+    let acum = 0, guard = 0;
+    while(acum < objetivo && guard++ < 4000){
+      const pool = vivas(), o = pool[Math.floor(rnd()*pool.length)]; if(!o) break;
+      const d = diaPonderado(y, m-1), f = iso(new Date(y, m-1, d)), x = rnd();
+      if(x < .14){                                                     // pago total con descuento
+        const desc = ri(25, 62), ac = nuevoAcuerdo(o, 'TOTAL', desc, 1, f, rnd()<.18?'SMS_PROMO':rnd()<.3?'EXCEPCION':'POLITICA', asig[o.id]?.asesor);
+        const p = registrarPago(o, f, ac.valor, {acuerdo:ac.id, tipo:'Pago total'});
+        ac.cuotas[0].pagado = ac.valor; ac.cuotas[0].pagoId = p.id; ac.estado = 'CUMPLIDO';
+        o.condonado = o.saldo - ac.valor; o.saldo = 0; o.estado = 'PAGADA'; acum += ac.valor;
+        pys.push({id:'PYS'+String(nPys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:f, emision:iso(new Date(aFecha(f).getTime()+4*DIA)), estado:'EMITIDO', validaciones:['Pago igual al valor acordado','Acuerdo de pago total vigente','Pago dentro de la vigencia']});
+      }else{
+        const v = red(Math.max(150000, o.saldo * (x < .75 ? r(.03,.09) : r(.015,.05))), 1000);
+        const val = Math.min(v, o.saldo); registrarPago(o, f, val, {tipo: x < .75 ? 'Cuota de acuerdo' : 'Abono'});
+        o.saldo -= val; acum += val;
+      }
+    }
+  });
+
+  /* acuerdos vigentes a cuotas (plan en curso, algunos con cuotas ya pagadas en septiembre/octubre) */
+  vivas().filter(()=>rnd() < .12).slice(0, 270).forEach(o=>{
+    const nC = pick([3,4,6,6,8,10,12]), desc = ri(8, 32), f0 = iso(new Date(2026, pick([6,7,8,9]), ri(1,28)));
+    const ac = nuevoAcuerdo(o, 'CUOTAS', desc, nC, f0, rnd()<.15?'EXCEPCION':'POLITICA', asig[o.id]?.asesor);
+    ac.cuotas.forEach(c=>{
+      const fc = aFecha(c.fecha);
+      if(fc < HOY && fc >= new Date(2026,3,1)){
+        if(rnd() < .78){
+          const dPago = new Date(Math.min(fc.getTime() + ri(-2,4)*DIA, HOY.getTime() - DIA));
+          const p = registrarPago(o, iso(dPago), c.valor, {acuerdo:ac.id, tipo:'Cuota de acuerdo'}); c.pagado = c.valor; c.pagoId = p.id; o.saldo -= c.valor;
+        }
+      }
+    });
+    const vencidasSinPago = ac.cuotas.filter(c=>aFecha(c.fecha) < new Date(HOY.getTime()-5*DIA) && !c.pagado).length;
+    if(vencidasSinPago >= 2) ac.estado = 'INCUMPLIDO';
+    if(o.saldo <= 0){ o.saldo = 0; o.estado='PAGADA'; ac.estado='CUMPLIDO'; }
+    else if(ac.estado==='VIGENTE') o.estado = 'ACUERDO';
+  });
+
+  /* pagos totales de octubre con acuerdo: cierran la obligación y disparan el paz y salvo;
+     los tres últimos quedan con acuerdo vigente y su pago llega hoy por la pasarela */
+  const totalesHoy = [];
+  vivas().filter(o=>!acuerdos.some(a=>a.ob===o.id && a.estado==='VIGENTE')).slice(40, 52).forEach((o,k)=>{
+    const f = iso(new Date(2026, 9, 3 + k)), ac = nuevoAcuerdo(o, 'TOTAL', ri(30,55), 1, f, k%4===0 ? 'SMS_PROMO' : 'POLITICA', asig[o.id]?.asesor);
+    if(k < 9){ const p = registrarPago(o, f, ac.valor, {acuerdo:ac.id, tipo:'Pago total', canal:'Pasarela'}); ac.cuotas[0].pagado = ac.valor; ac.cuotas[0].pagoId = p.id; ac.estado = 'CUMPLIDO'; o.condonado = o.saldo - ac.valor; o.saldo = 0; o.estado = 'PAGADA'; }
+    else { ac.cuotas[0].fecha = '2026-10-15'; o.estado = 'ACUERDO'; totalesHoy.push(ac); }
+  });
+
+  /* octubre: el mes en curso (recaudo flojo frente a la meta, para que la proyección hable) */
+  const octubre = [];
+  for(let guard=0, acum=0; acum < 120e6 && guard < 1500; guard++){
+    const pool = vivas(), o = pool[Math.floor(rnd()*pool.length)]; if(!o) break;
+    const d = diaPonderado(2026, 9, 14), f = iso(new Date(2026, 9, d));
+    const x = rnd(), v = x < .08 ? red(o.saldo*r(.4,.7),1000) : red(Math.max(150000, o.saldo*r(.02,.07)),1000), val = Math.min(v, o.saldo);
+    const p = registrarPago(o, f, val, {tipo: x < .08 ? 'Pago total' : x < .7 ? 'Cuota de acuerdo' : 'Abono'});
+    if(x < .08){ o.condonado = o.saldo - val; o.saldo = 0; o.estado = 'PAGADA'; }
+    else o.saldo -= val;
+    acum += val; octubre.push(p);
+  }
+  /* los pagos de los últimos dos días quedan identificados pero sin aplicar (los aplica back office) */
+  pagos.filter(p=>p.fecha >= '2026-10-13').forEach(p=>{ p.estado = 'IDENTIFICADO'; p.aplicadoTs = null;
+    const o = obligaciones.find(x=>x.id===p.ob); if(!o) return;
+    o.saldo += p.valor; if(o.estado==='PAGADA'){ o.estado='ACTIVA'; o.saldo += o.condonado; o.condonado = 0; }
+    const ac = p.acuerdo && acuerdos.find(a=>a.id===p.acuerdo);
+    if(ac){ ac.cuotas.forEach(c=>{ if(c.pagoId===p.id){ c.pagado = 0; c.pagoId = null; } }); if(ac.estado==='CUMPLIDO') ac.estado = 'VIGENTE'; if(ac.estado==='VIGENTE') o.estado = 'ACUERDO'; } });
+
+  /* ------------------------------------------------ extracto bancario de octubre y soportes */
+  const movimientos = [], soportes = [];
+  let nMov = 1, nSop = 1;
+  const DESC_BANCO = ['CONSIGNACION EFECTIVO','TRANSF RECIBIDA','PAGO PSE','CONSIG CORRESPONSAL','ABONO TRANSF ACH'];
+  pagos.filter(p=>p.fecha >= '2026-10-01').forEach(p=>{
+    const mv = {id:'MV'+String(nMov++).padStart(6,'0'), cuenta:p.cuenta, fecha:p.fecha, valor:p.valor, desc: p.canal==='Pasarela' ? `PASARELA ${p.acuerdo ? IXref(p.acuerdo) : 'PAGO EN LINEA'}` : pick(DESC_BANCO)+' '+ri(100000,999999),
+      estado:'CONCILIADO', pago:p.id};
+    p.mov = mv.id; movimientos.push(mv);
+    if(p.origen==='SOPORTE') soportes.push({id:'SP'+String(nSop++).padStart(6,'0'), ob:p.ob, ced:p.ced, valor:p.valor, fecha:p.fecha, cuenta:p.cuenta, u:p.asesor, casa:p.casa, estado:'CONCILIADO', mov:mv.id, ts:aFecha(p.fecha).getTime()+ri(2,20)*3600000, archivo:`soporte_${p.ced}_${p.fecha}.jpg`});
+  });
+  function IXref(acId){ const a = acuerdos.find(x=>x.id===acId); return a ? a.ref : 'PAGO EN LINEA'; }
+  /* pendientes del día: soportes cargados que esperan su movimiento, y movimientos que nadie reclama */
+  const candidatos = vivas().slice(0);
+  for(let k=0;k<16;k++){
+    const o = candidatos[Math.floor(rnd()*candidatos.length)], a = asig[o.id], v = red(Math.max(150000, o.saldo*r(.03,.08)),1000), f = pick(['2026-10-14','2026-10-15','2026-10-13']), cta = pickW([['BC-AH',60],['BC-CC',25],['BV-AH',15]]);
+    soportes.push({id:'SP'+String(nSop++).padStart(6,'0'), ob:o.id, ced:o.ced, valor:v, fecha:f, cuenta:cta, u:a?.asesor, casa:a?.casa, estado:'PENDIENTE', mov:null, ts:aFecha(f).getTime()+ri(8,17)*3600000, archivo:`soporte_${o.ced}_${f}.jpg`});
+    if(k < 11) movimientos.push({id:'MV'+String(nMov++).padStart(6,'0'), cuenta:cta, fecha: k%3===0 ? f : iso(new Date(aFecha(f).getTime()+DIA*(f==='2026-10-15'?0:1))), valor:v, desc:pick(DESC_BANCO)+' '+ri(100000,999999), estado:'PENDIENTE', pago:null});
+  }
+  for(let k=0;k<23;k++){                                               // consignaciones sin identificar
+    const f = iso(new Date(2026, 9, ri(1,15))), cta = pickW([['BC-AH',55],['BC-CC',30],['BV-AH',15]]);
+    movimientos.push({id:'MV'+String(nMov++).padStart(6,'0'), cuenta:cta, fecha:f, valor:red(r(90000, 2400000),100), desc:pick(DESC_BANCO)+' '+ri(100000,999999), estado: f >= '2026-10-14' ? 'PENDIENTE' : 'SIN_IDENTIFICAR', pago:null});
+  }
+  /* pasarela de hoy: llegan con la referencia del acuerdo y se identifican solas */
+  [...totalesHoy, ...acuerdos.filter(a=>a.estado==='VIGENTE' && a.modalidad==='CUOTAS').slice(0,5)].forEach(a=>{
+    const c = a.cuotas.find(x=>!x.pagado); if(!c) return;
+    movimientos.push({id:'MV'+String(nMov++).padStart(6,'0'), cuenta:'PAS', fecha:'2026-10-15', valor:c.valor, desc:`PASARELA ${a.ref}`, estado:'PENDIENTE', pago:null});
+  });
+
+  /* ------------------------------------------------ auditoría de saldos (conciliación inicial)
+     Saldo ADA = lo que dice la base maestra de la empresa. Debería ser capital − pagos − condonado.
+     Se siembran diferencias para que la auditoría las encuentre (incluido el caso grave:
+     saldo en cero sin recaudo que lo respalde). */
+  obligaciones.forEach(o=>{ o.saldoADA = o.saldo; });
+  const conSaldo = obligaciones.filter(o=>o.saldo > 1500000 && o.estado!=='DEVUELTA');
+  for(let k=0;k<38;k++){
+    const o = conSaldo[Math.floor(rnd()*conSaldo.length)], t = rnd();
+    if(t < .32) o.saldoADA = 0, o.difTipo = 'Saldo en cero sin recaudo que lo respalde';
+    else if(t < .62) o.saldoADA = red(o.saldo - r(.05,.3)*o.saldo, 1000), o.difTipo = 'Rebaja de saldo sin pago identificado';
+    else if(t < .85) o.saldoADA = red(o.saldo + r(.02,.15)*o.saldo, 1000), o.difTipo = 'Pago no aplicado en la base';
+    else o.saldoADA = o.saldo + pick([10000, -10000, 100000, -100000, 1000000]), o.difTipo = 'Posible error de digitación';
+  }
+
+  /* ------------------------------------------------ gestiones de octubre (y la segunda quincena de septiembre) */
+  const gestiones = [], ases = usuarios.filter(u=>u.rol==='asesor');
+  const porAse = agrupar(Object.entries(asig).map(([ob,a])=>({ob, ...a})), x=>x.asesor);
+  const NOTAS = {
+    ACT:['Titular acepta pago total con el descuento autorizado. Se envía acuerdo al correo.','Cliente cancela el total en una sola consignación; se envía referencia.'],
+    ACC:['Se pacta plan de cuotas mensuales; titular confirma fecha de pago.','Acuerdo a cuotas según capacidad informada por el titular.'],
+    ABO:['Titular realizará abono esta semana mientras consigue el resto.'],
+    PRO:['Promete pagar el viernes después de recibir su sueldo.','Indica que pagará en la quincena.'],
+    VLL:['Pide que lo llamen después de las 5 p.m.','Está ocupado, solicita volver a llamar mañana.'],
+    NEG:['Manifiesta que no tiene cómo pagar en este momento.','No reconoce la obligación; pide soporte de la compra de cartera.'],
+    EXC:['Solicita descuento mayor por desempleo; se radica trámite de excepción con soportes.'],
+    MST:['Se deja mensaje con el tercero para que el titular devuelva la llamada.'],
+    INF:['El tercero informa nuevo número del titular.'],
+    NCT:['Timbra sin respuesta.'], BUZ:['Entra a buzón de voz.'], ERR:['El número no corresponde al titular.'], APA:['Teléfono apagado.'],
+    LOC:['Se localiza nuevo correo del titular por referencia comercial.'],
+    CPC:['Titular confirma pago de la cuota; envía soporte.'], CPT:['Confirma pago total; queda pendiente cruce.'], CPA:['Confirma abono por transferencia.'],
+  };
+  const DIAS_HAB = []; for(let d=16; d<=30; d++){ const f = new Date(2026,8,d); if(f.getDay()!==0) DIAS_HAB.push(f); } for(let d=1; d<=15; d++){ const f = new Date(2026,9,d); if(f.getDay()!==0) DIAS_HAB.push(f); }
+  let nG = 1;
+  ases.forEach(u=>{
+    const mis = (porAse[u.id]||[]).map(x=>x.ob).filter(id=>{ const o = obligaciones.find(z=>z.id===id); return o && !o.esp && o.estado!=='PAGADA'; });
+    if(!mis.length) return;
+    const ritmo = u.casa==='INT' ? 26 : u.casa==='ORI' ? 8 : ri(14, 22);
+    DIAS_HAB.forEach(f=>{
+      const n = Math.round(ritmo * (f.getDay()===6 ? .45 : r(.75, 1.15)) * (f.getMonth()===9 && f.getDate()===15 ? .45 : 1));
+      for(let k=0;k<n;k++){
+        const obId = mis[Math.floor(rnd()*mis.length)], o = obligaciones.find(z=>z.id===obId);
+        const g = pickW([['NO_CONTACTO',52],['DIRECTO',34],['TERCERO',14]]);
+        const tip = g==='NO_CONTACTO' ? pickW([['NCT',45],['BUZ',28],['ERR',10],['APA',12],['LOC',5]])
+          : g==='TERCERO' ? pickW([['MST',70],['INF',30]])
+          : pickW([['PRO',24],['VLL',22],['NEG',18],['ACC',9],['ACT',4],['ABO',7],['EXC',4],['CPC',8],['CPA',3],['CPT',1]]);
+        const ts = new Date(f.getFullYear(), f.getMonth(), f.getDate(), ri(8,17), ri(0,59)).getTime();
+        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:g, tip, nota: g==='NO_CONTACTO' ? '' : pick(NOTAS[tip]||['Gestión registrada.'])};
+        if(g==='TERCERO'){ ge.tercero = nombre(); ge.parentesco = pick(PARENTESCOS); }
+        if(g==='DIRECTO' && o.mnp) ge.mnp = o.mnp;
+        if(TIP[tip]?.agenda) ge.agenda = iso(new Date(ts + ri(1,6)*DIA));
+        gestiones.push(ge);
+      }
+    });
+  });
+  gestiones.sort((a,b)=>a.ts-b.ts);
+
+  /* ------------------------------------------------ productividad de meses anteriores (agregada) */
+  const prodHist = {};
+  ['2026-04','2026-05','2026-06','2026-07','2026-08','2026-09'].forEach(per=>{
+    prodHist[per] = {};
+    ases.forEach(u=>{ const base = u.casa==='INT' ? 560 : u.casa==='ORI' ? 160 : ri(300,460);
+      const g = Math.round(base*r(.85,1.12)), cd = Math.round(g*r(.28,.4)); prodHist[per][u.id] = {gestiones:g, directos:cd, acuerdos:Math.round(cd*r(.1,.2))}; });
+  });
+
+  /* ------------------------------------------------ campañas SMS promo */
+  const campanas = [];
+  const enCamp = vivas().filter(o=>o.saldo > 800000 && rnd() < .07).slice(0, 130);
+  campanas.push({id:'CMP-2026-10', nombre:'Promo quincena de octubre: pague hoy y quede a paz y salvo', desde:'2026-10-08', hasta:'2026-10-20', descPct:55, u:'U01', ts:new Date(2026,9,7,16,10).getTime(),
+    items:enCamp.map(o=>({ob:o.id, valor:red(o.saldo*.45, 1000)})), mensaje:'Zenit Recuperaciones: paga solo {VALOR} y cancela tu obligación con {BANCO}. Válido hasta el 20/10. Ref. {REF}'});
+  campanas.push({id:'CMP-2026-09', nombre:'Cierre de septiembre: descuento especial', desde:'2026-09-20', hasta:'2026-09-30', descPct:50, u:'U01', ts:new Date(2026,8,19,9,0).getTime(),
+    items:obligaciones.filter(o=>o.estado==='PAGADA').slice(0,90).map(o=>({ob:o.id, valor:red((o.condonado+o.saldo)*.5 || 500000, 1000)})), mensaje:'Paga con 50 % de descuento hasta el 30/09.'});
+
+  /* ------------------------------------------------ excepciones (comité) */
+  const excepciones = [];
+  let nE = 1;
+  const candExc = vivas().filter(o=>o.saldo > 1200000);
+  for(let k=0;k<74;k++){
+    const o = candExc[Math.floor(rnd()*candExc.length)], a = asig[o.id]; if(!a) continue;
+    const desc = ri(38, 78), mod = rnd() < .62 ? 'TOTAL' : 'CUOTAS', nC = mod==='TOTAL' ? 1 : pick([3,4,6]);
+    const pendiente = k < 24, nivel = desc > 35 || k%3===0 ? 'direccion' : 'coordinador';
+    const ts = pendiente ? new Date(2026, 9, ri(9,15), ri(8,17), ri(0,59)).getTime() : new Date(2026, pick([7,8,9]), ri(1,28), ri(8,17)).getTime();
+    const e = {id:'EXC-'+String(nE++).padStart(5,'0'), ob:o.id, ced:o.ced, u:a.asesor, casa:a.casa, ts, nivel: pendiente && k < 7 && a.casa==='ATL' ? 'coordinador' : nivel,
+      propuesta:{modalidad:mod, cuotas:nC, descPct:desc, valor:red(o.saldo*(1-desc/100),1000), saldo:o.saldo},
+      motivo:pick(['Titular desempleado hace 8 meses; ofrece pago único con ayuda familiar.','Adulto mayor sin ingresos fijos; la familia reúne el dinero.','Enfermedad grave del titular; soporta con historia clínica.','Titular reportado en otras centrales; ofrece lo que puede pagar hoy.','Cliente pide condonación mayor para cerrar obligaciones con dos bancos.']),
+      soportes:SOPORTES_EXC.filter(()=>rnd()<.4).slice(0,3), estado:'EN_ESTUDIO', decisiones:[]};
+    if(!pendiente){
+      const ok = rnd() < .66, est = ok ? 'APROBADO' : (rnd()<.7 ? 'NEGADO' : 'RECONSIDERADO');
+      e.estado = est; e.decisiones.push({ts:ts + ri(2,30)*3600000, u: e.nivel==='direccion' ? 'U01' : usuarios.find(x=>x.rol==='coordinador' && x.casa===a.casa)?.id || 'U01', estado:est,
+        nota: ok ? 'Se aprueba por soportes completos y capacidad demostrada.' : est==='NEGADO' ? 'No se aprueba: el titular tiene capacidad según consulta.' : 'Reconsiderar con un descuento menor (máximo 45 %).'});
+    }
+    excepciones.push(e);
+  }
+
+  /* ------------------------------------------------ paz y salvos programados y retenidos (de octubre) */
+  obligaciones.filter(o=>o.estado==='PAGADA' && pagos.some(p=>p.ob===o.id && p.fecha >= '2026-10-01')).forEach((o,k)=>{
+    const p = pagos.filter(x=>x.ob===o.id).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+    const ret = k % 5 === 3;
+    pys.push({id:'PYS'+String(nPys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(p.fecha, 3),
+      estado: ret ? 'RETENIDO' : (sumarHabiles(p.fecha,3) <= iso(HOY) ? 'EMITIDO' : 'PROGRAMADO'),
+      validaciones: ret ? ['Pago registrado','La tipificación no corresponde a acuerdo de pago total'] : ['Pago igual al valor acordado','Acuerdo de pago total vigente','Pago dentro de la vigencia'],
+      motivo: ret ? 'La última tipificación del asesor es "Abono", no "Acuerdo de pago total". Revisar antes de emitir.' : null});
+  });
+
+  /* ------------------------------------------------ metas: calibradas con el recaudo real de cada mes
+     (cumplimientos entre 93 % y 108 %); la de octubre sube 6 % sobre el promedio del trimestre */
+  const recMes = per => sum(pagos.filter(p=>p.fecha.startsWith(per)), p=>p.valor);
+  Object.keys(METAS_HIST).forEach(per=>{ METAS_HIST[per] = red(recMes(per) / r(.93, 1.08), 1000000); });
+  const metaOct = red((recMes('2026-07')+recMes('2026-08')+recMes('2026-09'))/3*1.06, 1000000);
+
+  /* ------------------------------------------------ cierres mensuales */
+  const cierres = Object.keys(METAS_HIST).map(per=>{
+    const ps = pagos.filter(p=>p.fecha.startsWith(per)), [y,m] = per.split('-').map(Number);
+    return {periodo:per, meta:METAS_HIST[per], recaudo:sum(ps,p=>p.valor), pagos:ps.length, fechaCierre:sumarHabiles(iso(new Date(y, m, 0)), 3), u:'U02', sinIdentificar:0};
+  });
+
+  const S0 = {version:1, creado:Date.now(), config:{...CONFIG}, casas, usuarios, portafolios, titulares, obligaciones, asig, asigHist,
+    pagos, acuerdos, excepciones, campanas, movimientos, soportes, pys, cierres, gestiones, prodHist,
+    metas:{'2026-10':metaOct, ...METAS_HIST},
+    politica:{activa:true, tramosCap:[5000000, 20000000],
+      matriz:[[10,12,15],[20,25,30],[35,40,45],[45,50,55],[55,60,70]],
+      factor:{TOTAL:1, C6:.7, C12:.5, C24:.3, ABONO:0}, cuotaMin:150000, plazoMax:24, cuotaInicialPct:10},
+    atrib:{asesor:15, coordinador:35, direccion:100},
+    audit:[{ts:new Date(2026,9,1,7,30).getTime(), u:'U01', accion:'Reparto de apertura', det:'Reparto de octubre aplicado: '+Object.keys(asig).length+' obligaciones'},
+           {ts:new Date(2026,9,5,11,0).getTime(), u:'U02', accion:'Cierre de mes', det:'Cierre de septiembre con 100 % del recaudo aplicado'},
+           {ts:new Date(2026,9,7,16,10).getTime(), u:'U01', accion:'Campaña SMS', det:'Campaña CMP-2026-10 cargada con 130 obligaciones'}],
+    seq:{pago:nPago, ac:nAc, mov:nMov, sop:nSop, pys:nPys, exc:nE, g:nG},
+  };
+  return S0;
+}
+/** Suma días hábiles (lunes a viernes) a una fecha ISO. */
+function sumarHabiles(f, n){ let d = aFecha(f), k = 0; while(k < n){ d = new Date(d.getTime()+DIA); if(d.getDay()!==0 && d.getDay()!==6) k++; } return iso(d); }
