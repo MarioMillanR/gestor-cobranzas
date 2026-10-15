@@ -19,6 +19,10 @@ Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS s
   Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
 - `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
 - `docs/infraestructura.md` — qué se necesita para llevarlo a producción (Azure) y costos.
+- **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
+  Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar
+  **siempre** `publicar/gestor-cobranzas.html` (mismo archivo = mismo enlace). El visor no muestra `confirm()`,
+  `alert()` ni `window.print()`: confirmaciones dentro de la página.
 - Ver en el navegador: `python -m http.server 8765 --directory app` (o la configuración `gestor-cobranzas`).
 
 ## Reglas duras

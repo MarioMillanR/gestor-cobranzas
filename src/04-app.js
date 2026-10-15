@@ -162,13 +162,18 @@ function render(){
         <button class="btn-ic btn-menu" onclick="$('.app').classList.toggle('menu-on')" aria-label="Menú">${svg('menu')}</button>
         <div style="min-width:0"><h1>${HEAD.t}</h1>${HEAD.s?`<div class="sub">${HEAD.s}</div>`:''}</div>
         <div class="sup-acc">${HEAD.acc}<span class="chip-fecha">${svg('calendario',13)} ${fechaCorta(HOY)} ${HOY.getFullYear()}</span>
-          <button class="btn-ic" title="Reiniciar datos de demostración" onclick="if(confirm('¿Reiniciar todos los datos de la demostración?')) reiniciarDatos()">${svg('reiniciar')}</button></div>
+          <button class="btn-ic" title="Reiniciar datos de demostración" onclick="confirmarReinicio()">${svg('reiniciar')}</button></div>
       </header>
       <section class="contenido" id="cont">${cuerpo}</section>
     </main>
   </div>`;
   document.addEventListener('click', cerrarMenuFuera, {once:true});
   requestAnimationFrame(()=>{ animarCifras($('#cont')); R._post?.(); R._post = null; });
+}
+/* el visor de Artifacts no muestra confirm(): la confirmación vive en la página */
+function confirmarReinicio(){
+  modal(`<div class="modal-h"><div><h3>Reiniciar la demostración</h3><p>Se borran los cambios hechos en este navegador y vuelven los datos de ejemplo.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn btn-fu" onclick="cerrarModal();reiniciarDatos()">${svg('reiniciar')} Reiniciar datos</button></div>`);
 }
 function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('menu-on') && e.target === app) app.classList.remove('menu-on'); }
 

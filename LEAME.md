@@ -45,12 +45,15 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Paz y salvos programados, retenidos por validación y emitidos (documento).
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
+- ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
 
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-15** · Publicado como Artifact privado de claude.ai (`herramientas/publicar.py` quita el esqueleto HTML; descargas Excel por la capacidad `downloads`). El reinicio de datos ahora confirma dentro de la página porque el visor no muestra `confirm()`.
 
 - **2026-10-15** · Primera versión del prototipo. Estructura `src/` + armador de archivo único, marca DATAMARK360,
   generador de datos ficticios (4 portafolios, 2.320 obligaciones, 6 casas, 23 usuarios), reglas de negocio puras y
