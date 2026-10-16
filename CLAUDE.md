@@ -64,9 +64,14 @@ Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS s
 ## Consola de gestión de cobro (centro del aplicativo)
 
 Una sola pantalla (`VISTAS.gestion`, `08-consola.js`): a la izquierda la cartera priorizada por titular (filtros
-Prioridad, Agenda y promesas, SMS promo, Todos; buscador). A la derecha, de arriba abajo: el titular (saldo, teléfonos
-que marcan con cronómetro) → **Registrar gestión**, siempre arriba y a la vista, con el árbol de decisión en tres
-columnas encadenadas → obligaciones → historial, acuerdos, pagos y contacto.
+Prioridad, Agenda y promesas, SMS promo, Todos; buscador). A la derecha la ficha del cliente **en bloques separados**
+(decisión de Mario 2026-10-16: nada apretado): identificación (cédula, ciudad, tipo de cartera, asignado a) → saldo
+total y datos de contacto (teléfonos que marcan con cronómetro) → obligaciones (importante cuando son varias) →
+histórico de gestiones, acuerdos, pagos y terceros.
+
+La gestión **no va en la ficha**: el botón **"Ingresar gestión"** abre una ventana emergente (`abrirGestion`,
+`contenidoGestion`) con estado → subestado → detalle y el histórico reciente abajo. Al guardar se cierra y la ficha
+muestra el histórico actualizado; "Guardar y siguiente cliente" pasa al próximo sin gestionar.
 
 Árbol de tipificación (`TIPIF` en `02-datos.js`, orden de la directora; decisión de Mario 2026-10-16):
 1. **Contactabilidad**: contacto directo · contacto indirecto (tercero) · localizado · mensaje en buzón · no contacto.

@@ -53,6 +53,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-16** · La gestión se ingresa en una ventana emergente (botón "Ingresar gestión"): estado, subestado, detalle
+  e histórico reciente; al guardar vuelve a la ficha. La ficha del cliente se separa en bloques: identificación, saldo,
+  datos de contacto, obligaciones e histórico.
+
 - **2026-10-16** · "Registrar gestión" pasa arriba, debajo del titular, con el árbol de decisión en tres columnas:
   contactabilidad (directo, indirecto, localizado, buzón, no contacto) → resultado → detalle. Antes quedaba al final y
   en pantallas medianas se tapaba con la lista. La cartera pasa arriba en pantallas de 1180 px o menos.
