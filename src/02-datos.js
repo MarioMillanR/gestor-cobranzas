@@ -9,7 +9,7 @@ const CONFIG = {
   producto: 'Gestor de Cobranzas',
   empresa: 'Zenit Recuperaciones S.A.S.',      // cliente ficticio de la demo (configurable)
   nitEmpresa: '901.000.000-0',
-  LS_KEY: 'gc_demo_v1',
+  LS_KEY: 'gc_demo_v2',
   SEMILLA: 'gestor-cobranzas-datamark360-v1',
 };
 const HOY = new Date(2026, 9, 15, 10, 30);       // fecha fija de la demo: 15 oct 2026
@@ -45,18 +45,25 @@ const ESPECIALES = {
   SUSTITUCION: {nombre:'Sustitución del banco', c:'gris'},
   FALLECIDO:   {nombre:'Titular fallecido', c:'gris'},
 };
-/* Árbol de tipificación: contacto → resultado. efectivo = cuenta como contacto efectivo
-   (las confirmaciones NO suman otra vez: el acuerdo ya contó). */
+/* Árbol de tipificación (orden de la directora de cobranza):
+   1 · contactabilidad → 2 · resultado → 3 · detalle (motivo de no pago, promesa, tercero, nuevo dato…).
+   ef = cuenta como contacto efectivo (las confirmaciones NO suman otra vez: el acuerdo ya contó).
+   sub = grupo del resultado dentro de su contactabilidad. */
 const TIPIF = {
-  DIRECTO: {nombre:'Contacto directo (titular)', items:{
-    ACT:{n:'Acuerdo de pago total', ef:1, neg:'TOTAL'}, ACC:{n:'Acuerdo de pago a cuotas', ef:1, neg:'CUOTAS'}, ABO:{n:'Abono', ef:1, neg:'ABONO'},
-    PRO:{n:'Promesa de pago', ef:1, agenda:1}, CPT:{n:'Confirmación de pago total', ef:0}, CPC:{n:'Confirmación de pago de cuota', ef:0},
-    CPA:{n:'Confirmación de abono', ef:0}, VLL:{n:'Volver a llamar', ef:0, agenda:1}, NEG:{n:'Negativa de pago', ef:0},
-    EXC:{n:'Trámite de excepción', ef:1}, RCL:{n:'Reclamación / PQR', ef:0, esp:'PQR'}, INS:{n:'Informa proceso de insolvencia', ef:0, esp:'INSOLVENCIA'} }},
-  TERCERO: {nombre:'Contacto con tercero', items:{
-    MST:{n:'Deja mensaje con tercero', ef:0}, INF:{n:'Tercero brinda información', ef:0}, TFA:{n:'Tercero informa fallecimiento', ef:0, esp:'FALLECIDO'} }},
-  NO_CONTACTO: {nombre:'Sin contacto', items:{
-    NCT:{n:'No contesta', ef:0}, BUZ:{n:'Buzón de voz', ef:0}, ERR:{n:'Número errado', ef:0}, APA:{n:'Apagado / fuera de servicio', ef:0}, LOC:{n:'Localizado: nuevo dato de contacto', ef:0} }},
+  DIRECTO: {nombre:'Contacto directo', ayuda:'Habló con el titular', ic:'persona', items:{
+    ACT:{n:'Acuerdo de pago total', ef:1, neg:'TOTAL', sub:'Negociación'}, ACC:{n:'Acuerdo de pago a cuotas', ef:1, neg:'CUOTAS', sub:'Negociación'},
+    ABO:{n:'Abono', ef:1, neg:'ABONO', sub:'Negociación'}, PRO:{n:'Promesa de pago', ef:1, agenda:1, sub:'Negociación'}, EXC:{n:'Trámite de excepción', ef:1, sub:'Negociación'},
+    CPT:{n:'Confirma pago total', ef:0, conf:1, sub:'Confirmación de pago'}, CPC:{n:'Confirma pago de cuota', ef:0, conf:1, sub:'Confirmación de pago'}, CPA:{n:'Confirma abono', ef:0, conf:1, sub:'Confirmación de pago'},
+    VLL:{n:'Volver a llamar', ef:0, agenda:1, sub:'Seguimiento'}, NEG:{n:'Negativa de pago', ef:0, sub:'Seguimiento'},
+    RCL:{n:'Reclamación / PQR', ef:0, esp:'PQR', sub:'Novedad jurídica'}, INS:{n:'Ley de insolvencia', ef:0, esp:'INSOLVENCIA', sub:'Novedad jurídica'}, LIQ:{n:'Liquidación patrimonial', ef:0, esp:'LIQUIDACION', sub:'Novedad jurídica'} }},
+  TERCERO: {nombre:'Contacto indirecto', ayuda:'Habló con un tercero', ic:'comite', items:{
+    MST:{n:'Deja mensaje con el tercero', ef:0}, INF:{n:'Tercero da información del titular', ef:0}, TNC:{n:'Tercero no conoce al titular', ef:0}, TFA:{n:'Tercero informa fallecimiento', ef:0, esp:'FALLECIDO'} }},
+  LOCALIZADO: {nombre:'Localizado', ayuda:'Encontró un dato nuevo', ic:'buscar', items:{
+    LOC:{n:'Nuevo teléfono', ef:0, dato:'Teléfono'}, LCO:{n:'Nuevo correo', ef:0, dato:'Correo'}, LDI:{n:'Nueva dirección', ef:0, dato:'Dirección'} }},
+  BUZON: {nombre:'Mensaje en buzón', ayuda:'Dejó mensaje', ic:'sms', items:{
+    BUZ:{n:'Mensaje en buzón de voz', ef:0}, MSJ:{n:'Mensaje por WhatsApp o SMS', ef:0} }},
+  NO_CONTACTO: {nombre:'No contacto', ayuda:'No logró hablar', ic:'x', items:{
+    NCT:{n:'No contesta', ef:0}, APA:{n:'Apagado / fuera de servicio', ef:0}, ERR:{n:'Número errado', ef:0}, NEX:{n:'Número no existe', ef:0} }},
 };
 const TIP = Object.fromEntries(Object.entries(TIPIF).flatMap(([g,o])=>Object.entries(o.items).map(([k,v])=>[k,{...v, g}])));
 TIP.SMP = {n:'Confirmación SMS promo', ef:0, g:'DIRECTO', restringida:1};
@@ -358,7 +365,7 @@ function construirEstado(){
           : g==='TERCERO' ? pickW([['MST',70],['INF',30]])
           : pickW([['PRO',24],['VLL',22],['NEG',18],['ACC',9],['ACT',4],['ABO',7],['EXC',4],['CPC',8],['CPA',3],['CPT',1]]);
         const ts = new Date(f.getFullYear(), f.getMonth(), f.getDate(), ri(8,17), ri(0,59)).getTime();
-        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:g, tip, nota: g==='NO_CONTACTO' ? '' : pick(NOTAS[tip]||['Gestión registrada.'])};
+        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:TIP[tip].g, tip, nota: g==='NO_CONTACTO' ? '' : pick(NOTAS[tip]||['Gestión registrada.'])};
         if(g==='TERCERO'){ ge.tercero = nombre(); ge.parentesco = pick(PARENTESCOS); }
         if(g==='DIRECTO' && o.mnp) ge.mnp = o.mnp;
         if(TIP[tip]?.agenda) ge.agenda = iso(new Date(ts + ri(1,6)*DIA));

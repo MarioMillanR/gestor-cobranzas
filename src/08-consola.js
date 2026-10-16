@@ -1,18 +1,15 @@
 /* ============================================================================
    08 · CONSOLA DE GESTIÓN DE COBRO — la pantalla donde el asesor pasa el día.
-   Izquierda: su cartera priorizada (a quién llamar). Centro: el titular (saldo, teléfonos,
-   obligaciones, historial). Derecha: registrar la gestión en tres pasos
-   (¿con quién hablé? → ¿qué pasó? → detalles) y "Guardar y siguiente".
+   Izquierda: su cartera priorizada (a quién llamar).
+   Derecha, de arriba abajo: el titular (saldo y teléfonos) → REGISTRAR GESTIÓN con el árbol
+   de decisión en tres columnas (contactabilidad → resultado → detalle) → obligaciones → historial.
    ============================================================================ */
-const RESULTADOS = {
-  DIRECTO: [['Negociación', ['ACT','ACC','ABO','PRO','EXC']], ['Seguimiento', ['VLL','NEG','CPT','CPC','CPA']], ['Novedades del titular', ['RCL','INS']]],
-  TERCERO: [['Resultado con el tercero', ['MST','INF','TFA']]],
-  NO_CONTACTO: [['Resultado del intento', ['NCT','BUZ','APA','ERR','LOC']]],
-};
-const QUIEN = [['DIRECTO','Titular','persona','var(--menta)'], ['TERCERO','Un tercero','comite','var(--azul)'], ['NO_CONTACTO','Sin contacto','x','var(--suave)']];
-const colTip = c => TIP[c]?.neg || c==='PRO' || c==='EXC' || c==='CPT' || c==='CPC' || c==='CPA' ? 'var(--menta)' : ['NEG','RCL','INS','TFA','ERR'].includes(c) ? 'var(--fucsia)' : 'var(--azul)';
+const COL_CONT = {DIRECTO:'var(--menta)', TERCERO:'var(--azul)', LOCALIZADO:'var(--azul)', BUZON:'var(--suave)', NO_CONTACTO:'var(--fucsia)'};
+const colTip = c => { const t = TIP[c]; if(!t) return 'var(--azul)'; if(t.neg || c==='PRO' || c==='EXC' || t.conf) return 'var(--menta)';
+  if(['NEG','RCL','INS','LIQ','TFA','ERR','NEX','TNC'].includes(c)) return 'var(--fucsia)'; return 'var(--azul)'; };
 const FRASES = {DIRECTO:['Titular atiende y escucha la propuesta','Pide tiempo para revisar','Se le explica el descuento vigente','Solicita el acuerdo por correo'],
-  TERCERO:['El tercero queda de avisarle','No sabe cuándo llega','Da un número alterno'], NO_CONTACTO:['Se intenta en otro horario','Se deja mensaje de voz']};
+  TERCERO:['El tercero queda de avisarle','No sabe cuándo llega','Da un número alterno'], LOCALIZADO:['Dato encontrado en referencia comercial','Dato confirmado por el titular'],
+  BUZON:['Se deja mensaje para que devuelva la llamada'], NO_CONTACTO:['Se intenta en otro horario']};
 let G = {};             // borrador de la gestión en curso
 let LLAMADA = null;     // llamada en curso: {ced, tel, t0}
 let _crono = null;
@@ -53,7 +50,7 @@ function selTitular(ced){
   R.sel = ced; R.tab = null; G = {ced}; detenerLlamada();
   R.recientes = unico([ced, ...(R.recientes||[])]).slice(0, 8);
   R._post = () => { const l = $('#colaL'); if(l) l.scrollTop = sc; };
-  render();
+  render(); scrollTo({top:0, behavior:'instant'});
 }
 
 /* ---------------------------------------------------------------- pantalla */
@@ -64,7 +61,7 @@ VISTAS.gestion = function(){
   if(G.ced !== R.sel) G = {ced:R.sel};
   if(R.sel) R.recientes = unico([R.sel, ...(R.recientes||[])]).slice(0, 8);
   const titulo = SES.rol==='asesor' ? 'Gestión de cobro' : SES.rol==='coordinador' ? 'Gestión de cobro · '+esc(casa(SES.casa).nombre) : 'Consultar titular';
-  head(titulo, cola ? 'Elige a quién llamar, registra qué pasó y sigue con el próximo' : 'Busca por cédula, nombre u obligación');
+  head(titulo, cola ? '1. Elige a quién llamar · 2. Registra la gestión · 3. Sigue con el próximo' : 'Busca por cédula, nombre u obligación');
   return `${cola ? jornada(cola) : ''}
   <div class="consola">
     <aside class="cola">
@@ -74,7 +71,6 @@ VISTAS.gestion = function(){
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
     </aside>
     <section style="min-width:0">${R.sel ? fichaCentro(R.sel) : card('Sin titular', '', vacio('Elige un titular de la lista', cola ? '' : 'Escribe al menos 3 caracteres para buscar.'))}</section>
-    ${R.sel ? panelGestion(R.sel) : ''}
   </div>`;
 };
 VISTAS.cliente = () => { R.vista = 'gestion'; return VISTAS.gestion(); };
@@ -88,20 +84,20 @@ function jornada(cola){
   const pend = cola.filter(x=>x.prio>=70 && !gestionadoHoy(x.o.ced)).length;
   return `<div class="jornada">
     <div class="jor" style="--i:0">${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
-    <div class="jor" style="--i:1;--c:var(--azul)">${svg('persona')}<div><b>${num(dir)}</b> <span>contactos con el titular · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
+    <div class="jor" style="--i:1;--c:var(--azul)">${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
     <div class="jor" style="--i:2">${svg('acuerdo')}<div><b>${num(acs.length)}</b> <span>acuerdos hoy · ${money(sum(acs,a=>a.valor))}</span></div></div>
     <div class="jor" style="--i:3">${svg('recaudo')}<div><b>${money(rec)}</b> <span>recaudo del mes · ${pct(metaMes?rec/metaMes*100:0,0)} de la meta</span></div></div>
     <div class="jor" style="--i:4;--c:var(--fucsia)">${svg('alerta')}<div><b>${num(pend)}</b> <span>prioridades sin gestionar hoy</span></div></div>
   </div>`;
 }
 
-/* ---------------------------------------------------------------- centro: el titular */
+/* ---------------------------------------------------------------- el titular */
 function fichaCentro(ced){
   const t = tit(ced), obs = IX.obsDe[ced] || [], f = alcance();
   if(!t || !obs.some(f)) return card('Sin acceso', '', vacio('Este titular no hace parte de tu cartera'));
   const saldo = sum(obs,o=>o.saldo), promInc = promesasIncumplidas(ced), promo = obs.map(o=>promoVigente(o.id)).find(Boolean);
   const esp = obs.find(o=>o.esp), a = S.asig[obs[0].id], acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean), tab = R.tab || 'historial';
-  const tabs = [['historial','Historial'],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Contacto y terceros']];
+  const tabs = [['historial','Historial de gestiones'],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Contacto y terceros']];
   const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : panelHistorial(obs);
   return `<div class="card"><div class="card-b">
       <div class="fcab"><div class="ficha-av">${iniciales(t.nombre)}</div>
@@ -113,11 +109,12 @@ function fichaCentro(ced){
             ${promInc?`<span class="bdg bdg-fucsia">${promInc} promesa(s) incumplida(s)</span>`:''}
           </div></div>
         <div class="fsaldo"><span class="ante">Saldo total</span><b>${cuenta(saldo)}</b><span class="mini">${obs.length} obligación(es) · mora máx. ${num(Math.max(...obs.map(diasMora)))} días</span></div></div>
-      <div class="tels">${t.tels.map(x=>`<button class="tel ${LLAMADA?.ced===ced && LLAMADA.tel===x?'on':''}" onclick="llamar('${ced}','${x}')" title="Marcar">${svg('telefono')} ${x}</button>`).join('')}
+      <div class="tels"><span class="ante" style="align-self:center;margin-right:4px">Llamar</span>${t.tels.map(x=>`<button class="tel ${LLAMADA?.ced===ced && LLAMADA.tel===x?'on':''}" onclick="llamar('${ced}','${x}')" title="Marcar este número">${svg('telefono')} ${x}</button>`).join('')}
         <span class="tel" style="cursor:default">${svg('correo')} ${esc(t.email)}</span></div>
     </div></div>
-    <div class="card"><div class="card-h"><div><h2>Obligaciones</h2><p>Compradas a los bancos · saldo de capital al día</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Saldo</th><th class="num">Mora</th><th>Estado</th></tr></thead><tbody>
-      ${obs.map((o,i)=>`<tr class="anim" style="--i:${i}"><td><b>${o.id}</b></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))} d</td>
+    ${tarjetaGestion(ced)}
+    <div class="card"><div class="card-h"><div><h2>Obligaciones</h2><p>Compradas a los bancos · saldo de capital al día</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Saldo</th><th class="num">Mora</th><th>Estado</th></tr></thead><tbody>
+      ${obs.map((o,i)=>`<tr class="anim" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td><td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))} d</td>
         <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':o.estado==='ACUERDO'?'bdg-azul':'bdg-gris'}">${estadoOb(o)}</span>`}</td></tr>`).join('')}</tbody></table></div></div></div>
     <div class="tabs">${tabs.map(([k,tt])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${tt}</button>`).join('')}</div>
     ${cuerpo}`;
@@ -125,81 +122,100 @@ function fichaCentro(ced){
 
 /* ---------------------------------------------------------------- llamada en curso */
 function llamar(ced, tel){
-  LLAMADA = {ced, tel, t0:Date.now()}; G.canal = 'Llamada saliente';
+  LLAMADA = {ced, tel, t0:Date.now()};
   $$('.tel').forEach(b=>b.classList.toggle('on', b.textContent.trim()===tel));
   pintarPanel(); toast('info', 'Marcando', `${tit(ced).nombre} · ${tel}`);
 }
 function detenerLlamada(){ LLAMADA = null; if(_crono){ clearInterval(_crono); _crono = null; } }
 function tickCrono(){
-  const el = $('#crono'); if(!el || !LLAMADA){ return; }
+  const el = $('#crono'); if(!el || !LLAMADA) return;
   const s = Math.floor((Date.now()-LLAMADA.t0)/1000); el.lastChild.textContent = ` En llamada ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 }
 
-/* ---------------------------------------------------------------- derecha: registrar la gestión */
-function panelGestion(ced){
+/* ---------------------------------------------------------------- REGISTRAR GESTIÓN (árbol de decisión) */
+function tarjetaGestion(ced){
   const obs = IX.obsDe[ced] || [], puede = ['asesor','coordinador','direccion'].includes(SES.rol);
-  if(!puede) return `<aside class="pgest" id="pgest"><div class="pgest-h"><h3>Gestión</h3></div><div class="pgest-b">${vacio('Tu perfil consulta, no gestiona', 'Las gestiones las registran asesores y coordinadores.')}</div></aside>`;
+  const marco = (cuerpo, pie='') => `<div class="card gest" id="pgest"><div class="gest-h"><div class="fila" style="gap:10px">${svg('telefono',20)}<h2>Registrar gestión</h2></div>
+    ${LLAMADA?.ced===ced ? `<span class="crono" id="crono"><i></i> En llamada 00:00</span>` : `<span class="mini">Marca un teléfono para contar la duración de la llamada</span>`}</div>${cuerpo}${pie}</div>`;
+  if(!puede) return marco(`<div class="card-b">${vacio('Tu perfil consulta, no gestiona', 'Las gestiones las registran asesores y coordinadores.')}</div>`);
   const vivas = obs.filter(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA');
-  if(!vivas.length) return `<aside class="pgest" id="pgest"><div class="pgest-h"><h3>Registrar gestión</h3></div><div class="pgest-b"><div class="alerta al-azul">${svg('candado')}<div><b>Fuera del marcador</b><p>Las obligaciones de este titular están pagadas, devueltas o en un proceso especial (insolvencia, PQR, fallecimiento). No se gestiona cobro.</p></div></div></div></aside>`;
+  if(!vivas.length) return marco(`<div class="card-b"><div class="alerta al-azul" style="margin:0">${svg('candado')}<div><b>Fuera del marcador</b><p>Las obligaciones de este titular están pagadas, devueltas o en un proceso especial (insolvencia, PQR, fallecimiento). No se gestiona cobro.</p></div></div></div>`);
   if(!G.ob || !vivas.some(o=>o.id===G.ob)) G.ob = vivas[0].id;
   const t = G.tip && TIP[G.tip], neg = t?.neg || G.tip==='EXC', promo = promoVigente(G.ob);
-  const paso = (n, txt, html) => `<div class="paso"><div class="ante"><i>${n}</i>${txt}</div>${html}</div>`;
-  let detalles = '';
+
+  /* columna 1 · contactabilidad */
+  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="G.contacto='${k}';G.tip=null;pintarPanel()">
+    <span class="nodo-ic">${svg(g.ic,16)}</span><span class="nodo-t"><b>${g.nombre}</b><small>${g.ayuda}</small></span>${G.contacto===k?svg('flecha',15):''}</button>`).join('');
+  /* columna 2 · resultado */
+  let col2 = `<div class="arbol-vacio">${svg('atras',18)}<span>Primero elige la contactabilidad</span></div>`;
   if(G.contacto){
-    if(vivas.length > 1) detalles += `<div class="campo"><label>Obligación</label><select class="inp" id="gcOb" onchange="G.ob=this.value;pintarPanel()">${vivas.map(o=>`<option value="${o.id}" ${o.id===G.ob?'selected':''}>${o.id} · ${esc(o.banco)} · ${money(o.saldo)}</option>`).join('')}</select></div>`;
-    if(G.contacto==='TERCERO') detalles += `<div class="campo"><label>Nombre del tercero *</label><input class="inp" id="gcTer" value="${esc(G.tercero||'')}" oninput="G.tercero=this.value" placeholder="Obligatorio"></div>
-      <div class="campo"><label>Parentesco *</label><div class="chips">${PARENTESCOS.map(p=>`<button class="${G.paren===p?'on':''}" onclick="G.paren='${p}';pintarPanel()">${p}</button>`).join('')}</div></div>`;
-    if(G.tip==='PRO') detalles += `<div class="form-g"><div class="campo"><label>Fecha de la promesa *</label><input class="inp" type="date" id="gcAg" value="${G.agenda||sumarHabiles(iso(HOY),2)}" onchange="G.agenda=this.value"></div>
-      <div class="campo"><label>Valor prometido *</label><input class="inp num" id="gcVal" value="${G.valor?money(G.valor):''}" placeholder="$ 0" oninput="G.valor=soloNum(this.value)"></div></div>`;
-    if(G.tip==='VLL') detalles += `<div class="form-g"><div class="campo"><label>Volver a llamar el</label><input class="inp" type="date" id="gcAg" value="${G.agenda||sumarHabiles(iso(HOY),1)}" onchange="G.agenda=this.value"></div>
-      <div class="campo"><label>Hora</label><input class="inp" type="time" id="gcHora" value="${G.hora||'10:00'}" onchange="G.hora=this.value"></div></div>`;
-    if(G.contacto==='DIRECTO' && G.tip && !neg) detalles += `<div class="campo"><label>Motivo de no pago</label><div class="chips">${MOTIVOS_NP.map(m=>`<button class="${G.mnp===m?'on':''}" onclick="G.mnp=G.mnp==='${m}'?null:'${m}';pintarPanel()">${m}</button>`).join('')}</div></div>`;
-    if(neg) detalles += `<div class="alerta al-menta" style="margin:0">${svg('acuerdo')}<div><b>${G.tip==='EXC'?'Trámite de excepción':'Negociación'}</b><p>El simulador calcula el valor con la política del mes y te dice si lo apruebas tú o va a comité.${promo?` Hay SMS promo vigente: ${money(promo.valor)}.`:''}</p></div></div>`;
-    if(G.tip && !neg) detalles += `<div class="campo"><label>Observación${['NEG','RCL','INS'].includes(G.tip)?' *':''}</label><textarea class="inp" id="gcNota" oninput="G.nota=this.value" placeholder="Qué dijo, compromisos y próximos pasos">${esc(G.nota||'')}</textarea>
-      <div class="chips" style="margin-top:6px">${(FRASES[G.contacto]||[]).map(fz=>`<button onclick="G.nota=((G.nota||'')+' ${fz}.').trim();pintarPanel()">+ ${fz}</button>`).join('')}</div></div>`;
+    const items = Object.entries(TIPIF[G.contacto].items), grupos = unico(items.map(([,v])=>v.sub||''));
+    col2 = grupos.map(gr=>`${gr?`<div class="res-g">${gr}</div>`:''}${items.filter(([,v])=>(v.sub||'')===gr).map(([c,v])=>`<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="G.tip='${c}';pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`).join('')}`).join('');
   }
-  const listo = G.contacto && G.tip;
-  return `<aside class="pgest" id="pgest">
-    <div class="pgest-h"><h3>Registrar gestión</h3>${LLAMADA?.ced===ced ? `<span class="crono" id="crono"><i></i> En llamada 00:00</span>` : `<span class="mini">${tit(ced).tels[0]}</span>`}</div>
-    <div class="pgest-b">
-      ${paso(1, '¿Con quién hablaste?', `<div class="quien">${QUIEN.map(([k,tt,ic,c])=>`<button class="${G.contacto===k?'on':''}" style="--c:${c}" onclick="G.contacto='${k}';G.tip=null;pintarPanel()">${svg(ic)}${tt}</button>`).join('')}</div>`)}
-      ${G.contacto ? paso(2, '¿Qué pasó?', RESULTADOS[G.contacto].map(([g,cods])=>`<div class="res-g">${g}</div><div class="res">${cods.map(c=>`<button class="${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="G.tip='${c}';pintarPanel()">${TIP[c].n}</button>`).join('')}</div>`).join('')) : ''}
-      ${detalles ? paso(3, 'Detalles', `<div style="display:flex;flex-direction:column;gap:12px">${detalles}</div>`) : ''}
+  /* columna 3 · detalle */
+  let col3 = `<div class="arbol-vacio">${svg('atras',18)}<span>${G.contacto ? 'Ahora elige el resultado' : 'El detalle aparece al elegir el resultado'}</span></div>`;
+  if(G.tip){
+    const d = [];
+    if(vivas.length > 1) d.push(`<div class="campo"><label>Obligación gestionada</label><select class="inp" id="gcOb" onchange="G.ob=this.value;pintarPanel()">${vivas.map(o=>`<option value="${o.id}" ${o.id===G.ob?'selected':''}>${o.id} · ${esc(o.banco)} · ${money(o.saldo)}</option>`).join('')}</select></div>`);
+    if(G.contacto==='TERCERO') d.push(`<div class="campo"><label>Nombre del tercero *</label><input class="inp" id="gcTer" value="${esc(G.tercero||'')}" oninput="G.tercero=this.value" placeholder="Obligatorio"></div>
+      <div class="campo"><label>Parentesco *</label><select class="inp" id="gcPar" onchange="G.paren=this.value"><option value="">Selecciona</option>${PARENTESCOS.map(p=>`<option ${G.paren===p?'selected':''}>${p}</option>`).join('')}</select></div>`);
+    if(t.dato) d.push(`<div class="campo"><label>${t.dato} nuevo *</label><input class="inp" id="gcDato" value="${esc(G.dato||'')}" oninput="G.dato=this.value" placeholder="${t.dato==='Teléfono'?'3001234567':t.dato==='Correo'?'nombre@correo.com':'Calle, número y ciudad'}"></div>`);
+    if(G.tip==='PRO') d.push(`<div class="campo"><label>Fecha de la promesa *</label><input class="inp" type="date" id="gcAg" value="${G.agenda||sumarHabiles(iso(HOY),2)}" onchange="G.agenda=this.value"></div>
+      <div class="campo"><label>Valor prometido *</label><input class="inp num" id="gcVal" value="${G.valor?money(G.valor):''}" placeholder="$ 0" oninput="G.valor=soloNum(this.value)"></div>`);
+    if(G.tip==='VLL') d.push(`<div class="campo"><label>Volver a llamar el</label><input class="inp" type="date" id="gcAg" value="${G.agenda||sumarHabiles(iso(HOY),1)}" onchange="G.agenda=this.value"></div>
+      <div class="campo"><label>Hora</label><input class="inp" type="time" id="gcHora" value="${G.hora||'10:00'}" onchange="G.hora=this.value"></div>`);
+    if(t.conf) d.push(`<div class="campo"><label>Valor que dice haber pagado</label><input class="inp num" id="gcVal" value="${G.valor?money(G.valor):''}" placeholder="$ 0" oninput="G.valor=soloNum(this.value)"></div>
+      <p class="mini">Si pagó por fuera de la pasarela, carga el soporte en la pestaña Pagos para que recaudo lo cruce.</p>`);
+    if(G.contacto==='DIRECTO' && !neg && !t.conf && !t.esp) d.push(`<div class="campo"><label>Motivo de no pago</label><select class="inp" id="gcMnp" onchange="G.mnp=this.value||null"><option value="">No lo informa</option>${MOTIVOS_NP.map(m=>`<option ${G.mnp===m?'selected':''}>${m}</option>`).join('')}</select></div>`);
+    if(t.esp) d.push(`<div class="alerta al-azul" style="margin:0">${svg('candado')}<div><b>Sale del marcador</b><p>Al guardar, la obligación queda como "${ESPECIALES[t.esp].nombre}" y no se vuelve a llamar.</p></div></div>`);
+    if(neg) d.push(`<div class="alerta al-menta" style="margin:0">${svg('acuerdo')}<div><b>${G.tip==='EXC'?'Trámite de excepción':'Negociación'}</b><p>El simulador calcula el valor con la política del mes y te dice si lo apruebas tú o va a comité.${promo?` SMS promo vigente: ${money(promo.valor)}.`:''}</p></div></div>`);
+    col3 = d.length ? `<div style="display:flex;flex-direction:column;gap:11px">${d.join('')}</div>` : `<div class="arbol-vacio" style="color:var(--menta)">${svg('check',18)}<span>Sin datos adicionales. Escribe la observación y guarda.</span></div>`;
+  }
+  const obligNota = ['NEG','RCL','INS','LIQ'].includes(G.tip);
+  const cuerpo = `<div class="arbol">
+      <div class="arbol-col"><div class="arbol-h"><i>1</i>Contactabilidad</div>${col1}</div>
+      <div class="arbol-col ${G.contacto?'':'apagada'}"><div class="arbol-h"><i>2</i>Resultado</div>${col2}</div>
+      <div class="arbol-col ${G.tip?'':'apagada'}"><div class="arbol-h"><i>3</i>Detalle</div>${col3}</div>
     </div>
-    <div class="pgest-f">${!listo ? `<button class="btn" disabled>Elige con quién hablaste y qué pasó</button>`
+    ${G.tip && !neg ? `<div class="gest-obs"><div class="campo"><label>Observación${obligNota?' *':''}</label><textarea class="inp" id="gcNota" rows="2" oninput="G.nota=this.value" placeholder="Qué dijo, compromisos y próximos pasos">${esc(G.nota||'')}</textarea></div>
+      <div class="chips" style="margin-top:6px">${(FRASES[G.contacto]||[]).map(fz=>`<button onclick="G.nota=((G.nota||'')+' ${fz}.').trim();pintarPanel()">+ ${fz}</button>`).join('')}</div></div>` : ''}`;
+  const resumen = G.contacto ? `<span class="gest-ruta">${TIPIF[G.contacto].nombre}${G.tip?` ${svg('flecha',12)} ${TIP[G.tip].n}`:''}</span>` : `<span class="mini">Sigue los tres pasos de izquierda a derecha</span>`;
+  const pie = `<div class="gest-f">${resumen}<div class="fila" style="gap:8px">${!G.tip ? `<button class="btn" disabled>${svg('check')} Guardar gestión</button>`
       : neg ? `<button class="btn" onclick="abrirNegociacion('${ced}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
-      : `<button class="btn btn-sec" onclick="guardarGestionConsola(false)">Guardar</button><button class="btn" onclick="guardarGestionConsola(true)">Guardar y siguiente ${svg('flecha')}<span class="atajo">Ctrl+Enter</span></button>`}</div>
-  </aside>`;
+      : `<button class="btn btn-sec" onclick="guardarGestionConsola(false)">${svg('check')} Guardar</button><button class="btn" onclick="guardarGestionConsola(true)">Guardar y siguiente ${svg('flecha')}<span class="atajo">Ctrl+Enter</span></button>`}</div></div>`;
+  return marco(cuerpo, pie);
 }
 function pintarPanel(){
   const el = $('#pgest'); if(!el || !R.sel) return;
-  const sc = $('.pgest-b', el)?.scrollTop || 0;
-  el.outerHTML = panelGestion(R.sel);
-  const nuevo = $('#pgest .pgest-b'); if(nuevo) nuevo.scrollTop = sc;
+  el.outerHTML = tarjetaGestion(R.sel);
   if(LLAMADA){ tickCrono(); if(!_crono) _crono = setInterval(tickCrono, 1000); }
 }
 function guardarGestionConsola(siguiente){
-  const ced = R.sel, o = ob(G.ob);
-  if(!G.contacto || !G.tip) return toast('err','Falta el resultado','Elige con quién hablaste y qué pasó.');
+  const ced = R.sel, o = ob(G.ob), t = TIP[G.tip];
+  if(!G.contacto || !G.tip) return toast('err','Falta el resultado','Elige la contactabilidad y el resultado.');
   if(G.contacto==='TERCERO' && (!(G.tercero||'').trim() || !G.paren)) return toast('err','Faltan los datos del tercero','Nombre y parentesco son obligatorios.');
+  if(t.dato && !(G.dato||'').trim()) return toast('err', `Escribe el ${t.dato.toLowerCase()} nuevo`);
   if(G.tip==='PRO' && !(G.valor > 0)) return toast('err','Falta el valor prometido');
-  if(['NEG','RCL','INS'].includes(G.tip) && !(G.nota||'').trim()) return toast('err','Escribe la observación','Este resultado necesita el detalle de lo que dijo el titular.');
-  const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.` : G.tip==='VLL' ? `Volver a llamar el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.` : '';
+  if(['NEG','RCL','INS','LIQ'].includes(G.tip) && !(G.nota||'').trim()) return toast('err','Escribe la observación','Este resultado necesita el detalle de lo que dijo el titular.');
+  const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
+    : G.tip==='VLL' ? `Volver a llamar el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.`
+    : t.dato ? `${t.dato} nuevo: ${G.dato.trim()}.` : t.conf && G.valor ? `Dice haber pagado ${money(G.valor)}.` : '';
   const g = {id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced, u:SES.id, ts:ahora(), contacto:G.contacto, tip:G.tip, nota:[auto, (G.nota||'').trim()].filter(Boolean).join(' '),
-    canal: LLAMADA ? 'Llamada saliente' : 'Llamada saliente', duracion: LLAMADA ? Math.round((Date.now()-LLAMADA.t0)/1000) : null};
+    canal:'Llamada saliente', duracion: LLAMADA ? Math.round((Date.now()-LLAMADA.t0)/1000) : null};
   if(G.contacto==='TERCERO'){ g.tercero = G.tercero.trim(); g.parentesco = G.paren; tit(ced).terceros.push({nombre:g.tercero, parentesco:g.parentesco, ts:g.ts}); }
   if(G.mnp){ g.mnp = G.mnp; o.mnp = G.mnp; }
-  if(TIP[G.tip]?.agenda) g.agenda = G.agenda || sumarHabiles(iso(HOY), G.tip==='PRO'?2:1);
-  if(G.tip==='PRO') g.valor = G.valor;
-  if(TIP[G.tip]?.esp){ o.esp = TIP[G.tip].esp; auditar(SES.id, 'Estado especial', `${o.id} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
-  S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIP[G.tip].n}`); indexar(); guardar();
-  detenerLlamada(); toast('ok', 'Gestión guardada', `${tit(ced).nombre} · ${TIP[G.tip].n}`);
+  if(t.agenda) g.agenda = G.agenda || sumarHabiles(iso(HOY), G.tip==='PRO'?2:1);
+  if(G.valor) g.valor = G.valor;
+  if(t.dato){ const ti = tit(ced); if(t.dato==='Teléfono') ti.tels.push(G.dato.trim()); else if(t.dato==='Correo') ti.email = G.dato.trim(); else ti.direccion = G.dato.trim(); }
+  if(t.esp){ o.esp = t.esp; auditar(SES.id, 'Estado especial', `${o.id} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
+  S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIPIF[G.contacto].nombre} → ${t.n}`); indexar(); guardar();
+  detenerLlamada(); toast('ok', 'Gestión guardada', `${tit(ced).nombre} · ${t.n}`);
   if(siguiente){
     const cola = colaConsola(), lista = cola ? filtrarCola(cola) : [];
     const i = lista.findIndex(x=>x.o.ced===ced), prox = lista.slice(i+1).find(x=>!gestionadoHoy(x.o.ced)) || lista.find(x=>!gestionadoHoy(x.o.ced) && x.o.ced!==ced);
     if(prox){ R.sel = prox.o.ced; R.tab = null; }
   }
-  G = {ced:R.sel}; render();
+  G = {ced:R.sel}; render(); if(siguiente) scrollTo({top:0, behavior:'instant'});
   requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
 }
 function abrirNegociacion(ced){

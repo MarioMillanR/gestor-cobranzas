@@ -63,13 +63,18 @@ Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS s
 
 ## Consola de gestión de cobro (centro del aplicativo)
 
-Una sola pantalla (`VISTAS.gestion`): a la izquierda la cartera priorizada por titular (filtros Prioridad, Agenda y
-promesas, SMS promo, Todos; buscador); al centro el titular (saldo, teléfonos que marcan con cronómetro, obligaciones,
-historial, acuerdos, pagos, contacto); a la derecha registrar la gestión en tres pasos: ¿con quién hablaste? (titular,
-tercero, sin contacto) → ¿qué pasó? (tipificación en botones agrupados) → detalles (tercero, promesa con fecha y valor,
-volver a llamar, motivo de no pago, observación con frases rápidas). "Guardar y siguiente" (Ctrl+Enter) pasa al próximo
-titular sin gestionar. Las tipificaciones de negociación abren el simulador en un modal. Todo enlace a un titular
-(`verTitular`) lleva a esta consola; perfiles sin cartera propia la usan como "Consultar titular".
+Una sola pantalla (`VISTAS.gestion`, `08-consola.js`): a la izquierda la cartera priorizada por titular (filtros
+Prioridad, Agenda y promesas, SMS promo, Todos; buscador). A la derecha, de arriba abajo: el titular (saldo, teléfonos
+que marcan con cronómetro) → **Registrar gestión**, siempre arriba y a la vista, con el árbol de decisión en tres
+columnas encadenadas → obligaciones → historial, acuerdos, pagos y contacto.
+
+Árbol de tipificación (`TIPIF` en `02-datos.js`, orden de la directora; decisión de Mario 2026-10-16):
+1. **Contactabilidad**: contacto directo · contacto indirecto (tercero) · localizado · mensaje en buzón · no contacto.
+2. **Resultado** según la contactabilidad. Directo: negociación (acuerdo total, a cuotas, abono, promesa, excepción),
+   confirmación de pago, seguimiento (volver a llamar, negativa) y novedad jurídica (PQR, insolvencia, liquidación).
+3. **Detalle**: tercero (nombre y parentesco obligatorios), nuevo dato, fecha y valor de la promesa, volver a llamar,
+   motivo de no pago. Las de negociación abren el simulador en un modal. "Guardar y siguiente" (Ctrl+Enter).
+Pantallas medianas (≤ 1180 px): la cartera pasa arriba; el árbol se acomoda al ancho de la tarjeta (container queries).
 
 ## Perfiles de demostración
 

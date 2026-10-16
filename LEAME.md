@@ -53,6 +53,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-16** · "Registrar gestión" pasa arriba, debajo del titular, con el árbol de decisión en tres columnas:
+  contactabilidad (directo, indirecto, localizado, buzón, no contacto) → resultado → detalle. Antes quedaba al final y
+  en pantallas medianas se tapaba con la lista. La cartera pasa arriba en pantallas de 1180 px o menos.
+
 - **2026-10-16** · Rediseño por retroalimentación de Mario: el área de trabajo pasa a tema claro (paleta DATAMARK360 para
   fondo blanco; menú y portada siguen oscuros) y nace la **consola de gestión de cobro**: cartera priorizada, titular y
   registro de la gestión en tres pasos con tipificación en botones, llamada con cronómetro y "Guardar y siguiente".
