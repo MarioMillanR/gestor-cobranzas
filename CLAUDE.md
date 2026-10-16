@@ -14,7 +14,8 @@ Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS s
   `01-base.js` utilidades, íconos, Excel, tabla tipo Excel, gráficas SVG animadas ·
   `02-datos.js` catálogos y generador de datos ficticios (determinista) ·
   `03-reglas.js` reglas de negocio puras · `04-app.js` sesión, portada, menús y enrutador ·
-  `05-vistas-direccion.js` · `06-vistas-gestion.js` · `07-vistas-recaudo.js` · `99-arranque.js`.
+  `05-vistas-direccion.js` · `06-vistas-gestion.js` · `07-vistas-recaudo.js` ·
+  `08-consola.js` **consola de gestión de cobro** (pantalla principal del asesor) · `99-arranque.js`.
 - `app/index.html` — **generado**: archivo único, sin internet, con las fuentes de marca embebidas.
   Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
 - `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
@@ -27,8 +28,10 @@ Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS s
 
 ## Reglas duras
 
-- **Marca DATAMARK360** (skill `datamark360-marca`): fondo oscuro, menta `#00E5A0` primario, azul `#5B8CFF`,
-  fucsia `#FF3D9A`; Barlow Condensed (títulos), Inter (texto), JetBrains Mono (cifras). Positivo = menta,
+- **Área de trabajo en CLARO** (decisión de Mario 2026-10-16: se usa horas seguidas): paleta DATAMARK360 para fondo
+  blanco (texto `#39424F`, menta `#00A876`, azul `#3D6FE0`, fucsia `#E01A7C`). Menú lateral y portada en oscuro
+  (clase `.oscuro`) con la paleta de fondo oscuro (`#00E5A0`, `#5B8CFF`, `#FF3D9A`). Gráficas con la paleta clara (`COL`).
+- **Marca DATAMARK360** (skill `datamark360-marca`): Barlow Condensed (títulos), Inter (texto), JetBrains Mono (cifras). Positivo = menta,
   negativo = fucsia. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en Inter.
 - **Animado** (pedido de Mario): entradas escalonadas, cifras que cuentan, barras que crecen, líneas que se trazan,
   arcos que giran, cruce de recaudo animado. Todo cubierto por `prefers-reduced-motion`.
@@ -57,6 +60,16 @@ Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS s
 - Contacto con tercero: nombre y parentesco obligatorios. Confirmaciones no cuentan doble como contacto efectivo.
 - Proyección de cierre: recaudo promedio de 3 meses × (acumulado hoy ÷ acumulado promedio al mismo día).
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
+
+## Consola de gestión de cobro (centro del aplicativo)
+
+Una sola pantalla (`VISTAS.gestion`): a la izquierda la cartera priorizada por titular (filtros Prioridad, Agenda y
+promesas, SMS promo, Todos; buscador); al centro el titular (saldo, teléfonos que marcan con cronómetro, obligaciones,
+historial, acuerdos, pagos, contacto); a la derecha registrar la gestión en tres pasos: ¿con quién hablaste? (titular,
+tercero, sin contacto) → ¿qué pasó? (tipificación en botones agrupados) → detalles (tercero, promesa con fecha y valor,
+volver a llamar, motivo de no pago, observación con frases rápidas). "Guardar y siguiente" (Ctrl+Enter) pasa al próximo
+titular sin gestionar. Las tipificaciones de negociación abren el simulador en un modal. Todo enlace a un titular
+(`verTitular`) lleva a esta consola; perfiles sin cartera propia la usan como "Consultar titular".
 
 ## Perfiles de demostración
 

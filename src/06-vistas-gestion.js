@@ -202,7 +202,7 @@ function confirmarNegociacion(){
   S.excepciones.push(e);
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
-  R.neg = null; R.tab = 'historial'; render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
+  R.neg = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
 }
 function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
@@ -210,7 +210,7 @@ function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. Enviado a ${tit(o.ced).email}.`});
   auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
-  R.neg = null; R.tab = 'acuerdos'; render(); verDocAcuerdo(id, true);
+  R.neg = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
 
 /* ---------------------------------------------------------------- acuerdos del titular */

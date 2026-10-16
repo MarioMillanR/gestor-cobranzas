@@ -288,7 +288,8 @@ document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('#tx
 /* ---------------------------------------------------------------- GRÁFICAS SVG ANIMADAS
    Marca: serie 1 menta, serie 2 azul, serie 3 fucsia; positivo menta, negativo fucsia.
    Cada gráfica entra con movimiento (barras que crecen, líneas que se trazan, arcos que giran). */
-const COL = {menta:'#00E5A0', azul:'#5B8CFF', fucsia:'#FF3D9A', blanco:'#E8EBF0', gris:'#8B94A6', linea:'#2A3140'};
+/* las gráficas viven en el área clara: paleta DATAMARK360 para fondo blanco ("blanco" = cuarta serie, gris oscuro) */
+const COL = {menta:'#00A876', azul:'#3D6FE0', fucsia:'#E01A7C', blanco:'#39424F', gris:'#A3AAB5', linea:'#E1E5EB'};
 const SERIES = [COL.menta, COL.azul, COL.fucsia, COL.blanco];
 const tipAttr = html => `data-tip="${esc(html)}"`;
 function escalaNice(max){ if(max<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))), n = max/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; }

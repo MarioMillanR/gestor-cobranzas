@@ -53,6 +53,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-16** · Rediseño por retroalimentación de Mario: el área de trabajo pasa a tema claro (paleta DATAMARK360 para
+  fondo blanco; menú y portada siguen oscuros) y nace la **consola de gestión de cobro**: cartera priorizada, titular y
+  registro de la gestión en tres pasos con tipificación en botones, llamada con cronómetro y "Guardar y siguiente".
+  Menús reorganizados por tarea (Cobranza, Cartera, Recaudo, Configuración). Bandeja y ficha anteriores quedan unificadas en la consola.
+
 - **2026-10-15** · Publicado como Artifact privado de claude.ai (`herramientas/publicar.py` quita el esqueleto HTML; descargas Excel por la capacidad `downloads`). El reinicio de datos ahora confirma dentro de la página porque el visor no muestra `confirm()`.
 
 - **2026-10-15** · Primera versión del prototipo. Estructura `src/` + armador de archivo único, marca DATAMARK360,

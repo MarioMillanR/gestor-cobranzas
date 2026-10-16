@@ -7,37 +7,36 @@ const R = {vista:null, sel:null, tab:null, prev:null}; // estado de navegación
 
 const MENUS = {
   direccion: [
-    {g:'Dirección', items:[['tablero','Tablero de dirección','tablero'],['cartera','Cartera y portafolios','cartera'],['reparto','Reparto del mes','reparto']]},
-    {g:'Gestión', items:[['buscar','Buscar titular','buscar'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad']]},
-    {g:'Recaudo', items:[['conciliacion','Recaudo y conciliación','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
-    {g:'Políticas', items:[['politicas','Condonación y atribuciones','politica'],['campanas','Campañas SMS promo','sms']]},
-    {g:'Plataforma', items:[['usuarios','Usuarios y casas','usuarios'],['auditoria','Auditoría','auditoria']]},
+    {g:'Inicio', items:[['tablero','Tablero de dirección','tablero']]},
+    {g:'Cobranza', items:[['gestion','Gestión de cobro','telefono'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad de asesores','productividad']]},
+    {g:'Cartera', items:[['cartera','Portafolios y auditoría','cartera'],['reparto','Reparto a casas','reparto']]},
+    {g:'Recaudo', items:[['conciliacion','Conciliación de pagos','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
+    {g:'Configuración', items:[['politicas','Política de descuentos','politica'],['campanas','Campañas SMS','sms'],['usuarios','Usuarios y casas','usuarios'],['auditoria','Auditoría','auditoria']]},
   ],
   coordinador: [
-    {g:'Mi casa', items:[['tablero','Tablero de la casa','tablero'],['reparto','Asignación de asesores','reparto'],['productividad','Productividad','productividad']]},
-    {g:'Gestión', items:[['buscar','Buscar titular','buscar'],['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['campanas','Campañas SMS promo','sms']]},
+    {g:'Mi casa', items:[['tablero','Tablero de la casa','tablero'],['gestion','Gestión de cobro','telefono','cola']]},
+    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms']]},
   ],
   asesor: [
-    {g:'Mi trabajo', items:[['bandeja','Mi bandeja','bandeja','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi productividad','productividad']]},
-    {g:'Consulta', items:[['buscar','Buscar titular','buscar']]},
+    {g:'Mi trabajo', items:[['gestion','Gestión de cobro','telefono','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi productividad','productividad']]},
   ],
   recaudo: [
-    {g:'Recaudo', items:[['conciliacion','Recaudo y conciliación','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo'],['cartera','Cartera y auditoría de saldos','cartera']]},
-    {g:'Consulta', items:[['buscar','Buscar titular','buscar'],['acuerdos','Acuerdos de pago','acuerdo']]},
+    {g:'Recaudo', items:[['conciliacion','Conciliación de pagos','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
+    {g:'Consulta', items:[['gestion','Consultar titular','buscar'],['acuerdos','Acuerdos de pago','acuerdo'],['cartera','Auditoría de saldos','cartera']]},
   ],
   admin: [
-    {g:'Plataforma', items:[['usuarios','Usuarios y casas','usuarios'],['politicas','Condonación y atribuciones','politica'],['auditoria','Auditoría','auditoria']]},
-    {g:'Consulta', items:[['tablero','Tablero de dirección','tablero'],['cartera','Cartera y portafolios','cartera']]},
+    {g:'Plataforma', items:[['usuarios','Usuarios y casas','usuarios'],['politicas','Política de descuentos','politica'],['auditoria','Auditoría','auditoria']]},
+    {g:'Consulta', items:[['tablero','Tablero de dirección','tablero'],['gestion','Consultar titular','buscar']]},
   ],
 };
-const inicioDe = rol => ({direccion:'tablero', coordinador:'tablero', asesor:'bandeja', recaudo:'conciliacion', admin:'usuarios'})[rol];
-const puedeVer = v => v==='cliente' || (MENUS[SES.rol]||[]).some(g=>g.items.some(i=>i[0]===v));
+const inicioDe = rol => ({direccion:'tablero', coordinador:'tablero', asesor:'gestion', recaudo:'conciliacion', admin:'usuarios'})[rol];
+const puedeVer = v => v==='cliente' || v==='gestion' || (MENUS[SES.rol]||[]).some(g=>g.items.some(i=>i[0]===v));
 
 /* contadores del menú */
 function contador(clave){
   if(clave==='excPend') return excepcionesPara(SES).length;
   if(clave==='sinId') return S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE').length;
-  if(clave==='cola') return colaAsesor(SES.id).filter(x=>x.prio>=70).length;
+  if(clave==='cola') return (colaConsola()||[]).filter(x=>x.prio>=70 && !gestionadoHoy(x.o.ced)).length;
   return 0;
 }
 function excepcionesPara(u){
@@ -55,7 +54,7 @@ const PERFILES_DEMO = [['direccion','DIR1234','direccion'],['coordinador','COO12
 function vPortada(){
   const totCartera = sum(S.obligaciones.filter(o=>o.estado!=='DEVUELTA'), o=>o.saldo);
   $('#raiz').innerHTML = `
-  <div class="portada">
+  <div class="portada oscuro">
     <div class="p-fondo"><canvas id="pCanvas"></canvas></div>
     <div class="p-izq">
       <div class="p-marca">${isotipo(48, true)}<div><div class="ante" style="color:var(--txt)">Plataforma de cobranza</div>${logoTexto(15)}</div></div>
@@ -137,7 +136,7 @@ function ir(v, sel=null, tab=null){
   $('.app')?.classList.remove('menu-on'); render(); scrollTo({top:0, behavior:'instant'});
 }
 function volver(){ if(R.prev){ const p = R.prev; R.prev = null; R.vista = p.vista; R.sel = p.sel; R.tab = p.tab; render(); } else ir(inicioDe(SES.rol)); }
-const verTitular = ced => ir('cliente', ced);
+function verTitular(ced){ G = {}; ir('gestion', ced); }
 
 let HEAD = {t:'', s:'', acc:''};
 const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };
@@ -149,11 +148,11 @@ function render(){
   const cuerpo = v();                               // la vista llama head() y devuelve su HTML
   const c = casa(SES.casa);
   $('#raiz').innerHTML = `<div class="app">
-    <aside class="lateral">
+    <aside class="lateral oscuro">
       <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
       <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
       <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo"><div class="ante">${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
-        return `<button class="lat-it ${R.vista===id || (R.vista==='cliente' && id===(SES.rol==='asesor'?'bandeja':'buscar'))?'on':''}" onclick="ir('${id}')">${svg(ic)}<span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
+        return `<button class="lat-it ${R.vista===id?'on':''}" onclick="ir('${id}')">${svg(ic)}<span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
       <div class="lat-pie"><div class="avatar">${iniciales(SES.nombre)}</div><div style="min-width:0;flex:1"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SES.nombre)}</b><span class="mini">${esc(ROLES[SES.rol].nombre)}</span></div>
         <button class="btn-ic" title="Cerrar sesión" onclick="salir()">${svg('salir')}</button></div>
     </aside>

@@ -8,7 +8,7 @@
 const diasMora = o => Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA));
 const franjaDe = o => FRANJAS.find(f=>{ const d = diasMora(o); return d >= f.min && d <= f.max; }) || FRANJAS[0];
 /* franjas = escala de severidad en una sola tinta (marca: máximo 3 series; la mora es negativa → fucsia) */
-const COL_FRANJA = {F1:'#FF3D9A40', F2:'#FF3D9A66', F3:'#FF3D9A99', F4:'#FF3D9ACC', F5:'#FF3D9A'};
+const COL_FRANJA = {F1:'#E01A7C40', F2:'#E01A7C66', F3:'#E01A7C99', F4:'#E01A7CCC', F5:'#E01A7C'};
 
 /* ---------------------------------------------------------------- titular: tipo de cartera
    monoproducto (1 obligación) · multiproducto (2+ con el mismo banco) · multibanco (2+ bancos) */
@@ -237,9 +237,10 @@ function propuestaReparto(){
 }
 
 /* ---------------------------------------------------------------- bandeja del asesor (cola priorizada) */
-function colaAsesor(uId){
+const colaAsesor = uId => colaPara(o=>S.asig[o.id]?.asesor===uId);
+function colaPara(pred){
   const hoy = iso(HOY), manana = sumarHabiles(hoy, 2);
-  return S.obligaciones.filter(o=>S.asig[o.id]?.asesor===uId && enMarcador(o)).map(o=>{
+  return S.obligaciones.filter(o=>pred(o) && enMarcador(o)).map(o=>{
     const ac = acuerdoVigente(o.id), c = ac && proximaCuota(ac), ug = ultimaGestion(o.id), promo = promoVigente(o.id);
     let prio = 0, razon = 'Por gestionar', ic = 'telefono', col = 'gris';
     if(c && c.fecha < hoy){ prio = 100; razon = `Cuota vencida el ${fechaCorta(c.fecha)}`; ic = 'alerta'; col = 'fucsia'; }
