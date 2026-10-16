@@ -53,6 +53,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-16** · Revisión de botones: auditoría automática de todos los botones de los cinco perfiles (más de 1.000 clics,
+  0 errores, 0 funciones faltantes). Los botones desactivados se ven grises con candado y dicen qué falta; los teléfonos
+  pasan a ser botones "Llamar" ("En llamada" mientras corre el cronómetro).
+
 - **2026-10-16** · La gestión se ingresa en una ventana emergente (botón "Ingresar gestión"): estado, subestado, detalle
   e histórico reciente; al guardar vuelve a la ficha. La ficha del cliente se separa en bloques: identificación, saldo,
   datos de contacto, obligaciones e histórico.

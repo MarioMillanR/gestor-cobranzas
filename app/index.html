@@ -189,7 +189,8 @@ a{color:var(--azul)}
 .btn-xs{padding:4px 9px;font-size:11.5px;border-radius:7px}
 .btn-xs svg,.btn-sm svg{width:13px;height:13px}
 .btn-bloque{width:100%}
-.btn[disabled]{opacity:.45;pointer-events:none}
+.btn[disabled]{background:var(--sup3);color:var(--tenue);border:1px dashed var(--linea-f);box-shadow:none;transform:none;cursor:not-allowed}
+.btn[disabled] svg{opacity:.6}
 .btn-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--suave);border:1px solid var(--linea);background:var(--sup)}
 .btn-ic:hover{color:var(--txt);border-color:var(--linea-f)}
 .btn-ic svg{width:17px;height:17px}
@@ -441,7 +442,9 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .fsaldo{margin-left:auto;text-align:right}
 .fsaldo b{display:block;font-family:var(--f-dato);font-size:26px;color:var(--txt-f);line-height:1.1}
 .tels{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.tel{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;border:1px solid var(--linea);background:var(--sup2);font-family:var(--f-dato);font-size:12.5px;transition:all var(--t-rapida)}
+.tel{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--menta) 45%,var(--linea));background:var(--menta-bg);color:var(--txt-f);font-family:var(--f-dato);font-size:13px;font-weight:600;transition:all var(--t-rapida)}
+.tel em{font-style:normal;font-family:var(--f-txt);font-size:11.5px;font-weight:600;color:var(--menta)}
+.tel.on em{color:#fff}
 .tel svg{width:15px;height:15px;color:var(--menta)}
 .tel:hover{border-color:var(--menta);background:var(--menta-bg)}
 .tel.on{background:var(--menta);border-color:var(--menta);color:#fff}
@@ -2977,9 +2980,9 @@ function fichaCentro(ced){
         <div><span class="mini">Pagado a la fecha</span><b class="dato pos">${money(sum(obs,o=>o.pagadoAntes) + sum(obs.flatMap(o=>IX.pagDe[o.id]||[]), p=>p.valor))}</b></div>
       </div>
     </div></div>
-    <div class="card"><div class="card-h"><div><h2>Datos de contacto</h2><p>Clic en un teléfono para marcar</p></div></div><div class="card-b">
+    <div class="card"><div class="card-h"><div><h2>Datos de contacto</h2><p>Usa "Llamar" para marcar y medir la duración de la llamada</p></div></div><div class="card-b">
       <div class="contacto-l">
-        ${t.tels.map(x=>`<button class="tel ${LLAMADA?.ced===ced && LLAMADA.tel===x?'on':''}" onclick="llamar('${ced}','${x}')">${svg('telefono')} ${x}</button>`).join('')}
+        ${t.tels.map(x=>`<button class="tel ${LLAMADA?.ced===ced && LLAMADA.tel===x?'on':''}" onclick="llamar('${ced}','${x}')" title="Llamar a este número">${svg('telefono')} <em>${LLAMADA?.ced===ced && LLAMADA.tel===x?'En llamada':'Llamar'}</em> ${x}</button>`).join('')}
         <div class="contacto-f">${svg('correo',15)} <span>${esc(t.email)}</span></div>
         <div class="contacto-f">${svg('casa',15)} <span>${esc(t.direccion)} · ${esc(t.ciudad)}</span></div>
       </div>
@@ -3066,7 +3069,7 @@ function contenidoGestion(ced){
         ${recientes.length ? recientes.map(g=>`<div class="gh"><span class="punto" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"></span><b>${esc(TIPIF[g.contacto]?.nombre||'')} → ${esc(TIP[g.tip]?.n||g.tip)}</b><span class="mini">${fechaHora(g.ts)} · ${esc(usr(g.u).nombre)}</span>${g.nota?`<span class="gh-n">${esc(g.nota)}</span>`:''}</div>`).join('') : '<span class="mini">Sin gestiones anteriores</span>'}
       </div>
     </div>
-    <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled>${svg('check')} Guardar gestión</button>`
+    <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled title="Elige primero el estado y el subestado">${svg('candado')} Elige estado y subestado</button>`
       : neg ? `<button class="btn" onclick="abrirNegociacion('${ced}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
