@@ -55,6 +55,14 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-17** · Propuesta de prioridades: los 32 pendientes en 4 fases
+  (`docs/propuesta-prioridades-2026-10-17.md`):
+  1. arreglos de consola y acuerdos;
+  2. metas e indicadores;
+  3. documentos, negociación guiada e informes;
+  4. lo que necesita reglas del cliente.
+  Pendiente de aprobación de Mario.
+
 - **2026-10-17** · Segunda retroalimentación, de una experta independiente en cobranzas (capturas, mensajes y tres
   audios por WhatsApp; los audios se transcribieron en local con faster-whisper, autorizado por Mario). Todo es
   general y quedó en `docs/retroalimentacion-2026-10-17-b.md`: 12 pendientes contrastados con el código. Lo que más
