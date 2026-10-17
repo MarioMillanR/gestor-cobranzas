@@ -1,5 +1,6 @@
 # Insumos pesados o confidenciales: no se versionan
 *.mp4
+*.midx
 *.pdf
 publicar/
 __pycache__/
