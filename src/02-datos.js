@@ -54,6 +54,7 @@ const TIPIF = {
     ACT:{n:'Acuerdo de pago total', ef:1, neg:'TOTAL', sub:'Negociación'}, ACC:{n:'Acuerdo de pago a cuotas', ef:1, neg:'CUOTAS', sub:'Negociación'},
     ABO:{n:'Abono', ef:1, neg:'ABONO', sub:'Negociación'}, PRO:{n:'Promesa de pago', ef:1, agenda:1, sub:'Negociación'}, EXC:{n:'Trámite de excepción', ef:1, sub:'Negociación'},
     CPT:{n:'Confirma pago total', ef:0, conf:1, sub:'Confirmación de pago'}, CPC:{n:'Confirma pago de cuota', ef:0, conf:1, sub:'Confirmación de pago'}, CPA:{n:'Confirma abono', ef:0, conf:1, sub:'Confirmación de pago'},
+    PNE:{n:'Posible negociación', ef:0, agenda:1, sub:'Seguimiento'}, VPA:{n:'Voluntad de pago', ef:0, agenda:1, sub:'Seguimiento'},
     VLL:{n:'Volver a llamar', ef:0, agenda:1, sub:'Seguimiento'}, NEG:{n:'Negativa de pago', ef:0, sub:'Seguimiento'},
     RCL:{n:'Reclamación / PQR', ef:0, esp:'PQR', sub:'Novedad jurídica'}, INS:{n:'Ley de insolvencia', ef:0, esp:'INSOLVENCIA', sub:'Novedad jurídica'}, LIQ:{n:'Liquidación patrimonial', ef:0, esp:'LIQUIDACION', sub:'Novedad jurídica'} }},
   TERCERO: {nombre:'Contacto indirecto', ayuda:'Habló con un tercero', ic:'comite', items:{

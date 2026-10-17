@@ -46,7 +46,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
-- ⏳ Por priorizar con Mario: 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
+- ✅ Fase 1 de las retroalimentaciones (consola y acuerdos), ver bitácora del 2026-10-17.
+- ⏳ Por aprobar: fases 2 a 4 de los 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
   (`docs/retroalimentacion-2026-10-17.md` y `-b.md`), entre ellos el error del correo y la dirección que se sobrescriben.
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
@@ -54,6 +55,35 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-17** · **Fase 1 de la propuesta de prioridades** (aprobada por Mario): arreglos de la consola y de los
+  acuerdos.
+  - Correos y direcciones nuevos ya no borran el anterior: quedan como histórico desplegable. El teléfono nuevo se
+    valida (7 a 10 dígitos), se guarda solo con dígitos y no se duplica.
+  - La gestión guarda el teléfono marcado y la hora de volver a llamar.
+  - La ventana de gestión tiene arriba la obligación (preselecciona la del usuario y marca las de otro asesor) y el
+    teléfono.
+  - Al tipificar una confirmación de pago se carga ahí mismo el soporte, que llega a recaudo como pendiente.
+  - "Asesor asignado" dice "Tú" y avisa si hay obligaciones de otros asesores.
+  - Tipificaciones nuevas: "Posible negociación" y "Voluntad de pago".
+  - La ficha muestra la cuota de cada obligación (la del acuerdo con "N de M", o la original) y el resumen "2
+    obligaciones: 1 con acuerdo al día · 1 en mora sin acuerdo". La cuota original es **estimada en la demo**
+    (capital y plazo típico del producto a 1,8 % mensual); en producción viene de la base del banco.
+  - La lista de acuerdos abre en "Todos", con "Cuotas pagas" ("2 de 12"), "Cuotas vencidas" y estado legible, los de
+    cuota caída arriba, y todo eso sale en el Excel.
+
+  Verificación:
+  - recorrido de botones de los 5 perfiles sin errores;
+  - prueba de las 28 tipificaciones;
+  - una verificación independiente reprodujo las cifras (562 acuerdos y 37 titulares, sin diferencias tras las
+    correcciones) y encontró 8 problemas que se corrigieron antes del commit: un teléfono podía inyectar código,
+    asesor asignado según la primera obligación, cuotas vencidas en 0 en los incumplidos, teléfonos duplicados con
+    espacios, hora sin campo propio, valores que se arrastraban entre subestados, cuota de un acuerdo ya pagado y
+    textos.
+
+  Sigue pendiente, no se tocó:
+  - a 1280 px la tabla de obligaciones ya se desbordaba antes del cambio y ahora se desborda un poco más;
+  - 8 acuerdos siguen "vigentes" con 2 o más cuotas caídas (es la regla de vigencia de la fase 3).
 
 - **2026-10-17** · Propuesta de prioridades: los 32 pendientes en 4 fases
   (`docs/propuesta-prioridades-2026-10-17.md`):

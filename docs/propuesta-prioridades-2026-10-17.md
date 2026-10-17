@@ -1,6 +1,6 @@
 # Propuesta de prioridades · 32 pendientes de las dos retroalimentaciones · 2026-10-17
 
-**Estado: PROPUESTA, pendiente de aprobación de Mario.** No se toca código hasta que Mario apruebe cada fase.
+**Estado: fase 1 APROBADA y TERMINADA (2026-10-17); fases 2 a 4 pendientes de aprobación.** No se toca código hasta que Mario apruebe cada fase.
 
 Fuentes:
 - **A** = `retroalimentacion-2026-10-17.md` (asesora experta, 20 puntos).

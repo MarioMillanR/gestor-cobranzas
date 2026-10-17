@@ -217,14 +217,15 @@ function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
 function panelAcuerdos(obs){
   const acs = obs.flatMap(o=>acuerdosDe(o.id)).sort((a,b)=>b.ts-a.ts);
   if(!acs.length) return card('Acuerdos', '', vacio('Sin acuerdos de pago', 'Se crean desde la pestaña Negociar.'));
-  return acs.map((a,i)=>{ const pag = sum(a.cuotas,c=>c.pagado), p = pag/a.valor*100;
+  return acs.map((a,i)=>{ const pag = sum(a.cuotas,c=>c.pagado), p = pag/a.valor*100, av = avanceAcuerdo(a);
     return card(`${a.id} · ${a.modalidad==='TOTAL'?'Pago total':a.modalidad==='CUOTAS'?a.cuotas.length+' cuotas':'Abono'}`, `${fechaHora(a.ts)} · ${esc(usr(a.u).nombre)} · origen ${({POLITICA:'política',EXCEPCION:'excepción aprobada',SMS_PROMO:'SMS promo'})[a.origen]} · referencia ${a.ref}`, `
       <div class="dl"><div class="dt"><div class="dt-l">Saldo base</div><div class="dt-v">${money(a.saldoBase)}</div></div><div class="dt"><div class="dt-l">Descuento</div><div class="dt-v">${pct(a.descPct,0)}</div></div>
-        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div></div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div></div>
+        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div></div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div>
+        <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''} sin pago` : 'sin cuotas vencidas'}</div></div></div>
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
         return `<tr><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td><td class="num">${money(c.pagado)}</td><td><span class="bdg bdg-${est[1]}">${est[0]}</span></td></tr>`; }).join('')}</tbody></table>`,
-      {acc:`<span class="bdg ${a.estado==='VIGENTE'?'bdg-azul':a.estado==='CUMPLIDO'?'bdg-menta':'bdg-fucsia'}">${a.estado.toLowerCase()}</span><button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`}); }).join('');
+      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${estadoAcuerdoTxt(a)}</span><button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`}); }).join('');
 }
 function verDocAcuerdo(id, recien){
   const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
@@ -267,7 +268,7 @@ function cargarSoporte(ced){
 /* ---------------------------------------------------------------- historial y contacto */
 function panelHistorial(obs){
   const ev = [
-    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${usr(g.u).nombre} · ${g.ob}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
+    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
@@ -275,9 +276,9 @@ function panelHistorial(obs){
 }
 function panelContacto(t){
   return `<div class="grid2">${card('Datos del titular', 'Se pide el mínimo necesario (Habeas Data)', `<div class="dl">
-      ${t.tels.map((x,i)=>`<div class="dt"><div class="dt-l">Teléfono ${i+1}</div><div class="dt-v">${x}</div></div>`).join('')}
-      <div class="dt" style="grid-column:span 2"><div class="dt-l">Correo</div><div class="dt-v" style="font-size:13px">${esc(t.email)}</div></div>
-      <div class="dt" style="grid-column:span 2"><div class="dt-l">Dirección</div><div class="dt-v" style="font-size:13px">${esc(t.direccion)} · ${esc(t.ciudad)}</div></div></div>`)}
+      ${t.tels.map((x,i)=>`<div class="dt"><div class="dt-l">Teléfono ${i+1}</div><div class="dt-v">${esc(x)}</div></div>`).join('')}
+      <div class="dt" style="grid-column:span 2"><div class="dt-l">Correo</div><div class="dt-v" style="font-size:13px">${esc(t.email)}</div>${anteriores(t.emailsAnt, 'correo')}</div>
+      <div class="dt" style="grid-column:span 2"><div class="dt-l">Dirección</div><div class="dt-v" style="font-size:13px">${esc(t.direccion)} · ${esc(t.ciudad)}</div>${anteriores(t.direccionesAnt, 'dirección')}</div></div>`)}
     ${card('Terceros contactados', 'Nombre y parentesco son obligatorios al registrar un tercero', t.terceros.length ? t.terceros.map((x,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(x.nombre)}</b><p>${esc(x.parentesco)} · ${fechaHora(x.ts)}</p></div></div>`).join('')
       : (()=>{ const gs = (IX.obsDe[t.ced]||[]).flatMap(o=>gestionesDe(o.id)).filter(g=>g.tercero); return gs.length ? gs.slice(-6).reverse().map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(g.tercero)}</b><p>${esc(g.parentesco)} · ${fechaHora(g.ts)}</p></div></div>`).join('') : vacio('Sin terceros registrados'); })())}</div>`;
 }
@@ -285,7 +286,8 @@ function panelContacto(t){
 /* ================================================================ ACUERDOS DE PAGO */
 VISTAS.acuerdos = function(){
   const f = alcance(), acs = S.acuerdos.filter(a=>f(ob(a.ob))), hoy = iso(HOY), en7 = iso(new Date(HOY.getTime()+7*DIA));
-  const vig = acs.filter(a=>a.estado==='VIGENTE'), tab = R.tab || 'VIGENTE';
+  /* de entrada se ven TODOS, con su estado y avance, para no tener que abrir pestaña por pestaña (retroalimentación 2026-10-17) */
+  const vig = acs.filter(a=>a.estado==='VIGENTE'), tab = ['TODOS','VIGENTE','CUMPLIDO','INCUMPLIDO'].includes(R.tab) ? R.tab : 'TODOS';
   const semana = vig.flatMap(a=>a.cuotas.filter(c=>c.pagado<c.valor && c.fecha>=hoy && c.fecha<=en7));
   const vencidas = vig.flatMap(a=>a.cuotas.filter(c=>c.pagado<c.valor && c.fecha<hoy));
   head(SES.rol==='asesor' ? 'Mis acuerdos' : 'Acuerdos de pago', 'Compromisos con su plan de cuotas y cumplimiento');
@@ -296,14 +298,18 @@ VISTAS.acuerdos = function(){
     ${kpi(2,'Cuotas vencidas', cuenta(sum(vencidas,c=>c.valor-c.pagado)), `${vencidas.length} sin pago`, {ic:'alerta', c:'var(--fucsia)'})}
     ${kpi(3,'Cumplimiento', `<span data-cuenta="${cumplimientoAcuerdos(acs)}" data-fmt="pct">${pct(cumplimientoAcuerdos(acs))}</span>`, 'cuotas exigibles pagadas', {ic:'check', w:cumplimientoAcuerdos(acs)})}
   </div>
-  <div class="tabs">${[['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div>
-  ${card('Acuerdos', 'Clic para abrir el titular', tablaX('acuerdos-'+tab, [
+  <div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div>
+  ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
     {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${f.ced}</div>`}, {k:'modalidadN', t:'Modalidad'},
+    {k:'avanceN', t:'Cuotas pagas', val:f=>f.pagas/(f.total||1), html:f=>`<b>${f.avanceN}</b>${barra(f.pagas/(f.total||1)*100, f.vencidas?'var(--fucsia)':'var(--menta)', 0)}`},
+    {k:'vencidas', t:'Cuotas vencidas', num:1, tipo:'num', html:f=>f.vencidas?`<b class="neg">${num(f.vencidas)}</b>`:'<span class="mini">0</span>'},
+    {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estadoC}">${esc(f.estadoN)}</span>`},
     {k:'origenN', t:'Origen'}, {k:'casaN', t:'Casa'}, {k:'asesorN', t:'Asesor'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
-    {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''}, {k:'estadoN', t:'Estado'}],
-    lista.map(a=>{ const pc = proximaCuota(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
-      origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null, estadoN:a.estado.toLowerCase()}; })
-    .sort((a,b)=>(a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${f.ced}')`, totales:['valor','pagado']}), {flush:true})}`;
+    {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''}],
+    lista.map(a=>{ const pc = proximaCuota(a), av = avanceAcuerdo(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
+      avanceN:av.texto, pagas:av.pagas, total:av.total, vencidas: a.estado==='CUMPLIDO' ? 0 : av.vencidas, estadoN:estadoAcuerdoTxt(a), estadoC:colEstadoAcuerdo(a), orden:a.estado==='VIGENTE' ? (av.vencidas ? 0 : 1) : a.estado==='INCUMPLIDO' ? 2 : 3,
+      origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null}; })
+    .sort((a,b)=>a.orden-b.orden || b.vencidas-a.vencidas || (a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${f.ced}')`, totales:['valor','pagado']}), {flush:true})}`;
 };
 
 /* ================================================================ COMITÉ DE EXCEPCIONES */

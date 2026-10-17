@@ -116,10 +116,25 @@ La gestión **no va en la ficha**: el botón **"Ingresar gestión"** abre una ve
 `contenidoGestion`) con estado → subestado → detalle y el histórico reciente abajo. Al guardar se cierra y la ficha
 muestra el histórico actualizado; "Guardar y siguiente cliente" pasa al próximo sin gestionar.
 
+Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
+- **Franja superior de la ventana** (`.gest-top`): obligación que se gestiona (preselecciona la del usuario y marca
+  las de otro asesor) y teléfono marcado, que se guarda en `g.tel`.
+- **Confirmaciones de pago** (CPT, CPC, CPA): cargan el soporte en `S.soportes` (PENDIENTE, con `gestion`), que
+  recaudo cruza en Conciliación.
+- **Datos de contacto**:
+  - correo y dirección nuevos pasan el anterior a `emailsAnt` / `direccionesAnt` (nunca se borran);
+  - el teléfono se valida (7 a 10 dígitos), se guarda solo con dígitos y siempre se pinta con `esc()`.
+- **Al cambiar de estado o de subestado** se limpian los datos del detalle (`limpiarDetalle`).
+- **Agenda con hora**: `g.agenda` y `g.hora` para "volver a llamar", "posible negociación" y "voluntad de pago".
+- **Reglas en `03-reglas.js`**: `avanceAcuerdo` ("N de M", vencidas = fecha < HOY sin cubrir), `estadoAcuerdoTxt`,
+  `situacionOb` y `resumenObligaciones`. `cuotaOriginal` es **estimada en la demo**; en producción usar `o.cuotaOrig`
+  del banco.
+
 Árbol de tipificación (`TIPIF` en `02-datos.js`, orden de la directora; decisión de Mario 2026-10-16):
 1. **Contactabilidad**: contacto directo · contacto indirecto (tercero) · localizado · mensaje en buzón · no contacto.
 2. **Resultado** según la contactabilidad. Directo: negociación (acuerdo total, a cuotas, abono, promesa, excepción),
-   confirmación de pago, seguimiento (volver a llamar, negativa) y novedad jurídica (PQR, insolvencia, liquidación).
+   confirmación de pago, seguimiento (posible negociación, voluntad de pago, volver a llamar, negativa) y novedad
+   jurídica (PQR, insolvencia, liquidación).
 3. **Detalle**: tercero (nombre y parentesco obligatorios), nuevo dato, fecha y valor de la promesa, volver a llamar,
    motivo de no pago. Las de negociación abren el simulador en un modal. "Guardar y siguiente" (Ctrl+Enter).
 Pantallas medianas (≤ 1180 px): la cartera pasa arriba; el árbol se acomoda al ancho de la tarjeta (container queries).

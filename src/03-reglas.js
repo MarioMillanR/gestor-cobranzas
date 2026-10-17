@@ -9,6 +9,15 @@ const diasMora = o => Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA));
 const franjaDe = o => FRANJAS.find(f=>{ const d = diasMora(o); return d >= f.min && d <= f.max; }) || FRANJAS[0];
 /* franjas = escala de severidad en una sola tinta (marca: máximo 3 series; la mora es negativa → fucsia) */
 const COL_FRANJA = {F1:'#E01A7C40', F2:'#E01A7C66', F3:'#E01A7C99', F4:'#E01A7CCC', F5:'#E01A7C'};
+/* Cuota original del crédito (retroalimentación 2026-10-17). En producción viene de la base del banco (o.cuotaOrig).
+   En la demo se ESTIMA con el capital y el plazo típico del producto a 1,8 % mensual (cuota fija), sin tocar el
+   generador de datos. */
+const PLAZO_PRODUCTO = {'Tarjeta de crédito':36, 'Libre inversión':60, 'Crédito rotativo':24, 'Libranza':72, 'Vehículo':60, 'Microcrédito':24};
+function cuotaOriginal(o){
+  if(o.cuotaOrig) return o.cuotaOrig;
+  const n = PLAZO_PRODUCTO[o.producto] || 36, i = .018;
+  return Math.round(o.capital * i / (1 - Math.pow(1 + i, -n)) / 1000) * 1000;
+}
 
 /* ---------------------------------------------------------------- titular: tipo de cartera
    monoproducto (1 obligación) · multiproducto (2+ con el mismo banco) · multibanco (2+ bancos) */
@@ -82,6 +91,35 @@ const acuerdosDe = id => IX.acDe[id] || [];
 const acuerdoVigente = id => acuerdosDe(id).find(a=>a.estado==='VIGENTE') || null;
 const porRecaudarAcuerdo = a => sum(a.cuotas, c=>Math.max(0, c.valor - c.pagado));
 const proximaCuota = a => a.cuotas.find(c=>c.pagado < c.valor) || null;
+/** Avance del plan (retroalimentación 2026-10-17): cuotas pagas de cuántas y cuotas vencidas sin pago.
+    Una cuota está pagada cuando su pago cubre el valor; está vencida si su fecha ya pasó y no se cubrió. */
+function avanceAcuerdo(a){
+  const hoy = iso(HOY), total = a.cuotas.length;
+  const pagas = a.cuotas.filter(c=>c.pagado >= c.valor).length, vencidas = a.cuotas.filter(c=>c.pagado < c.valor && c.fecha < hoy).length;
+  return {pagas, total, vencidas, alDia: vencidas===0, texto:`${pagas} de ${total}`};
+}
+/** Estado del acuerdo para leerlo de un vistazo: vigente al día, vigente con cuota caída, cumplido o incumplido. */
+function estadoAcuerdoTxt(a){
+  if(a.estado!=='VIGENTE') return ({CUMPLIDO:'Cumplido', INCUMPLIDO:'Incumplido'})[a.estado] || a.estado.toLowerCase();
+  const v = avanceAcuerdo(a).vencidas;
+  return v ? `Vigente · ${v} cuota${v>1?'s':''} caída${v>1?'s':''}` : 'Vigente · al día';
+}
+const colEstadoAcuerdo = a => a.estado==='CUMPLIDO' ? 'bdg-menta' : a.estado==='INCUMPLIDO' ? 'bdg-fucsia' : avanceAcuerdo(a).alDia ? 'bdg-azul' : 'bdg-fucsia';
+/** Situación de cada obligación del titular (para el resumen "2 obligaciones: 1 con acuerdo al día · 1 en mora"). */
+function situacionOb(o){
+  if(o.estado==='PAGADA') return 'pagada';
+  if(o.estado==='DEVUELTA') return 'devuelta';
+  if(o.esp) return 'especial';
+  const ac = acuerdoVigente(o.id);
+  if(ac) return avanceAcuerdo(ac).alDia ? 'acuerdo_al_dia' : 'acuerdo_caido';
+  return 'mora';
+}
+const SITUACION_TXT = {acuerdo_al_dia:['con acuerdo al día'], acuerdo_caido:['con acuerdo y cuota caída'], mora:['en mora sin acuerdo'],
+  especial:['en estado especial'], pagada:['pagada','pagadas'], devuelta:['devuelta al banco','devueltas al banco']};
+function resumenObligaciones(obs){
+  const n = {}; obs.forEach(o=>{ const s = situacionOb(o); n[s] = (n[s]||0) + 1; });
+  return Object.keys(SITUACION_TXT).filter(k=>n[k]).map(k=>({k, n:n[k], t:(n[k]>1 && SITUACION_TXT[k][1]) || SITUACION_TXT[k][0]}));
+}
 function cumplimientoAcuerdos(lista){
   const exigibles = lista.flatMap(a=>a.cuotas.filter(c=>c.fecha <= iso(HOY)));
   return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : 0;

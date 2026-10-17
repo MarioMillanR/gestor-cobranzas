@@ -523,6 +523,17 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 /* ventana emergente para ingresar la gestión */
 .modal.gestm{max-width:1080px}
 .gestm-b{padding-top:4px}
+/* franja superior de la ventana de gestión: obligación y teléfono a la vista (retroalimentación 2026-10-17) */
+.gest-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px;padding:12px 14px;background:var(--sup);border:1px solid var(--linea);border-radius:12px}
+.gest-fija{font-size:13px;font-weight:600;color:var(--txt);padding:8px 0}
+@media (max-width:700px){ .gest-top{grid-template-columns:1fr} }
+/* obligaciones del cliente: encabezados en dos líneas para que la columna Cuota quepa sin desbordar */
+table.t-obl th{white-space:normal;line-height:1.35;vertical-align:bottom}
+table.t-obl th, table.t-obl td{padding-left:9px;padding-right:9px}
+/* datos de contacto reemplazados (histórico) */
+details.ant{margin:-2px 0 4px 23px;font-size:12px;color:var(--suave)}
+details.ant summary{cursor:pointer;color:var(--azul);font-weight:600;list-style-position:inside}
+details.ant .mini{margin-top:3px}
 .arbol-box{container-type:inline-size;border:1px solid var(--linea);border-radius:14px;overflow:hidden}
 .arbol-h small{font-family:var(--f-txt);font-weight:400;font-size:11.5px;color:var(--suave);letter-spacing:0;margin-left:2px}
 .gestm-hist{margin-top:16px;padding-top:14px;border-top:1px solid var(--linea)}
