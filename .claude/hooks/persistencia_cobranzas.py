@@ -150,8 +150,8 @@ def faltantes(p: dict) -> list:
         if p.get("memoria") and mtime(p["memoria"]) <= previo:
             faltas.append(f"la memoria del proyecto no se actualizó desde el commit anterior: {p['memoria']}")
         if p.get("skill") and Path(p["skill"]).exists():
-            cambios_claude = git(d, "log", f"--since=@{int(mtime(p['skill']))}", "--format=%h", "--", "CLAUDE.md") or ""
-            if cambios_claude.strip():
+            # se compara contra la fecha del ARCHIVO CLAUDE.md, no del commit (el commit siempre va después del skill)
+            if mtime(d / "CLAUDE.md") > mtime(p["skill"]):
                 faltas.append(f"CLAUDE.md cambió después del skill; revisa y actualiza el skill: {p['skill']}")
         elif p.get("skill"):
             faltas.append(f"el skill del proyecto no existe: {p['skill']}")
