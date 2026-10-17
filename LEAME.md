@@ -72,6 +72,14 @@ Una entrada por avance, la más reciente arriba.
   - se marcaron los supuestos;
   - el ejemplo de liquidación de la llamada no cuadra con las reglas dichas, así que queda por validar.
 
+  Por decisión de Mario, del paquete se quitó lo comercial y lo privado de DATAMARK360:
+  - el documento de infraestructura (precios, márgenes, costos, facturación);
+  - el nombre del cliente y su grabación;
+  - el enlace privado y las claves de demostración en los documentos (siguen en el código del prototipo,
+    que las necesita);
+  - la lista de los otros proyectos.
+  Resultado: zip de 29 archivos, verificado desde cero.
+
 - **2026-10-17** · Reglas duras de Mario en CLAUDE.md y skill propio `gestor-cobranzas`. Guardado automático con hooks
   separado por proyecto (decisión de Mario): script propio `.claude\hooks\persistencia_cobranzas.py` y sus reglas en
   `.claude\proyecto.json` (solo conoce cobranzas); `DATAMARK360\.claude\settings.json` solo tiene las tres líneas que
