@@ -1,0 +1,11 @@
+{
+  "nombre": "Gestor de Cobranzas",
+  "carpeta": "GESTOR DE COBRANZAS",
+  "memoria": "C:/Users/mario/.claude/projects/C--Users-mario-Documents-DATAMARK360/memory/gestor-cobranzas-alcance.md",
+  "memoria_indice": "C:/Users/mario/.claude/projects/C--Users-mario-Documents-DATAMARK360/memory/MEMORY.md",
+  "skill": "C:/Users/mario/.claude/skills/gestor-cobranzas/SKILL.md",
+  "documentos": ["CLAUDE.md", "LEAME.md"],
+  "leame_estado": "Estado actual",
+  "leame_bitacora": "Bitácora",
+  "nota": "Reglas del hook propio de cobranzas (.claude/hooks/persistencia_cobranzas.py). Solo afectan a este proyecto."
+}

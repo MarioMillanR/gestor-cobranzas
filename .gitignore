@@ -3,3 +3,4 @@
 *.pdf
 publicar/
 __pycache__/
+.claude/estado/

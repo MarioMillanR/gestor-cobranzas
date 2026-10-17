@@ -8,6 +8,41 @@ Recuperaciones S.A.S.); el nombre real solo se pone si hay contrato. Nombre del 
 
 Este proyecto es solo cobranzas. XisOne, GESTOR OPERACIONES y GESTOR_LIBRANZAS se trabajan en otros chats.
 
+## REGLAS DURAS DE MARIO (innegociables, 2026-10-17)
+
+1. **Tres capas siempre al día**: memoria persistente (`gestor-cobranzas-alcance.md` y `reglas-duras-mario.md`),
+   documentación del proyecto (este CLAUDE.md, LEAME.md, docs) y el skill `gestor-cobranzas`. Se actualizan en
+   cada hito y ANTES de cualquier compactación, nunca "al final". Los hooks lo hacen cumplir (ver abajo).
+2. **Nunca asumir ni cambiar nada por cuenta propia.** Proponer, esperar la revisión y autorización explícita de
+   Mario, ejecutar. Un "sí" cubre un cambio, no la sesión.
+3. **Nada de explicaciones adivinadas ni análisis superficiales**: validar a fondo, con evidencia amplia e
+   irrefutable (no pruebas pequeñas sobre muestras pequeñas).
+4. **Nunca dañar lo que funciona**: antes de cada cambio revisar sus implicaciones (¿altera o rompe algo que hoy
+   funciona? ¿rompe otro código?) y después correr la revisión completa de pantallas y botones.
+5. **Errores al mínimo**: casi todos vienen de romper reglas, adivinar, perder el contexto y no aprender de los
+   errores previos (bitácora del LEAME).
+6. **Verificación independiente** en lo delicado (cifras, saldos, conciliación): un subagente con código propio
+   reproduce los números y BUSCA errores, no los confirma.
+7. **No pisar otros proyectos**: cada proyecto tiene su skill, su CLAUDE.md, su LEAME y su archivo de memoria.
+   Este chat solo toca lo de cobranzas.
+
+### Guardado automático (hooks)
+
+Hook **propio de cobranzas** (separado de los otros proyectos por decisión de Mario, 2026-10-17):
+`.claude\hooks\persistencia_cobranzas.py` con sus reglas en `.claude\proyecto.json`, ambos en esta carpeta y
+versionados. Solo conoce este proyecto. En `DATAMARK360\.claude\settings.json` están únicamente las tres líneas que
+lo llaman: Claude Code solo lee hooks de la raíz con la que se abre el chat, y todos los chats se abren en
+`DATAMARK360`. Solo frena al chat que tocó cobranzas:
+- **Al terminar cada turno**: si hay cambios sin commit, o la memoria o el skill quedaron más viejos que el último
+  commit, no deja cerrar el turno y dice qué falta (LEAME, CLAUDE.md, memoria, skill, commit).
+- **Antes de compactar**: commit de respaldo automático y foto del estado en `.claude\estado\ultimo-precompact.md`.
+- **Después de compactar**: reinyecta estado, bitácora, últimos commits y rutas de memoria y skill.
+
+Un chat "tocó" el proyecto si usó Write/Edit sobre un archivo de esta carpeta, o si un comando de terminal redirigió
+su salida a un archivo de esta carpeta (`>`, `Out-File`, `Set-Content`, `tee`). Leer la carpeta no cuenta. Probado el
+2026-10-17 con los transcripts de los 4 chats de DATAMARK360: solo frena al de cobranzas. Escape para un commit
+trivial: poner `[trivial]` en su mensaje.
+
 ## Dónde está cada cosa
 
 - `src/` — **fuente**. `plantilla.html`, `estilos.css` y los scripts numerados (se unen en orden):

@@ -53,6 +53,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-17** · Reglas duras de Mario en CLAUDE.md y skill propio `gestor-cobranzas`. Guardado automático con hooks
+  separado por proyecto (decisión de Mario): script propio `.claude\hooks\persistencia_cobranzas.py` y sus reglas en
+  `.claude\proyecto.json` (solo conoce cobranzas); `DATAMARK360\.claude\settings.json` solo tiene las tres líneas que
+  lo llaman. Primero se armó como motor común y Mario pidió separarlo; el motor común se eliminó. Al terminar un turno no
+  deja cerrar si quedó algo sin commit o la memoria o el skill quedaron atrás; antes de compactar hace un commit de
+  respaldo y guarda una foto en `.claude\estado\` (no versionada); después de compactar reinyecta el estado.
+  **Error encontrado en las pruebas y corregido antes de conectarlo**: la primera versión frenaba a los 4 chats porque
+  contaba cualquier comando con "python" o ">" que mencionara la carpeta (por ejemplo, leer el PDF de la directora).
+  Ahora solo cuenta Write/Edit dentro de la carpeta o una redirección a un archivo de la carpeta: con los transcripts
+  reales solo frena a este chat y 12 casos de prueba dan 0 fallos.
+
 - **2026-10-16** · Revisión de botones: auditoría automática de todos los botones de los cinco perfiles (más de 1.000 clics,
   0 errores, 0 funciones faltantes). Los botones desactivados se ven grises con candado y dicen qué falta; los teléfonos
   pasan a ser botones "Llamar" ("En llamada" mientras corre el cronómetro).
