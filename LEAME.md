@@ -46,14 +46,26 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
-- ⏳ Por priorizar con Mario: 20 pendientes de la retroalimentación del 2026-10-17
-  (`docs/retroalimentacion-2026-10-17.md`), entre ellos el error del correo y la dirección que se sobrescriben.
+- ⏳ Por priorizar con Mario: 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
+  (`docs/retroalimentacion-2026-10-17.md` y `-b.md`), entre ellos el error del correo y la dirección que se sobrescriben.
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
 
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-17** · Segunda retroalimentación, de una experta independiente en cobranzas (capturas, mensajes y tres
+  audios por WhatsApp; los audios se transcribieron en local con faster-whisper, autorizado por Mario). Todo es
+  general y quedó en `docs/retroalimentacion-2026-10-17-b.md`: 12 pendientes contrastados con el código. Lo que más
+  pesa:
+  - ver el avance del acuerdo ("2 de 12", al día o con cuota caída) en la lista y en el Excel;
+  - cargar el soporte de pago desde la ventana de gestión: hoy existe, pero solo en la pestaña Pagos;
+  - adjuntar documentos de verdad;
+  - PDF del acuerdo por excepción;
+  - metas en el ranking y en el Excel;
+  - jurídico con títulos del Banco Agrario.
+  El acuerdo por una sola obligación ya existe, pero no se ve.
 
 - **2026-10-17** · Retroalimentación de una asesora experta en cobranzas (llamada de 29 páginas). Mario aprobó
   separarla así:
