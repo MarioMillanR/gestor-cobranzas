@@ -55,6 +55,9 @@ trivial: poner `[trivial]` en su mensaje.
   Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
 - `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
 - `docs/infraestructura.md` — qué se necesita para llevarlo a producción (Azure) y costos.
+- `docs/retroalimentacion-2026-10-17.md` — lo GENERAL de la revisión de una asesora experta en cobranzas: 20
+  pendientes por priorizar con Mario, con lo que existe y lo que falta en cada uno. Lo específico de otra empresa
+  no se guarda en este repositorio.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
   Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar
   **siempre** `publicar/gestor-cobranzas.html` (mismo archivo = mismo enlace). El visor no muestra `confirm()`,

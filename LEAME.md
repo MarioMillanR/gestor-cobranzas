@@ -46,12 +46,31 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
+- ⏳ Por priorizar con Mario: 20 pendientes de la retroalimentación del 2026-10-17
+  (`docs/retroalimentacion-2026-10-17.md`), entre ellos el error del correo y la dirección que se sobrescriben.
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
 
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-17** · Retroalimentación de una asesora experta en cobranzas (llamada de 29 páginas). Mario aprobó
+  separarla así:
+  - lo **general** quedó en `docs/retroalimentacion-2026-10-17.md`, con 20 pendientes por priorizar;
+  - lo exclusivo de otra empresa va solo en un paquete de arranque para otro equipo de Mario, en
+    `publicar/paquete-vantage/` y su zip. Esa carpeta no se versiona.
+  - Lo privado de la llamada no quedó en ningún archivo.
+
+  Error confirmado del prototipo: el correo y la dirección nuevos sobrescriben el anterior sin histórico, y la
+  gestión no guarda el teléfono marcado.
+
+  Una verificación independiente auditó el paquete:
+  - el código construye un HTML idéntico byte a byte al prototipo;
+  - se corrigieron puntos que estaban como pendientes y ya existían (jornada con meta 40, pestaña Pagos, etiqueta
+    del SMS promo);
+  - se marcaron los supuestos;
+  - el ejemplo de liquidación de la llamada no cuadra con las reglas dichas, así que queda por validar.
 
 - **2026-10-17** · Reglas duras de Mario en CLAUDE.md y skill propio `gestor-cobranzas`. Guardado automático con hooks
   separado por proyecto (decisión de Mario): script propio `.claude\hooks\persistencia_cobranzas.py` y sus reglas en
