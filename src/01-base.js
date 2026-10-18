@@ -219,7 +219,18 @@ function libroExcel(hojas){
 const TX = {};
 const txTxt = (c,f) => c.txt ? c.txt(f) : c.tipo==='money' ? money(f[c.k]) : c.tipo==='pct' ? pct(f[c.k]) : c.tipo==='fecha' ? (f[c.k] ? fecha(f[c.k]) : '') : c.tipo==='num' ? num(f[c.k]) : String(f[c.k] ?? '');
 const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f[c.k]).getTime() : 0) : f[c.k]);
+/* Cédula en toda tabla de titulares (corrección 2026-10-18, pedido de Mario): los asesores la necesitan para buscar
+   al titular en los aplicativos de la entidad. Si las filas traen cédula y la tabla no tiene esa columna, se agrega
+   después del nombre; si el nombre ya la muestra debajo, la columna solo sale en el Excel (sin repetirla en pantalla). */
+function conCedula(cols, filas){
+  const m = filas.find(f=>f && f.ced); if(!m || cols.some(c=>c.k==='ced')) return cols;
+  const i = cols.findIndex(c=>c.k==='nombre' || c.k==='titular');
+  const yaSeVe = i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced);
+  const out = [...cols]; out.splice(i >= 0 ? i+1 : Math.min(1, out.length), 0, {k:'ced', t:'Cédula', ...(yaSeVe ? {soloXl:1} : {})});
+  return out;
+}
 function tablaX(id, cols, filas, opts={}){
+  cols = conCedula(cols, filas);
   const st = TX[id] ||= {orden:null, filtros:{}};
   if(st.vista !== R.vista){ st.full = false; st.vista = R.vista; }
   Object.assign(st, {cols, filas, opts});

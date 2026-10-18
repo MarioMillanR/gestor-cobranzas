@@ -79,7 +79,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -464,6 +464,23 @@ function completarPromesasDemo(){
     const pagado = sum((IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2)), p=>p.valor);
     g.valor = pagado > 0 ? pagado : Math.max(1000, Math.min(cuotaOriginal(o), o.saldo > 0 ? Math.round(o.saldo/1000)*1000 : cuotaOriginal(o)));
     g.valorDemo = true; n++;
+  }
+  if(n) guardar();
+  return n;
+}
+
+/* Canal y teléfono de las gestiones de los datos de prueba (corrección 2026-10-18, reporte de Mario: las columnas salían
+   vacías porque esos campos existen desde la fase 1). Sin tocar el generador: "Mensaje por WhatsApp o SMS" va por
+   WhatsApp y el resto es llamada saliente a uno de los teléfonos del titular (elegido por el número de la gestión,
+   siempre el mismo). Solo toca gestiones sin canal y las marca. */
+function completarGestionesDemo(){
+  let n = 0;
+  for(const g of S.gestiones){
+    if(g.canal) continue;
+    const t = tit(g.ced); g.canal = g.tip==='MSJ' ? 'WhatsApp' : 'Llamada saliente';
+    const tels = [...(t?.tels||[]), ...((t?.telsBaja||[]).map(b=>b.v))];
+    if(!g.tel && tels.length) g.tel = tels[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % tels.length];
+    g.canalDemo = true; n++;
   }
   if(n) guardar();
   return n;

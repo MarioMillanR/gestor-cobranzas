@@ -85,6 +85,8 @@ trivial: poner `[trivial]` en su mensaje.
   **Ninguna animación que quede puesta (`forwards`/`both`) con `transform` en un contenedor de tablas**: atrapa la
   pantalla completa (`position:fixed`) dentro de la tarjeta. Usar `backwards`.
   Todo tablero tiene "Ver datos" descargable. Toda cantidad va con su valor en pesos.
+  **Toda tabla de titulares lleva la cédula** (pedido de Mario 2026-10-18): `conCedula` en `tablaX` la agrega sola si
+  las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. Siempre como texto.
 - Cada perfil ve solo lo suyo (`alcance()`); para cambiar de perfil se cierra sesión.
 - Datos 100 % ficticios: empresas, bancos, personas. Nunca datos ni código de VANTAGE.
 - Reglas de negocio en `03-reglas.js`, separadas de las vistas: son las que pasarán a la API.
@@ -127,6 +129,8 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
   acuerdo vigente se queda con su asesor, y piso de 90 % de descuento en las campañas por archivo.
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
 - Valor de las promesas sembradas (`completarPromesasDemo`): lo pagado en la ventana de la promesa o la cuota estimada.
+- Canal y teléfono de las gestiones sembradas (`completarGestionesDemo`): llamada saliente (WhatsApp para "Mensaje por
+  WhatsApp o SMS") a un teléfono del titular.
 - El coordinador autorizado para SMS promo carga campañas para toda la empresa (decisión provisional de Mario; por
   confirmar con la directora).
 - Sugerencia de oferta por motivo de no pago (fase 3.4): enfoque y piso por motivo (`OFERTA_DEFECTO`, editable en
@@ -135,8 +139,17 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 
 ## Consola de gestión de cobro (centro del aplicativo)
 
-Una sola pantalla (`VISTAS.gestion`, `08-consola.js`): a la izquierda la cartera priorizada por titular (filtros
-Prioridad, Agenda y promesas, SMS promo, Todos; buscador). A la derecha la ficha del cliente **en bloques separados**
+Una sola pantalla (`VISTAS.gestion`, `08-consola.js`).
+
+**Mi cartera es un panel que se abre y se cierra** (opción B, decisión de Mario 2026-10-18).
+- Antes era una columna fija de 280 px que apretaba la ficha.
+- Arriba va una barra con el botón "Mi cartera (N)" y un buscador siempre visible.
+- La lista (filtros Prioridad, Agenda y promesas, SMS promo, Todos) se superpone a la ficha y se cierra al elegir un
+  titular, con la X, con Escape o con clic afuera (`abrirCola`, `R.colaAbierta`).
+- El buscador busca en toda la cartera, sin importar el filtro marcado: por nombre (sin tildes), por cédula (con o sin
+  puntos) o por obligación (`coincideBusqueda`).
+
+La ficha del cliente va a todo el ancho, **en bloques separados**
 (decisión de Mario 2026-10-16: nada apretado): identificación (cédula, ciudad, tipo de cartera, asignado a) → saldo
 total y datos de contacto (teléfonos que marcan con cronómetro) → obligaciones (importante cuando son varias) →
 histórico de gestiones, acuerdos, pagos y terceros.

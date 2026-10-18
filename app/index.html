@@ -421,7 +421,19 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .jor b{font-family:var(--f-dato);font-size:15px;color:var(--txt-f)}
 .jor span{font-size:12px;color:var(--suave)}
 .jor .barra{width:90px;height:6px}
-.consola{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.consola{position:relative}
+/* Mi cartera como panel que se abre sobre la ficha (opción B, 2026-10-18) */
+.cola-barra{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.cola-barra .buscador{flex:1;min-width:240px}
+.cola-btn{display:inline-flex;align-items:center;gap:8px}
+.cola-btn em{font-style:normal;font-family:var(--f-dato);font-size:12px;background:var(--txt-f);color:#fff;border-radius:20px;padding:1px 8px}
+.cola-btn .mini{margin-left:4px}
+.consola>.cola{position:absolute!important;left:0;top:0;z-index:40;width:min(360px,100%);max-height:calc(100vh - 150px)!important;
+  transform:translateX(-12px);opacity:0;pointer-events:none;transition:transform var(--t-rapida),opacity var(--t-rapida)}
+.consola>.cola.on{transform:none;opacity:1;pointer-events:auto;box-shadow:0 18px 48px rgba(11,14,21,.18)}
+.cola-velo{position:absolute;inset:-8px;z-index:39;background:rgba(11,14,21,.12);border-radius:var(--radio);opacity:0;pointer-events:none;transition:opacity var(--t-rapida)}
+.cola-velo.on{opacity:1;pointer-events:auto}
+.cola-h h3 .btn-ic{width:28px;height:28px}
 .cola,.pgest{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);box-shadow:var(--sombra-s);position:sticky;top:calc(env(safe-area-inset-top,0px) + 74px);
   max-height:calc(100vh - 92px);display:flex;flex-direction:column;overflow:hidden}
 .cola-h{padding:14px 14px 10px;border-bottom:1px solid var(--linea);display:flex;flex-direction:column;gap:10px}
@@ -478,7 +490,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .crono{font-family:var(--f-dato);font-size:12px;color:var(--menta);background:var(--menta-bg);padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:6px}
 .crono i{width:7px;height:7px;border-radius:50%;background:var(--menta);animation:latido 1.4s infinite}
 .atajo{font-family:var(--f-dato);font-size:10px;border:1px solid currentColor;border-radius:5px;padding:0 4px;opacity:.7;margin-left:4px}
-@media (max-width:900px){ .consola{grid-template-columns:1fr} .cola{position:static;max-height:300px} .fsaldo{margin-left:0;text-align:left} }
+@media (max-width:900px){ .fsaldo{margin-left:0;text-align:left} .cola-btn .mini{display:none} }
 
 /* registrar gestión: árbol de decisión en tres columnas encadenadas */
 .gest{border:1.5px solid color-mix(in srgb,var(--menta) 45%,var(--linea));box-shadow:0 6px 22px color-mix(in srgb,var(--menta) 12%,transparent)}
@@ -523,7 +535,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 @container (max-width:660px){ .arbol{grid-template-columns:1fr 1fr} .arbol-col:nth-child(3){grid-column:1 / -1;border-top:1px solid var(--linea)} .arbol-col:nth-child(2){border-right:0} }
 @container (max-width:440px){ .arbol{grid-template-columns:1fr} .arbol-col{border-right:0;border-bottom:1px solid var(--linea)} }
 /* pantallas medianas: la cartera pasa arriba (lista corta) y el titular usa todo el ancho */
-@media (max-width:1180px){ .consola{grid-template-columns:1fr} .cola{position:static;max-height:300px} }
+
 
 /* ficha del cliente en bloques */
 .btn-grande{padding:12px 20px;font-size:14.5px;border-radius:12px;flex:none}
@@ -1306,7 +1318,18 @@ function libroExcel(hojas){
 const TX = {};
 const txTxt = (c,f) => c.txt ? c.txt(f) : c.tipo==='money' ? money(f[c.k]) : c.tipo==='pct' ? pct(f[c.k]) : c.tipo==='fecha' ? (f[c.k] ? fecha(f[c.k]) : '') : c.tipo==='num' ? num(f[c.k]) : String(f[c.k] ?? '');
 const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f[c.k]).getTime() : 0) : f[c.k]);
+/* Cédula en toda tabla de titulares (corrección 2026-10-18, pedido de Mario): los asesores la necesitan para buscar
+   al titular en los aplicativos de la entidad. Si las filas traen cédula y la tabla no tiene esa columna, se agrega
+   después del nombre; si el nombre ya la muestra debajo, la columna solo sale en el Excel (sin repetirla en pantalla). */
+function conCedula(cols, filas){
+  const m = filas.find(f=>f && f.ced); if(!m || cols.some(c=>c.k==='ced')) return cols;
+  const i = cols.findIndex(c=>c.k==='nombre' || c.k==='titular');
+  const yaSeVe = i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced);
+  const out = [...cols]; out.splice(i >= 0 ? i+1 : Math.min(1, out.length), 0, {k:'ced', t:'Cédula', ...(yaSeVe ? {soloXl:1} : {})});
+  return out;
+}
 function tablaX(id, cols, filas, opts={}){
+  cols = conCedula(cols, filas);
   const st = TX[id] ||= {orden:null, filtros:{}};
   if(st.vista !== R.vista){ st.full = false; st.vista = R.vista; }
   Object.assign(st, {cols, filas, opts});
@@ -1613,7 +1636,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -1998,6 +2021,23 @@ function completarPromesasDemo(){
     const pagado = sum((IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2)), p=>p.valor);
     g.valor = pagado > 0 ? pagado : Math.max(1000, Math.min(cuotaOriginal(o), o.saldo > 0 ? Math.round(o.saldo/1000)*1000 : cuotaOriginal(o)));
     g.valorDemo = true; n++;
+  }
+  if(n) guardar();
+  return n;
+}
+
+/* Canal y teléfono de las gestiones de los datos de prueba (corrección 2026-10-18, reporte de Mario: las columnas salían
+   vacías porque esos campos existen desde la fase 1). Sin tocar el generador: "Mensaje por WhatsApp o SMS" va por
+   WhatsApp y el resto es llamada saliente a uno de los teléfonos del titular (elegido por el número de la gestión,
+   siempre el mismo). Solo toca gestiones sin canal y las marca. */
+function completarGestionesDemo(){
+  let n = 0;
+  for(const g of S.gestiones){
+    if(g.canal) continue;
+    const t = tit(g.ced); g.canal = g.tip==='MSJ' ? 'WhatsApp' : 'Llamada saliente';
+    const tels = [...(t?.tels||[]), ...((t?.telsBaja||[]).map(b=>b.v))];
+    if(!g.tel && tels.length) g.tel = tels[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % tels.length];
+    g.canalDemo = true; n++;
   }
   if(n) guardar();
   return n;
@@ -2753,7 +2793,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); completarPromesasDemo(); revisarVigencias();
+  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);
@@ -4087,7 +4127,7 @@ function tarjetaPromesas(ced){
     tablaX('promTit', [{k:'reg', t:'Registrada', txt:f=>fechaHora(f.reg), val:f=>f.reg}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
       {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${EST[f.estado][1]}">${EST[f.estado][0]}</span>`}, {k:'asesor', t:'Registró'}],
-      pr.map(x=>({reg:x.g.ts, ob:x.ob, fecha:x.fecha, prometido:x.prometido, pagado:x.pagado, estado:x.estado, estadoN:EST[x.estado][0], asesor:x.g.u===SES.id?'Tú':usr(x.g.u).nombre})), {totales:['prometido','pagado']}), {flush:true});
+      pr.map(x=>({reg:x.g.ts, ced:x.g.ced, ob:x.ob, fecha:x.fecha, prometido:x.prometido, pagado:x.pagado, estado:x.estado, estadoN:EST[x.estado][0], asesor:x.g.u===SES.id?'Tú':usr(x.g.u).nombre})), {totales:['prometido','pagado']}), {flush:true});
 }
 
 /* ---------------------------------------------------------------- excepciones: aprobadas sin pago y reconsideradas (fase 5.15)
@@ -4358,9 +4398,20 @@ const gestionadoHoy = ced => S.gestiones.some(g=>g.ced===ced && g.u===SES.id && 
 const gestionadoHoyCasa = ced => SES.rol!=='coordinador' ? gestionadoHoy(ced)
   : S.gestiones.some(g=>g.ced===ced && iso(g.ts)===iso(HOY) && (g.u===SES.id || usr(g.u)?.casa===SES.casa));
 const FILTROS_COLA = [['prioridad','Prioridad', x=>x.prio>=70], ['agenda','Agenda y promesas', x=>x.prio>=80 && x.prio<100 && x.ic!=='calendario'], ['promo','SMS promo', x=>!!x.promo], ['todos','Todos', ()=>true]];
+/* Buscador (corrección 2026-10-18, reporte de Mario): antes buscaba solo dentro del filtro marcado (Prioridad: 10 de
+   73 titulares), sin tildes no encontraba y la cédula con puntos tampoco. Ahora busca en toda la cartera, por nombre
+   (sin importar tildes ni mayúsculas), por cédula (con o sin puntos) o por número de obligación. */
+const normTxt = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function coincideBusqueda(ced, q){
+  const n = normTxt(q); if(!n) return true;
+  const dig = n.replace(/[.\s,-]/g,'');
+  if(/^\d+$/.test(dig) && ced.includes(dig)) return true;
+  if(normTxt(tit(ced).nombre).includes(n)) return true;
+  return (IX.obsDe[ced]||[]).some(o=>normTxt(o.id)===n || String(o.numOrig||'').includes(dig));
+}
 function filtrarCola(cola){
-  const f = (FILTROS_COLA.find(x=>x[0]===(R.colaF||'prioridad')) || FILTROS_COLA[0])[2], q = (R.colaQ||'').toLowerCase().trim();
-  return cola.filter(f).filter(x=>!q || x.o.ced.includes(q) || tit(x.o.ced).nombre.toLowerCase().includes(q));
+  const f = (FILTROS_COLA.find(x=>x[0]===(R.colaF||'prioridad')) || FILTROS_COLA[0])[2], q = (R.colaQ||'').trim();
+  return q ? cola.filter(x=>coincideBusqueda(x.o.ced, q)) : cola.filter(f);   // con búsqueda: toda la cartera, sin filtro
 }
 function itemsCola(lista){
   if(!lista.length) return `<div class="vacio" style="padding:24px 10px">${svg('check',28)}<div><b>Nada pendiente aquí</b></div><div class="mini">Prueba con el filtro "Todos".</div></div>`;
@@ -4372,17 +4423,26 @@ function itemsCola(lista){
 function resultadosBusqueda(q){
   const f = alcance();
   if(q.length < 3) return unico([R.sel, ...(R.recientes||[])].filter(Boolean)).map(c=>({o:(IX.obsDe[c]||[])[0], saldo:saldoTitular(c), razon:'Consultado recientemente', col:'gris', n:(IX.obsDe[c]||[]).length})).filter(x=>x.o);
-  const ceds = unico(S.obligaciones.filter(o=>f(o) && (o.ced.includes(q) || o.id.toLowerCase()===q || tit(o.ced).nombre.toLowerCase().includes(q))).map(o=>o.ced)).slice(0, 60);
+  const ceds = unico(S.obligaciones.filter(f).map(o=>o.ced)).filter(c=>coincideBusqueda(c, q)).slice(0, 60);
   return ceds.map(c=>({o:IX.obsDe[c][0], saldo:saldoTitular(c), razon:`${IX.obsDe[c].length} obligación(es) · ${tipoCartera(c)}`, col:'azul', n:IX.obsDe[c].length}));
 }
 function buscarCola(v){
-  R.colaQ = v; const cola = colaConsola();
-  $('#colaL').innerHTML = itemsCola(cola ? filtrarCola(cola) : resultadosBusqueda(v.toLowerCase().trim()));
+  R.colaQ = v; const cola = colaConsola(), lista = cola ? filtrarCola(cola) : resultadosBusqueda(v.trim());
+  $('#colaL').innerHTML = itemsCola(lista);
+  const h = $('#colaTit'); if(h) h.textContent = v.trim() ? `${num(lista.length)} resultado(s) para "${v.trim()}"` : '';
+  abrirCola(true);   // los resultados salen en el panel; el campo de búsqueda conserva el cursor
 }
+/* Mi cartera como panel que se abre y se cierra sobre la ficha (opción B, decisión de Mario 2026-10-18): la ficha del
+   cliente queda con todo el ancho. Se cierra al elegir un titular, con la X, con Escape o clic afuera. */
+function abrirCola(abrir){
+  R.colaAbierta = abrir; $('.cola')?.classList.toggle('on', abrir); $('.cola-velo')?.classList.toggle('on', abrir);
+  if(abrir) requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && R.colaAbierta && !$('#modal.on')) abrirCola(false); });
 function selTitular(ced){
   if(bloqueoPorAlertas(ced)) return;
   const sc = $('#colaL')?.scrollTop || 0;
-  R.sel = ced; R.tab = null; G = {ced}; detenerLlamada();
+  R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); R.colaAbierta = false; R.colaQ = '';
   R.recientes = unico([ced, ...(R.recientes||[])]).slice(0, 8);
   R._post = () => { const l = $('#colaL'); if(l) l.scrollTop = sc; };
   render(); scrollTo({top:0, behavior:'instant'});
@@ -4399,13 +4459,20 @@ VISTAS.gestion = function(){
   head(titulo, cola ? 'Elige a quién llamar en tu cartera y registra la gestión con "Ingresar gestión"' : 'Busca por cédula, nombre u obligación');
   if(SES.rol==='asesor') setTimeout(revisarAlertas, 400);
   return `${cola ? jornada(cola) : ''}${SES.rol==='asesor' ? avisoAlertas() : ''}
+  ${(()=>{ const nomC = cola ? (SES.rol==='asesor' ? 'Mi cartera' : 'Cartera de la casa') : 'Titulares', abierta = !!R.colaAbierta;
+    const resumen = cola ? FILTROS_COLA.slice(0,3).map(([k,t,f])=>`${t.toLowerCase()} ${cola.filter(f).length}`).join(' · ') : 'consultados recientemente';
+    return `<div class="cola-barra">
+      <button class="btn btn-sec cola-btn" onclick="abrirCola(!R.colaAbierta)" aria-expanded="${abierta}">${svg('menu')} <b>${nomC}</b>${cola ? `<em>${num(cola.length)}</em>` : ''}<span class="mini">${resumen}</span></button>
+      <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="colaQ" placeholder="${cola ? 'Buscar en '+nomC.toLowerCase()+' por nombre, cédula u obligación' : 'Cédula, nombre u obligación'}" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" onfocus="if(this.value.trim()) abrirCola(true)"></div>
+    </div>
   <div class="consola">
-    <aside class="cola">
-      <div class="cola-h"><h3>${cola ? (SES.rol==='asesor' ? 'Mi cartera' : 'Cartera de la casa') : 'Titulares'} <span>${cola ? num(cola.length)+' titulares' : ''}</span></h3>
-        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button class="${(R.colaF||'prioridad')===k?'on':''}" onclick="R.colaF='${k}';render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
-        <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="colaQ" placeholder="${cola?'Buscar en mi cartera':'Cédula, nombre u obligación'}" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)"></div></div>
+    <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
+    <aside class="cola ${abierta?'on':''}" aria-label="${nomC}">
+      <div class="cola-h"><h3>${nomC} <span>${cola ? num(cola.length)+' titulares' : ''}</span><button class="btn-ic" onclick="abrirCola(false)" aria-label="Cerrar">${svg('x')}</button></h3>
+        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
+        <div class="mini" id="colaTit">${(R.colaQ||'').trim() ? `${num(lista.length)} resultado(s) para "${esc(R.colaQ.trim())}"` : ''}</div></div>
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
-    </aside>
+    </aside>`; })()}
     <section style="min-width:0">${R.sel ? fichaCentro(R.sel) : card('Sin titular', '', vacio('Elige un titular de la lista', cola ? '' : 'Escribe al menos 3 caracteres para buscar.'))}</section>
   </div>`;
 };
@@ -4782,7 +4849,7 @@ function abrirAlertas(){
       <div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${esc(x.que)} · registrado el ${fechaHora(x.g.ts)} por ${esc(x.g.u===SES.id?'ti':usr(x.g.u).nombre)}</p></div>
       <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${x.ced}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
 }
-function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
+function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
 /** true si la política de bloqueo impide abrir ese titular (y avisa). */
 function bloqueoPorAlertas(ced){
   if(!SES || SES.rol!=='asesor' || !cfg().alertas.bloqueo) return false;

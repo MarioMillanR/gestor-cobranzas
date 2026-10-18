@@ -58,6 +58,21 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Consola: Mi cartera, buscador, cédula y canal/teléfono** (reporte de Mario).
+  - **Mi cartera ahora es un panel que se abre** (opción B, elegida por Mario):
+    - botón "Mi cartera (N)" con el resumen de los filtros y un buscador siempre visible;
+    - la lista se superpone a la ficha y se cierra al elegir un titular;
+    - en 1.366 px la ficha pasó de 756 a 1.052 px de ancho; capital comprado, mora máxima y pagado ya no se
+      aprietan (de 86 a 129 px cada uno); la tabla de obligaciones ya no se corre hacia la derecha.
+  - **Buscador**: antes buscaba solo dentro del filtro marcado (Prioridad, 10 de 73 titulares), y no encontraba sin
+    tildes ni con la cédula escrita con puntos. Ahora busca en toda la cartera por nombre, cédula u obligación.
+  - **Cédula en todas las tablas de titulares y en sus Excel**: se agregó en Pagos, Auditoría de saldos, Pagos por
+    aplicar, Promesas e indicadores; va como texto.
+  - **Canal y teléfono**: las 6.299 gestiones de prueba no los tenían (esos campos existen desde la fase 1), por eso
+    salían vacíos en "gestiones hoy" y "contactos directos". Se completan al arrancar, sin tocar el generador.
+  - Pruebas: 623 clics en los 5 perfiles sin errores, 28 tipificaciones y celular sin desbordes. La verificación
+    independiente está en curso.
+
 - **2026-10-18** · **Tres pendientes cortos cerrados** (decisiones de Mario).
   - La lista de chequeo "antes de colgar" sigue **opcional**: no impide guardar y queda registrado cuántos puntos
     confirmó el asesor.

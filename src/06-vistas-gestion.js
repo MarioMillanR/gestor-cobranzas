@@ -481,7 +481,7 @@ function tarjetaPromesas(ced){
     tablaX('promTit', [{k:'reg', t:'Registrada', txt:f=>fechaHora(f.reg), val:f=>f.reg}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
       {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${EST[f.estado][1]}">${EST[f.estado][0]}</span>`}, {k:'asesor', t:'Registró'}],
-      pr.map(x=>({reg:x.g.ts, ob:x.ob, fecha:x.fecha, prometido:x.prometido, pagado:x.pagado, estado:x.estado, estadoN:EST[x.estado][0], asesor:x.g.u===SES.id?'Tú':usr(x.g.u).nombre})), {totales:['prometido','pagado']}), {flush:true});
+      pr.map(x=>({reg:x.g.ts, ced:x.g.ced, ob:x.ob, fecha:x.fecha, prometido:x.prometido, pagado:x.pagado, estado:x.estado, estadoN:EST[x.estado][0], asesor:x.g.u===SES.id?'Tú':usr(x.g.u).nombre})), {totales:['prometido','pagado']}), {flush:true});
 }
 
 /* ---------------------------------------------------------------- excepciones: aprobadas sin pago y reconsideradas (fase 5.15)

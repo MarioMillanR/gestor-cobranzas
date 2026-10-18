@@ -408,7 +408,19 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .jor b{font-family:var(--f-dato);font-size:15px;color:var(--txt-f)}
 .jor span{font-size:12px;color:var(--suave)}
 .jor .barra{width:90px;height:6px}
-.consola{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.consola{position:relative}
+/* Mi cartera como panel que se abre sobre la ficha (opción B, 2026-10-18) */
+.cola-barra{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.cola-barra .buscador{flex:1;min-width:240px}
+.cola-btn{display:inline-flex;align-items:center;gap:8px}
+.cola-btn em{font-style:normal;font-family:var(--f-dato);font-size:12px;background:var(--txt-f);color:#fff;border-radius:20px;padding:1px 8px}
+.cola-btn .mini{margin-left:4px}
+.consola>.cola{position:absolute!important;left:0;top:0;z-index:40;width:min(360px,100%);max-height:calc(100vh - 150px)!important;
+  transform:translateX(-12px);opacity:0;pointer-events:none;transition:transform var(--t-rapida),opacity var(--t-rapida)}
+.consola>.cola.on{transform:none;opacity:1;pointer-events:auto;box-shadow:0 18px 48px rgba(11,14,21,.18)}
+.cola-velo{position:absolute;inset:-8px;z-index:39;background:rgba(11,14,21,.12);border-radius:var(--radio);opacity:0;pointer-events:none;transition:opacity var(--t-rapida)}
+.cola-velo.on{opacity:1;pointer-events:auto}
+.cola-h h3 .btn-ic{width:28px;height:28px}
 .cola,.pgest{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);box-shadow:var(--sombra-s);position:sticky;top:calc(env(safe-area-inset-top,0px) + 74px);
   max-height:calc(100vh - 92px);display:flex;flex-direction:column;overflow:hidden}
 .cola-h{padding:14px 14px 10px;border-bottom:1px solid var(--linea);display:flex;flex-direction:column;gap:10px}
@@ -465,7 +477,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .crono{font-family:var(--f-dato);font-size:12px;color:var(--menta);background:var(--menta-bg);padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:6px}
 .crono i{width:7px;height:7px;border-radius:50%;background:var(--menta);animation:latido 1.4s infinite}
 .atajo{font-family:var(--f-dato);font-size:10px;border:1px solid currentColor;border-radius:5px;padding:0 4px;opacity:.7;margin-left:4px}
-@media (max-width:900px){ .consola{grid-template-columns:1fr} .cola{position:static;max-height:300px} .fsaldo{margin-left:0;text-align:left} }
+@media (max-width:900px){ .fsaldo{margin-left:0;text-align:left} .cola-btn .mini{display:none} }
 
 /* registrar gestión: árbol de decisión en tres columnas encadenadas */
 .gest{border:1.5px solid color-mix(in srgb,var(--menta) 45%,var(--linea));box-shadow:0 6px 22px color-mix(in srgb,var(--menta) 12%,transparent)}
@@ -510,7 +522,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 @container (max-width:660px){ .arbol{grid-template-columns:1fr 1fr} .arbol-col:nth-child(3){grid-column:1 / -1;border-top:1px solid var(--linea)} .arbol-col:nth-child(2){border-right:0} }
 @container (max-width:440px){ .arbol{grid-template-columns:1fr} .arbol-col{border-right:0;border-bottom:1px solid var(--linea)} }
 /* pantallas medianas: la cartera pasa arriba (lista corta) y el titular usa todo el ancho */
-@media (max-width:1180px){ .consola{grid-template-columns:1fr} .cola{position:static;max-height:300px} }
+
 
 /* ficha del cliente en bloques */
 .btn-grande{padding:12px 20px;font-size:14.5px;border-radius:12px;flex:none}
