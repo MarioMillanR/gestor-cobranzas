@@ -6,11 +6,11 @@
 VISTAS.conciliacion = function(){
   const tab = R.tab || 'cruce', per = PER_ACTUAL;
   const pend = S.movimientos.filter(m=>m.estado==='PENDIENTE'), sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');
-  const porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO'), sops = S.soportes.filter(s=>s.estado==='PENDIENTE');
+  const porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO'), sops = S.soportes.filter(s=>s.estado==='PENDIENTE'), lotes = lotesPasarela();
   const recMes = recaudoPeriodo(per), identificado = recMes, total = identificado + sum([...sinId,...pend], m=>m.valor);
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
-  const tabs = `<div class="tabs">${[['cruce',`Cruce del día<span class="cnt">${pend.length}</span>`],['sin',`Sin identificar<span class="cnt">${sinId.length}</span>`],['aplicar',`Por aplicar<span class="cnt">${porAplicar.length}</span>`],['soportes',`Soportes por cruzar<span class="cnt">${sops.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Cruce del día<span class="cnt">${pend.length}</span>`],['transito',`Pasarela en tránsito<span class="cnt">${sum(lotes,l=>l.pagos.length)}</span>`],['sin',`Sin identificar<span class="cnt">${sinId.length}</span>`],['aplicar',`Por aplicar<span class="cnt">${porAplicar.length}</span>`],['soportes',`Soportes por cruzar<span class="cnt">${sops.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo identificado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -29,6 +29,11 @@ VISTAS.conciliacion = function(){
             ...pas.slice(0,6).map(m=>{ const ref = (m.desc.match(/REF\d+/)||[''])[0], ac = S.acuerdos.find(a=>a.ref===ref); return `<div class="cruce-it" id="cr-${m.id}"><span>${ac?esc(tit(ac.ced).nombre.split(' ').slice(0,2).join(' ')):'—'}<div class="mini">Acuerdo ${ac?ac.id:''} · ${ref}</div></span><b>${ac?money(proximaCuota(ac)?.valor||0):''}</b></div>`; })].join('')}</div>
         </div>
         <div class="fila" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="btnCruce" onclick="ejecutarCruce()">${svg('conciliar')} Ejecutar cruce automático</button></div>` : vacio('No hay movimientos pendientes', 'El extracto del día ya se cruzó.'))}`;
+  }else if(tab==='transito'){
+    cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Lo de la pasarela no se aplica hasta verlo en el banco</b><p>La pasarela reporta el pago, pero el dinero llega después (supuesto: ${cfg().pasarela.diasCaida} día(s) hábil(es), configurable en Políticas). Confirma el abono de cada día cuando lo veas en el extracto; si no cuadra, queda la diferencia para revisarla con la pasarela.</p></div></div>
+      ${card('Lotes de la pasarela en tránsito', `${lotes.length} lote(s) · ${money(sum(lotes,l=>l.total))}`, lotes.length ? lotes.map((l,i)=>`<div class="item" style="--i:${i};--c:${l.dif?'var(--fucsia)':l.atrasado?'var(--fucsia)':'var(--azul)'}"><div class="item-ic">${svg(l.dif||l.atrasado?'alerta':'reloj')}</div>
+        <div class="item-b"><b>${fecha(l.fecha)} · ${money(l.total)} · ${l.pagos.length} pago(s)</b><p>${l.dif ? `<span class="neg">Diferencia: la pasarela reportó ${money(l.dif.reportado)} y el banco abonó ${money(l.dif.banco)}</span>` : l.atrasado ? `<span class="neg">Debió llegar al banco el ${fecha(l.llega)} y no se ha confirmado</span>` : `Debe llegar al banco el ${fecha(l.llega)}`}</p></div>
+        ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${l.fecha}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
   }else if(tab==='sin'){
     cuerpo = card('Consignaciones sin identificar', 'Busca al titular y asígnale el pago · cada día sin identificar retrasa el cierre', sinId.length ? sinId.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map((m,i)=>`<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
       <div class="item-b"><b>${money(m.valor)} · ${esc(CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'')}</b><p>${fecha(m.fecha)} · ${esc(m.desc)} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
@@ -46,6 +51,7 @@ VISTAS.conciliacion = function(){
     const checks = [
       ['Extracto del mes cruzado', pend.length===0, pend.length ? `${pend.length} movimientos sin cruzar` : 'Todo cruzado'],
       ['Recaudo sin identificar resuelto', sinId.length===0, sinId.length ? `${sinId.length} consignaciones por ${money(sum(sinId,m=>m.valor))}` : 'Sin pendientes'],
+      ['Pasarela confirmada en el banco', !lotes.length, lotes.length ? `${lotes.length} lote(s) en tránsito por ${money(sum(lotes,l=>l.total))}` : 'Nada en tránsito'],
       ['Pagos identificados aplicados', porAplicar.length===0, porAplicar.length ? `${porAplicar.length} pagos por ${money(sum(porAplicar,p=>p.valor))}` : 'Todo aplicado'],
       ['Paz y salvos retenidos revisados', !S.pys.some(p=>p.estado==='RETENIDO'), `${S.pys.filter(p=>p.estado==='RETENIDO').length} retenidos`],
     ];
@@ -144,7 +150,7 @@ function cerrarMes(per){
   const [y, m] = per.split('-').map(Number), finMes = iso(new Date(y, m, 0));
   if(iso(HOY) <= finMes) return toast('err','El mes no ha terminado', `${mesNombre(per)} se cierra después del ${fecha(finMes)}, hasta el día 3 hábil del mes siguiente.`);
   const pend = S.movimientos.filter(x=>x.estado==='PENDIENTE').length, sinId = S.movimientos.filter(x=>x.estado==='SIN_IDENTIFICAR'),
-        porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO').length, ret = S.pys.filter(p=>p.estado==='RETENIDO').length;
+        porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO').length, ret = S.pys.filter(p=>p.estado==='RETENIDO').length;
   if(pend || sinId.length || porAplicar || ret) return toast('err','Faltan puntos para cerrar', `${pend} sin cruzar · ${sinId.length} sin identificar · ${porAplicar} por aplicar · ${ret} paz y salvos retenidos`);
   const ps = pagosPeriodo(per), vivas = S.obligaciones.filter(o=>o.estado!=='DEVUELTA');
   const porEstado = {}; vivas.forEach(o=>{ porEstado[o.estado] = (porEstado[o.estado]||0) + o.saldo; });
@@ -152,4 +158,23 @@ function cerrarMes(per){
     foto:{ts:ahora(), saldoTotal:sum(vivas,o=>o.saldo), obligaciones:vivas.length, saldoPorEstado:porEstado}});
   auditar(SES.id, 'Cierre de mes', `${mesNombre(per)} cerrado con ${money(sum(ps,p=>p.valor))} de recaudo y foto de saldos (${money(sum(vivas,o=>o.saldo))})`);
   guardar(); render(); toast('ok','Mes cerrado', 'La foto de saldos y recaudo quedó guardada en "Cierres anteriores"');
+}
+
+function modalAbonoPasarela(fechaLote){
+  const l = lotesPasarela().find(x=>x.fecha===fechaLote); if(!l) return;
+  modal(`<div class="modal-h"><div><h3>Confirmar abono de la pasarela</h3><p>Lote del ${fecha(l.fecha)} · la pasarela reportó ${money(l.total)} en ${l.pagos.length} pago(s)</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="campo"><label>Valor que abonó la pasarela en el banco (míralo en el extracto) *</label><input class="inp num" id="abV" placeholder="$ 0"></div>
+      <div class="ante" style="margin:12px 0 6px">Pagos que llegaron</div>
+      ${l.pagos.map(p=>`<label class="tx-chk" style="display:flex;margin-bottom:5px"><input type="checkbox" class="abP" value="${p.id}" checked> ${money(p.valor)} · ${esc(tit(p.ced).nombre)} · ${p.ob}</label>`).join('')}
+      <p class="mini" style="margin-top:8px">El valor debe cuadrar con los pagos marcados. Los que desmarques quedan como "no llegó al banco", para reclamarlos a la pasarela, y no bloquean el cierre.</p></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarAbonoUI('${l.fecha}')">${svg('check')} Confirmar</button></div>`);
+}
+function confirmarAbonoUI(fechaLote){
+  const v = soloNum($('#abV').value); if(!(v > 0)) return toast('err','Escribe el valor abonado');
+  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
+  const marcados = $$('.abP').filter(c=>c.checked).map(c=>c.value);
+  const r = confirmarAbonoPasarela(fechaLote, v, SES.id, marcados); cerrarModal();
+  if(r.ok){ toast('ok','Abono confirmado', `${r.n} pago(s) por ${money(r.total)} pasan a "Por aplicar"${r.noLlego ? ` · ${r.noLlego} quedan para reclamar a la pasarela` : ''}`); R.tab = 'aplicar'; }
+  else toast('err','El abono no cuadra', r.motivo);
+  render();
 }

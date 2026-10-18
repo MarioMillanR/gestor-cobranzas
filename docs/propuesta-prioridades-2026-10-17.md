@@ -98,7 +98,11 @@ Salió de la trazabilidad de las tres fuentes (`trazabilidad-requisitos-2026-10-
   - promesas del día en la jornada;
   - meta de recaudo por casa (la meta total pasa a ser la suma de las casas) y ranking de casas.
 
-## Fase 5 · No capturado en ningún documento hasta la trazabilidad (POR PRIORIZAR con Mario)
+## Fase 5 · No capturado en ningún documento hasta la trazabilidad
+
+**Grupo A hecho el 2026-10-18:** 5.1, 5.2, 5.7, 5.10, 5.11, 5.12 y 5.15 (ver LEAME).
+**Grupo B:** necesita las respuestas de la directora (`preguntas-directora-2026-10-18.md`): 5.3, 5.4, 5.6, 5.8, 5.9 y 5.13.
+**Grupo C:** versión con servidor: 5.5, 5.14 y 5.16.
 
 | # | Qué | Fuente | Qué hay que definir |
 |---|---|---|---|

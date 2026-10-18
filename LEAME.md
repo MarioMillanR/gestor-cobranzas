@@ -56,6 +56,40 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Fase 5, grupo A** (aprobado por Mario, con supuestos marcados y configurables en Políticas).
+  - **5.1 Pago de SMS promo sin acuerdo**: si el pago cubre el valor de la promoción vigente (menos la tolerancia,
+    supuesto por defecto $ 0), se crea solo el acuerdo de pago total. Se condona el resto, se cierra la obligación y
+    se programa el paz y salvo. El acuerdo queda a nombre de "Sistema", con el crédito para el asesor.
+  - **5.2 Pasarela en tránsito**: lo que reporta la pasarela no se aplica hasta confirmar el abono en el banco, por
+    lote diario. Se confirma pago por pago: lo que no llegó queda "no llegó al banco", para reclamarlo a la pasarela.
+    Lo que está en tránsito no cuenta como recaudo. Días de caída: supuesto de 1 día hábil (ella dijo "mañana a las
+    12"). El cierre de mes exige que no quede nada en tránsito.
+  - **5.15 Excepciones**:
+    - tarjeta "Aprobadas que no se están pagando" en el comité;
+    - las reconsideradas vuelven al asesor (aviso en la ficha) para reenviarlas ajustadas, con el saldo actual.
+  - **5.10 SMS promo**: carga por archivo CSV (obligación;valor), con vista previa, validaciones (incluido un máximo
+    de 90 % de descuento) y plantilla, y botón para extender la vigencia.
+  - **5.11 Perfil de pago** del cliente en la ventana de gestión, y **motivos de no pago configurables**.
+  - **5.12 Confirmar datos** con el cliente, con fecha.
+  - **5.7 Usuarios**:
+    - el coordinador crea, activa y desactiva a sus asesores, y la dirección a todos;
+    - un desactivado no entra ni recibe cartera, y su historial se conserva;
+    - reparto interno de la casa equilibrando el saldo (supuesto: lo que tiene acuerdo vigente se queda con su asesor).
+  - **Documento de preguntas para la directora**: `docs/preguntas-directora-2026-10-18.md` (grupo B y supuestos).
+
+  Verificación:
+  - recorrido de botones de los 5 perfiles (622 clics, 0 errores) y 28 tipificaciones;
+  - la verificación independiente encontró 3 problemas graves y varios menores, todos corregidos y probados antes del
+    commit:
+    - un CSV con comas de miles condonaba toda la deuda;
+    - el acuerdo automático quedaba con fecha del día siguiente;
+    - un lote de la pasarela con diferencia no tenía salida;
+    - además: tolerancia, pagos a obligaciones ya pagadas (ahora quedan como saldo a favor), campañas superpuestas,
+      coordinador desactivado, listas con desactivados, permisos dentro de las funciones.
+
+  Dato de la demo que conviene saber: las excepciones aprobadas del generador no están ligadas a sus acuerdos, y una
+  tiene una decisión con fecha futura (28 de octubre). Ya venía así; no se tocó el generador.
+
 - **2026-10-18** · **Fase de correcciones** (aprobada por Mario, sale de la trazabilidad).
 
   Contradicciones corregidas:

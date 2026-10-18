@@ -121,7 +121,8 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Todo pago se aplica a capital.
 - Proyección de cierre: promedio de 3 meses × (acumulado hoy ÷ acumulado promedio al mismo día).
 - "Si incumple dos cuotas el acuerdo se anula" (texto del documento del acuerdo).
-- Coordinadores de casa pueden cargar SMS promo para su cartera (contradice lo que ella pidió; ver trazabilidad C2).
+- Tolerancia del pago de promo sin acuerdo ($ 0), días de caída de la pasarela (1), reparto interno: lo que tiene
+  acuerdo vigente se queda con su asesor, y piso de 90 % de descuento en las campañas por archivo.
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
 
 ## Consola de gestión de cobro (centro del aplicativo)
@@ -166,6 +167,19 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - Correo y dirección: `abrirBajaDato`/`darBajaDato`; `emailTipo`/`direccionTipo`.
   - tablaX: columnas `soloXl`, que solo salen en el Excel.
   - La auditoría automática va a nombre de `'SISTEMA'`.
+- **Fase 5, grupo A (2026-10-18)**. Supuestos en `S.cfg`: `promo.autoCierre`/`tolerancia`, `pasarela.diasCaida`,
+  `motivosNP`.
+  - Pago de promo sin acuerdo: `acuerdoPromoAutomatico`, solo con saldo > 0 y gestionable; usa la fecha del pago,
+    `u:'SISTEMA'` y `asesorCredito`.
+  - Pagos a obligaciones sin saldo: quedan con `saldoAFavor` y sin paz y salvo.
+  - Varias campañas vigentes sobre la misma obligación: `promoVigente` devuelve el valor más bajo.
+  - Pasarela: estados `EN_TRANSITO` y `RECHAZADO` ("no llegó al banco"), `lotesPasarela` y
+    `confirmarAbonoPasarela(fecha, valor, uId, llegaron)`. `pagosPeriodo` excluye esos dos estados.
+  - Excepciones: `aprobadasSinPago` (por acuerdos origen EXCEPCION) y `reenviarExcepcion`.
+  - Campañas: `leerArchivoCampana` (CSV separado por ";") y `extenderCampana`.
+  - Perfil de pago: `perfilEnGestion` (`t.perfil`). Confirmación de datos: `t.confirm`.
+  - Usuarios: `activo(u)` y `asesoresDe` solo con activos; lo histórico (recaudo, gestiones) incluye a todos.
+    `crearUsuario`, `cambiarActivo` y `repartirCasa`.
 - **Reglas en `03-reglas.js`**: `avanceAcuerdo` ("N de M", vencidas = fecha < HOY sin cubrir), `estadoAcuerdoTxt`,
   `situacionOb` y `resumenObligaciones`. `cuotaOriginal` es **estimada en la demo**; en producción usar `o.cuotaOrig`
   del banco.

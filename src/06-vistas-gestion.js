@@ -110,7 +110,7 @@ function formGestion(ced, obs){
       <div class="campo span2"><label>Resultado</label><select class="inp" id="gTip" onchange="cambioTip()"></select></div>
       <div class="campo" id="gTerc1" style="display:none"><label>Nombre del tercero</label><input class="inp" id="gTercero" placeholder="Obligatorio"></div>
       <div class="campo" id="gTerc2" style="display:none"><label>Parentesco</label><select class="inp" id="gParen"><option value="">Selecciona</option>${PARENTESCOS.map(p=>`<option>${p}</option>`).join('')}</select></div>
-      <div class="campo" id="gMnpC"><label>Motivo de no pago</label><select class="inp" id="gMnp"><option value="">No informa</option>${MOTIVOS_NP.map(m=>`<option ${obs[0].mnp===m?'selected':''}>${m}</option>`).join('')}</select></div>
+      <div class="campo" id="gMnpC"><label>Motivo de no pago</label><select class="inp" id="gMnp"><option value="">No informa</option>${motivosNP().map(m=>`<option ${obs[0].mnp===m?'selected':''}>${m}</option>`).join('')}</select></div>
       <div class="campo" id="gAgC"><label>Próximo contacto / fecha de promesa</label><input class="inp" id="gAg" type="date" value="${sumarHabiles(iso(HOY),2)}"></div>
       <div class="campo span2"><label>Observación</label><textarea class="inp" id="gNota" placeholder="Qué dijo el titular, compromisos y próximos pasos"></textarea></div>
     </div>
@@ -248,7 +248,7 @@ function verDocAcuerdo(id, recien){
 function panelPagos(ced, obs){
   const ps = obs.flatMap(o=>IX.pagDe[o.id]||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)), sops = S.soportes.filter(s=>s.ced===ced).sort((a,b)=>b.ts-a.ts);
   return `${tarjetaPromesas(ced)}<div class="g-21">${card('Pagos', `${num(ps.length)} pagos · ${money(sum(ps,p=>p.valor))}`, tablaX('pagosTit', [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'}, {k:'tipo', t:'Tipo'},
-      {k:'estado', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${f.estado==='APLICADO'?'Aplicado':'Identificado'}</span>`}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
+      {k:'estado', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${f.estado==='APLICADO'?'Aplicado':({EN_TRANSITO:'En tránsito',RECHAZADO:'No llegó al banco'})[f.estado]||'Identificado'}</span>`}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
     ${card('Cargar soporte de pago', 'Plan B: el titular pagó por fuera de la pasarela', SES.rol==='admin' ? vacio('Tu perfil no carga soportes') : `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="spOb">${obs.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.banco)}</option>`).join('')}</select></div>
       <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>
@@ -329,6 +329,7 @@ VISTAS.comite = function(){
     ${kpi(3, dir?'En coordinadores':'Decididas por la casa', cuenta(dir?otras.length:hist.length,'num'), dir?'por debajo de su nivel':'histórico', {ic:'casa'})}
   </div>
   ${pend.length ? pend.map((e,i)=>tarjetaExcepcion(e,i)).join('') : card('Bandeja al día', '', vacio('No hay excepciones esperando tu decisión'))}
+  ${tarjetaAprobadasSinPago(dir)}
   ${card('Decisiones anteriores', 'Trazabilidad: quién decidió, cuándo y por qué', tablaX('excHist', [{k:'id', t:'Excepción'}, {k:'fecha', t:'Radicada', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'},
     {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor propuesto', num:1, tipo:'money'}, {k:'estado', t:'Decisión', html:f=>`<span class="bdg ${f.estado==='APROBADO'?'bdg-menta':f.estado==='NEGADO'?'bdg-fucsia':'bdg-azul'}">${f.estado.toLowerCase()}</span>`},
     {k:'decide', t:'Decidió'}, {k:'nota', t:'Nota'}],
@@ -363,7 +364,7 @@ function decidirExcepcion(id, estado){
   const o = ob(e.ob);
   if(estado==='APROBADO' && enMarcador(o) && !acuerdoVigente(o.id)){
     const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
-    const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
+    const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
     S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true});
     o.estado = 'ACUERDO';
   }
@@ -382,4 +383,57 @@ function tarjetaPromesas(ced){
       {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${EST[f.estado][1]}">${EST[f.estado][0]}</span>`}, {k:'asesor', t:'Registró'}],
       pr.map(x=>({reg:x.g.ts, ob:x.ob, fecha:x.fecha, prometido:x.prometido, pagado:x.pagado, estado:x.estado, estadoN:EST[x.estado][0], asesor:x.g.u===SES.id?'Tú':usr(x.g.u).nombre})), {totales:['prometido','pagado']}), {flush:true});
+}
+
+/* ---------------------------------------------------------------- excepciones: aprobadas sin pago y reconsideradas (fase 5.15)
+   La directora (p24): "se le aprueba y nunca paga". Se cruza cada excepción aprobada con su acuerdo: si el acuerdo quedó
+   incumplido o tiene cuotas vencidas, aparece aquí. Las RECONSIDERADAS vuelven al asesor para reenviarlas ajustadas. */
+function acuerdoDeExcepcion(e){
+  if(e.acuerdo) return S.acuerdos.find(a=>a.id===e.acuerdo) || null;
+  const d = e.decisiones.find(x=>x.estado==='APROBADO');
+  return d ? S.acuerdos.filter(a=>a.ob===e.ob && a.origen==='EXCEPCION' && a.ts >= d.ts - 60000).sort((a,b)=>a.ts-b.ts)[0] || null : null;
+}
+/* se parte de los acuerdos que nacieron de una excepción aprobada (origen EXCEPCION) y se busca su excepción */
+function aprobadasSinPago(dir){
+  return S.acuerdos.filter(a=>a.origen==='EXCEPCION' && (dir || a.casa===SES.casa) && (a.estado==='INCUMPLIDO' || (a.estado==='VIGENTE' && avanceAcuerdo(a).vencidas > 0)))
+    .map(a=>({a, e: S.excepciones.find(e=>e.acuerdo===a.id) || S.excepciones.filter(e=>e.ob===a.ob && e.estado==='APROBADO').sort((x,y)=>y.ts-x.ts)[0] || null}));
+}
+function tarjetaAprobadasSinPago(dir){
+  const l = aprobadasSinPago(dir); if(!l.length) return '';
+  return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - x.a.valor)))} de condonación aprobada sin recaudo`,
+    tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">C.C. ${f.ced}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
+      {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
+      l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,
+        aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${f.ced}')`, totales:['valor']}), {flush:true});
+}
+function avisoReconsideradas(obs){
+  const rs = obs.flatMap(o=>IX.excDe[o.id]||[]).filter(e=>e.estado==='RECONSIDERADO'); if(!rs.length || !puedeGestionar()) return '';
+  return rs.map(e=>{ const d = e.decisiones[e.decisiones.length-1];
+    return `<div class="alerta al-azul">${svg('comite')}<div style="flex:1"><b>Excepción ${e.id} reconsiderada por el comité</b><p>${esc(usr(d?.u).nombre)}: “${esc(d?.nota||'')}”. Ajusta la propuesta y reenvíala.</p></div>
+      <button class="btn btn-sm" onclick="modalReenviarExcepcion('${e.id}')">${svg('flecha')} Reenviar ajustada</button></div>`; }).join('');
+}
+function modalReenviarExcepcion(id){
+  const e = S.excepciones.find(x=>x.id===id); if(!e) return;
+  modal(`<div class="modal-h"><div><h3>Reenviar ${e.id}</h3><p>${esc(tit(e.ced).nombre)} · saldo ${money(e.propuesta.saldo)} · antes: ${pct(e.propuesta.descPct,0)} (${money(e.propuesta.valor)})</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Nuevo descuento (%) *</label><input class="inp num" id="reD" type="number" min="0" max="95" step="0.5" value="${e.propuesta.descPct}"></div>
+      <div class="campo"><label>Valor resultante</label><div class="gest-fija" id="reV">${money(e.propuesta.valor)}</div></div>
+      <div class="campo span2"><label>Qué cambió *</label><textarea class="inp" id="reJ" rows="3" placeholder="Ajuste según la nota del comité"></textarea></div></div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${e.id}')">${svg('flecha')} Reenviar al comité</button></div>`);
+  $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(Math.round(ob(e.ob).saldo*(1-d/100)/1000)*1000); };
+}
+function reenviarExcepcion(id){
+  const e = S.excepciones.find(x=>x.id===id); if(!e || e.estado!=='RECONSIDERADO') return cerrarModal();
+  const d = Number($('#reD').value), jus = $('#reJ').value.trim();
+  if(!(d >= 0 && d <= 95)) return toast('err','Descuento no válido','Entre 0 % y 95 %.');
+  if(!jus) return toast('err','Escribe qué cambió','El comité necesita saber qué ajustaste.');
+  const o = ob(e.ob);
+  if(!puedeGestionar() || !alcance()(o)) return toast('err','Sin permiso','Esa excepción no es de tu cartera.');
+  const valor = Math.round(o.saldo*(1-d/100)/1000)*1000;           // sobre el saldo actual
+  const nv = nivelAprobacion(o, e.propuesta.modalidad, e.propuesta.cuotas||1, d, 'asesor');
+  e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
+  e.estado = 'EN_ESTUDIO'; e.decisiones.push({ts:ahora(), u:SES.id, estado:'REENVIADA', nota:jus});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Excepción ${e.id} reenviada: ${pct(d,0)} (${money(valor)}). ${jus}`});
+  auditar(SES.id, 'Excepción reenviada', `${e.id} · ${pct(d,0)} · nivel ${e.nivel}`); indexar(); guardar(); cerrarModal(); render();
+  toast('ok','Excepción reenviada', `${e.id} vuelve a estudio`);
 }

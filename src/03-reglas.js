@@ -58,11 +58,12 @@ function descuentoMaxPolitica(o, modalidad='TOTAL', cuotas=1){
 }
 /** Campaña SMS promo vigente para la obligación (salta la tabla de política si el valor se respeta). */
 function promoVigente(obId, fechaRef=iso(HOY)){
-  for(const c of S.campanas){ if(c.desde <= fechaRef && c.hasta >= fechaRef){ const it = c.items.find(i=>i.ob===obId); if(it) return {...it, campana:c}; } }
-  return null;
+  let mejor = null;   // si está en varias campañas vigentes, la más favorable para el titular (fase 5, verificación)
+  for(const c of S.campanas){ if(c.desde <= fechaRef && c.hasta >= fechaRef){ const it = c.items.find(i=>i.ob===obId); if(it && (!mejor || it.valor < mejor.valor)) mejor = {...it, campana:c}; } }
+  return mejor;
 }
 const NIVELES = ['asesor','coordinador','direccion'];
-const tieneCoordinador = casaId => !!casaId && S.usuarios.some(u=>u.rol==='coordinador' && u.casa===casaId);
+const tieneCoordinador = casaId => !!casaId && S.usuarios.some(u=>u.rol==='coordinador' && u.casa===casaId && u.activo !== false);
 /** Quién puede aprobar una negociación. Atribución por cargo y nunca por encima de la política,
     salvo dirección (comité). Devuelve {nivel, enLinea, fueraPolitica, motivo}. */
 function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual){
@@ -160,13 +161,13 @@ function registrarCruce(res, uId){
     if(!par){ m.estado = 'SIN_IDENTIFICAR'; no++; return; }
     const obId = par.tipo==='PASARELA' ? par.ac.ob : par.s.ob, o = ob(obId), a = asigDe(obId);
     const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal: par.tipo==='PASARELA' ? 'Pasarela' : 'Consignación', cuenta:m.cuenta,
-      origen:par.tipo, estado:'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo: par.tipo==='PASARELA' ? par.ac.id : (acuerdoVigente(obId)?.id||null),
+      origen:par.tipo, estado: par.tipo==='PASARELA' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo: par.tipo==='PASARELA' ? par.ac.id : (acuerdoVigente(obId)?.id||null),
       tipo: par.tipo==='PASARELA' ? (par.ac.modalidad==='TOTAL' ? 'Pago total' : 'Cuota de acuerdo') : 'Cuota de acuerdo', mov:m.id};
     S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
     if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; }
     ok++;
   });
-  auditar(uId, 'Cruce de recaudo', `${ok} movimientos identificados · ${no} sin identificar`);
+  auditar(uId, 'Cruce de recaudo', `${ok} movimientos identificados · ${no} sin identificar · lo de la pasarela queda en tránsito hasta confirmar el abono en el banco`);
   indexar(); guardar();
   return {ok, no};
 }
@@ -174,7 +175,7 @@ function registrarCruce(res, uId){
 function identificarManual(movId, obId, uId){
   const m = S.movimientos.find(x=>x.id===movId), o = ob(obId), a = asigDe(obId); if(!m || !o) return null;
   const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal:'Consignación', cuenta:m.cuenta,
-    origen:'MANUAL', estado:'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
+    origen:'MANUAL', estado: m.cuenta==='PAS' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
   S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
   auditar(uId, 'Identificación manual', `${m.id} (${money(m.valor)}) asignado a ${obId} · ${tit(o.ced).nombre}`);
   indexar(); guardar(); return p;
@@ -186,7 +187,12 @@ function identificarManual(movId, obId, uId){
    hábiles con prevalidación (la tipificación del asesor debe coincidir: "tipifican con las patas"). */
 function aplicarPago(p, uId){
   const o = ob(p.ob); if(!o || p.estado!=='IDENTIFICADO') return null;
+  if(o.estado==='PAGADA' || !(o.saldo > 0)){                     // saldo a favor del titular: se revisa, no genera paz y salvo
+    p.estado = 'APLICADO'; p.aplicadoTs = ahora(); p.saldoAFavor = true;
+    auditar(uId || 'SISTEMA', 'Pago con saldo a favor', `${p.id} de ${money(p.valor)} a ${o.id}, que ya no tenía saldo: revisar devolución`);
+    return {cerrado:false, saldoAFavor:true}; }
   let ac = p.acuerdo ? S.acuerdos.find(a=>a.id===p.acuerdo) : acuerdoVigente(o.id);
+  if(!ac) ac = acuerdoPromoAutomatico(o, p);                    // fase 5.1: pago de promo sin acuerdo creado
   if(!ac) ac = acuerdosDe(o.id).filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema).sort((a,b)=>b.ts-a.ts)[0] || null;
   let reactivado = false;
   if(ac && ac.estado==='INCUMPLIDO' && ac.rotoPorSistema && !acuerdoVigente(o.id)){ ac.estado = 'VIGENTE'; reactivado = true; }   // se re-evalúa abajo
@@ -231,7 +237,7 @@ function aplicarPagos(ids, uId){
 }
 
 /* ---------------------------------------------------------------- recaudo, metas y proyección */
-const pagosPeriodo = (per, f=()=>true) => S.pagos.filter(p=>p.fecha.startsWith(per) && f(p));
+const pagosPeriodo = (per, f=()=>true) => S.pagos.filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO' && f(p));   // lo de la pasarela cuenta cuando se ve en el banco
 const recaudoPeriodo = (per, f) => sum(pagosPeriodo(per, f), p=>p.valor);
 /** Acumulado diario del mes (índice 0 = día 1). hasta = último día a incluir. */
 function acumuladoDiario(per, f, hasta){
@@ -270,10 +276,16 @@ function cfg(){
   if(Object.values(S.cfg.metas.casa).some(v=>typeof v==='number')) S.cfg.metas.casa = {[PER_ACTUAL]: S.cfg.metas.casa};   // formato anterior, sin mes
   S.cfg.alertas ||= {bloqueo:false};             // bloqueo: no deja pasar a otro titular con promesas o agendas vencidas
   S.cfg.promo ||= {autorizado:null};            // persona autorizada para cargar SMS promo además de la dirección
+  if(S.cfg.promo.autoCierre === undefined) S.cfg.promo.autoCierre = true;   // fase 5.1: pago de promo sin acuerdo se cierra solo
+  if(S.cfg.promo.tolerancia === undefined) S.cfg.promo.tolerancia = 0;      // SUPUESTO: pesos por debajo del valor promo que se aceptan
+  S.cfg.pasarela ||= {diasCaida:1};              // SUPUESTO fase 5.2: días hábiles que tarda en llegar al banco lo de la pasarela
   S.cfg.acuerdos ||= {cuotasRompe:2};           // cuotas vencidas sin pago que rompen un acuerdo (por política)
+  S.cfg.motivosNP ||= [...MOTIVOS_NP.filter(m=>m!=='Otro'), 'Problema temporal (vacaciones, incapacidad)', 'Privado de la libertad', 'Pagó a un tercero que no consignó', 'Otro'];   // fase 5.11, editable
   return S.cfg;
 }
-const asesoresDe = casaId => S.usuarios.filter(u=>u.rol==='asesor' && u.casa===casaId);
+const motivosNP = () => cfg().motivosNP;
+const activo = u => !!u && u.activo !== false;   // fase 5.7: un usuario desactivado no entra ni recibe cartera
+const asesoresDe = casaId => S.usuarios.filter(u=>u.rol==='asesor' && u.casa===casaId && activo(u));
 /** Meta del asesor: la configurada por su coordinador o dirección; si no hay, gestiones = meta general y recaudo =
     meta del mes de su casa repartida en partes iguales entre sus asesores. */
 function metaAsesor(uId){
@@ -384,7 +396,7 @@ function auditar(uId, accion, det){ S.audit.push({ts:ahora(), u:uId, accion, det
 const GRACIA_DIAS = 5;
 function cuotasQueRompen(a){
   const lim = iso(new Date(HOY.getTime() - GRACIA_DIAS*DIA));
-  let enCamino = sum(S.pagos.filter(p=>p.estado==='IDENTIFICADO' && (p.acuerdo===a.id || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
+  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (p.acuerdo===a.id || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
                + sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.ob===a.ob && s.fecha >= iso(a.ts)), s=>s.valor);
   let n = 0;
   for(const c of a.cuotas){ const falta = c.valor - c.pagado; if(falta <= 0) continue;
@@ -407,4 +419,53 @@ function revisarVigencias(n = cfg().acuerdos.cuotasRompe){
     auditar('SISTEMA', 'Vigencia de acuerdos', `${rompe.length} acuerdo(s) pasan a incumplido y ${recupera.length} vuelven a vigente (regla: ${n} cuota(s) vencida(s) hace más de ${GRACIA_DIAS} días)`);
     indexar(); guardar(); }
   return rompe.length;
+}
+
+/* ---------------------------------------------------------------- pago de SMS promo sin acuerdo (fase 5.1, 2026-10-18)
+   La directora (p27): el cliente paga el valor de la promoción pero nadie creó el acuerdo; hoy se revisa a mano.
+   Si la obligación está en una campaña vigente en la fecha del pago y el pago cubre el valor promocional (menos la
+   tolerancia configurada, SUPUESTO por defecto 0), se crea solo el acuerdo de pago total "SMS promo" y el pago lo
+   cumple: se condona el resto, se cierra la obligación y se programa el paz y salvo con sus validaciones. */
+function acuerdoPromoAutomatico(o, p){
+  const c = cfg().promo; if(!c.autoCierre) return null;
+  if(!(o.saldo > 0) || !enMarcador(o)) return null;              // ya pagada, especial o devuelta: nunca
+  const pr = promoVigente(o.id, p.fecha); if(!pr || p.valor < pr.valor - (c.tolerancia||0)) return null;
+  const valor = Math.min(pr.valor, p.valor);                   // dentro de la tolerancia: el acuerdo es por lo pagado y cierra
+  const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id], ts = aFecha(p.fecha).getTime();   // misma fecha del pago
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts, u:'SISTEMA', asesorCredito:a?.asesor || null, casa:a?.casa || 'INT', modalidad:'TOTAL', saldoBase:o.saldo,
+    descPct: o.saldo ? Math.round((1 - valor/o.saldo)*1000)/10 : 0, valor, cuotas:[{n:1, fecha:p.fecha, valor, pagado:0}],
+    estado:'VIGENTE', origen:'SMS_PROMO', aprobadoPor:'SISTEMA', correo:false, cuotasRompe:cfg().acuerdos.cuotasRompe, automatico:true};
+  S.acuerdos.push(ac); o.estado = 'ACUERDO'; p.acuerdo = id; p.tipo = 'Pago total';
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:'SISTEMA', ts, contacto:'DIRECTO', tip:'SMP',
+    nota:`Acuerdo automático ${id}: pago de ${money(p.valor)} con la promoción "${pr.campana.nombre}" (valor ${money(pr.valor)}) sin acuerdo previo.`});
+  auditar('SISTEMA', 'Acuerdo automático SMS promo', `${id} · ${o.id} · pago ${p.id} de ${money(p.valor)} cubre la promo de ${money(pr.valor)}`);
+  return ac;
+}
+
+/* ---------------------------------------------------------------- pasarela en tránsito (fase 5.2, 2026-10-18)
+   La directora (p22): la pasarela reporta el pago pero el dinero llega al banco después; "no puedo aplicar el recaudo
+   hasta que no lo vea en la cuenta", y una vez la pasarela no reportó y se perdió plata. Lo que llega por la pasarela
+   queda EN_TRANSITO, agrupado por día (lote). Recaudo confirma el abono del lote en el banco: si cuadra, los pagos
+   pasan a IDENTIFICADO (listos para aplicar); si no cuadra, queda la diferencia registrada para revisarla.
+   Días de caída: SUPUESTO configurable (por defecto 1 día hábil). */
+function lotesPasarela(){
+  const m = new Map();
+  S.pagos.filter(p=>p.estado==='EN_TRANSITO').forEach(p=>{ const l = m.get(p.fecha) || {fecha:p.fecha, pagos:[], total:0}; l.pagos.push(p); l.total += p.valor; m.set(p.fecha, l); });
+  return [...m.values()].map(l=>({...l, llega:sumarHabiles(l.fecha, cfg().pasarela.diasCaida), atrasado: sumarHabiles(l.fecha, cfg().pasarela.diasCaida) < iso(HOY),
+    dif: (S.cfg.pasarelaDif||{})[l.fecha] || null})).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+}
+function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
+  const l0 = lotesPasarela().find(x=>x.fecha===fechaLote); if(!l0) return {ok:false, motivo:'No hay lote en tránsito de esa fecha'};
+  const l = llegaron ? {...l0, pagos:l0.pagos.filter(p=>llegaron.includes(p.id)), total:sum(l0.pagos.filter(p=>llegaron.includes(p.id)), p=>p.valor)} : l0;
+  if(valorBanco !== l.total){
+    (S.cfg.pasarelaDif ||= {})[fechaLote] = {reportado:l.total, banco:valorBanco, ts:ahora(), u:uId};
+    auditar(uId, 'Pasarela con diferencia', `Lote del ${fecha(fechaLote)}: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)}`);
+    guardar(); return {ok:false, motivo:`No cuadra: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)} (diferencia ${money(l.total - valorBanco)})`};
+  }
+  l.pagos.forEach(p=>{ p.estado = 'IDENTIFICADO'; p.abonoBancoTs = ahora(); });
+  const noLlego = l0.pagos.filter(p=>!l.pagos.includes(p));
+  noLlego.forEach(p=>{ p.estado = 'RECHAZADO'; p.motivoRechazo = 'No llegó al banco: reclamar a la pasarela'; p.rechazoTs = ahora(); });
+  if(S.cfg.pasarelaDif) delete S.cfg.pasarelaDif[fechaLote];
+  auditar(uId, 'Abono de pasarela confirmado', `Lote del ${fecha(fechaLote)}: ${l.pagos.length} pago(s) por ${money(l.total)} confirmados en el banco${noLlego.length ? ` · ${noLlego.length} no llegaron (${money(sum(noLlego,p=>p.valor))}), quedan para reclamar a la pasarela` : ''}`);
+  indexar(); guardar(); return {ok:true, n:l.pagos.length, total:l.total, noLlego:noLlego.length};
 }

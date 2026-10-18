@@ -15,7 +15,7 @@ const MENUS = {
   ],
   coordinador: [
     {g:'Mi casa', items:[['tablero','Tablero de la casa','tablero'],['gestion','Gestión de cobro','telefono','cola']]},
-    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms']]},
+    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms'],['usuarios','Asesores de la casa','usuarios']]},
   ],
   asesor: [
     {g:'Mi trabajo', items:[['gestion','Gestión de cobro','telefono','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi productividad','productividad']]},
@@ -99,6 +99,7 @@ function ingresar(){
   const u = $('#lgU').value.trim().toLowerCase(), c = $('#lgC').value.trim();
   const x = S.usuarios.find(z=>z.usuario===u && z.clave===c);
   if(!x) return toast('err','Usuario o clave incorrectos','Prueba con uno de los perfiles de demostración.');
+  if(!activo(x)) return toast('err','Usuario desactivado','Pide a tu coordinador o a la dirección que lo active.');
   SES = x; try{ sessionStorage.setItem('gc_ses', x.id); }catch(e){}
   detenerFondo(); auditar(x.id, 'Ingreso', 'Inicio de sesión'); guardar();
   R.vista = inicioDe(x.rol); R.sel = null; R.tab = null; render();
@@ -183,7 +184,7 @@ function arrancar(){
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);
-  if(porHash){ SES = S.usuarios.find(u=>u.usuario===porHash[0]); }
-  else if(id) SES = S.usuarios.find(u=>u.id===id) || null;
+  if(porHash){ SES = S.usuarios.find(u=>u.usuario===porHash[0] && activo(u)) || null; }
+  else if(id) SES = S.usuarios.find(u=>u.id===id && activo(u)) || null;
   if(SES){ R.vista = inicioDe(SES.rol); render(); } else vPortada();
 }
