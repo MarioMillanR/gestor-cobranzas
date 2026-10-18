@@ -485,6 +485,17 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .nodo.on .nodo-t b,.nodo.on .nodo-t small{color:#fff}
 .nodo.on .nodo-ic{background:rgba(255,255,255,.2);color:#fff}
 .nodo-s{padding:8px 11px}
+/* subestado agrupado: secciones que se expanden y contraen (pedido de Mario 2026-10-17) */
+.acc{border:1px solid var(--linea);border-radius:11px;background:var(--sup2);overflow:hidden}
+.acc-h{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;text-align:left;background:none;border:0;cursor:pointer}
+.acc-h span{flex:1;font-family:var(--f-tit);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2)}
+.acc-h em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--suave);background:var(--sup);border:1px solid var(--linea);border-radius:20px;padding:1px 8px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-h svg{color:var(--suave);transition:transform var(--t-rapida);flex:none}
+.acc-h:hover span{color:var(--txt-f)}
+.acc.on .acc-h svg{transform:rotate(90deg)}
+.acc.con-sel .acc-h em{color:var(--menta);border-color:color-mix(in srgb,var(--menta) 40%,var(--linea));background:var(--menta-bg)}
+.acc-b{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;animation:emerger .2s var(--curva)}
+@media (prefers-reduced-motion:reduce){ .acc-b{animation:none} .acc-h svg{transition:none} }
 .arbol-vacio{display:flex;align-items:center;gap:8px;color:var(--tenue);font-size:12.5px;padding:10px 4px}
 .gest-obs{padding:0 20px 14px;border-top:1px solid var(--linea);padding-top:12px}
 .gest-f{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--linea);background:var(--sup2)}

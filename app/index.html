@@ -498,6 +498,17 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .nodo.on .nodo-t b,.nodo.on .nodo-t small{color:#fff}
 .nodo.on .nodo-ic{background:rgba(255,255,255,.2);color:#fff}
 .nodo-s{padding:8px 11px}
+/* subestado agrupado: secciones que se expanden y contraen (pedido de Mario 2026-10-17) */
+.acc{border:1px solid var(--linea);border-radius:11px;background:var(--sup2);overflow:hidden}
+.acc-h{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;text-align:left;background:none;border:0;cursor:pointer}
+.acc-h span{flex:1;font-family:var(--f-tit);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2)}
+.acc-h em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--suave);background:var(--sup);border:1px solid var(--linea);border-radius:20px;padding:1px 8px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-h svg{color:var(--suave);transition:transform var(--t-rapida);flex:none}
+.acc-h:hover span{color:var(--txt-f)}
+.acc.on .acc-h svg{transform:rotate(90deg)}
+.acc.con-sel .acc-h em{color:var(--menta);border-color:color-mix(in srgb,var(--menta) 40%,var(--linea));background:var(--menta-bg)}
+.acc-b{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;animation:emerger .2s var(--curva)}
+@media (prefers-reduced-motion:reduce){ .acc-b{animation:none} .acc-h svg{transition:none} }
 .arbol-vacio{display:flex;align-items:center;gap:8px;color:var(--tenue);font-size:12.5px;padding:10px 4px}
 .gest-obs{padding:0 20px 14px;border-top:1px solid var(--linea);padding-top:12px}
 .gest-f{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--linea);background:var(--sup2)}
@@ -3105,13 +3116,21 @@ function contenidoGestion(ced){
   const t = G.tip && TIP[G.tip], neg = t?.neg || G.tip==='EXC', promo = G.ob && promoVigente(G.ob);
 
   /* 1 · estado (contactabilidad) */
-  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${k}'){G.contacto='${k}';G.tip=null;limpiarDetalle();}pintarPanel()">
+  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${k}'){G.contacto='${k}';G.tip=null;delete G.grupo;limpiarDetalle();}pintarPanel()">
     <span class="nodo-ic">${svg(g.ic,16)}</span><span class="nodo-t"><b>${g.nombre}</b><small>${g.ayuda}</small></span>${G.contacto===k?svg('flecha',15):''}</button>`).join('');
   /* 2 · subestado (resultado) */
   let col2 = `<div class="arbol-vacio">${svg('atras',18)}<span>Primero elige el estado</span></div>`;
   if(G.contacto){
     const items = Object.entries(TIPIF[G.contacto].items), grupos = unico(items.map(([,v])=>v.sub||''));
-    col2 = grupos.map(gr=>`${gr?`<div class="res-g">${gr}</div>`:''}${items.filter(([,v])=>(v.sub||'')===gr).map(([c,v])=>`<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`).join('')}`).join('');
+    const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
+    /* grupos que se expanden y contraen (pedido de Mario 2026-10-17: la lista era demasiado larga). Uno abierto a la vez;
+       de entrada todos cerrados, salvo el grupo del subestado ya elegido. G.grupo = '' significa "todos cerrados". */
+    const abierto = G.grupo !== undefined ? G.grupo : (G.tip ? TIP[G.tip].sub || '' : '');
+    col2 = grupos.length === 1 && !grupos[0] ? items.map(boton).join('')
+      : grupos.map(gr=>{ const its = items.filter(([,v])=>(v.sub||'')===gr), on = abierto===gr, elegido = its.find(([c])=>c===G.tip);
+          return `<div class="acc ${on?'on':''} ${elegido?'con-sel':''}">
+            <button class="acc-h" aria-expanded="${on}" onclick="G.grupo=${on?"''":`'${gr}'`};pintarPanel()"><span>${gr}</span><em>${elegido && !on ? esc(elegido[1].n) : its.length}</em>${svg('flecha',13)}</button>
+            ${on ? `<div class="acc-b">${its.map(boton).join('')}</div>` : ''}</div>`; }).join('');
   }
   /* 3 · detalle */
   let col3 = `<div class="arbol-vacio">${svg('atras',18)}<span>${G.contacto ? 'Ahora elige el subestado' : 'El detalle aparece al elegir el subestado'}</span></div>`;

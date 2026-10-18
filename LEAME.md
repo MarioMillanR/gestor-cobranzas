@@ -56,6 +56,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-17** · Ventana de gestión: los resultados de contacto directo quedan **agrupados en secciones que se
+  expanden y contraen** (Negociación, Confirmación de pago, Seguimiento, Novedad jurídica; una abierta a la vez).
+  Lo pidió Mario porque la lista era demasiado larga: la columna pasa de 775 px a 329 px con los grupos cerrados.
+  Probado:
+  - las 28 tipificaciones con clics reales (estado → grupo → subestado): 24 se guardan y 4 abren el simulador;
+  - recorrido de botones del asesor y del coordinador sin errores.
+
 - **2026-10-17** · **Fase 1 de la propuesta de prioridades** (aprobada por Mario): arreglos de la consola y de los
   acuerdos.
   - Correos y direcciones nuevos ya no borran el anterior: quedan como histórico desplegable. El teléfono nuevo se

@@ -206,13 +206,21 @@ function contenidoGestion(ced){
   const t = G.tip && TIP[G.tip], neg = t?.neg || G.tip==='EXC', promo = G.ob && promoVigente(G.ob);
 
   /* 1 · estado (contactabilidad) */
-  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${k}'){G.contacto='${k}';G.tip=null;limpiarDetalle();}pintarPanel()">
+  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${k}'){G.contacto='${k}';G.tip=null;delete G.grupo;limpiarDetalle();}pintarPanel()">
     <span class="nodo-ic">${svg(g.ic,16)}</span><span class="nodo-t"><b>${g.nombre}</b><small>${g.ayuda}</small></span>${G.contacto===k?svg('flecha',15):''}</button>`).join('');
   /* 2 · subestado (resultado) */
   let col2 = `<div class="arbol-vacio">${svg('atras',18)}<span>Primero elige el estado</span></div>`;
   if(G.contacto){
     const items = Object.entries(TIPIF[G.contacto].items), grupos = unico(items.map(([,v])=>v.sub||''));
-    col2 = grupos.map(gr=>`${gr?`<div class="res-g">${gr}</div>`:''}${items.filter(([,v])=>(v.sub||'')===gr).map(([c,v])=>`<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`).join('')}`).join('');
+    const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
+    /* grupos que se expanden y contraen (pedido de Mario 2026-10-17: la lista era demasiado larga). Uno abierto a la vez;
+       de entrada todos cerrados, salvo el grupo del subestado ya elegido. G.grupo = '' significa "todos cerrados". */
+    const abierto = G.grupo !== undefined ? G.grupo : (G.tip ? TIP[G.tip].sub || '' : '');
+    col2 = grupos.length === 1 && !grupos[0] ? items.map(boton).join('')
+      : grupos.map(gr=>{ const its = items.filter(([,v])=>(v.sub||'')===gr), on = abierto===gr, elegido = its.find(([c])=>c===G.tip);
+          return `<div class="acc ${on?'on':''} ${elegido?'con-sel':''}">
+            <button class="acc-h" aria-expanded="${on}" onclick="G.grupo=${on?"''":`'${gr}'`};pintarPanel()"><span>${gr}</span><em>${elegido && !on ? esc(elegido[1].n) : its.length}</em>${svg('flecha',13)}</button>
+            ${on ? `<div class="acc-b">${its.map(boton).join('')}</div>` : ''}</div>`; }).join('');
   }
   /* 3 · detalle */
   let col3 = `<div class="arbol-vacio">${svg('atras',18)}<span>${G.contacto ? 'Ahora elige el subestado' : 'El detalle aparece al elegir el subestado'}</span></div>`;

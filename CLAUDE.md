@@ -134,7 +134,10 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
 1. **Contactabilidad**: contacto directo · contacto indirecto (tercero) · localizado · mensaje en buzón · no contacto.
 2. **Resultado** según la contactabilidad. Directo: negociación (acuerdo total, a cuotas, abono, promesa, excepción),
    confirmación de pago, seguimiento (posible negociación, voluntad de pago, volver a llamar, negativa) y novedad
-   jurídica (PQR, insolvencia, liquidación).
+   jurídica (PQR, insolvencia, liquidación). **Los grupos se expanden y contraen** (acordeón, uno abierto a la vez;
+   de entrada cerrados salvo el del subestado elegido, que se ve en el título al cerrarlo; `G.grupo`). Pedido de
+   Mario 2026-10-17: la lista completa era demasiado larga. Los estados sin grupos (indirecto, localizado, buzón, no
+   contacto) siguen como lista simple.
 3. **Detalle**: tercero (nombre y parentesco obligatorios), nuevo dato, fecha y valor de la promesa, volver a llamar,
    motivo de no pago. Las de negociación abren el simulador en un modal. "Guardar y siguiente" (Ctrl+Enter).
 Pantallas medianas (≤ 1180 px): la cartera pasa arriba; el árbol se acomoda al ancho de la tarjeta (container queries).
