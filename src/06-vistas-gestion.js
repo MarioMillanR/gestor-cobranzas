@@ -247,7 +247,7 @@ function verDocAcuerdo(id, recien){
 /* ---------------------------------------------------------------- pagos y soportes del titular */
 function panelPagos(ced, obs){
   const ps = obs.flatMap(o=>IX.pagDe[o.id]||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)), sops = S.soportes.filter(s=>s.ced===ced).sort((a,b)=>b.ts-a.ts);
-  return `<div class="g-21">${card('Pagos', `${num(ps.length)} pagos · ${money(sum(ps,p=>p.valor))}`, tablaX('pagosTit', [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'}, {k:'tipo', t:'Tipo'},
+  return `${tarjetaPromesas(ced)}<div class="g-21">${card('Pagos', `${num(ps.length)} pagos · ${money(sum(ps,p=>p.valor))}`, tablaX('pagosTit', [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'}, {k:'tipo', t:'Tipo'},
       {k:'estado', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${f.estado==='APLICADO'?'Aplicado':'Identificado'}</span>`}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
     ${card('Cargar soporte de pago', 'Plan B: el titular pagó por fuera de la pasarela', SES.rol==='admin' ? vacio('Tu perfil no carga soportes') : `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="spOb">${obs.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.banco)}</option>`).join('')}</select></div>
@@ -268,7 +268,7 @@ function cargarSoporte(ced){
 /* ---------------------------------------------------------------- historial y contacto */
 function panelHistorial(obs){
   const ev = [
-    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
+    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
@@ -276,7 +276,8 @@ function panelHistorial(obs){
 }
 function panelContacto(t){
   return `<div class="grid2">${card('Datos del titular', 'Se pide el mínimo necesario (Habeas Data)', `<div class="dl">
-      ${t.tels.map((x,i)=>`<div class="dt"><div class="dt-l">Teléfono ${i+1}</div><div class="dt-v">${esc(x)}</div></div>`).join('')}
+      ${t.tels.map((x,i)=>`<div class="dt"><div class="dt-l">Teléfono ${i+1} · ${esc(tipoTel(t,x))}</div><div class="dt-v">${esc(x)}</div></div>`).join('')}
+      ${t.telsBaja?.length ? `<div class="dt" style="grid-column:span 2"><div class="dt-l">Teléfonos dados de baja</div>${bajasTel(t)}</div>` : ''}
       <div class="dt" style="grid-column:span 2"><div class="dt-l">Correo</div><div class="dt-v" style="font-size:13px">${esc(t.email)}</div>${anteriores(t.emailsAnt, 'correo')}</div>
       <div class="dt" style="grid-column:span 2"><div class="dt-l">Dirección</div><div class="dt-v" style="font-size:13px">${esc(t.direccion)} · ${esc(t.ciudad)}</div>${anteriores(t.direccionesAnt, 'dirección')}</div></div>`)}
     ${card('Terceros contactados', 'Nombre y parentesco son obligatorios al registrar un tercero', t.terceros.length ? t.terceros.map((x,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(x.nombre)}</b><p>${esc(x.parentesco)} · ${fechaHora(x.ts)}</p></div></div>`).join('')
@@ -366,4 +367,17 @@ function decidirExcepcion(id, estado){
   }
   auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}`); indexar(); guardar(); render();
   toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? 'Se creó el acuerdo y se envió al titular' : 'El asesor recibe la decisión en el historial');
+}
+
+/* ---------------------------------------------------------------- promesas contra pagos (fase 2, 2026-10-17) */
+function tarjetaPromesas(ced){
+  const pr = promesasDe(ced); if(!pr.length) return '';
+  const n = k => pr.filter(x=>x.estado===k).length, EST = {cumplida:['Cumplida','bdg-menta'], parcial:['Pago parcial','bdg-azul'], incumplida:['Incumplida','bdg-fucsia'], vigente:['Vigente','bdg-gris']};
+  const pl = (k, u, v) => n(k) ? `${n(k)} ${n(k)===1?u:v}` : '';
+  const partes = [pl('cumplida','cumplida','cumplidas'), pl('parcial','con pago parcial','con pago parcial'), pl('incumplida','incumplida','incumplidas'), pl('vigente','vigente','vigentes')].filter(Boolean).join(' · ');
+  return card('Promesas de pago contra pagos', `${pr.length} promesa${pr.length>1?'s':''}: ${partes}. Cumplida = entró un pago entre la promesa y 2 días hábiles después de la fecha prometida.`,
+    tablaX('promTit', [{k:'reg', t:'Registrada', txt:f=>fechaHora(f.reg), val:f=>f.reg}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
+      {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
+      {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${EST[f.estado][1]}">${EST[f.estado][0]}</span>`}, {k:'asesor', t:'Registró'}],
+      pr.map(x=>({reg:x.g.ts, ob:x.ob, fecha:x.fecha, prometido:x.prometido, pagado:x.pagado, estado:x.estado, estadoN:EST[x.estado][0], asesor:x.g.u===SES.id?'Tú':usr(x.g.u).nombre})), {totales:['prometido','pagado']}), {flush:true});
 }

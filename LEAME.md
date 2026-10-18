@@ -46,8 +46,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
-- ✅ Fase 1 de las retroalimentaciones (consola y acuerdos), ver bitácora del 2026-10-17.
-- ⏳ Por aprobar: fases 2 a 4 de los 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
+- ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
+- ⏳ Por aprobar: fases 3 y 4 de los 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
   (`docs/retroalimentacion-2026-10-17.md` y `-b.md`), entre ellos el error del correo y la dirección que se sobrescriben.
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
@@ -55,6 +55,36 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-17** · **Fase 2 de la propuesta de prioridades** (aprobada por Mario): metas, indicadores y seguimiento.
+  - **Metas configurables por asesor** (gestiones diarias y recaudo del mes): las editan el coordinador (su casa) y la
+    dirección (todas, más la meta diaria general) en Productividad. Se ven en la jornada, en el ranking ("28 % de
+    $ 64.676.000") y en el Excel. Sin meta propia, el recaudo es la meta de la casa repartida entre sus asesores.
+  - **Indicadores que se abren**: las 5 cifras de la jornada y los indicadores de Productividad abren la lista que
+    forma el número, incluidos los clientes que faltan; clic en una fila abre el titular.
+  - **Alertas de promesas y agendas**: aviso en la consola y ventana automática cuando llega la hora. Con **bloqueo
+    opcional** (lo activa la dirección en Políticas), el asesor no abre otro cliente hasta gestionar lo vencido.
+  - **Promesas contra pagos** en la pestaña Pagos de la ficha.
+  - **Canal de la gestión** (llamada saliente o entrante, WhatsApp, SMS, correo, visita, chat, videollamada).
+  - **Detalle del SMS promo**: qué se le ofreció al cliente y hasta dónde puede ofrecer el cargo según la política.
+  - **Cuentas de pago** con el texto listo para copiar y enviar al cliente.
+  - **Teléfonos con tipo** y botón "Ya no pertenece" con motivo. La baja queda en el histórico y, si se reactiva, se
+    marca como reactivada.
+
+  Verificación:
+  - recorrido de botones de los 5 perfiles (515 clics, 0 errores);
+  - 28 tipificaciones con clics reales;
+  - la verificación independiente reprodujo metas, listas, 540 promesas y alertas sin diferencias, y encontró 12
+    problemas que se corrigieron antes del commit. Los más importantes:
+    - una promesa o agenda registrada hoy con hora ya pasada se volvía alerta al guardarla;
+    - alertas por obligaciones de otro asesor;
+    - metas inválidas que alteraban datos;
+    - el recaudo del coordinador sin las metas propias;
+    - la baja de un teléfono se borraba al reactivarlo.
+
+  Reglas que conviene confirmar con el cliente:
+  - la alerta depende de la última gestión del titular (cualquier gestión posterior la apaga);
+  - la hora es la real del equipo y la fecha es la de la demo.
 
 - **2026-10-17** · Corregido: **el botón "Pantalla completa" de las tablas no hacía nada** (lo reportó Mario).
   - Causa: la animación de entrada de las tarjetas (`.contenido>*`, `subir … both`) dejaba en la tarjeta un

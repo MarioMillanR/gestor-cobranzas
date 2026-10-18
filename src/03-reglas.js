@@ -235,6 +235,54 @@ function proyeccionCierre(f=()=>true){
 const metaDe = (per, casaId) => { const m = S.metas[per] || 0; if(!casaId) return m;
   const c = casa(casaId); if(c.id==='INT') return m*.24; if(c.id==='ORI') return 0; return m*.76*(c.participacion||0)/100; };   // jurídica: procesos de insolvencia, sin meta de recaudo mensual
 
+/* ---------------------------------------------------------------- configuración (fase 2, 2026-10-17)
+   Se crea con valores por defecto si el estado guardado no la trae, así no hay que regenerar los datos. */
+function cfg(){
+  S.cfg ||= {};
+  S.cfg.metas ||= {gestDia:40, ase:{}};          // ase[uId] = {g: gestiones diarias, r: recaudo del mes}
+  S.cfg.alertas ||= {bloqueo:false};             // bloqueo: no deja pasar a otro titular con promesas o agendas vencidas
+  return S.cfg;
+}
+const asesoresDe = casaId => S.usuarios.filter(u=>u.rol==='asesor' && u.casa===casaId);
+/** Meta del asesor: la configurada por su coordinador o dirección; si no hay, gestiones = meta general y recaudo =
+    meta del mes de su casa repartida en partes iguales entre sus asesores. */
+function metaAsesor(uId){
+  const u = usr(uId), m = cfg().metas, p = m.ase[uId] || {};
+  const base = metaDe(PER_ACTUAL, u.casa) / Math.max(1, asesoresDe(u.casa).length);
+  return {gestDia: p.g ?? m.gestDia, recaudo: p.r ?? Math.round(base/1000)*1000, propia: p.g != null || p.r != null};
+}
+
+/* ---------------------------------------------------------------- promesas contra pagos (fase 2)
+   Misma regla que promesasIncumplidas: cumplida si entró un pago entre la promesa y 2 días hábiles después de la
+   fecha prometida; incumplida si la fecha ya pasó sin pago; vigente si la fecha aún no llega. */
+function promesasDe(ced){
+  const hoy = iso(HOY);
+  return (IX.obsDe[ced]||[]).flatMap(o=>gestionesDe(o.id).filter(g=>g.tip==='PRO' && g.agenda).map(g=>{
+    const pagos = (IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2)), pagado = sum(pagos, p=>p.valor);
+    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : g.agenda < hoy ? 'incumplida' : 'vigente';
+    return {g, ob:o.id, fecha:g.agenda, prometido:g.valor||0, pagado, estado, pagos};
+  })).sort((a,b)=>b.g.ts-a.g.ts);
+}
+
+/* ---------------------------------------------------------------- alertas de promesas y agendas (fase 2)
+   Promesas con fecha de hoy y agendas (volver a llamar, posible negociación, voluntad de pago) cuya hora ya llegó,
+   sin otra gestión posterior en ese titular. La hora del día es la real del equipo; la fecha es la de la demo.
+   No alerta lo que se registró después de su propia hora (una promesa para hoy registrada hoy no está vencida) ni lo
+   que es de una obligación de otro asesor. Cualquier gestión posterior en el titular la apaga (regla: última gestión). */
+function alertasDelDia(uId){
+  const hoy = iso(HOY), ya = new Date().toTimeString().slice(0,5), out = [];
+  unico(S.obligaciones.filter(o=>S.asig[o.id]?.asesor===uId && enMarcador(o)).map(o=>o.ced)).forEach(ced=>{
+    const gs = (IX.obsDe[ced]||[]).flatMap(o=>gestionesDe(o.id)).sort((a,b)=>a.ts-b.ts), ult = gs[gs.length-1];
+    if(!ult || !TIP[ult.tip]?.agenda || ult.agenda!==hoy) return;          // solo cuenta la última gestión del titular
+    if(S.asig[ult.ob]?.asesor !== uId) return;                              // y solo si es de una obligación suya
+    const hora = ult.tip==='PRO' ? '00:00' : (ult.hora || '08:00');
+    const [hh, mm] = hora.split(':').map(Number), momento = new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate(), hh, mm).getTime();
+    if(ult.ts >= momento) return;                                            // registrada después de su hora: no es un compromiso vencido
+    if(hora <= ya) out.push({ced, g:ult, hora, que: ult.tip==='PRO' ? `Promesa de pago para hoy${ult.valor?` · ${money(ult.valor)}`:''}` : `${TIP[ult.tip].n} · ${ult.hora ? 'a las '+ult.hora : 'para hoy'}`});
+  });
+  return out.sort((a,b)=>a.hora.localeCompare(b.hora));
+}
+
 /* ---------------------------------------------------------------- productividad del asesor */
 function productividad(uId, per=PER_ACTUAL){
   const gs = S.gestiones.filter(g=>g.u===uId && iso(g.ts).startsWith(per));

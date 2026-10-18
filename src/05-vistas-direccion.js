@@ -291,42 +291,47 @@ function reasignar(){
 VISTAS.productividad = function(){
   const per = PER_ACTUAL, prevP = periodosAnteriores(1)[0];
   if(SES.rol==='asesor'){
-    const p = productividad(SES.id), eq = S.usuarios.filter(u=>u.rol==='asesor' && u.casa===SES.casa && u.id!==SES.id).map(u=>productividad(u.id));
+    const p = productividad(SES.id), eq = S.usuarios.filter(u=>u.rol==='asesor' && u.casa===SES.casa && u.id!==SES.id).map(u=>productividad(u.id)), mt = metaAsesor(SES.id);
     const prom = k => eq.length ? sum(eq,x=>x[k])/eq.length : 0;
     const dias = []; for(let d=1; d<=HOY.getDate(); d++){ const f = iso(new Date(2026,9,d)); const gs = S.gestiones.filter(g=>g.u===SES.id && iso(g.ts)===f); if(new Date(2026,9,d).getDay()!==0) dias.push({l:String(d), v:gs.length, v2:gs.filter(esContactoDirecto).length, tip:`${d} oct<br><b>${gs.length}</b> gestiones`, tip2:`${d} oct<br><b>${gs.filter(esContactoDirecto).length}</b> contactos directos`}); }
     const hist = [...periodosAnteriores(6).map(pp=>({l:mesCorto(pp), v:S.prodHist[pp]?.[SES.id]?.gestiones||0})), {l:mesCorto(per), v:p.gestiones}];
     head('Mi productividad', `${mesNombre(per)} · comparado con el promedio de mi casa`);
     return `<div class="kpis k5">
-      ${kpi(0,'Gestiones del mes', cuenta(p.gestiones,'num'), `promedio de la casa ${num(prom('gestiones'))}`, {ic:'telefono'})}
-      ${kpi(1,'Contactabilidad', `<span data-cuenta="${p.contactabilidad}" data-fmt="pct">${pct(p.contactabilidad)}</span>`, `casa ${pct(prom('contactabilidad'))}`, {ic:'persona', c:'var(--azul)', w:p.contactabilidad})}
+      ${kpi(0,'Gestiones del mes', cuenta(p.gestiones,'num'), `meta diaria ${num(mt.gestDia)} · casa ${num(prom('gestiones'))}`, {ic:'telefono', click:`verIndicador('gestiones','${SES.id}','mes')`})}
+      ${kpi(1,'Contactabilidad', `<span data-cuenta="${p.contactabilidad}" data-fmt="pct">${pct(p.contactabilidad)}</span>`, `casa ${pct(prom('contactabilidad'))}`, {ic:'persona', c:'var(--azul)', w:p.contactabilidad, click:`verIndicador('directos','${SES.id}','mes')`})}
       ${kpi(2,'Efectividad', `<span data-cuenta="${p.efectividad}" data-fmt="pct">${pct(p.efectividad)}</span>`, 'contactos efectivos sobre directos', {ic:'diana', w:p.efectividad})}
-      ${kpi(3,'Acuerdos logrados', cuenta(p.acuerdos,'num'), money(p.valorAcuerdos), {ic:'acuerdo'})}
-      ${kpi(4,'Recaudo de mi cartera', cuenta(p.recaudo), `casa ${money(prom('recaudo'))}`, {ic:'recaudo'})}
+      ${kpi(3,'Acuerdos logrados', cuenta(p.acuerdos,'num'), money(p.valorAcuerdos), {ic:'acuerdo', click:`verIndicador('acuerdos','${SES.id}','mes')`})}
+      ${kpi(4,'Recaudo de mi cartera', cuenta(p.recaudo), mt.recaudo ? `${pct(p.recaudo/mt.recaudo*100,0)} de mi meta de ${money(mt.recaudo)}` : 'sin meta de recaudo', {ic:'recaudo', w:mt.recaudo?Math.min(100,p.recaudo/mt.recaudo*100):100, click:`verIndicador('recaudo','${SES.id}','mes')`})}
     </div>
     <div class="g-21">${card('Gestiones por día', 'Total y contacto directo', `${grafBarras(dias, {alto:240, fmt:v=>num(v), mi:40})}<div class="leyenda"><span><i style="background:${COL.menta}"></i>Gestiones</span><span><i style="background:${COL.azul}"></i>Contacto directo</span></div>`)}
       ${card('Tendencia de gestiones', 'Últimos meses', grafLineas([{nombre:'Gestiones', c:COL.menta, pts:hist.map(h=>h.v), area:true, vivo:true}], hist.map(h=>h.l), {alto:240, fmt:v=>num(v), mi:44}))}</div>`;
   }
   const cId = SES.rol==='coordinador' ? SES.casa : null;
   const ases = S.usuarios.filter(u=>u.rol==='asesor' && (!cId || u.casa===cId));
-  const filas = ases.map(u=>{ const p = productividad(u.id), ant = S.prodHist[prevP]?.[u.id]; return {id:u.id, nombre:u.nombre, casa:casa(u.casa).nombre, ...p, ant:ant?.gestiones||0}; });
+  const filas = ases.map(u=>{ const p = productividad(u.id), ant = S.prodHist[prevP]?.[u.id], mt = metaAsesor(u.id);
+    return {id:u.id, nombre:u.nombre, casa:casa(u.casa).nombre, ...p, ant:ant?.gestiones||0, metaG:mt.gestDia, metaR:mt.recaudo, pctMeta: mt.recaudo ? p.recaudo/mt.recaudo*100 : 0}; });
   head('Productividad', `${mesNombre(per)} · ${cId ? esc(casa(cId).nombre) : 'todas las casas'}`);
   const tot = {g:sum(filas,f=>f.gestiones), d:sum(filas,f=>f.directos), e:sum(filas,f=>f.efectivos), r:sum(filas,f=>f.recaudo), a:sum(filas,f=>f.acuerdos)};
   const top = [...filas].sort((a,b)=>b.recaudo-a.recaudo);
   return `<div class="kpis k5">
-    ${kpi(0,'Gestiones', cuenta(tot.g,'num'), `${ases.length} asesores`, {ic:'telefono'})}
-    ${kpi(1,'Contactabilidad', `<span data-cuenta="${tot.g?tot.d/tot.g*100:0}" data-fmt="pct">${pct(tot.g?tot.d/tot.g*100:0)}</span>`, `${num(tot.d)} contactos directos`, {ic:'persona', c:'var(--azul)', w:tot.g?tot.d/tot.g*100:0})}
+    ${kpi(0,'Gestiones', cuenta(tot.g,'num'), `${ases.length} asesores`, {ic:'telefono', click:`verIndicador('gestiones','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
+    ${kpi(1,'Contactabilidad', `<span data-cuenta="${tot.g?tot.d/tot.g*100:0}" data-fmt="pct">${pct(tot.g?tot.d/tot.g*100:0)}</span>`, `${num(tot.d)} contactos directos`, {ic:'persona', c:'var(--azul)', w:tot.g?tot.d/tot.g*100:0, click:`verIndicador('directos','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
     ${kpi(2,'Efectividad', `<span data-cuenta="${tot.d?tot.e/tot.d*100:0}" data-fmt="pct">${pct(tot.d?tot.e/tot.d*100:0)}</span>`, 'sin contar confirmaciones dos veces', {ic:'diana', w:tot.d?tot.e/tot.d*100:0})}
-    ${kpi(3,'Acuerdos del mes', cuenta(tot.a,'num'), money(sum(filas,f=>f.valorAcuerdos)), {ic:'acuerdo'})}
-    ${kpi(4,'Recaudo de su cartera', cuenta(tot.r), 'pagos del mes', {ic:'recaudo'})}
+    ${kpi(3,'Acuerdos del mes', cuenta(tot.a,'num'), money(sum(filas,f=>f.valorAcuerdos)), {ic:'acuerdo', click:`verIndicador('acuerdos','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
+    ${kpi(4,'Recaudo de su cartera', cuenta(tot.r), 'pagos del mes', {ic:'recaudo', click:`verIndicador('recaudo','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
   </div>
   <div class="g-12">
-    ${card('Ranking por recaudo', 'Mes en curso', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, extra:`${num(f.gestiones)} gestiones`}))))}
+    ${card('Ranking por recaudo', 'Mes en curso · cumplimiento de la meta de cada asesor', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, onclick:`verIndicador('recaudo','${f.id}','mes')`,
+      extra:`${f.metaR ? pct(f.pctMeta,0)+' de '+money(f.metaR) : 'sin meta'} · ${num(f.gestiones)} gestiones`}))))}
     ${card('Detalle por asesor', 'Contactabilidad = contacto directo ÷ gestiones · efectividad = contacto efectivo ÷ directo', tablaX('prodAse', [
       {k:'nombre', t:'Asesor', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'casa', t:'Casa'}, {k:'gestiones', t:'Gestiones', num:1, tipo:'num'},
       {k:'ant', t:'Gestiones mes anterior', num:1, tipo:'num'}, {k:'titulares', t:'Titulares tocados', num:1, tipo:'num'},
       {k:'contactabilidad', t:'Contactabilidad', num:1, tipo:'pct'}, {k:'efectividad', t:'Efectividad', num:1, tipo:'pct'},
-      {k:'acuerdos', t:'Acuerdos', num:1, tipo:'num'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'}], filas, {totales:['gestiones','acuerdos','recaudo']}), {flush:true})}
-  </div>`;
+      {k:'acuerdos', t:'Acuerdos', num:1, tipo:'num'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'},
+      {k:'metaR', t:'Meta de recaudo del mes', num:1, tipo:'money'}, {k:'pctMeta', t:'% de la meta', num:1, tipo:'pct'}, {k:'metaG', t:'Meta de gestiones diarias', num:1, tipo:'num'}],
+      filas, {totales:['gestiones','acuerdos','recaudo','metaR'], click:f=>`verIndicador('gestiones','${f.id}','mes')`}), {flush:true})}
+  </div>
+  ${tarjetaMetas(ases)}`;
 };
 
 /* ================================================================ POLÍTICAS DE CONDONACIÓN */
@@ -352,7 +357,8 @@ VISTAS.politicas = function(){
         ${k==='direccion' ? `<div class="mini" style="margin-top:6px">Decide todo lo que supera la política o las demás atribuciones (comité).</div>` : `<input type="range" class="rango" min="0" max="80" step="1" value="${A[k]}" ${editable?'':'disabled'} oninput="$('#atv-${k}').textContent=this.value+' %';S.atrib.${k}=+this.value">`}</div>`).join('')}
       <div class="alerta al-azul" style="margin:6px 0 0">${svg('info')}<div><b>Nunca por encima de la política</b><p>Aunque el cargo tenga atribución, si el descuento supera la tabla va a comité de dirección. Hoy, ${pct(enLinea/muestra.length*100)} de los pagos totales posibles quedan dentro de la atribución del asesor.</p></div></div>
       <div class="alerta al-menta" style="margin:12px 0 0">${svg('sms')}<div><b>SMS promo salta la tabla</b><p>Si el titular paga el valor exacto de una campaña vigente, el acuerdo se crea directo, sin escalar. Fuera de la vigencia vuelve la política.</p></div></div>`)}
-  </div>`;
+  </div>
+  ${tarjetaAlertas(editable)}`;
 };
 function guardarPolitica(){
   $$('.pol').forEach(i=>{ S.politica.matriz[+i.dataset.i][+i.dataset.j] = clamp(+i.value||0, 0, 100); });
@@ -423,3 +429,52 @@ VISTAS.auditoria = function(){
   return card('Registro de acciones', `${num(S.audit.length)} eventos`, tablaX('audit', [{k:'ts', t:'Fecha y hora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'usuario', t:'Usuario'}, {k:'accion', t:'Acción'}, {k:'det', t:'Detalle'}],
     S.audit.slice().reverse().map(a=>({...a, usuario:usr(a.u).nombre}))), {flush:true});
 };
+
+/* ---------------------------------------------------------------- metas del mes por asesor (fase 2, 2026-10-17)
+   Coordinador: las de su casa · dirección: todas, y la meta diaria general. Vacío = valor por defecto. */
+function tarjetaMetas(ases){
+  const m = cfg().metas, puede = SES.rol==='direccion' || SES.rol==='coordinador';
+  if(!puede) return '';
+  return card('Metas del mes por asesor', `Gestiones diarias y recaudo del mes. Vacío = por defecto (gestiones: ${num(m.gestDia)} · recaudo: meta de la casa repartida entre sus asesores)`, `
+    ${SES.rol==='direccion' ? `<div class="campo" style="max-width:260px;margin-bottom:14px"><label>Meta general de gestiones diarias</label><input class="inp num" id="mtGen" type="number" min="1" max="300" value="${m.gestDia}"></div>` : ''}
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Asesor</th><th>Casa</th><th class="num">Gestiones diarias</th><th class="num">Recaudo del mes</th><th class="num">Por defecto</th></tr></thead><tbody>
+    ${ases.map((u,i)=>{ const p = m.ase[u.id] || {}, base = Math.round(metaDe(PER_ACTUAL, u.casa)/Math.max(1, asesoresDe(u.casa).length)/1000)*1000;
+      return `<tr class="anim" style="--i:${Math.min(i,14)}"><td><b>${esc(u.nombre)}</b></td><td>${esc(casa(u.casa).nombre)}</td>
+        <td class="num"><input class="inp num mtG" data-u="${u.id}" type="number" min="1" max="300" placeholder="${m.gestDia}" value="${p.g ?? ''}" style="max-width:110px;display:inline-block"></td>
+        <td class="num"><input class="inp num mtR" data-u="${u.id}" placeholder="${money(base)}" value="${p.r != null ? money(p.r) : ''}" style="max-width:160px;display:inline-block"></td>
+        <td class="num mini">${num(m.gestDia)} · ${money(base)}</td></tr>`; }).join('')}</tbody></table></div>
+    <div class="fila" style="gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarMetas()">${svg('check')} Guardar metas</button></div>`);
+}
+function guardarMetas(){
+  /* primero se valida TODO sobre una copia; los datos solo cambian si todo es válido */
+  const m = cfg().metas, nuevo = {gestDia:m.gestDia, ase:JSON.parse(JSON.stringify(m.ase))};
+  const gen = $('#mtGen');
+  if(gen){ const v = Number(gen.value); if(!Number.isInteger(v) || v < 1 || v > 300) return toast('err','Meta general no válida','Escribe un número entero de gestiones diarias entre 1 y 300.'); nuevo.gestDia = v; }
+  for(const i of $$('.mtG')){ const u = i.dataset.u, v = i.value.trim(); nuevo.ase[u] ||= {};
+    if(v===''){ delete nuevo.ase[u].g; continue; }
+    const n = Number(v); if(!Number.isInteger(n) || n < 1 || n > 300) return toast('err','Meta de gestiones no válida', `Revisa la de ${usr(u).nombre}: un número entero entre 1 y 300.`);
+    nuevo.ase[u].g = n; }
+  for(const i of $$('.mtR')){ const u = i.dataset.u, v = i.value.trim(); nuevo.ase[u] ||= {};
+    if(v===''){ delete nuevo.ase[u].r; continue; }
+    if(!/^\$?\s*\d{1,3}(\.?\d{3})*$/.test(v)) return toast('err','Meta de recaudo no válida', `Revisa la de ${usr(u).nombre}: escribe pesos enteros, por ejemplo 80.000.000.`);
+    const n = soloNum(v); if(!(n > 0 && n <= 100000000000)) return toast('err','Meta de recaudo no válida', `Revisa la de ${usr(u).nombre}: debe ser mayor que cero.`);
+    nuevo.ase[u].r = n; }
+  Object.keys(nuevo.ase).forEach(u=>{ if(!Object.keys(nuevo.ase[u]).length) delete nuevo.ase[u]; });
+  m.gestDia = nuevo.gestDia; m.ase = nuevo.ase;
+  auditar(SES.id, 'Metas del mes', `${Object.keys(m.ase).length} asesor(es) con meta propia · meta diaria general ${m.gestDia}`);
+  guardar(); render(); toast('ok','Metas guardadas','Se ven en la jornada, el ranking y el Excel de productividad');
+}
+
+/* ---------------------------------------------------------------- política de alertas (fase 2, 2026-10-17) */
+function tarjetaAlertas(editable){
+  const a = cfg().alertas;
+  return card('Alertas de promesas y agendas', 'Cuando llega la hora de una promesa de pago o de un "volver a llamar"', `
+    <div class="fila-sp" style="gap:16px;align-items:flex-start"><div style="flex:1"><b>Bloquear la cartera hasta gestionar lo vencido</b>
+      <p class="mini" style="margin-top:4px">Siempre sale el aviso. Con el bloqueo activo, el asesor no puede abrir otro cliente mientras tenga promesas o agendas vencidas sin gestionar (como en los sistemas de algunos bancos y financieras).</p></div>
+      ${editable ? `<button class="btn ${a.bloqueo?'':'btn-sec'} btn-sm" onclick="cambiarBloqueo()">${a.bloqueo?svg('candado')+' Bloqueo activo':'Bloqueo apagado'}</button>` : `<span class="bdg ${a.bloqueo?'bdg-fucsia':'bdg-gris'}">${a.bloqueo?'Activo':'Apagado'}</span>`}</div>`);
+}
+function cambiarBloqueo(){
+  const a = cfg().alertas; a.bloqueo = !a.bloqueo;
+  auditar(SES.id, 'Alertas', a.bloqueo ? 'Bloqueo por promesas y agendas vencidas activado' : 'Bloqueo por promesas y agendas vencidas apagado');
+  guardar(); render(); toast('ok', a.bloqueo ? 'Bloqueo activado' : 'Bloqueo apagado', a.bloqueo ? 'Los asesores deben gestionar lo vencido antes de seguir' : 'Las alertas siguen saliendo como aviso');
+}

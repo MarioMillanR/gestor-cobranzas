@@ -136,7 +136,7 @@ function ir(v, sel=null, tab=null){
   $('.app')?.classList.remove('menu-on'); render(); scrollTo({top:0, behavior:'instant'});
 }
 function volver(){ if(R.prev){ const p = R.prev; R.prev = null; R.vista = p.vista; R.sel = p.sel; R.tab = p.tab; render(); } else ir(inicioDe(SES.rol)); }
-function verTitular(ced){ G = {}; ir('gestion', ced); }
+function verTitular(ced){ if(typeof bloqueoPorAlertas==='function' && bloqueoPorAlertas(ced)) return; G = {}; ir('gestion', ced); }
 
 let HEAD = {t:'', s:'', acc:''};
 const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };

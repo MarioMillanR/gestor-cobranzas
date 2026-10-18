@@ -329,6 +329,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .modal{background:var(--sup);border:1px solid var(--linea);border-radius:18px;width:100%;max-width:560px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(20,26,36,.25);animation:emerger .35s var(--curva)}
 .modal.ancho{max-width:860px}
 .modal.xl{max-width:1180px}
+.modal.lg{max-width:760px}
 .modal-h{display:flex;justify-content:space-between;gap:12px;padding:20px 22px 12px}
 .modal-h h3{font-family:var(--f-tit);font-size:24px;font-weight:700;line-height:1.05}
 .modal-h p{font-size:12.5px;color:var(--suave);margin-top:3px}
@@ -530,6 +531,12 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .fsaldo-d b{font-size:13.5px;color:var(--txt-f)}
 .fsaldo-d b.pos{color:var(--menta)}
 .contacto-l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* teléfono con tipo y botón de baja (fase 2) */
+.tel-fila{display:inline-flex;align-items:stretch;gap:0}
+.tel-fila .tel{border-top-right-radius:0;border-bottom-right-radius:0}
+.tel-tipo{font-size:10.5px;color:var(--suave);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.tel-baja{display:grid;place-items:center;width:30px;border:1px solid color-mix(in srgb,var(--menta) 45%,var(--linea));border-left:0;border-radius:0 10px 10px 0;background:var(--sup);color:var(--suave);cursor:pointer}
+.tel-baja:hover{color:var(--fucsia);background:var(--fucsia-bg)}
 .contacto-f{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2);width:100%}
 .contacto-f svg{color:var(--suave);flex:none}
 @media (max-width:1100px){ .fgrid{grid-template-columns:1fr} }
@@ -538,8 +545,11 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 /* ventana emergente para ingresar la gestión */
 .modal.gestm{max-width:1080px}
 .gestm-b{padding-top:4px}
+/* jornada: cada indicador abre su lista (fase 2) */
+.jor[role=button]{cursor:pointer;transition:border-color var(--t-rapida),background var(--t-rapida)}
+.jor[role=button]:hover{border-color:var(--c,var(--menta));background:color-mix(in srgb,var(--c,var(--menta)) 6%,var(--sup))}
 /* franja superior de la ventana de gestión: obligación y teléfono a la vista (retroalimentación 2026-10-17) */
-.gest-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px;padding:12px 14px;background:var(--sup);border:1px solid var(--linea);border-radius:12px}
+.gest-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px;padding:12px 14px;background:var(--sup);border:1px solid var(--linea);border-radius:12px}
 .gest-fija{font-size:13px;font-weight:600;color:var(--txt);padding:8px 0}
 @media (max-width:700px){ .gest-top{grid-template-columns:1fr} }
 /* obligaciones del cliente: encabezados en dos líneas para que la columna Cuota quepa sin desbordar */
