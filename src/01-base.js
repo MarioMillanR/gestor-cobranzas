@@ -386,3 +386,58 @@ const card = (titulo, sub, cuerpo, o={}) => `<div class="card ${o.clase||''}" ${
 const vacio = (t, s='') => `<div class="vacio">${svg('info',34)}<div><b>${esc(t)}</b></div>${s?`<div class="mini">${esc(s)}</div>`:''}</div>`;
 const barra = (p, c='var(--menta)', d=.2) => `<div class="barra"><i style="--w:${clamp(p,0,100)}%;--c:${c};--d:${d}s"></i></div>`;
 const varPct = (v, invertir=false) => { const bueno = invertir ? v<=0 : v>=0; return `<span class="var ${bueno?'up':'down'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))}</span>`; };
+
+/* ---------------------------------------------------------------- ADJUNTOS (fase 3.1, decisión de Mario 2026-10-18)
+   El archivo se guarda de verdad en el navegador (IndexedDB) y sus datos (nombre, tipo, tamaño, a qué pertenece) en el
+   estado S.adjuntos. Cada equipo ve lo que se cargó en él: en producción va a un almacenamiento en la nube.
+   Tope 5 MB por archivo; PDF e imágenes. Si el navegador no permite IndexedDB, se guarda solo el nombre y se avisa. */
+const ADJ_MAX = 5 * 1024 * 1024, ADJ_TIPOS = ['application/pdf','image/jpeg','image/png','image/webp'];
+let _adjDB = null;
+function adjDB(){
+  if(_adjDB) return _adjDB;
+  _adjDB = new Promise((ok, mal)=>{ try{ const r = indexedDB.open('gc_adjuntos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('archivos');
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }catch(e){ mal(e); } });
+  return _adjDB;
+}
+async function adjPut(id, blob){ const db = await adjDB(); return new Promise((ok, mal)=>{ const tx = db.transaction('archivos','readwrite'); tx.objectStore('archivos').put(blob, id); tx.oncomplete = ()=>ok(true); tx.onerror = ()=>mal(tx.error); }); }
+async function adjGet(id){ const db = await adjDB(); return new Promise((ok, mal)=>{ const r = db.transaction('archivos','readonly').objectStore('archivos').get(id); r.onsuccess = ()=>ok(r.result || null); r.onerror = ()=>mal(r.error); }); }
+/** Guarda una lista de archivos (File) asociados a ref = {tipo, id} del titular ced. Devuelve los metadatos creados. */
+async function guardarAdjuntos(files, ref, ced, categoria){
+  S.adjuntos ||= []; S.seq.adj ||= 1;
+  const creados = [], rechazados = [];
+  for(const f of [...(files||[])]){
+    if(!ADJ_TIPOS.includes(f.type)){ rechazados.push(`${f.name}: solo PDF o imagen`); continue; }
+    if(f.size > ADJ_MAX){ rechazados.push(`${f.name}: pasa de 5 MB`); continue; }
+    const id = 'ADJ' + String(S.seq.adj++).padStart(6,'0');
+    let guardado = true; try{ await adjPut(id, f); }catch(e){ guardado = false; }
+    const m = {id, nombre:f.name, tipo:f.type, tam:f.size, ts:ahora(), u:SES.id, ref, ced, categoria:categoria||'Documento', guardado};
+    S.adjuntos.push(m); creados.push(m);
+  }
+  if(creados.length) auditar(SES.id, 'Documentos adjuntos', `${creados.length} archivo(s) · ${ref.tipo} ${ref.id} · ${ced}`);
+  if(rechazados.length) toast('warn', 'Algunos archivos no se adjuntaron', rechazados.slice(0,3).join(' · '));
+  if(creados.some(m=>!m.guardado)) toast('warn', 'Solo se guardó el nombre', 'Este navegador no permite guardar archivos (modo privado).');
+  return creados;
+}
+const adjuntosDe = (pred) => (S.adjuntos||[]).filter(pred);
+const tamTxt = b => b > 1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' : Math.max(1, Math.round(b/1024))+' KB';
+function listaAdjuntos(lista, vacioTxt='Sin documentos adjuntos'){
+  if(!lista.length) return `<span class="mini">${vacioTxt}</span>`;
+  return `<div class="adj-l">${lista.map(m=>`<span class="adj">${svg('documento',13)} <b>${esc(m.nombre)}</b> <span class="mini">${esc(m.categoria)} · ${tamTxt(m.tam)}</span>
+    ${m.guardado ? `<button class="btn-ic" title="Ver" onclick="verAdjunto('${m.id}')">${svg('ojo',13)}</button><button class="btn-ic" title="Descargar" onclick="bajarAdjunto('${m.id}')">${svg('descargar',13)}</button>` : '<span class="mini">(solo el nombre)</span>'}</span>`).join('')}</div>`;
+}
+async function verAdjunto(id){
+  const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
+  let b = null; try{ b = await adjGet(id); }catch(e){}
+  if(!b) return toast('warn','No está en este equipo','El archivo se cargó desde otro navegador o equipo.');
+  const url = URL.createObjectURL(b);
+  modal(`<div class="modal-h"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.categoria)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} por ${esc(usr(m.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b" style="text-align:center">${m.tipo.startsWith('image/') ? `<img src="${url}" alt="${esc(m.nombre)}" style="max-width:100%;max-height:70vh;border-radius:10px">` : `<iframe src="${url}" title="${esc(m.nombre)}" style="width:100%;height:70vh;border:1px solid var(--linea);border-radius:10px"></iframe><p class="mini" style="margin-top:6px">Si no se ve, usa "Descargar".</p>`}</div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button></div>`, 'xl');
+}
+async function bajarAdjunto(id){
+  const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
+  let b = null; try{ b = await adjGet(id); }catch(e){}
+  if(!b) return toast('warn','No está en este equipo','El archivo se cargó desde otro navegador o equipo.');
+  descargar(m.nombre, new Uint8Array(await b.arrayBuffer()), m.tipo);
+}

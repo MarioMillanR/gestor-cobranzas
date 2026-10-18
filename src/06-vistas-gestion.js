@@ -194,12 +194,13 @@ function calcNegociacion(reset){
 function confirmarNegociacion(){
   const {o, mod, n, d, valor, plan, nv} = R._negCalc;
   if(nv.enLinea) return crearAcuerdo(o, mod, d, valor, plan, nv.promo ? 'SMS_PROMO' : 'POLITICA', SES.id);
-  const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim();
+  const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim(), archivos = $('#ngArch')?.files;
   if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
   const a = S.asig[o.id];
   const e = {id:'EXC-'+String(S.seq.exc++).padStart(5,'0'), ob:o.id, ced:o.ced, u:SES.id, casa:a?.casa||SES.casa, ts:ahora(), nivel:nv.nivel,
     propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[]};
   S.excepciones.push(e);
+  if(archivos?.length) guardarAdjuntos(archivos, {tipo:'excepcion', id:e.id}, o.ced, 'Soporte de excepción').then(()=>{ guardar(); if(R.vista==='comite') render(); });
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
   R.neg = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
@@ -261,7 +262,9 @@ function panelPagos(ced, obs){
 function cargarSoporte(ced){
   const v = soloNum($('#spV').value), obId = $('#spOb').value, a = S.asig[obId];
   if(v <= 0) return toast('err','Escribe el valor del pago');
-  S.soportes.push({id:'SP'+String(S.seq.sop++).padStart(6,'0'), ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:$('#spA').files[0]?.name || `soporte_${ced}.jpg`});
+  const spId = 'SP'+String(S.seq.sop++).padStart(6,'0'), arch = $('#spA').files;
+  S.soportes.push({id:spId, ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:arch[0]?.name || `soporte_${ced}.jpg`});
+  if(arch?.length) guardarAdjuntos(arch, {tipo:'soporte', id:spId}, ced, 'Comprobante de pago').then(()=>{ guardar(); render(); });
   auditar(SES.id, 'Soporte cargado', `${ced} · ${money(v)}`); guardar(); render(); toast('ok','Soporte cargado','Back office lo cruza contra el extracto del banco');
 }
 
@@ -350,7 +353,8 @@ function tarjetaExcepcion(e, i){
       <div class="dt"><div class="dt-l">Historial del titular</div><div class="dt-v" style="font-size:13px">${prom} promesas incumplidas</div><div class="dt-s">${prev.length} excepciones previas · ${money(pagos12)} pagados</div></div>
     </div>
     <p style="margin:14px 0 8px;font-size:13px">${esc(e.motivo)}</p>
-    <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('documento',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes adjuntos</span>'}</div>
+    <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('check',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes marcados</span>'}</div>
+    <div style="margin-top:8px">${listaAdjuntos(adjuntosDe(m=>m.ref.tipo==='excepcion' && m.ref.id===e.id), 'Sin archivos adjuntos')}</div>
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><input class="inp" id="nota-${e.id}" placeholder="Nota de la decisión (obligatoria para negar o reconsiderar)" style="flex:1;min-width:220px">
       <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${e.id}','NEGADO')">${svg('x')} Negar</button>
       <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${e.id}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>

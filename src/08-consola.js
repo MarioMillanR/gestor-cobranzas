@@ -113,8 +113,8 @@ function fichaCentro(ced){
   const esp = obs.find(o=>o.esp), a = S.asig[obs[0].id], acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean), tab = R.tab || 'historial';
   const ug = obs.flatMap(o=>gestionesDe(o.id)).sort((x,y)=>y.ts-x.ts)[0];
   const gestionable = obs.some(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA');
-  const tabs = [['historial',`Histórico de gestiones (${obs.flatMap(o=>gestionesDe(o.id)).length})`],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Terceros']];
-  const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : panelHistorial(obs);
+  const tabs = [['historial',`Histórico de gestiones (${obs.flatMap(o=>gestionesDe(o.id)).length})`],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Terceros'],['docs',`Documentos (${adjuntosDe(m=>m.ced===ced).length})`]];
+  const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : tab==='docs' ? panelDocumentos(ced, obs) : panelHistorial(obs);
   const bloque = (et, val, sub='') => `<div class="fb"><span class="fb-l">${et}</span><span class="fb-v">${val}</span>${sub?`<span class="fb-s">${sub}</span>`:''}</div>`;
   return `
   <div class="card fcli"><div class="card-b">
@@ -256,7 +256,7 @@ function contenidoGestion(ced){
       <label class="tx-chk"><input type="checkbox" id="gcSp" ${G.sp?'checked':''} onchange="G.sp=this.checked;pintarPanel()"> Cargar el soporte del pago para que recaudo lo cruce con el extracto</label>
       ${G.sp ? `<div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="gcSpF" value="${G.spF||iso(HOY)}" max="${iso(HOY)}" onchange="G.spF=this.value"></div>
       <div class="campo"><label>Cuenta donde consignó</label><select class="inp" id="gcSpC" onchange="G.spC=this.value">${CUENTAS.filter(c=>c.id!=='PAS').map(c=>`<option value="${c.id}" ${G.spC===c.id?'selected':''}>${c.nombre}</option>`).join('')}</select></div>
-      <div class="campo"><label>Comprobante</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
+      <div class="campo"><label>Comprobante</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''; G.spFile=this.files[0]||null">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
     }
     if(G.contacto==='DIRECTO' && !neg && !t.conf && !t.esp) d.push(`<div class="campo"><label>Motivo de no pago</label><select class="inp" id="gcMnp" onchange="G.mnp=this.value||null"><option value="">No lo informa</option>${motivosNP().map(m=>`<option ${G.mnp===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`);
     if(t.esp) d.push(`<div class="alerta al-azul" style="margin:0">${svg('candado')}<div><b>Sale del marcador</b><p>Al guardar, la obligación queda como "${ESPECIALES[t.esp].nombre}" y no se vuelve a llamar.</p></div></div>`);
@@ -293,7 +293,7 @@ function contenidoGestion(ced){
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
 /* datos del paso Detalle que dependen del subestado: se limpian al cambiarlo */
-function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','dato','telTipo','datoTipo'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
+function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','spFile','dato','telTipo','datoTipo'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
 function pintarPanel(){
   const m = $('#modal .modal.gestm'); if(!m || !R.sel) return;
   const sc = $('.gestm-b', m)?.scrollTop || 0;
@@ -338,6 +338,7 @@ function guardarGestionConsola(siguiente){
       cuenta:G.spC || CUENTAS.find(c=>c.id!=='PAS').id, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:g.ts,
       archivo:G.spA || `soporte_${ced}.jpg`, gestion:g.id};
     S.soportes.push(sp); g.soporte = sp.id; auditar(SES.id, 'Soporte cargado', `${ced} · ${money(G.valor)} · desde la gestión`);
+    if(G.spFile) guardarAdjuntos([G.spFile], {tipo:'soporte', id:sp.id}, ced, 'Comprobante de pago').then(()=>guardar());
   }
   if(t.esp){ o.esp = t.esp; auditar(SES.id, 'Estado especial', `${o.id} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
   S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIPIF[G.contacto].nombre} → ${t.n}`); indexar(); guardar();
@@ -584,4 +585,26 @@ function guardarConfirmacion(ced){
   $$('.cdChk').forEach(c=>{ const k = c.dataset.k, v = c.dataset.v; if(c.checked){ (t.confirm[k] ||= {})[v] = {ts, u:SES.id}; n++; } else if(t.confirm[k]) delete t.confirm[k][v]; });   // confirmar de nuevo renueva la fecha
   auditar(SES.id, 'Datos confirmados', `${ced} · ${n} dato(s) confirmados por el titular`); guardar(); cerrarModal(); render();
   toast('ok','Datos confirmados', `${n} dato(s) marcados como confirmados`);
+}
+
+/* ---------------------------------------------------------------- DOCUMENTOS DEL TITULAR (fase 3.1)
+   "En cada caso, sí o sí, cargar los documentos que se requieran" (asesora independiente). Todo documento del titular,
+   asociado al titular, a una obligación, a un acuerdo o a una excepción. */
+const CATEGORIAS_DOC = ['Comprobante de pago','Acuerdo firmado','Carta del titular','Documento jurídico','Soporte de excepción','Certificado','Otro'];
+function panelDocumentos(ced, obs){
+  const docs = adjuntosDe(m=>m.ced===ced).sort((a,b)=>b.ts-a.ts), acs = obs.flatMap(o=>acuerdosDe(o.id)), exs = obs.flatMap(o=>IX.excDe[o.id]||[]);
+  const refTxt = m => m.ref.tipo==='titular' ? 'Titular' : m.ref.tipo==='obligacion' ? 'Obligación '+m.ref.id : m.ref.tipo==='acuerdo' ? 'Acuerdo '+m.ref.id : m.ref.tipo==='excepcion' ? 'Excepción '+m.ref.id : 'Soporte '+m.ref.id;
+  return `<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
+      <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${m.id}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
+    ${puedeGestionar() || SES.rol==='recaudo' ? card('Adjuntar documento', 'PDF o imagen, máximo 5 MB por archivo', `<div class="form-g">
+      <div class="campo"><label>Tipo de documento</label><select class="inp" id="dcCat">${CATEGORIAS_DOC.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="campo"><label>Asociar a</label><select class="inp" id="dcRef"><option value="titular|${ced}">Titular</option>${obs.map(o=>`<option value="obligacion|${o.id}">Obligación ${o.id}</option>`).join('')}${acs.map(a=>`<option value="acuerdo|${a.id}">Acuerdo ${a.id}</option>`).join('')}${exs.map(e=>`<option value="excepcion|${e.id}">Excepción ${e.id}</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Archivos *</label><input class="inp" type="file" id="dcArch" multiple accept="image/*,application/pdf"></div></div>
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="adjuntarDocumento('${ced}')">${svg('subir')} Adjuntar</button>`) : ''}</div>`;
+}
+async function adjuntarDocumento(ced){
+  const f = $('#dcArch')?.files; if(!f?.length) return toast('err','Elige al menos un archivo');
+  const [tipo, id] = $('#dcRef').value.split('|');
+  const n = await guardarAdjuntos(f, {tipo, id}, ced, $('#dcCat').value);
+  guardar(); render(); if(n.length) toast('ok','Documentos adjuntos', `${n.length} archivo(s) guardado(s)`);
 }

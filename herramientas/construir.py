@@ -38,8 +38,14 @@ def main() -> None:
     plantilla = (SRC / "plantilla.html").read_text(encoding="utf-8")
     css = (SRC / "estilos.css").read_text(encoding="utf-8")
     scripts = sorted(p for p in SRC.glob("*.js") if re.match(r"^\d\d-", p.name))
+    # librerías de terceros incrustadas (src/vendor/, p. ej. jsPDF para los PDF): van primero y sin internet
+    vendor = sorted((SRC / "vendor").glob("*.js")) if (SRC / "vendor").exists() else []
+    for v in vendor:
+        if "</script" in v.read_text(encoding="utf-8").lower():
+            sys.exit(f"{v.name} contiene </script y rompería el HTML")
     js = "\n".join(
-        f"/* ===== {p.name} ===== */\n" + p.read_text(encoding="utf-8") for p in scripts
+        [f"/* ===== vendor/{v.name} ===== */\n" + v.read_text(encoding="utf-8") for v in vendor]
+        + [f"/* ===== {p.name} ===== */\n" + p.read_text(encoding="utf-8") for p in scripts]
     )
     favicon = base64.b64encode((SRC / "favicon-grande.svg").read_bytes()).decode()
 
@@ -54,7 +60,7 @@ def main() -> None:
             sys.exit(f"Quedó sin reemplazar: {marca}")
     SALIDA.parent.mkdir(exist_ok=True)
     SALIDA.write_text(html, encoding="utf-8")
-    print(f"OK {SALIDA.relative_to(RAIZ)} · {SALIDA.stat().st_size:,} bytes · {len(scripts)} scripts")
+    print(f"OK {SALIDA.relative_to(RAIZ)} · {SALIDA.stat().st_size:,} bytes · {len(scripts)} scripts · {len(vendor)} librería(s)")
 
 
 if __name__ == "__main__":
