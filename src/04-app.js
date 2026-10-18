@@ -180,7 +180,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); revisarVigencias();
+  cargarEstado(); indexar(); completarPromesasDemo(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);

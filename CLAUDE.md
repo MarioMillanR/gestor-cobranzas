@@ -126,6 +126,9 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Tolerancia del pago de promo sin acuerdo ($ 0), días de caída de la pasarela (1), reparto interno: lo que tiene
   acuerdo vigente se queda con su asesor, y piso de 90 % de descuento en las campañas por archivo.
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
+- Valor de las promesas sembradas (`completarPromesasDemo`): lo pagado en la ventana de la promesa o la cuota estimada.
+- El coordinador autorizado para SMS promo carga campañas para toda la empresa (decisión provisional de Mario; por
+  confirmar con la directora).
 - Sugerencia de oferta por motivo de no pago (fase 3.4): enfoque y piso por motivo (`OFERTA_DEFECTO`, editable en
   Políticas). Nadie dio esa tabla.
 - Guiones de llamada (fase 3.5): los textos de la demo son ejemplos; cada empresa carga los suyos.

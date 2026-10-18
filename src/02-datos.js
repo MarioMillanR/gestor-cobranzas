@@ -79,7 +79,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -451,3 +451,20 @@ function construirEstado(){
 }
 /** Suma días hábiles (lunes a viernes) a una fecha ISO. */
 function sumarHabiles(f, n){ let d = aFecha(f), k = 0; while(k < n){ d = new Date(d.getTime()+DIA); if(d.getDay()!==0 && d.getDay()!==6) k++; } return iso(d); }
+
+/* Promesas de los datos de prueba sin valor prometido (decisión de Mario 2026-10-18): se les pone un valor calculado,
+   sin tocar el generador (la secuencia aleatoria queda igual). Si entró un pago en la ventana de la promesa (misma regla
+   de promesasDe), el valor es lo pagado: así ninguna promesa cambia de estado. Si no, la cuota estimada de la
+   obligación, sin pasar del saldo. Corre al arrancar y al reiniciar; solo toca promesas sin valor y las marca. */
+function completarPromesasDemo(){
+  let n = 0;
+  for(const g of S.gestiones){
+    if(g.tip!=='PRO' || g.valor > 0 || !g.agenda) continue;
+    const o = ob(g.ob); if(!o) continue;
+    const pagado = sum((IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2)), p=>p.valor);
+    g.valor = pagado > 0 ? pagado : Math.max(1000, Math.min(cuotaOriginal(o), o.saldo > 0 ? Math.round(o.saldo/1000)*1000 : cuotaOriginal(o)));
+    g.valorDemo = true; n++;
+  }
+  if(n) guardar();
+  return n;
+}

@@ -138,6 +138,7 @@ Salió de la trazabilidad de las tres fuentes (`trazabilidad-requisitos-2026-10-
 ## Fase 6 · Lo que ofrece la competencia (propuesta, sin aprobar)
 
 Sale del análisis de Moonflow (`docs/competencia-moonflow-2026-10-18.md`). No se programa sin la aprobación de Mario.
+Decisión de Mario (2026-10-18): queda como tarea al final; lo que encaje se mete poco a poco en los ciclos de trabajo.
 
 | # | Qué | Prototipo | Servidor |
 |---|---|---|---|

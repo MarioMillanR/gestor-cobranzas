@@ -37,6 +37,7 @@ Por favor confírmelo o corríjalo de una vez:
    ¿Cuántas cuotas y cuántos días? ¿Un acuerdo caído se puede recuperar si el titular se pone al día?
 6. **Quién carga los SMS promo.** Usted pidió que solo usted y una persona más (p26). ¿Qué cargo tiene esa persona?
    ¿Puede cargar campañas para la cartera de todas las casas, o cada casa solo sobre la suya? ¿Hay un tope de descuento?
+   (Hoy, por decisión provisional de Mario del 2026-10-18, esa persona carga campañas para toda la empresa.)
 
 ## B. Pago de una promo sin acuerdo creado (su "último desarrollo", p27-28)
 

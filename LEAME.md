@@ -58,6 +58,19 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Tres pendientes cortos cerrados** (decisiones de Mario).
+  - La lista de chequeo "antes de colgar" sigue **opcional**: no impide guardar y queda registrado cuántos puntos
+    confirmó el asesor.
+  - Las **promesas de los datos de prueba ya tienen valor**:
+    - `completarPromesasDemo()` corre al arrancar y al reiniciar, sin tocar el generador;
+    - si entró un pago en la ventana de la promesa, el valor es lo pagado; si no, la cuota estimada sin pasar del saldo;
+    - 540 promesas completadas y ninguna cambió de estado (24 cumplidas, 439 incumplidas, 77 vigentes);
+    - el informe de promesas ya no muestra $ 0 ($ 261.187.000 prometidos en el mes);
+    - las promesas completadas quedan marcadas con `valorDemo`.
+  - El coordinador autorizado para SMS promo **sigue con campañas para toda la empresa**. Queda como pregunta 6 en
+    `docs/preguntas-directora-2026-10-18.md` para confirmarlo con la directora.
+  - Lo de Moonflow (fase 6) queda como tarea al final; lo que encaje se mete poco a poco en los ciclos de trabajo.
+
 - **2026-10-18** · **Análisis de la competencia: Moonflow** (pedido de Mario, para estructurar la propuesta y el
   costeo) → `docs/competencia-moonflow-2026-10-18.md`.
   - Qué ofrecen y cuánto cobran: USD 599 al mes por 2.500 personas + USD 2.000 de integración, con los variables
