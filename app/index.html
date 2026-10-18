@@ -558,6 +558,31 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .perfil-f{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12.5px;color:var(--txt2)}
 .perfil-f svg{color:var(--azul);flex:none;margin-top:2px}
 .conf-ok{color:var(--menta);font-weight:700;font-size:10.5px}
+/* sugerencia de oferta (fase 3.4) */
+.sug{border:1px dashed var(--linea-f);border-radius:12px;padding:12px 14px;background:var(--sup2);font-size:12.5px}
+.sug b svg{vertical-align:-2px;color:var(--azul)}
+.sug p{margin:6px 0}
+.sug ul{margin:4px 0 8px 18px;color:var(--tenue)}
+/* guiones de llamada (fase 3.5) */
+.guion{border:1px solid var(--linea);border-radius:12px;background:var(--sup2);margin-bottom:12px}
+.guion>summary{cursor:pointer;padding:10px 14px;font-size:13px;list-style:none}
+.guion>summary svg{vertical-align:-2px;color:var(--azul)}
+.guion-b{padding:0 14px 14px}
+.guion-g{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:8px;font-size:13px}
+.guion-g .span2{grid-column:1/-1}
+.guion-g ul{margin:4px 0 0 18px}
+.obj{border-top:1px solid var(--linea-s);padding:6px 0}
+.obj summary{cursor:pointer;font-weight:600}
+.obj p{margin:4px 0 0 14px;color:var(--tenue)}
+.cierre{border:1px dashed var(--menta);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){.guion-g{grid-template-columns:1fr}}
+/* informes de un clic (fase 3.6) */
+.g-inf{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+/* adjuntos (fase 3.1) */
+.adj-l{display:flex;flex-wrap:wrap;gap:6px}
+.adj{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);border-radius:9px;padding:4px 6px 4px 10px;background:var(--sup2);font-size:12.5px}
+.adj svg{color:var(--azul)}
+.adj .btn-ic{width:24px;height:24px}
 .contacto-f{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2);width:100%}
 .contacto-f svg{color:var(--suave);flex:none}
 @media (max-width:1100px){ .fgrid{grid-template-columns:1fr} }
@@ -1449,6 +1474,61 @@ const vacio = (t, s='') => `<div class="vacio">${svg('info',34)}<div><b>${esc(t)
 const barra = (p, c='var(--menta)', d=.2) => `<div class="barra"><i style="--w:${clamp(p,0,100)}%;--c:${c};--d:${d}s"></i></div>`;
 const varPct = (v, invertir=false) => { const bueno = invertir ? v<=0 : v>=0; return `<span class="var ${bueno?'up':'down'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))}</span>`; };
 
+/* ---------------------------------------------------------------- ADJUNTOS (fase 3.1, decisión de Mario 2026-10-18)
+   El archivo se guarda de verdad en el navegador (IndexedDB) y sus datos (nombre, tipo, tamaño, a qué pertenece) en el
+   estado S.adjuntos. Cada equipo ve lo que se cargó en él: en producción va a un almacenamiento en la nube.
+   Tope 5 MB por archivo; PDF e imágenes. Si el navegador no permite IndexedDB, se guarda solo el nombre y se avisa. */
+const ADJ_MAX = 5 * 1024 * 1024, ADJ_TIPOS = ['application/pdf','image/jpeg','image/png','image/webp'];
+let _adjDB = null;
+function adjDB(){
+  if(_adjDB) return _adjDB;
+  _adjDB = new Promise((ok, mal)=>{ try{ const r = indexedDB.open('gc_adjuntos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('archivos');
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }catch(e){ mal(e); } });
+  return _adjDB;
+}
+async function adjPut(id, blob){ const db = await adjDB(); return new Promise((ok, mal)=>{ const tx = db.transaction('archivos','readwrite'); tx.objectStore('archivos').put(blob, id); tx.oncomplete = ()=>ok(true); tx.onerror = ()=>mal(tx.error); }); }
+async function adjGet(id){ const db = await adjDB(); return new Promise((ok, mal)=>{ const r = db.transaction('archivos','readonly').objectStore('archivos').get(id); r.onsuccess = ()=>ok(r.result || null); r.onerror = ()=>mal(r.error); }); }
+/** Guarda una lista de archivos (File) asociados a ref = {tipo, id} del titular ced. Devuelve los metadatos creados. */
+async function guardarAdjuntos(files, ref, ced, categoria){
+  S.adjuntos ||= []; S.seq.adj ||= 1;
+  const creados = [], rechazados = [];
+  for(const f of [...(files||[])]){
+    if(!ADJ_TIPOS.includes(f.type)){ rechazados.push(`${f.name}: solo PDF o imagen`); continue; }
+    if(f.size > ADJ_MAX){ rechazados.push(`${f.name}: pasa de 5 MB`); continue; }
+    const id = 'ADJ' + String(S.seq.adj++).padStart(6,'0');
+    let guardado = true; try{ await adjPut(id, f); }catch(e){ guardado = false; }
+    const m = {id, nombre:f.name, tipo:f.type, tam:f.size, ts:ahora(), u:SES.id, ref, ced, categoria:categoria||'Documento', guardado};
+    S.adjuntos.push(m); creados.push(m);
+  }
+  if(creados.length) auditar(SES.id, 'Documentos adjuntos', `${creados.length} archivo(s) · ${ref.tipo} ${ref.id} · ${ced}`);
+  if(rechazados.length) toast('warn', 'Algunos archivos no se adjuntaron', rechazados.slice(0,3).join(' · '));
+  if(creados.some(m=>!m.guardado)) toast('warn', 'Solo se guardó el nombre', 'Este navegador no permite guardar archivos (modo privado).');
+  return creados;
+}
+const adjuntosDe = (pred) => (S.adjuntos||[]).filter(pred);
+const tamTxt = b => b > 1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' : Math.max(1, Math.round(b/1024))+' KB';
+function listaAdjuntos(lista, vacioTxt='Sin documentos adjuntos'){
+  if(!lista.length) return `<span class="mini">${vacioTxt}</span>`;
+  return `<div class="adj-l">${lista.map(m=>`<span class="adj">${svg('documento',13)} <b>${esc(m.nombre)}</b> <span class="mini">${esc(m.categoria)} · ${tamTxt(m.tam)}</span>
+    ${m.guardado ? `<button class="btn-ic" title="Ver" onclick="verAdjunto('${m.id}')">${svg('ojo',13)}</button><button class="btn-ic" title="Descargar" onclick="bajarAdjunto('${m.id}')">${svg('descargar',13)}</button>` : '<span class="mini">(solo el nombre)</span>'}</span>`).join('')}</div>`;
+}
+async function verAdjunto(id){
+  const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
+  let b = null; try{ b = await adjGet(id); }catch(e){}
+  if(!b) return toast('warn','No está en este equipo','El archivo se cargó desde otro navegador o equipo.');
+  const url = URL.createObjectURL(b);
+  modal(`<div class="modal-h"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.categoria)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} por ${esc(usr(m.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b" style="text-align:center">${m.tipo.startsWith('image/') ? `<img src="${url}" alt="${esc(m.nombre)}" style="max-width:100%;max-height:70vh;border-radius:10px">` : `<iframe src="${url}" title="${esc(m.nombre)}" style="width:100%;height:70vh;border:1px solid var(--linea);border-radius:10px"></iframe><p class="mini" style="margin-top:6px">Si no se ve, usa "Descargar".</p>`}</div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button></div>`, 'xl');
+}
+async function bajarAdjunto(id){
+  const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
+  let b = null; try{ b = await adjGet(id); }catch(e){}
+  if(!b) return toast('warn','No está en este equipo','El archivo se cargó desde otro navegador o equipo.');
+  descargar(m.nombre, new Uint8Array(await b.arrayBuffer()), m.tipo);
+}
+
 /* ===== 02-datos.js ===== */
 /* ============================================================================
    02 · DATOS — catálogos, modelo de datos y generador de datos ficticios
@@ -2188,6 +2268,8 @@ function cfg(){
   S.cfg.pasarela ||= {diasCaida:1};              // SUPUESTO fase 5.2: días hábiles que tarda en llegar al banco lo de la pasarela
   S.cfg.acuerdos ||= {cuotasRompe:2};           // cuotas vencidas sin pago que rompen un acuerdo (por política)
   S.cfg.motivosNP ||= [...MOTIVOS_NP.filter(m=>m!=='Otro'), 'Problema temporal (vacaciones, incapacidad)', 'Privado de la libertad', 'Pagó a un tercero que no consignó', 'Otro'];   // fase 5.11, editable
+  S.cfg.guiones ||= GUIONES_EJEMPLO.map(g=>JSON.parse(JSON.stringify(g)));   // fase 3.5: texto de ejemplo, cada empresa carga los suyos
+  S.cfg.oferta ||= {reglas:{...OFERTA_DEFECTO}, defecto:{enf:'TOTAL', piso:50}};   // SUPUESTO fase 3.4: sugerencia de oferta por motivo
   return S.cfg;
 }
 const motivosNP = () => cfg().motivosNP;
@@ -2377,6 +2459,82 @@ function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
   indexar(); guardar(); return {ok:true, n:l.pagos.length, total:l.total, noLlego:noLlego.length};
 }
 
+/* ---------------------------------------------------------------- SUGERENCIA DE OFERTA (fase 3.4, SUPUESTO POR VALIDAR)
+   La asesora experta (p12-14): "no es ofrecer por ofrecer": se perfila y se ofrece lo que el cliente puede pagar, con un
+   rango mínimo y máximo. NADIE dio una tabla: los enfoques y pisos por motivo de abajo son un supuesto del prototipo,
+   editables en Políticas. Nunca sugiere por encima del máximo de la política del mes.
+   - enf: TOTAL (pago total) · CUOTAS (cuotas según la capacidad) · ABONO (abono para no perder el contacto) ·
+     VALIDAR (no ofrecer: primero validar la deuda o el pago que dice haber hecho).
+   - piso: % del descuento máximo de la política desde el que se empieza a ofrecer (rango = piso … máximo). */
+const ENFOQUES_OFERTA = {TOTAL:'Pago total', CUOTAS:'Cuotas según su capacidad', ABONO:'Abono para mantener el contacto', VALIDAR:'No ofrecer: validar primero'};
+const OFERTA_DEFECTO = {
+  'Desempleo':{enf:'CUOTAS', piso:80}, 'Disminución de ingresos':{enf:'CUOTAS', piso:60}, 'Sobreendeudamiento':{enf:'CUOTAS', piso:60},
+  'Enfermedad':{enf:'CUOTAS', piso:80}, 'No reconoce la deuda':{enf:'VALIDAR', piso:0}, 'Prioriza otras deudas':{enf:'TOTAL', piso:40},
+  'Viaje / fuera del país':{enf:'TOTAL', piso:40}, 'Problema temporal (vacaciones, incapacidad)':{enf:'CUOTAS', piso:50},
+  'Privado de la libertad':{enf:'ABONO', piso:80}, 'Pagó a un tercero que no consignó':{enf:'VALIDAR', piso:0}};
+const CUOTAS_OPC = [2,3,4,5,6,8,10,12,18,24];
+const reglaOferta = motivo => (motivo && cfg().oferta.reglas[motivo]) || cfg().oferta.defecto;
+/** Sugerencia para la obligación: {enf, mod, n, dMin, dMax, vMin, vMax, cuota, abono, motivo, cap, razones[]}. */
+function sugerenciaOferta(o){
+  const t = tit(o.ced), motivo = o.mnp || null, r = reglaOferta(motivo), cap = +(t.perfil?.cap) || 0, razones = [];
+  razones.push(motivo ? `Motivo de no pago: ${motivo}` : 'Sin motivo de no pago registrado (regla general)');
+  if(r.enf==='VALIDAR') return {enf:'VALIDAR', motivo, cap, razones:[...razones, 'Antes de ofrecer, valida la deuda o pide el soporte del pago que dice haber hecho.']};
+  const valorCon = (d) => Math.round(o.saldo*(1-d/100)/1000)*1000;
+  let mod = r.enf, n = 1, abono = 0;
+  const abonoDe = () => Math.min(o.saldo, cap || S.politica.cuotaMin);   // lo que puede pagar; nunca más que su capacidad
+  if(mod==='ABONO'){ abono = abonoDe(); razones.push(cap ? `Abono igual a su capacidad de pago (${money(cap)})` : `Abono de ${money(abono)} (cuota mínima; perfila al cliente para afinar)`); }
+  if(mod==='TOTAL' && cap && cap < valorCon(descuentoMaxPolitica(o,'TOTAL',1))){ mod = 'CUOTAS'; razones.push(`Su capacidad (${money(cap)} al mes) no alcanza para el pago total: se pasa a cuotas`); }
+  if(mod==='CUOTAS'){
+    n = 6;
+    if(cap){ const ok = CUOTAS_OPC.find(k=>valorCon(descuentoMaxPolitica(o,'CUOTAS',k))/k <= cap);
+      if(ok) n = ok; else { mod = 'ABONO'; abono = abonoDe(); razones.push(`Ni a ${CUOTAS_OPC.at(-1)} cuotas le alcanza: abono de su capacidad (${money(abono)})`); } }
+    else razones.push('Sin capacidad de pago registrada: 6 cuotas por defecto (perfila al cliente para afinar)');
+    while(mod==='CUOTAS' && n > 2 && valorCon(descuentoMaxPolitica(o,'CUOTAS',n))/n < S.politica.cuotaMin) n = CUOTAS_OPC[CUOTAS_OPC.indexOf(n)-1];
+    if(mod==='CUOTAS' && cap) razones.push(`${n} cuotas: la cuota cabe en su capacidad de ${money(cap)} al mes`);
+  }
+  if(mod==='ABONO') return {enf:r.enf, mod, n:1, abono, motivo, cap, dMin:0, dMax:0, vMin:abono, vMax:abono, razones};
+  const dMax = descuentoMaxPolitica(o, mod, n), dMin = Math.round(dMax * r.piso / 100);
+  razones.push(`Descuento desde ${pct(dMin,0)} (${r.piso} % del máximo) hasta ${pct(dMax,1)} (máximo de la política)`);
+  const atr = S.atrib[SES?.rol==='coordinador' ? 'coordinador' : 'asesor'];
+  if(SES?.rol!=='direccion' && dMin > atr) razones.push(`El mínimo ya supera tu atribución (${pct(atr,0)}): la oferta pasa a aprobación`);
+  const vMax = valorCon(dMin), vMin = valorCon(dMax);
+  return {enf:r.enf, mod, n, dMin, dMax, vMin, vMax, cuota: mod==='CUOTAS' ? Math.floor(vMax/n/1000)*1000 : vMax, cuotaMin: mod==='CUOTAS' ? Math.floor(vMin/n/1000)*1000 : vMin, motivo, cap, razones};
+}
+
+/* ---------------------------------------------------------------- GUIONES DE LLAMADA (fase 3.5)
+   La asesora experta (A12): guiones en una pestaña, varios según el tipo de cliente o el dueño de la cartera, con
+   apertura, perfilamiento, objeciones por tipo y reglas de cierre como lista de chequeo ("que el asesor confirme valor,
+   fecha y medio de pago antes de colgar"). Ayuda a los asesores nuevos. Cada empresa carga los suyos: estos textos son
+   EJEMPLOS de la demo, no de un cliente. aplica: GENERAL · MULTI (varias obligaciones o bancos) · ESPECIAL (jurídico). */
+const APLICA_GUION = {GENERAL:'Todos los clientes', MULTI:'Varias obligaciones o bancos', ESPECIAL:'Insolvencia, liquidación o PQR'};
+const GUIONES_EJEMPLO = [
+  {id:'GU1', nombre:'Guion general', aplica:'GENERAL',
+   apertura:'Buenos días, ¿hablo con [nombre del titular]? Mi nombre es [asesor], de [empresa]. Le llamo por la obligación que tenía con [banco], que hoy administra nuestra compañía. Esta llamada es grabada.',
+   perfil:['¿A qué se dedica actualmente?','¿Cuánto podría destinar al mes para ponerse al día?','¿Tiene ingresos adicionales (prima, arriendo, apoyo familiar)?','¿Qué le impidió seguir pagando?'],
+   objeciones:[{o:'No tengo dinero ahora', r:'Lo entiendo. Busquemos una cuota que sí pueda cumplir: ¿cuánto podría pagar al mes sin descuadrar sus gastos?'},
+     {o:'Esa deuda ya prescribió / ya no existe', r:'Su obligación fue adquirida por nuestra compañía y está vigente en nuestros registros. Le puedo enviar el soporte al correo.'},
+     {o:'Ya pagué', r:'Con gusto lo validamos. ¿Me indica la fecha, el valor y la cuenta? Si tiene el comprobante, lo cargamos ya mismo.'},
+     {o:'Llámeme después', r:'Claro. ¿Qué día y a qué hora lo encuentro con tiempo? Lo dejo agendado.'}],
+   cierre:['Confirmé el valor del pago','Confirmé la fecha del pago','Confirmé el medio de pago y la referencia','Confirmé el correo para enviar el acuerdo','Leí las condiciones (qué pasa si incumple)']},
+  {id:'GU2', nombre:'Cliente con varias obligaciones', aplica:'MULTI',
+   apertura:'Buenos días, ¿hablo con [nombre del titular]? Le llamo de [empresa]. Usted tiene [n] obligaciones con nosotros y quiero ayudarle a organizarlas en un solo plan.',
+   perfil:['¿Cuál de las obligaciones le preocupa más?','¿Prefiere cerrar primero la más pequeña o abonar a todas?','¿Cuánto puede destinar al mes en total?'],
+   objeciones:[{o:'No puedo con todas', r:'No tiene que ser todas a la vez: empecemos por una y dejamos agendada la siguiente.'},
+     {o:'Solo reconozco una', r:'Revisemos juntos cada obligación con su número y banco de origen; le envío el detalle al correo.'}],
+   cierre:['Dejé claro qué obligación cubre el acuerdo','Confirmé valor, fecha y medio de pago','Agendé la siguiente obligación','Confirmé el correo']},
+  {id:'GU3', nombre:'Insolvencia o proceso jurídico', aplica:'ESPECIAL',
+   apertura:'Buenos días, ¿hablo con [nombre del titular]? Le llamo de [empresa] para confirmar el estado de su proceso.',
+   perfil:['¿Tiene número de radicado del proceso?','¿Quién es su apoderado o el centro de conciliación?'],
+   objeciones:[{o:'Estoy en insolvencia, no me pueden llamar', r:'Tiene razón en que no podemos cobrarle mientras el proceso esté vigente. Solo necesito el radicado para registrarlo y suspender la gestión.'}],
+   cierre:['Registré el número de radicado','Registré el apoderado o centro de conciliación','Expliqué que la obligación sale de la gestión de cobro']},
+];
+/** Guion que corresponde al titular: jurídico si alguna obligación tiene estado especial, varias si tiene 2 o más, si no el general. */
+function guionPara(ced){
+  const gs = cfg().guiones, obs = IX.obsDe[ced] || [];
+  const tipo = obs.some(o=>o.esp) ? 'ESPECIAL' : obs.length > 1 ? 'MULTI' : 'GENERAL';
+  return gs.find(g=>g.aplica===tipo) || gs.find(g=>g.aplica==='GENERAL') || gs[0] || null;
+}
+
 /* ===== 04-app.js ===== */
 /* ============================================================================
    04 · APLICACIÓN — sesión, portada animada, menús por perfil, enrutador y layout
@@ -2388,14 +2546,14 @@ const R = {vista:null, sel:null, tab:null, prev:null}; // estado de navegación
 const MENUS = {
   direccion: [
     {g:'Inicio', items:[['tablero','Tablero de dirección','tablero']]},
-    {g:'Cobranza', items:[['gestion','Gestión de cobro','telefono'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad de asesores','productividad']]},
+    {g:'Cobranza', items:[['gestion','Gestión de cobro','telefono'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad de asesores','productividad'],['informes','Informes de un clic','descargar']]},
     {g:'Cartera', items:[['cartera','Portafolios y auditoría','cartera'],['reparto','Reparto a casas','reparto']]},
     {g:'Recaudo', items:[['conciliacion','Conciliación de pagos','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
     {g:'Configuración', items:[['politicas','Política de descuentos','politica'],['campanas','Campañas SMS','sms'],['usuarios','Usuarios y casas','usuarios'],['auditoria','Auditoría','auditoria']]},
   ],
   coordinador: [
     {g:'Mi casa', items:[['tablero','Tablero de la casa','tablero'],['gestion','Gestión de cobro','telefono','cola']]},
-    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms'],['usuarios','Asesores de la casa','usuarios']]},
+    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['informes','Informes de un clic','descargar'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms'],['usuarios','Asesores de la casa','usuarios']]},
   ],
   asesor: [
     {g:'Mi trabajo', items:[['gestion','Gestión de cobro','telefono','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi productividad','productividad']]},
@@ -2933,7 +3091,9 @@ VISTAS.politicas = function(){
       <div class="alerta al-menta" style="margin:12px 0 0">${svg('sms')}<div><b>SMS promo salta la tabla</b><p>Si el titular paga el valor exacto de una campaña vigente, el acuerdo se crea directo, sin escalar. Fuera de la vigencia vuelve la política.</p></div></div>`)}
   </div>
   ${tarjetaAlertas(editable)}
-  ${tarjetaReglas(editable)}`;
+  ${tarjetaReglas(editable)}
+  ${tarjetaOferta(editable)}
+  ${tarjetaGuiones(editable)}`;
 };
 function guardarPolitica(){
   $$('.pol').forEach(i=>{ S.politica.matriz[+i.dataset.i][+i.dataset.j] = clamp(+i.value||0, 0, 100); });
@@ -3168,6 +3328,69 @@ function tarjetaReglas(editable){
     </div>
     ${editable ? `<div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-sm" onclick="guardarReglas()">${svg('check')} Guardar reglas</button></div>` : ''}`);
 }
+/* fase 3.4: sugerencia de oferta por motivo de no pago. SUPUESTO del prototipo: nadie dio esta tabla. */
+function tarjetaOferta(editable){
+  const c = cfg().oferta; editable = editable && SES.rol==='direccion';
+  const fila = (m, r, i) => `<tr><td>${esc(m)}</td><td><select class="inp ofEnf" data-i="${i}" ${editable?'':'disabled'}>${Object.entries(ENFOQUES_OFERTA).map(([k,v])=>`<option value="${k}" ${r.enf===k?'selected':''}>${v}</option>`).join('')}</select></td>
+    <td><input class="inp num ofPiso" data-i="${i}" type="number" min="0" max="100" value="${r.piso}" ${editable?'':'disabled'} style="max-width:90px"></td></tr>`;
+  const motivos = motivosNP();
+  return card('Sugerencia de oferta por motivo de no pago', 'Supuesto del prototipo por validar con la directora: con qué empezar a ofrecer según el motivo y el perfil de pago', `
+    <p class="mini" style="margin-bottom:10px">El piso es el % del descuento máximo de la política desde el que se empieza a ofrecer. El rango nunca pasa el máximo de la política. Si el cliente tiene capacidad de pago registrada, se ajustan las cuotas a esa capacidad.</p>
+    <table class="t"><thead><tr><th>Motivo</th><th>Enfoque</th><th>Piso (%)</th></tr></thead><tbody>
+      ${motivos.map((m,i)=>fila(m, reglaOferta(m), i)).join('')}${fila('Sin motivo o motivo nuevo (regla general)', c.defecto, 'def')}</tbody></table>
+    ${editable ? `<button class="btn btn-bloque" style="margin-top:12px" onclick="guardarOferta()">${svg('check')} Guardar sugerencias</button>` : ''}`);
+}
+function guardarOferta(){
+  if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección cambia estas reglas.');
+  const c = cfg().oferta, motivos = motivosNP(), nuevas = {}, lee = i => ({enf:$(`.ofEnf[data-i="${i}"]`).value, piso:Number($(`.ofPiso[data-i="${i}"]`).value)});
+  const todas = [...motivos.map((m,i)=>[m, lee(i)]), ['__def', lee('def')]];
+  for(const [m, r] of todas){
+    if(!ENFOQUES_OFERTA[r.enf]) return toast('err','Enfoque no válido', m);
+    if(!Number.isInteger(r.piso) || r.piso < 0 || r.piso > 100) return toast('err','Piso no válido', `${m==='__def'?'Regla general':m}: entre 0 y 100`);
+  }
+  for(const [m, r] of todas) if(m!=='__def') nuevas[m] = r;
+  c.reglas = {...c.reglas, ...nuevas}; c.defecto = todas.at(-1)[1];
+  auditar(SES.id, 'Reglas', `Sugerencia de oferta actualizada (${motivos.length} motivos)`); guardar(); render(); toast('ok','Sugerencias guardadas','Aplican en el simulador desde ya');
+}
+/* fase 3.5: guiones de llamada. Cada empresa carga los suyos; los de la demo son de ejemplo. */
+function tarjetaGuiones(editable){
+  const gs = cfg().guiones; editable = editable && SES.rol==='direccion';
+  return card('Guiones de llamada', 'Salen plegados en "Ingresar gestión" según el tipo de cliente · los de la demo son textos de ejemplo', `
+    ${gs.map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:var(--azul)">${svg('documento')}</div><div class="item-b"><b>${esc(g.nombre)}</b><p>${esc(APLICA_GUION[g.aplica]||g.aplica)} · ${g.perfil.length} preguntas · ${g.objeciones.length} objeciones · ${g.cierre.length} puntos de cierre</p></div>
+      ${editable ? `<button class="btn btn-sec btn-xs" onclick="editarGuion('${g.id}')">${svg('engranaje')} Editar</button>` : ''}</div>`).join('') || vacio('Sin guiones')}
+    ${editable ? `<button class="btn btn-sec btn-bloque" style="margin-top:12px" onclick="editarGuion(null)">${svg('mas')} Nuevo guion</button>` : ''}`);
+}
+function editarGuion(id){
+  if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección edita los guiones.');
+  const g = cfg().guiones.find(x=>x.id===id) || {id:null, nombre:'', aplica:'GENERAL', apertura:'', perfil:[], objeciones:[], cierre:[]};
+  modal(`<div class="modal-h"><div><h3>${id?'Editar guion':'Nuevo guion'}</h3><p>Una línea por pregunta o punto de cierre · objeciones: "objeción | respuesta" por línea</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Nombre *</label><input class="inp" id="guN" value="${esc(g.nombre)}"></div>
+      <div class="campo"><label>Para</label><select class="inp" id="guA">${Object.entries(APLICA_GUION).map(([k,v])=>`<option value="${k}" ${g.aplica===k?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Apertura *</label><textarea class="inp" id="guAp" rows="3">${esc(g.apertura)}</textarea></div>
+      <div class="campo span2"><label>Preguntas de perfilamiento</label><textarea class="inp" id="guPf" rows="4">${esc(g.perfil.join('\n'))}</textarea></div>
+      <div class="campo span2"><label>Objeciones (objeción | respuesta)</label><textarea class="inp" id="guOb" rows="5">${esc(g.objeciones.map(x=>x.o+' | '+x.r).join('\n'))}</textarea></div>
+      <div class="campo span2"><label>Lista de cierre (antes de colgar)</label><textarea class="inp" id="guCi" rows="4">${esc(g.cierre.join('\n'))}</textarea></div>
+    </div></div>
+    <div class="modal-f">${id && cfg().guiones.length > 1 ? `<button class="btn btn-fu" onclick="borrarGuion('${id}')">${svg('x')} Quitar</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarGuion(${id?`'${id}'`:'null'})">${svg('check')} Guardar</button></div>`, 'lg');
+}
+function guardarGuion(id){
+  if(SES.rol!=='direccion') return;
+  const lineas = s => s.split('\n').map(x=>x.trim()).filter(Boolean);
+  const nombre = $('#guN').value.trim(), apertura = $('#guAp').value.trim();
+  if(!nombre || !apertura) return toast('err','Faltan datos','El nombre y la apertura son obligatorios.');
+  const objeciones = lineas($('#guOb').value).map(l=>{ const k = l.indexOf('|'); return k < 0 ? null : {o:l.slice(0,k).trim(), r:l.slice(k+1).trim()}; });
+  if(objeciones.some(x=>!x || !x.o || !x.r)) return toast('err','Objeción sin respuesta','Escribe cada objeción como "objeción | respuesta".');
+  const g = {id: id || 'GU'+Date.now().toString(36), nombre, aplica:$('#guA').value, apertura, perfil:lineas($('#guPf').value), objeciones, cierre:lineas($('#guCi').value)};
+  const gs = cfg().guiones, k = gs.findIndex(x=>x.id===id);
+  if(k >= 0) gs[k] = g; else gs.push(g);
+  auditar(SES.id, 'Guiones', `${id?'Editado':'Creado'}: ${nombre}`); guardar(); cerrarModal(); render(); toast('ok','Guion guardado', nombre);
+}
+function borrarGuion(id){
+  if(SES.rol!=='direccion') return;
+  const gs = cfg().guiones, g = gs.find(x=>x.id===id); if(!g || gs.length < 2) return;
+  cfg().guiones = gs.filter(x=>x.id!==id); auditar(SES.id, 'Guiones', `Quitado: ${g.nombre}`); guardar(); cerrarModal(); render(); toast('ok','Guion quitado', g.nombre);
+}
 function guardarReglas(confirmado){
   if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección cambia estas reglas.');
   const c = cfg(), n = Number($('#rgCuo')?.value ?? R._reglas?.n);
@@ -3250,6 +3473,95 @@ function extenderCampana(cid){
   (c.extensiones ||= []).push({de:c.hasta, a:h, ts:ahora(), u:SES.id}); const antes = c.hasta; c.hasta = h;
   auditar(SES.id, 'Campaña extendida', `${c.id}: del ${fecha(antes)} al ${fecha(h)}`); guardar(); cerrarModal(); render();
   toast('ok','Vigencia extendida', `${esc(c.nombre)} vence ahora el ${fecha(h)}`);
+}
+
+/* ---------------------------------------------------------------- INFORMES DE UN CLIC (fase 3.6)
+   La asesora experta (A20): "cuántos contactados, cuántos con acuerdo, por motivo de no pago, etc." en un clic.
+   Mes en curso (lo anterior solo tiene totales en la demo). El coordinador ve solo su casa. Cada informe se ve en
+   pantalla y se descarga en Excel; "Informe completo" baja todos en un solo libro, una hoja por informe. */
+function informesDatos(){
+  const per = PER_ACTUAL, cId = SES.rol==='coordinador' ? SES.casa : null;
+  const ases = S.usuarios.filter(u=>u.rol==='asesor' && (!cId || u.casa===cId));
+  const enMes = ts => iso(ts).startsWith(per), cn = id => casa(id)?.nombre || '—';
+  const vis = alcance(), obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && vis(o));
+  const R = [];
+  // 1 · contactabilidad
+  R.push({id:'cont', titulo:'Contactabilidad por asesor', desc:'Gestiones del mes, titulares gestionados y contacto', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'g', t:'Gestiones', num:1, tipo:'num'}, {k:'tit', t:'Titulares gestionados', num:1, tipo:'num'},
+    {k:'dir', t:'Contacto directo', num:1, tipo:'num'}, {k:'ind', t:'Contacto indirecto', num:1, tipo:'num'}, {k:'otros', t:'Sin contacto con el titular', num:1, tipo:'num'},
+    {k:'pc', t:'% contactabilidad', num:1, tipo:'pct'}, {k:'ef', t:'Efectivos', num:1, tipo:'num'}, {k:'pe', t:'% efectividad', num:1, tipo:'pct'}],
+    filas: ases.map(u=>{ const gs = S.gestiones.filter(g=>g.u===u.id && enMes(g.ts)), dir = gs.filter(esContactoDirecto).length, ind = gs.filter(g=>g.contacto==='TERCERO').length, ef = gs.filter(esEfectivo).length;
+      return {casa:cn(u.casa), asesor:u.nombre, g:gs.length, tit:unico(gs.map(g=>g.ced)).length, dir, ind, otros:gs.length-dir-ind, pc: gs.length ? dir/gs.length*100 : 0, ef, pe: dir ? ef/dir*100 : 0}; }),
+    totales:['g','tit','dir','ind','otros','ef']});
+  // 2 · acuerdos
+  R.push({id:'acu', titulo:'Acuerdos por asesor', desc:'Acuerdos creados en el mes, modalidad y cómo van', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Acuerdos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
+    {k:'tot', t:'Pago total', num:1, tipo:'num'}, {k:'cuo', t:'A cuotas', num:1, tipo:'num'}, {k:'abo', t:'Abono', num:1, tipo:'num'}, {k:'exc', t:'Por excepción', num:1, tipo:'num'},
+    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}],
+    filas: ases.map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts)), c = f => as.filter(f).length;
+      return {casa:cn(u.casa), asesor:u.nombre, n:as.length, valor:sum(as,a=>a.valor), tot:c(a=>a.modalidad==='TOTAL'), cuo:c(a=>a.modalidad==='CUOTAS'), abo:c(a=>a.modalidad==='ABONO'), exc:c(a=>a.origen==='EXCEPCION'),
+        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO')}; }),
+    totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc']});
+  // 3 · motivos de no pago (foto de la cartera, no del mes)
+  const motivos = unico([...motivosNP(), ...obs.map(o=>o.mnp).filter(Boolean)]);
+  const filaM = (m, l) => ({motivo:m, obs:l.length, tit:unico(l.map(o=>o.ced)).length, saldo:sum(l,o=>o.saldo), pct: obs.length ? l.length/obs.length*100 : 0, conAc:l.filter(o=>acuerdoVigente(o.id)).length});
+  R.push({id:'mnp', titulo:'Cartera por motivo de no pago', desc:'Foto de hoy: último motivo registrado en cada obligación', cols:[
+    {k:'motivo', t:'Motivo'}, {k:'obs', t:'Obligaciones', num:1, tipo:'num'}, {k:'tit', t:'Titulares', num:1, tipo:'num'}, {k:'saldo', t:'Saldo', num:1, tipo:'money'},
+    {k:'pct', t:'% de las obligaciones', num:1, tipo:'pct'}, {k:'conAc', t:'Con acuerdo vigente', num:1, tipo:'num'}],
+    filas: [...motivos.map(m=>filaM(m, obs.filter(o=>o.mnp===m))).filter(f=>f.obs), filaM('Sin motivo registrado', obs.filter(o=>!o.mnp))],
+    totales:['obs','saldo','conAc']});
+  // 4 · recaudo contra meta
+  R.push({id:'rec', titulo:'Recaudo contra meta', desc:'Recaudo del mes por asesor (lo de la pasarela cuenta cuando llega al banco)', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'rec', t:'Recaudo', num:1, tipo:'money'}, {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'cum', t:'% de la meta', num:1, tipo:'pct'}, {k:'act', t:'Estado'}],
+    filas: ases.map(u=>{ const rec = recaudoPeriodo(per, p=>p.asesor===u.id), meta = activo(u) ? metaAsesor(u.id).recaudo : 0;
+      return {casa:cn(u.casa), asesor:u.nombre, rec, meta, cum: meta ? rec/meta*100 : 0, act: activo(u) ? 'Activo' : 'Inactivo'}; }),
+    totales:['rec','meta']});
+  // 5 · promesas del mes
+  const proms = unico(S.gestiones.filter(g=>g.tip==='PRO' && enMes(g.ts)).map(g=>g.ced)).flatMap(c=>promesasDe(c)).filter(x=>enMes(x.g.ts));
+  R.push({id:'pro', titulo:'Promesas de pago', desc:'Promesas registradas en el mes y si se cumplieron', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
+    {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'},
+    {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
+    filas: ases.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente');
+      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
+    totales:['n','prom','cum','par','inc','vig','pag']});
+  // 6 · excepciones del mes
+  const casasV = S.casas.filter(c=>!cId || c.id===cId), exs = S.excepciones.filter(e=>enMes(e.ts) && (!cId || e.casa===cId));
+  R.push({id:'exc', titulo:'Excepciones por casa', desc:'Radicadas en el mes y su decisión', cols:[
+    {k:'casa', t:'Casa'}, {k:'n', t:'Radicadas', num:1, tipo:'num'}, {k:'apr', t:'Aprobadas', num:1, tipo:'num'}, {k:'neg', t:'Negadas', num:1, tipo:'num'}, {k:'rec', t:'Reconsideradas', num:1, tipo:'num'},
+    {k:'est', t:'En estudio', num:1, tipo:'num'}, {k:'cond', t:'Condonación aprobada', num:1, tipo:'money'}],
+    filas: casasV.map(c=>{ const l = exs.filter(e=>e.casa===c.id), k = s => l.filter(e=>e.estado===s).length;
+      return {casa:c.nombre, n:l.length, apr:k('APROBADO'), neg:k('NEGADO'), rec:k('RECONSIDERADO'), est:k('EN_ESTUDIO'), cond:sum(l.filter(e=>e.estado==='APROBADO'), e=>Math.max(0, e.propuesta.saldo - e.propuesta.valor))}; }).filter(f=>f.n || !cId),
+    totales:['n','apr','neg','rec','est','cond']});
+  return R;
+}
+VISTAS.informes = function(){
+  const R = informesDatos(), cId = SES.rol==='coordinador' ? SES.casa : null;
+  head('Informes de un clic', `${mesNombre(PER_ACTUAL)} hasta el ${fecha(HOY)}${cId ? ' · '+esc(casa(cId).nombre) : ' · todas las casas'}`,
+    `<button class="btn" onclick="informeCompleto()">${svg('descargar')} Informe completo (Excel)</button>`);
+  const resumen = {cont:f=>`${num(sum(f,x=>x.dir))} contactos directos de ${num(sum(f,x=>x.g))} gestiones`, acu:f=>`${num(sum(f,x=>x.n))} acuerdos por ${money(sum(f,x=>x.valor))}`,
+    mnp:f=>`${num(f.length-1)} motivos · ${num(f.at(-1)?.obs||0)} obligaciones sin motivo`, rec:f=>`${money(sum(f,x=>x.rec))} de ${money(sum(f,x=>x.meta))} de meta`,
+    pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum))} cumplidas · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
+  return `<div class="g-inf">${R.map((r,i)=>`<div class="card" style="animation-delay:${i*.05}s"><div class="card-h"><div><h2>${r.titulo}</h2><p>${r.desc}</p></div></div>
+    <div class="card-b"><div style="font-size:14px;font-weight:600;margin-bottom:12px">${resumen[r.id](r.filas)}</div>
+      <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${r.id}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${r.id}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
+    <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: lo que suma un informe es lo mismo que muestran Productividad, Acuerdos y el tablero.</p>`;
+};
+function verInforme(id){
+  const r = informesDatos().find(x=>x.id===id); if(!r) return;
+  modal(`<div class="modal-h"><div><h3>${r.titulo}</h3><p>${r.desc} · ${mesNombre(PER_ACTUAL)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">${tablaX('inf_'+id, r.cols, r.filas, {totales:r.totales, archivo:'informe_'+id+'_'+PER_ACTUAL, titulo:r.titulo})}</div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${id}')">${svg('descargar')} Excel</button></div>`, 'xl');
+}
+const hojaInforme = r => ({nombre:r.titulo, cols:r.cols.map(c=>({t:c.t, tipo:c.tipo||'txt'})), filas:r.filas.map(f=>r.cols.map(c=>f[c.k]))});
+function bajarInforme(id){
+  const r = informesDatos().find(x=>x.id===id); if(!r) return;
+  auditar(SES.id, 'Informe', `${r.titulo} · ${PER_ACTUAL}`); guardar();
+  descargar(`informe_${id}_${PER_ACTUAL}.xlsx`, libroExcel([hojaInforme(r)]), XL_TIPO);
+}
+function informeCompleto(){
+  const R = informesDatos(); auditar(SES.id, 'Informe', `Informe completo · ${PER_ACTUAL}`); guardar();
+  descargar(`informe_completo_${PER_ACTUAL}${SES.rol==='coordinador' ? '_'+SES.casa : ''}.xlsx`, libroExcel(R.map(hojaInforme)), XL_TIPO);
 }
 
 /* ===== 06-vistas-gestion.js ===== */
@@ -3394,7 +3706,7 @@ function guardarGestion(ced){
   if(TIP[tip]?.esp){ const o = ob(obId); o.esp = TIP[tip].esp; auditar(SES.id, 'Estado especial', `${obId} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
   S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIP[tip].n}`); indexar(); guardar();
   toast('ok','Gestión guardada', TIP[tip].n);
-  if(TIP[tip]?.neg){ R.tab = 'negociar'; R.neg = {ob:obId, modalidad:TIP[tip].neg}; } render();
+  if(TIP[tip]?.neg){ R.tab = 'negociar'; R.neg = {ob:obId, modalidad:TIP[tip].neg}; R._negArch = null; } render();
   if(TIP[tip]?.esp) toast('info','Fuera del marcador', 'La obligación ya no aparecerá en la bandeja.');
 }
 /* inicializa el árbol de tipificación al pintar la pestaña */
@@ -3415,7 +3727,7 @@ function panelNegociacion(ced, obs){
       <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
       <div class="campo span2" id="ngAboC" style="display:none"><label>Valor del abono</label><input class="inp num" id="ngAbo" value="500000" oninput="calcNegociacion()"></div>
       <div class="campo span2" id="ngDescC"><label>Descuento sobre el saldo: <b class="dato" id="ngDv" style="color:var(--txt)">0 %</b></label><input type="range" class="rango" id="ngD" min="0" max="90" step="1" value="0" oninput="calcNegociacion()"><div class="fila-sp mini"><span>0 %</span><span id="ngMaxTxt"></span><span>90 %</span></div></div>
-    </div>`)}
+    </div><div id="ngSug" style="margin-top:14px"></div>`)}
     <div>${card('Resultado', '', `<div id="ngRes"></div>`)}</div>
   </div>`;
 }
@@ -3423,6 +3735,7 @@ function calcNegociacion(reset){
   const o = ob($('#ngOb').value), mod = $('#ngMod button.on').dataset.k, n = mod==='CUOTAS' ? +$('#ngCuo').value : 1;
   $('#ngCuoC').style.display = mod==='CUOTAS' ? '' : 'none'; $('#ngAboC').style.display = mod==='ABONO' ? '' : 'none'; $('#ngDescC').style.display = mod==='ABONO' ? 'none' : '';
   const max = descuentoMaxPolitica(o, mod, n), promo = promoVigente(o.id);
+  if($('#ngSug')) $('#ngSug').innerHTML = cajaSugerencia(o, promo);
   if(reset){ $('#ngD').value = mod==='TOTAL' && promo ? Math.round((1-promo.valor/o.saldo)*100) : Math.min(max, S.atrib[SES.rol==='coordinador'?'coordinador':'asesor']); }
   const d = mod==='ABONO' ? 0 : +$('#ngD').value;
   $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
@@ -3441,29 +3754,52 @@ function calcNegociacion(reset){
       ${cuotaBaja?`<div class="alerta al-fucsia" style="margin:10px 0 0">${svg('alerta')}<div><b>Cuota por debajo del mínimo</b><p>La cuota mínima es ${money(S.politica.cuotaMin)}.</p></div></div>`:''}
       ${mod==='CUOTAS'?`<table class="t" style="margin-top:12px"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th></tr></thead><tbody>${plan.map((c,i)=>`<tr class="anim" style="--i:${i}"><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td></tr>`).join('')}</tbody></table>`:''}
       ${!nv.enLinea?`<div class="campo" style="margin-top:12px"><label>Soportes que acompañan la excepción</label><div style="display:grid;gap:4px">${SOPORTES_EXC.map(s=>`<label class="tx-chk"><input type="checkbox" class="ngSop" value="${esc(s)}"> ${esc(s)}</label>`).join('')}</div></div>
+        <div class="campo" style="margin-top:10px"><label>Adjuntar los soportes (PDF o imagen, máx. 5 MB c/u)</label><input class="inp" type="file" id="ngArch" multiple accept="image/*,application/pdf" onchange="R._negArch=[...this.files]">${R._negArch?.length?`<span class="mini">Elegidos: ${R._negArch.map(f=>esc(f.name)).join(', ')}</span>`:''}</div>
         <div class="campo" style="margin-top:10px"><label>Justificación</label><textarea class="inp" id="ngJus" placeholder="Por qué se pide este descuento"></textarea></div>`:''}
       <button class="btn btn-bloque ${nv.enLinea?'':'btn-az'}" style="margin-top:14px" ${cuotaBaja||valor<=0?'disabled':''} onclick="confirmarNegociacion()">${nv.enLinea ? svg('acuerdo')+' Crear acuerdo y enviar al correo' : svg('comite')+' Enviar a '+(nv.nivel==='coordinador'?'coordinador':'comité de dirección')}</button>
     </div>`;
   R._negCalc = {o, mod, n, d, valor, plan, nv};
 }
+/** Caja "Sugerencia de oferta" del simulador (fase 3.4). Es un supuesto: lo dice en pantalla. */
+function cajaSugerencia(o, promo){
+  if(promo) return `<div class="sug"><b>${svg('sms',14)} SMS promo vigente</b><p>Ofrece primero el valor de la promoción: ${money(promo.valor)}.</p></div>`;
+  const s = sugerenciaOferta(o);
+  const cuerpo = s.enf==='VALIDAR' ? '<p><b>No ofrecer todavía.</b></p>'
+    : s.mod==='ABONO' ? `<p><b>Abono de ${money(s.abono)}</b> para mantener el contacto.</p>`
+    : `<p><b>${s.mod==='TOTAL' ? 'Pago total' : s.n+' cuotas'}</b> · ofrecer desde <b class="dato">${money(s.vMax)}</b> (${pct(s.dMin,0)}) hasta <b class="dato">${money(s.vMin)}</b> (${pct(s.dMax,1)})${s.mod==='CUOTAS' ? ` · cuota de ${money(s.cuota)} a ${money(s.cuotaMin)}` : ''}</p>`;
+  return `<div class="sug"><div class="fila-sp"><b>${svg('info',14)} Sugerencia de oferta</b><span class="bdg bdg-gris" title="Regla del prototipo por validar con la directora; se edita en Políticas">Supuesto</span></div>${cuerpo}
+    <ul>${s.razones.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+    ${s.enf!=='VALIDAR' ? `<button type="button" class="btn btn-sec btn-xs" onclick="aplicarSugerencia()">${svg('check')} Aplicar sugerencia (empieza por el mínimo descuento)</button>` : ''}</div>`;
+}
+function aplicarSugerencia(){
+  const o = ob($('#ngOb').value), s = sugerenciaOferta(o); if(s.enf==='VALIDAR') return;
+  $$('#ngMod button').forEach(b=>b.classList.toggle('on', b.dataset.k===s.mod));
+  if(s.mod==='CUOTAS') $('#ngCuo').value = s.n;
+  if(s.mod==='ABONO') $('#ngAbo').value = money(s.abono);
+  calcNegociacion(true);
+  if(s.mod!=='ABONO'){ $('#ngD').value = s.dMin; calcNegociacion(); }
+  toast('info','Sugerencia aplicada', s.mod==='ABONO' ? `Abono de ${money(s.abono)}` : `Empieza por ${pct(s.dMin,0)}; puedes subir hasta ${pct(s.dMax,1)}`);
+}
 function confirmarNegociacion(){
   const {o, mod, n, d, valor, plan, nv} = R._negCalc;
   if(nv.enLinea) return crearAcuerdo(o, mod, d, valor, plan, nv.promo ? 'SMS_PROMO' : 'POLITICA', SES.id);
-  const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim();
+  const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim(), archivos = $('#ngArch')?.files?.length ? $('#ngArch').files : R._negArch;
   if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
   const a = S.asig[o.id];
   const e = {id:'EXC-'+String(S.seq.exc++).padStart(5,'0'), ob:o.id, ced:o.ced, u:SES.id, casa:a?.casa||SES.casa, ts:ahora(), nivel:nv.nivel,
     propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[]};
   S.excepciones.push(e);
+  if(archivos?.length) guardarAdjuntos(archivos, {tipo:'excepcion', id:e.id}, o.ced, 'Soporte de excepción').then(()=>{ guardar(); if(R.vista==='comite') render(); });
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
-  R.neg = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
+  R.neg = null; R._negArch = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
 }
 function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
   const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!tit(o.ced).email, cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${tit(o.ced).email ? "Enviado a "+tit(o.ced).email+"." : "No se envió: el titular no tiene correo activo."}`});
+  const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${tit(o.ced).email ? "Enviado a "+tit(o.ced).email+"." : "No se envió: el titular no tiene correo activo."}`});
   auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
   R.neg = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
@@ -3489,14 +3825,74 @@ function verDocAcuerdo(id, recien){
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">ACUERDO DE PAGO</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
-      <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>
+      <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#00E5A0"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
-      <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':`Si queda con ${a.cuotasRompe ?? 2} cuota${(a.cuotasRompe ?? 2)>1?'s':''} vencida${(a.cuotasRompe ?? 2)>1?'s':''} sin pago, el acuerdo queda incumplido y el saldo vuelve a su valor original menos lo pagado.`}</p>
+      <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="${t.email ? `toast('ok','Correo reenviado','${esc(t.email)}')` : `toast('err','Sin correo activo','Registra un correo con Localizado → Nuevo correo')`}">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button><button class="btn" onclick="${t.email ? `toast('ok','Correo reenviado','${esc(t.email)}')` : `toast('err','Sin correo activo','Registra un correo con Localizado → Nuevo correo')`}">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
+}
+
+const clausulaVigencia = a => { const n = a.cuotasRompe ?? cfg().acuerdos.cuotasRompe;
+  return a.modalidad==='TOTAL' ? 'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.'
+    : `Si queda con ${n} cuota${n>1?'s':''} vencida${n>1?'s':''} sin pago, el acuerdo queda incumplido y el saldo vuelve a su valor original menos lo pagado.`; };
+/** Texto de la excepción de la que nace un acuerdo (o '' si no viene de una). */
+function excepcionDeAcuerdo(a){
+  if(a.origen!=='EXCEPCION') return '';
+  const e = S.excepciones.find(x=>x.acuerdo===a.id), d = e?.decisiones.filter(x=>x.estado==='APROBADO').pop();
+  return e ? `aprobado en la excepción ${e.id}${d ? ` el ${fecha(d.ts)} por ${usr(d.u).nombre}` : ''}` : `aprobado por el comité (${usr(a.aprobadoPor).nombre})`;
+}
+
+/* ---------------------------------------------------------------- PDF del acuerdo (fase 3.2, decisión de Mario 2026-10-18)
+   PDF real con jsPDF incrustado (src/vendor, sin internet): fuente estándar Helvetica, colores DATAMARK360 y el logo
+   dibujado en vectores. Sirve para todo acuerdo; si viene de una excepción aprobada, lo dice y cita la excepción. */
+function pdfAcuerdo(id){
+  const a = S.acuerdos.find(x=>x.id===id); if(!a) return;
+  if(!window.jspdf?.jsPDF) return toast('err','No se pudo generar el PDF','Falta la librería de PDF en este archivo.');
+  const o = ob(a.ob), t = tit(a.ced), exc = excepcionDeAcuerdo(a);
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:'letter', compress:true}), W = 215.9, M = 18, ancho = W - 2*M;
+  const TXT = [57,66,79], OSC = [11,14,21], MENTA = [0,168,118], LINEA = [213,217,224], TENUE = [121,130,143];
+  let y = 0;
+  const salto = h => { if(y + h > 262){ doc.addPage(); y = 20; } };
+  const parrafo = (txt, tam=10, color=TXT, estilo='normal') => { doc.setFont('helvetica', estilo); doc.setFontSize(tam); doc.setTextColor(...color);
+    const l = doc.splitTextToSize(txt, ancho); salto(l.length*tam*0.42 + 2); doc.text(l, M, y); y += l.length*tam*0.42 + 2.5; };
+  // encabezado: franja oscura con el logo y el nombre de la empresa
+  doc.setFillColor(...OSC); doc.rect(0, 0, W, 30, 'F');
+  doc.setFillColor(0,229,160); doc.rect(M, 17, 3, 6, 'F'); doc.setFillColor(91,140,255); doc.rect(M+4, 13, 3, 10, 'F'); doc.setFillColor(255,61,154); doc.rect(M+8, 9, 3, 14, 'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(255,255,255); doc.text(CONFIG.empresa, M+15, 16);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(190,198,210); doc.text('NIT ' + CONFIG.nitEmpresa, M+15, 22);
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(0,229,160); doc.text(exc ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO', W-M, 15, {align:'right'});
+  doc.setFont('courier','bold'); doc.setFontSize(10); doc.setTextColor(255,255,255); doc.text(`${a.id} · ${fecha(a.ts)}`, W-M, 22, {align:'right'});
+  y = 42;
+  parrafo(`Titular: ${t.nombre} · C.C. ${t.ced}`, 10.5, OSC, 'bold');
+  parrafo(`Obligación: ${o.id} (Nro. ${o.numOrig}) adquirida a ${o.banco}`);
+  if(exc) parrafo(`Acuerdo por excepción: ${exc}.`, 10, MENTA, 'bold');
+  y += 2;
+  parrafo(`El titular se compromete a pagar ${money(a.valor)} ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.`);
+  // plan de pagos
+  y += 2; salto(10);
+  doc.setFillColor(...OSC); doc.rect(M, y, ancho, 8, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(0,229,160);
+  doc.text('Cuota', M+3, y+5.4); doc.text('Fecha límite', M+30, y+5.4); doc.text('Valor', W-M-3, y+5.4, {align:'right'}); y += 8;
+  doc.setFont('helvetica','normal'); doc.setTextColor(...TXT);
+  for(const c of a.cuotas){ salto(7); doc.text(String(c.n), M+3, y+5); doc.text(fecha(c.fecha), M+30, y+5); doc.setFont('courier','bold'); doc.text(money(c.valor), W-M-3, y+5, {align:'right'}); doc.setFont('helvetica','normal');
+    doc.setDrawColor(...LINEA); doc.line(M, y+7, W-M, y+7); y += 7; }
+  doc.setFont('helvetica','bold'); salto(8); doc.text('Total', M+3, y+5.5); doc.setFont('courier','bold'); doc.text(money(sum(a.cuotas, c=>c.valor)), W-M-3, y+5.5, {align:'right'}); y += 12;
+  parrafo(`Referencia de pago: ${a.ref}. Pague en línea en el portal de pagos con su cédula o consigne citando la referencia.`, 10, OSC, 'bold');
+  parrafo(clausulaVigencia(a));
+  // firmas
+  y += 18; salto(20); doc.setDrawColor(...TXT);
+  doc.line(M, y, M+70, y); doc.line(W-M-70, y, W-M, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...TXT);
+  doc.text(t.nombre, M, y+5); doc.text('C.C. ' + t.ced, M, y+9.5);
+  doc.text(CONFIG.empresa, W-M-70, y+5); doc.text('Gestionó: ' + usr(a.u).nombre, W-M-70, y+9.5);
+  // pie en todas las páginas
+  const n = doc.getNumberOfPages();
+  for(let i=1; i<=n; i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(...TENUE); doc.setFont('helvetica','normal');
+    doc.text(`DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${CONFIG.producto} · DATAMARK360 · ${fechaHora(ahora())}`, M, 272); doc.text(`${i} de ${n}`, W-M, 272, {align:'right'}); }
+  auditar(SES.id, 'PDF del acuerdo', `${a.id} · ${a.ced}`); guardar();
+  descargar(`Acuerdo_${a.id}_${a.ced}.pdf`, new Uint8Array(doc.output('arraybuffer')), 'application/pdf');
 }
 
 /* ---------------------------------------------------------------- pagos y soportes del titular */
@@ -3516,14 +3912,16 @@ function panelPagos(ced, obs){
 function cargarSoporte(ced){
   const v = soloNum($('#spV').value), obId = $('#spOb').value, a = S.asig[obId];
   if(v <= 0) return toast('err','Escribe el valor del pago');
-  S.soportes.push({id:'SP'+String(S.seq.sop++).padStart(6,'0'), ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:$('#spA').files[0]?.name || `soporte_${ced}.jpg`});
+  const spId = 'SP'+String(S.seq.sop++).padStart(6,'0'), arch = $('#spA').files;
+  S.soportes.push({id:spId, ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:arch[0]?.name || `soporte_${ced}.jpg`});
+  if(arch?.length) guardarAdjuntos(arch, {tipo:'soporte', id:spId}, ced, 'Comprobante de pago').then(()=>{ guardar(); render(); });
   auditar(SES.id, 'Soporte cargado', `${ced} · ${money(v)}`); guardar(); render(); toast('ok','Soporte cargado','Back office lo cruza contra el extracto del banco');
 }
 
 /* ---------------------------------------------------------------- historial y contacto */
 function panelHistorial(obs){
   const ev = [
-    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
+    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
@@ -3605,7 +4003,8 @@ function tarjetaExcepcion(e, i){
       <div class="dt"><div class="dt-l">Historial del titular</div><div class="dt-v" style="font-size:13px">${prom} promesas incumplidas</div><div class="dt-s">${prev.length} excepciones previas · ${money(pagos12)} pagados</div></div>
     </div>
     <p style="margin:14px 0 8px;font-size:13px">${esc(e.motivo)}</p>
-    <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('documento',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes adjuntos</span>'}</div>
+    <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('check',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes marcados</span>'}</div>
+    <div style="margin-top:8px">${listaAdjuntos(adjuntosDe(m=>m.ref.tipo==='excepcion' && m.ref.id===e.id), 'Sin archivos adjuntos')}</div>
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><input class="inp" id="nota-${e.id}" placeholder="Nota de la decisión (obligatoria para negar o reconsiderar)" style="flex:1;min-width:220px">
       <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${e.id}','NEGADO')">${svg('x')} Negar</button>
       <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${e.id}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
@@ -3620,10 +4019,11 @@ function decidirExcepcion(id, estado){
   if(estado==='APROBADO' && enMarcador(o) && !acuerdoVigente(o.id)){
     const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
     const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
-    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true});
+    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
   }
   auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}`); indexar(); guardar(); render();
+  if(estado==='APROBADO' && e.acuerdo && S.acuerdos.some(x=>x.id===e.acuerdo)) verDocAcuerdo(e.acuerdo);   // fase 3.2: el comité ve el acuerdo y su PDF
   toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? 'Se creó el acuerdo y se envió al titular' : 'El asesor recibe la decisión en el historial');
 }
 
@@ -3991,8 +4391,8 @@ function fichaCentro(ced){
   const esp = obs.find(o=>o.esp), a = S.asig[obs[0].id], acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean), tab = R.tab || 'historial';
   const ug = obs.flatMap(o=>gestionesDe(o.id)).sort((x,y)=>y.ts-x.ts)[0];
   const gestionable = obs.some(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA');
-  const tabs = [['historial',`Histórico de gestiones (${obs.flatMap(o=>gestionesDe(o.id)).length})`],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Terceros']];
-  const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : panelHistorial(obs);
+  const tabs = [['historial',`Histórico de gestiones (${obs.flatMap(o=>gestionesDe(o.id)).length})`],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Terceros'],['docs',`Documentos (${adjuntosDe(m=>m.ced===ced).length})`]];
+  const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : tab==='docs' ? panelDocumentos(ced, obs) : panelHistorial(obs);
   const bloque = (et, val, sub='') => `<div class="fb"><span class="fb-l">${et}</span><span class="fb-v">${val}</span>${sub?`<span class="fb-s">${sub}</span>`:''}</div>`;
   return `
   <div class="card fcli"><div class="card-b">
@@ -4134,10 +4534,11 @@ function contenidoGestion(ced){
       <label class="tx-chk"><input type="checkbox" id="gcSp" ${G.sp?'checked':''} onchange="G.sp=this.checked;pintarPanel()"> Cargar el soporte del pago para que recaudo lo cruce con el extracto</label>
       ${G.sp ? `<div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="gcSpF" value="${G.spF||iso(HOY)}" max="${iso(HOY)}" onchange="G.spF=this.value"></div>
       <div class="campo"><label>Cuenta donde consignó</label><select class="inp" id="gcSpC" onchange="G.spC=this.value">${CUENTAS.filter(c=>c.id!=='PAS').map(c=>`<option value="${c.id}" ${G.spC===c.id?'selected':''}>${c.nombre}</option>`).join('')}</select></div>
-      <div class="campo"><label>Comprobante</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
+      <div class="campo"><label>Comprobante</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''; G.spFile=this.files[0]||null">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
     }
     if(G.contacto==='DIRECTO' && !neg && !t.conf && !t.esp) d.push(`<div class="campo"><label>Motivo de no pago</label><select class="inp" id="gcMnp" onchange="G.mnp=this.value||null"><option value="">No lo informa</option>${motivosNP().map(m=>`<option ${G.mnp===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`);
     if(t.esp) d.push(`<div class="alerta al-azul" style="margin:0">${svg('candado')}<div><b>Sale del marcador</b><p>Al guardar, la obligación queda como "${ESPECIALES[t.esp].nombre}" y no se vuelve a llamar.</p></div></div>`);
+    if(neg || G.tip==='PRO') d.push(listaCierre(ced));
     if(neg) d.push(`<div class="alerta al-menta" style="margin:0">${svg('acuerdo')}<div><b>${G.tip==='EXC'?'Trámite de excepción':'Negociación'}</b><p>El simulador calcula el valor con la política del mes y te dice si lo apruebas tú o va a comité.${promo?` SMS promo vigente: ${money(promo.valor)}.`:''}</p></div></div>`);
     col3 = d.length ? `<div style="display:flex;flex-direction:column;gap:11px">${d.join('')}</div>` : `<div class="arbol-vacio" style="color:var(--menta)">${svg('check',18)}<span>Sin datos adicionales. Escribe la observación y guarda.</span></div>`;
   }
@@ -4154,6 +4555,7 @@ function contenidoGestion(ced){
         <div class="campo"><label>Canal</label><select class="inp" id="gcCanal" onchange="G.canal=this.value">${CANALES.map(c=>`<option ${(G.canal||CANALES[0])===c?'selected':''}>${c}</option>`).join('')}</select></div>
         <div class="campo"><label>Teléfono marcado</label><select class="inp" id="gcTel" onchange="G.tel=this.value"><option value="">Sin llamada (otro canal)</option>${t0.tels.map(x=>`<option value="${esc(x)}" ${G.tel===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
       </div>
+      ${bloqueGuion(ced)}
       <div class="arbol-box"><div class="arbol">
         <div class="arbol-col"><div class="arbol-h"><i>1</i>Estado <small>contactabilidad</small></div>${col1}</div>
         <div class="arbol-col ${G.contacto?'':'apagada'}"><div class="arbol-h"><i>2</i>Subestado <small>resultado</small></div>${col2}</div>
@@ -4171,7 +4573,7 @@ function contenidoGestion(ced){
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
 /* datos del paso Detalle que dependen del subestado: se limpian al cambiarlo */
-function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','dato','telTipo','datoTipo'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
+function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','spFile','dato','telTipo','datoTipo','chk'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
 function pintarPanel(){
   const m = $('#modal .modal.gestm'); if(!m || !R.sel) return;
   const sc = $('.gestm-b', m)?.scrollTop || 0;
@@ -4196,6 +4598,7 @@ function guardarGestionConsola(siguiente){
     canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', duracion: LLAMADA ? Math.round((Date.now()-LLAMADA.t0)/1000) : null, tel: G.tel || null};
   if(G.contacto==='TERCERO'){ g.tercero = G.tercero.trim(); g.parentesco = G.paren; tit(ced).terceros.push({nombre:g.tercero, parentesco:g.parentesco, ts:g.ts}); }
   if(G.mnp){ g.mnp = G.mnp; o.mnp = G.mnp; }
+  if(G.tip==='PRO' && G.chk) g.cierre = cierreDe(ced);   // fase 3.5: lista de cierre del guion
   if(G.contacto==='DIRECTO' && G.pf && Object.values(G.pf).some(v=>v!=='' && v!=null)){   // perfil de pago (fase 5.11): solo si cambió
     const pf = {...G.pf}, prev = tit(ced).perfil || {}, k = ['act','ing','cap','adi','ayu'];
     if(k.some(x=>String(pf[x]??'') !== String(prev[x]??''))){ tit(ced).perfil = {...pf, ts:g.ts, u:SES.id}; g.perfil = pf; } }
@@ -4216,6 +4619,7 @@ function guardarGestionConsola(siguiente){
       cuenta:G.spC || CUENTAS.find(c=>c.id!=='PAS').id, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:g.ts,
       archivo:G.spA || `soporte_${ced}.jpg`, gestion:g.id};
     S.soportes.push(sp); g.soporte = sp.id; auditar(SES.id, 'Soporte cargado', `${ced} · ${money(G.valor)} · desde la gestión`);
+    if(G.spFile) guardarAdjuntos([G.spFile], {tipo:'soporte', id:sp.id}, ced, 'Comprobante de pago').then(()=>guardar());
   }
   if(t.esp){ o.esp = t.esp; auditar(SES.id, 'Estado especial', `${o.id} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
   S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIPIF[G.contacto].nombre} → ${t.n}`); indexar(); guardar();
@@ -4230,7 +4634,7 @@ function guardarGestionConsola(siguiente){
   requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
 }
 function abrirNegociacion(ced){
-  R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : G.tip==='ABO' ? 'ABONO' : 'TOTAL'};
+  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : G.tip==='ABO' ? 'ABONO' : 'TOTAL'};
   modal(`<div class="modal-h"><div><h3>Negociación · ${esc(tit(ced).nombre)}</h3><p>Política del mes y atribución de tu cargo, en vivo. Al crear el acuerdo queda registrada la gestión.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${panelNegociacion(ced, IX.obsDe[ced]||[])}</div>`, 'xl');
   if($('#ngOb')) calcNegociacion(true);
@@ -4462,6 +4866,56 @@ function guardarConfirmacion(ced){
   $$('.cdChk').forEach(c=>{ const k = c.dataset.k, v = c.dataset.v; if(c.checked){ (t.confirm[k] ||= {})[v] = {ts, u:SES.id}; n++; } else if(t.confirm[k]) delete t.confirm[k][v]; });   // confirmar de nuevo renueva la fecha
   auditar(SES.id, 'Datos confirmados', `${ced} · ${n} dato(s) confirmados por el titular`); guardar(); cerrarModal(); render();
   toast('ok','Datos confirmados', `${n} dato(s) marcados como confirmados`);
+}
+
+/* ---------------------------------------------------------------- DOCUMENTOS DEL TITULAR (fase 3.1)
+   "En cada caso, sí o sí, cargar los documentos que se requieran" (asesora independiente). Todo documento del titular,
+   asociado al titular, a una obligación, a un acuerdo o a una excepción. */
+const CATEGORIAS_DOC = ['Comprobante de pago','Acuerdo firmado','Carta del titular','Documento jurídico','Soporte de excepción','Certificado','Otro'];
+function panelDocumentos(ced, obs){
+  const docs = adjuntosDe(m=>m.ced===ced).sort((a,b)=>b.ts-a.ts), acs = obs.flatMap(o=>acuerdosDe(o.id)), exs = obs.flatMap(o=>IX.excDe[o.id]||[]);
+  const refTxt = m => m.ref.tipo==='titular' ? 'Titular' : m.ref.tipo==='obligacion' ? 'Obligación '+m.ref.id : m.ref.tipo==='acuerdo' ? 'Acuerdo '+m.ref.id : m.ref.tipo==='excepcion' ? 'Excepción '+m.ref.id : 'Soporte '+m.ref.id;
+  return `<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
+      <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${m.id}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
+    ${puedeGestionar() || SES.rol==='recaudo' ? card('Adjuntar documento', 'PDF o imagen, máximo 5 MB por archivo', `<div class="form-g">
+      <div class="campo"><label>Tipo de documento</label><select class="inp" id="dcCat">${CATEGORIAS_DOC.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="campo"><label>Asociar a</label><select class="inp" id="dcRef"><option value="titular|${ced}">Titular</option>${obs.map(o=>`<option value="obligacion|${o.id}">Obligación ${o.id}</option>`).join('')}${acs.map(a=>`<option value="acuerdo|${a.id}">Acuerdo ${a.id}</option>`).join('')}${exs.map(e=>`<option value="excepcion|${e.id}">Excepción ${e.id}</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Archivos *</label><input class="inp" type="file" id="dcArch" multiple accept="image/*,application/pdf"></div></div>
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="adjuntarDocumento('${ced}')">${svg('subir')} Adjuntar</button>`) : ''}</div>`;
+}
+async function adjuntarDocumento(ced){
+  const f = $('#dcArch')?.files; if(!f?.length) return toast('err','Elige al menos un archivo');
+  const [tipo, id] = $('#dcRef').value.split('|');
+  const n = await guardarAdjuntos(f, {tipo, id}, ced, $('#dcCat').value);
+  guardar(); render(); if(n.length) toast('ok','Documentos adjuntos', `${n.length} archivo(s) guardado(s)`);
+}
+
+/* ---------------------------------------------------------------- GUION Y LISTA DE CIERRE EN LA GESTIÓN (fase 3.5)
+   El guion va plegado arriba del árbol (no estorba al asesor experto). La lista de cierre sale en promesas y negociaciones;
+   no bloquea el guardado (la asesora independiente pidió que no se vuelva desgastante): queda registrado "3 de 5". */
+function bloqueGuion(ced){
+  const gs = cfg().guiones; if(!gs.length) return '';
+  const g = gs.find(x=>x.id===G.guion) || guionPara(ced); if(!g) return '';
+  return `<details class="guion" ${G.guionAbierto?'open':''} ontoggle="G.guionAbierto=this.open"><summary>${svg('documento',14)} <b>Guion de llamada:</b> ${esc(g.nombre)} <span class="mini">· ${esc(APLICA_GUION[g.aplica]||'')}</span></summary>
+    <div class="guion-b">
+      ${gs.length > 1 ? `<div class="campo" style="max-width:340px"><label>Usar otro guion</label><select class="inp" onchange="G.guion=this.value;G.guionAbierto=true;pintarPanel()">${gs.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div>` : ''}
+      <div class="guion-g">
+        <div><div class="ante">1 · Apertura</div><p>${esc(g.apertura)}</p></div>
+        <div><div class="ante">2 · Perfilamiento</div><ul>${g.perfil.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="span2"><div class="ante">3 · Objeciones</div>${g.objeciones.map(x=>`<details class="obj"><summary>“${esc(x.o)}”</summary><p>${esc(x.r)}</p></details>`).join('') || '<span class="mini">Sin objeciones cargadas</span>'}</div>
+      </div></div></details>`;
+}
+const guionActual = ced => cfg().guiones.find(x=>x.id===G.guion) || guionPara(ced);
+function listaCierre(ced){
+  const g = guionActual(ced); if(!g?.cierre?.length) return '';
+  G.chk ||= [];
+  return `<div class="cierre"><div class="ante">Antes de colgar · ${esc(g.nombre)}</div>${g.cierre.map((x,i)=>`<label class="tx-chk"><input type="checkbox" ${G.chk.includes(i)?'checked':''} onchange="G.chk=this.checked?[...new Set([...G.chk,${i}])]:G.chk.filter(k=>k!==${i});pintarPanel()"> ${esc(x)}</label>`).join('')}
+    <span class="mini">${G.chk.length} de ${g.cierre.length} confirmados</span></div>`;
+}
+function cierreDe(ced){
+  const g = guionActual(ced); if(!g?.cierre?.length) return null;
+  const ok = (G.chk||[]).filter(i=>i < g.cierre.length);
+  return {guion:g.id, hechos:ok.length, total:g.cierre.length, faltan:g.cierre.filter((x,i)=>!ok.includes(i))};
 }
 
 /* ===== 99-arranque.js ===== */

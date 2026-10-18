@@ -260,6 +260,7 @@ function contenidoGestion(ced){
     }
     if(G.contacto==='DIRECTO' && !neg && !t.conf && !t.esp) d.push(`<div class="campo"><label>Motivo de no pago</label><select class="inp" id="gcMnp" onchange="G.mnp=this.value||null"><option value="">No lo informa</option>${motivosNP().map(m=>`<option ${G.mnp===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`);
     if(t.esp) d.push(`<div class="alerta al-azul" style="margin:0">${svg('candado')}<div><b>Sale del marcador</b><p>Al guardar, la obligación queda como "${ESPECIALES[t.esp].nombre}" y no se vuelve a llamar.</p></div></div>`);
+    if(neg || G.tip==='PRO') d.push(listaCierre(ced));
     if(neg) d.push(`<div class="alerta al-menta" style="margin:0">${svg('acuerdo')}<div><b>${G.tip==='EXC'?'Trámite de excepción':'Negociación'}</b><p>El simulador calcula el valor con la política del mes y te dice si lo apruebas tú o va a comité.${promo?` SMS promo vigente: ${money(promo.valor)}.`:''}</p></div></div>`);
     col3 = d.length ? `<div style="display:flex;flex-direction:column;gap:11px">${d.join('')}</div>` : `<div class="arbol-vacio" style="color:var(--menta)">${svg('check',18)}<span>Sin datos adicionales. Escribe la observación y guarda.</span></div>`;
   }
@@ -276,6 +277,7 @@ function contenidoGestion(ced){
         <div class="campo"><label>Canal</label><select class="inp" id="gcCanal" onchange="G.canal=this.value">${CANALES.map(c=>`<option ${(G.canal||CANALES[0])===c?'selected':''}>${c}</option>`).join('')}</select></div>
         <div class="campo"><label>Teléfono marcado</label><select class="inp" id="gcTel" onchange="G.tel=this.value"><option value="">Sin llamada (otro canal)</option>${t0.tels.map(x=>`<option value="${esc(x)}" ${G.tel===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
       </div>
+      ${bloqueGuion(ced)}
       <div class="arbol-box"><div class="arbol">
         <div class="arbol-col"><div class="arbol-h"><i>1</i>Estado <small>contactabilidad</small></div>${col1}</div>
         <div class="arbol-col ${G.contacto?'':'apagada'}"><div class="arbol-h"><i>2</i>Subestado <small>resultado</small></div>${col2}</div>
@@ -293,7 +295,7 @@ function contenidoGestion(ced){
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
 /* datos del paso Detalle que dependen del subestado: se limpian al cambiarlo */
-function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','spFile','dato','telTipo','datoTipo'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
+function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','spFile','dato','telTipo','datoTipo','chk'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
 function pintarPanel(){
   const m = $('#modal .modal.gestm'); if(!m || !R.sel) return;
   const sc = $('.gestm-b', m)?.scrollTop || 0;
@@ -318,6 +320,7 @@ function guardarGestionConsola(siguiente){
     canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', duracion: LLAMADA ? Math.round((Date.now()-LLAMADA.t0)/1000) : null, tel: G.tel || null};
   if(G.contacto==='TERCERO'){ g.tercero = G.tercero.trim(); g.parentesco = G.paren; tit(ced).terceros.push({nombre:g.tercero, parentesco:g.parentesco, ts:g.ts}); }
   if(G.mnp){ g.mnp = G.mnp; o.mnp = G.mnp; }
+  if(G.tip==='PRO' && G.chk) g.cierre = cierreDe(ced);   // fase 3.5: lista de cierre del guion
   if(G.contacto==='DIRECTO' && G.pf && Object.values(G.pf).some(v=>v!=='' && v!=null)){   // perfil de pago (fase 5.11): solo si cambió
     const pf = {...G.pf}, prev = tit(ced).perfil || {}, k = ['act','ing','cap','adi','ayu'];
     if(k.some(x=>String(pf[x]??'') !== String(prev[x]??''))){ tit(ced).perfil = {...pf, ts:g.ts, u:SES.id}; g.perfil = pf; } }
@@ -353,7 +356,7 @@ function guardarGestionConsola(siguiente){
   requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
 }
 function abrirNegociacion(ced){
-  R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : G.tip==='ABO' ? 'ABONO' : 'TOTAL'};
+  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : G.tip==='ABO' ? 'ABONO' : 'TOTAL'};
   modal(`<div class="modal-h"><div><h3>Negociación · ${esc(tit(ced).nombre)}</h3><p>Política del mes y atribución de tu cargo, en vivo. Al crear el acuerdo queda registrada la gestión.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${panelNegociacion(ced, IX.obsDe[ced]||[])}</div>`, 'xl');
   if($('#ngOb')) calcNegociacion(true);
@@ -607,4 +610,32 @@ async function adjuntarDocumento(ced){
   const [tipo, id] = $('#dcRef').value.split('|');
   const n = await guardarAdjuntos(f, {tipo, id}, ced, $('#dcCat').value);
   guardar(); render(); if(n.length) toast('ok','Documentos adjuntos', `${n.length} archivo(s) guardado(s)`);
+}
+
+/* ---------------------------------------------------------------- GUION Y LISTA DE CIERRE EN LA GESTIÓN (fase 3.5)
+   El guion va plegado arriba del árbol (no estorba al asesor experto). La lista de cierre sale en promesas y negociaciones;
+   no bloquea el guardado (la asesora independiente pidió que no se vuelva desgastante): queda registrado "3 de 5". */
+function bloqueGuion(ced){
+  const gs = cfg().guiones; if(!gs.length) return '';
+  const g = gs.find(x=>x.id===G.guion) || guionPara(ced); if(!g) return '';
+  return `<details class="guion" ${G.guionAbierto?'open':''} ontoggle="G.guionAbierto=this.open"><summary>${svg('documento',14)} <b>Guion de llamada:</b> ${esc(g.nombre)} <span class="mini">· ${esc(APLICA_GUION[g.aplica]||'')}</span></summary>
+    <div class="guion-b">
+      ${gs.length > 1 ? `<div class="campo" style="max-width:340px"><label>Usar otro guion</label><select class="inp" onchange="G.guion=this.value;G.guionAbierto=true;pintarPanel()">${gs.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div>` : ''}
+      <div class="guion-g">
+        <div><div class="ante">1 · Apertura</div><p>${esc(g.apertura)}</p></div>
+        <div><div class="ante">2 · Perfilamiento</div><ul>${g.perfil.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="span2"><div class="ante">3 · Objeciones</div>${g.objeciones.map(x=>`<details class="obj"><summary>“${esc(x.o)}”</summary><p>${esc(x.r)}</p></details>`).join('') || '<span class="mini">Sin objeciones cargadas</span>'}</div>
+      </div></div></details>`;
+}
+const guionActual = ced => cfg().guiones.find(x=>x.id===G.guion) || guionPara(ced);
+function listaCierre(ced){
+  const g = guionActual(ced); if(!g?.cierre?.length) return '';
+  G.chk ||= [];
+  return `<div class="cierre"><div class="ante">Antes de colgar · ${esc(g.nombre)}</div>${g.cierre.map((x,i)=>`<label class="tx-chk"><input type="checkbox" ${G.chk.includes(i)?'checked':''} onchange="G.chk=this.checked?[...new Set([...G.chk,${i}])]:G.chk.filter(k=>k!==${i});pintarPanel()"> ${esc(x)}</label>`).join('')}
+    <span class="mini">${G.chk.length} de ${g.cierre.length} confirmados</span></div>`;
+}
+function cierreDe(ced){
+  const g = guionActual(ced); if(!g?.cierre?.length) return null;
+  const ok = (G.chk||[]).filter(i=>i < g.cierre.length);
+  return {guion:g.id, hechos:ok.length, total:g.cierre.length, faltan:g.cierre.filter((x,i)=>!ok.includes(i))};
 }

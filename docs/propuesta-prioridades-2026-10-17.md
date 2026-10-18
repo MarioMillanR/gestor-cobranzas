@@ -50,6 +50,9 @@ del avance de cuotas (cifras) y republicación del enlace.
 
 ## Fase 3 · Documentos, negociación guiada e informes
 
+**Hecha el 2026-10-18.** Mario eligió los adjuntos en el navegador (IndexedDB) y el PDF real (jsPDF incrustado). La
+3.4 quedó como supuesto configurable en Políticas. Detalle en la bitácora del LEAME.
+
 | # | Qué | Fuente | Tamaño |
 |---|---|---|---|
 | 3.1 | **Adjuntar documentos de verdad** en excepciones, acuerdos y gestión | B7 | M |

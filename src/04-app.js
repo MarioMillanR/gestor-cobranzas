@@ -8,14 +8,14 @@ const R = {vista:null, sel:null, tab:null, prev:null}; // estado de navegación
 const MENUS = {
   direccion: [
     {g:'Inicio', items:[['tablero','Tablero de dirección','tablero']]},
-    {g:'Cobranza', items:[['gestion','Gestión de cobro','telefono'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad de asesores','productividad']]},
+    {g:'Cobranza', items:[['gestion','Gestión de cobro','telefono'],['comite','Comité de excepciones','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad de asesores','productividad'],['informes','Informes de un clic','descargar']]},
     {g:'Cartera', items:[['cartera','Portafolios y auditoría','cartera'],['reparto','Reparto a casas','reparto']]},
     {g:'Recaudo', items:[['conciliacion','Conciliación de pagos','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
     {g:'Configuración', items:[['politicas','Política de descuentos','politica'],['campanas','Campañas SMS','sms'],['usuarios','Usuarios y casas','usuarios'],['auditoria','Auditoría','auditoria']]},
   ],
   coordinador: [
     {g:'Mi casa', items:[['tablero','Tablero de la casa','tablero'],['gestion','Gestión de cobro','telefono','cola']]},
-    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms'],['usuarios','Asesores de la casa','usuarios']]},
+    {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['informes','Informes de un clic','descargar'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms'],['usuarios','Asesores de la casa','usuarios']]},
   ],
   asesor: [
     {g:'Mi trabajo', items:[['gestion','Gestión de cobro','telefono','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi productividad','productividad']]},

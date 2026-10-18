@@ -281,6 +281,8 @@ function cfg(){
   S.cfg.pasarela ||= {diasCaida:1};              // SUPUESTO fase 5.2: días hábiles que tarda en llegar al banco lo de la pasarela
   S.cfg.acuerdos ||= {cuotasRompe:2};           // cuotas vencidas sin pago que rompen un acuerdo (por política)
   S.cfg.motivosNP ||= [...MOTIVOS_NP.filter(m=>m!=='Otro'), 'Problema temporal (vacaciones, incapacidad)', 'Privado de la libertad', 'Pagó a un tercero que no consignó', 'Otro'];   // fase 5.11, editable
+  S.cfg.guiones ||= GUIONES_EJEMPLO.map(g=>JSON.parse(JSON.stringify(g)));   // fase 3.5: texto de ejemplo, cada empresa carga los suyos
+  S.cfg.oferta ||= {reglas:{...OFERTA_DEFECTO}, defecto:{enf:'TOTAL', piso:50}};   // SUPUESTO fase 3.4: sugerencia de oferta por motivo
   return S.cfg;
 }
 const motivosNP = () => cfg().motivosNP;
@@ -468,4 +470,80 @@ function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
   if(S.cfg.pasarelaDif) delete S.cfg.pasarelaDif[fechaLote];
   auditar(uId, 'Abono de pasarela confirmado', `Lote del ${fecha(fechaLote)}: ${l.pagos.length} pago(s) por ${money(l.total)} confirmados en el banco${noLlego.length ? ` · ${noLlego.length} no llegaron (${money(sum(noLlego,p=>p.valor))}), quedan para reclamar a la pasarela` : ''}`);
   indexar(); guardar(); return {ok:true, n:l.pagos.length, total:l.total, noLlego:noLlego.length};
+}
+
+/* ---------------------------------------------------------------- SUGERENCIA DE OFERTA (fase 3.4, SUPUESTO POR VALIDAR)
+   La asesora experta (p12-14): "no es ofrecer por ofrecer": se perfila y se ofrece lo que el cliente puede pagar, con un
+   rango mínimo y máximo. NADIE dio una tabla: los enfoques y pisos por motivo de abajo son un supuesto del prototipo,
+   editables en Políticas. Nunca sugiere por encima del máximo de la política del mes.
+   - enf: TOTAL (pago total) · CUOTAS (cuotas según la capacidad) · ABONO (abono para no perder el contacto) ·
+     VALIDAR (no ofrecer: primero validar la deuda o el pago que dice haber hecho).
+   - piso: % del descuento máximo de la política desde el que se empieza a ofrecer (rango = piso … máximo). */
+const ENFOQUES_OFERTA = {TOTAL:'Pago total', CUOTAS:'Cuotas según su capacidad', ABONO:'Abono para mantener el contacto', VALIDAR:'No ofrecer: validar primero'};
+const OFERTA_DEFECTO = {
+  'Desempleo':{enf:'CUOTAS', piso:80}, 'Disminución de ingresos':{enf:'CUOTAS', piso:60}, 'Sobreendeudamiento':{enf:'CUOTAS', piso:60},
+  'Enfermedad':{enf:'CUOTAS', piso:80}, 'No reconoce la deuda':{enf:'VALIDAR', piso:0}, 'Prioriza otras deudas':{enf:'TOTAL', piso:40},
+  'Viaje / fuera del país':{enf:'TOTAL', piso:40}, 'Problema temporal (vacaciones, incapacidad)':{enf:'CUOTAS', piso:50},
+  'Privado de la libertad':{enf:'ABONO', piso:80}, 'Pagó a un tercero que no consignó':{enf:'VALIDAR', piso:0}};
+const CUOTAS_OPC = [2,3,4,5,6,8,10,12,18,24];
+const reglaOferta = motivo => (motivo && cfg().oferta.reglas[motivo]) || cfg().oferta.defecto;
+/** Sugerencia para la obligación: {enf, mod, n, dMin, dMax, vMin, vMax, cuota, abono, motivo, cap, razones[]}. */
+function sugerenciaOferta(o){
+  const t = tit(o.ced), motivo = o.mnp || null, r = reglaOferta(motivo), cap = +(t.perfil?.cap) || 0, razones = [];
+  razones.push(motivo ? `Motivo de no pago: ${motivo}` : 'Sin motivo de no pago registrado (regla general)');
+  if(r.enf==='VALIDAR') return {enf:'VALIDAR', motivo, cap, razones:[...razones, 'Antes de ofrecer, valida la deuda o pide el soporte del pago que dice haber hecho.']};
+  const valorCon = (d) => Math.round(o.saldo*(1-d/100)/1000)*1000;
+  let mod = r.enf, n = 1, abono = 0;
+  const abonoDe = () => Math.min(o.saldo, cap || S.politica.cuotaMin);   // lo que puede pagar; nunca más que su capacidad
+  if(mod==='ABONO'){ abono = abonoDe(); razones.push(cap ? `Abono igual a su capacidad de pago (${money(cap)})` : `Abono de ${money(abono)} (cuota mínima; perfila al cliente para afinar)`); }
+  if(mod==='TOTAL' && cap && cap < valorCon(descuentoMaxPolitica(o,'TOTAL',1))){ mod = 'CUOTAS'; razones.push(`Su capacidad (${money(cap)} al mes) no alcanza para el pago total: se pasa a cuotas`); }
+  if(mod==='CUOTAS'){
+    n = 6;
+    if(cap){ const ok = CUOTAS_OPC.find(k=>valorCon(descuentoMaxPolitica(o,'CUOTAS',k))/k <= cap);
+      if(ok) n = ok; else { mod = 'ABONO'; abono = abonoDe(); razones.push(`Ni a ${CUOTAS_OPC.at(-1)} cuotas le alcanza: abono de su capacidad (${money(abono)})`); } }
+    else razones.push('Sin capacidad de pago registrada: 6 cuotas por defecto (perfila al cliente para afinar)');
+    while(mod==='CUOTAS' && n > 2 && valorCon(descuentoMaxPolitica(o,'CUOTAS',n))/n < S.politica.cuotaMin) n = CUOTAS_OPC[CUOTAS_OPC.indexOf(n)-1];
+    if(mod==='CUOTAS' && cap) razones.push(`${n} cuotas: la cuota cabe en su capacidad de ${money(cap)} al mes`);
+  }
+  if(mod==='ABONO') return {enf:r.enf, mod, n:1, abono, motivo, cap, dMin:0, dMax:0, vMin:abono, vMax:abono, razones};
+  const dMax = descuentoMaxPolitica(o, mod, n), dMin = Math.round(dMax * r.piso / 100);
+  razones.push(`Descuento desde ${pct(dMin,0)} (${r.piso} % del máximo) hasta ${pct(dMax,1)} (máximo de la política)`);
+  const atr = S.atrib[SES?.rol==='coordinador' ? 'coordinador' : 'asesor'];
+  if(SES?.rol!=='direccion' && dMin > atr) razones.push(`El mínimo ya supera tu atribución (${pct(atr,0)}): la oferta pasa a aprobación`);
+  const vMax = valorCon(dMin), vMin = valorCon(dMax);
+  return {enf:r.enf, mod, n, dMin, dMax, vMin, vMax, cuota: mod==='CUOTAS' ? Math.floor(vMax/n/1000)*1000 : vMax, cuotaMin: mod==='CUOTAS' ? Math.floor(vMin/n/1000)*1000 : vMin, motivo, cap, razones};
+}
+
+/* ---------------------------------------------------------------- GUIONES DE LLAMADA (fase 3.5)
+   La asesora experta (A12): guiones en una pestaña, varios según el tipo de cliente o el dueño de la cartera, con
+   apertura, perfilamiento, objeciones por tipo y reglas de cierre como lista de chequeo ("que el asesor confirme valor,
+   fecha y medio de pago antes de colgar"). Ayuda a los asesores nuevos. Cada empresa carga los suyos: estos textos son
+   EJEMPLOS de la demo, no de un cliente. aplica: GENERAL · MULTI (varias obligaciones o bancos) · ESPECIAL (jurídico). */
+const APLICA_GUION = {GENERAL:'Todos los clientes', MULTI:'Varias obligaciones o bancos', ESPECIAL:'Insolvencia, liquidación o PQR'};
+const GUIONES_EJEMPLO = [
+  {id:'GU1', nombre:'Guion general', aplica:'GENERAL',
+   apertura:'Buenos días, ¿hablo con [nombre del titular]? Mi nombre es [asesor], de [empresa]. Le llamo por la obligación que tenía con [banco], que hoy administra nuestra compañía. Esta llamada es grabada.',
+   perfil:['¿A qué se dedica actualmente?','¿Cuánto podría destinar al mes para ponerse al día?','¿Tiene ingresos adicionales (prima, arriendo, apoyo familiar)?','¿Qué le impidió seguir pagando?'],
+   objeciones:[{o:'No tengo dinero ahora', r:'Lo entiendo. Busquemos una cuota que sí pueda cumplir: ¿cuánto podría pagar al mes sin descuadrar sus gastos?'},
+     {o:'Esa deuda ya prescribió / ya no existe', r:'Su obligación fue adquirida por nuestra compañía y está vigente en nuestros registros. Le puedo enviar el soporte al correo.'},
+     {o:'Ya pagué', r:'Con gusto lo validamos. ¿Me indica la fecha, el valor y la cuenta? Si tiene el comprobante, lo cargamos ya mismo.'},
+     {o:'Llámeme después', r:'Claro. ¿Qué día y a qué hora lo encuentro con tiempo? Lo dejo agendado.'}],
+   cierre:['Confirmé el valor del pago','Confirmé la fecha del pago','Confirmé el medio de pago y la referencia','Confirmé el correo para enviar el acuerdo','Leí las condiciones (qué pasa si incumple)']},
+  {id:'GU2', nombre:'Cliente con varias obligaciones', aplica:'MULTI',
+   apertura:'Buenos días, ¿hablo con [nombre del titular]? Le llamo de [empresa]. Usted tiene [n] obligaciones con nosotros y quiero ayudarle a organizarlas en un solo plan.',
+   perfil:['¿Cuál de las obligaciones le preocupa más?','¿Prefiere cerrar primero la más pequeña o abonar a todas?','¿Cuánto puede destinar al mes en total?'],
+   objeciones:[{o:'No puedo con todas', r:'No tiene que ser todas a la vez: empecemos por una y dejamos agendada la siguiente.'},
+     {o:'Solo reconozco una', r:'Revisemos juntos cada obligación con su número y banco de origen; le envío el detalle al correo.'}],
+   cierre:['Dejé claro qué obligación cubre el acuerdo','Confirmé valor, fecha y medio de pago','Agendé la siguiente obligación','Confirmé el correo']},
+  {id:'GU3', nombre:'Insolvencia o proceso jurídico', aplica:'ESPECIAL',
+   apertura:'Buenos días, ¿hablo con [nombre del titular]? Le llamo de [empresa] para confirmar el estado de su proceso.',
+   perfil:['¿Tiene número de radicado del proceso?','¿Quién es su apoderado o el centro de conciliación?'],
+   objeciones:[{o:'Estoy en insolvencia, no me pueden llamar', r:'Tiene razón en que no podemos cobrarle mientras el proceso esté vigente. Solo necesito el radicado para registrarlo y suspender la gestión.'}],
+   cierre:['Registré el número de radicado','Registré el apoderado o centro de conciliación','Expliqué que la obligación sale de la gestión de cobro']},
+];
+/** Guion que corresponde al titular: jurídico si alguna obligación tiene estado especial, varias si tiene 2 o más, si no el general. */
+function guionPara(ced){
+  const gs = cfg().guiones, obs = IX.obsDe[ced] || [];
+  const tipo = obs.some(o=>o.esp) ? 'ESPECIAL' : obs.length > 1 ? 'MULTI' : 'GENERAL';
+  return gs.find(g=>g.aplica===tipo) || gs.find(g=>g.aplica==='GENERAL') || gs[0] || null;
 }

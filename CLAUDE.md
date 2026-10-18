@@ -124,6 +124,9 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Tolerancia del pago de promo sin acuerdo ($ 0), días de caída de la pasarela (1), reparto interno: lo que tiene
   acuerdo vigente se queda con su asesor, y piso de 90 % de descuento en las campañas por archivo.
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
+- Sugerencia de oferta por motivo de no pago (fase 3.4): enfoque y piso por motivo (`OFERTA_DEFECTO`, editable en
+  Políticas). Nadie dio esa tabla.
+- Guiones de llamada (fase 3.5): los textos de la demo son ejemplos; cada empresa carga los suyos.
 
 ## Consola de gestión de cobro (centro del aplicativo)
 
@@ -180,6 +183,18 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - Perfil de pago: `perfilEnGestion` (`t.perfil`). Confirmación de datos: `t.confirm`.
   - Usuarios: `activo(u)` y `asesoresDe` solo con activos; lo histórico (recaudo, gestiones) incluye a todos.
     `crearUsuario`, `cambiarActivo` y `repartirCasa`.
+- **Fase 3 (2026-10-18)**:
+  - Adjuntos: `guardarAdjuntos(files, ref, ced, categoria)` en `01-base.js`. El archivo va a IndexedDB
+    (`gc_adjuntos`) y los metadatos a `S.adjuntos` (`ref` = {tipo: titular|obligacion|acuerdo|excepcion|soporte, id}).
+    Tope `ADJ_MAX` 5 MB; tipos en `ADJ_TIPOS`. Si IndexedDB falla, queda solo el nombre (`guardado:false`).
+    Ficha → pestaña `docs` (`panelDocumentos`).
+  - PDF: jsPDF en `src/vendor/` (construir.py une `vendor/*.js` antes de los scripts y falla si alguno contiene
+    `</script`). `pdfAcuerdo(id)` en 06; usa Helvetica/Courier estándar (WinAnsi: tildes y ñ sí; emojis no).
+    `clausulaVigencia(a)` y `excepcionDeAcuerdo(a)` los comparten el documento en pantalla y el PDF.
+  - Oferta: `sugerenciaOferta(o)` en 03 (supuesto, `cfg().oferta`); `cajaSugerencia` / `aplicarSugerencia` en 06.
+  - Guiones: `cfg().guiones`, `guionPara(ced)` en 03; `bloqueGuion`, `listaCierre`, `cierreDe` en 08 (`G.guion`,
+    `G.chk`; `G.chk` se limpia al cambiar de subestado). La gestión guarda `g.cierre`.
+  - Informes: `informesDatos()` en 05 (mes en curso; el coordinador solo su casa).
 - **Reglas en `03-reglas.js`**: `avanceAcuerdo` ("N de M", vencidas = fecha < HOY sin cubrir), `estadoAcuerdoTxt`,
   `situacionOb` y `resumenObligaciones`. `cuotaOriginal` es **estimada en la demo**; en producción usar `o.cuotaOrig`
   del banco.

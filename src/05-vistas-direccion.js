@@ -361,7 +361,9 @@ VISTAS.politicas = function(){
       <div class="alerta al-menta" style="margin:12px 0 0">${svg('sms')}<div><b>SMS promo salta la tabla</b><p>Si el titular paga el valor exacto de una campaña vigente, el acuerdo se crea directo, sin escalar. Fuera de la vigencia vuelve la política.</p></div></div>`)}
   </div>
   ${tarjetaAlertas(editable)}
-  ${tarjetaReglas(editable)}`;
+  ${tarjetaReglas(editable)}
+  ${tarjetaOferta(editable)}
+  ${tarjetaGuiones(editable)}`;
 };
 function guardarPolitica(){
   $$('.pol').forEach(i=>{ S.politica.matriz[+i.dataset.i][+i.dataset.j] = clamp(+i.value||0, 0, 100); });
@@ -596,6 +598,69 @@ function tarjetaReglas(editable){
     </div>
     ${editable ? `<div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-sm" onclick="guardarReglas()">${svg('check')} Guardar reglas</button></div>` : ''}`);
 }
+/* fase 3.4: sugerencia de oferta por motivo de no pago. SUPUESTO del prototipo: nadie dio esta tabla. */
+function tarjetaOferta(editable){
+  const c = cfg().oferta; editable = editable && SES.rol==='direccion';
+  const fila = (m, r, i) => `<tr><td>${esc(m)}</td><td><select class="inp ofEnf" data-i="${i}" ${editable?'':'disabled'}>${Object.entries(ENFOQUES_OFERTA).map(([k,v])=>`<option value="${k}" ${r.enf===k?'selected':''}>${v}</option>`).join('')}</select></td>
+    <td><input class="inp num ofPiso" data-i="${i}" type="number" min="0" max="100" value="${r.piso}" ${editable?'':'disabled'} style="max-width:90px"></td></tr>`;
+  const motivos = motivosNP();
+  return card('Sugerencia de oferta por motivo de no pago', 'Supuesto del prototipo por validar con la directora: con qué empezar a ofrecer según el motivo y el perfil de pago', `
+    <p class="mini" style="margin-bottom:10px">El piso es el % del descuento máximo de la política desde el que se empieza a ofrecer. El rango nunca pasa el máximo de la política. Si el cliente tiene capacidad de pago registrada, se ajustan las cuotas a esa capacidad.</p>
+    <table class="t"><thead><tr><th>Motivo</th><th>Enfoque</th><th>Piso (%)</th></tr></thead><tbody>
+      ${motivos.map((m,i)=>fila(m, reglaOferta(m), i)).join('')}${fila('Sin motivo o motivo nuevo (regla general)', c.defecto, 'def')}</tbody></table>
+    ${editable ? `<button class="btn btn-bloque" style="margin-top:12px" onclick="guardarOferta()">${svg('check')} Guardar sugerencias</button>` : ''}`);
+}
+function guardarOferta(){
+  if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección cambia estas reglas.');
+  const c = cfg().oferta, motivos = motivosNP(), nuevas = {}, lee = i => ({enf:$(`.ofEnf[data-i="${i}"]`).value, piso:Number($(`.ofPiso[data-i="${i}"]`).value)});
+  const todas = [...motivos.map((m,i)=>[m, lee(i)]), ['__def', lee('def')]];
+  for(const [m, r] of todas){
+    if(!ENFOQUES_OFERTA[r.enf]) return toast('err','Enfoque no válido', m);
+    if(!Number.isInteger(r.piso) || r.piso < 0 || r.piso > 100) return toast('err','Piso no válido', `${m==='__def'?'Regla general':m}: entre 0 y 100`);
+  }
+  for(const [m, r] of todas) if(m!=='__def') nuevas[m] = r;
+  c.reglas = {...c.reglas, ...nuevas}; c.defecto = todas.at(-1)[1];
+  auditar(SES.id, 'Reglas', `Sugerencia de oferta actualizada (${motivos.length} motivos)`); guardar(); render(); toast('ok','Sugerencias guardadas','Aplican en el simulador desde ya');
+}
+/* fase 3.5: guiones de llamada. Cada empresa carga los suyos; los de la demo son de ejemplo. */
+function tarjetaGuiones(editable){
+  const gs = cfg().guiones; editable = editable && SES.rol==='direccion';
+  return card('Guiones de llamada', 'Salen plegados en "Ingresar gestión" según el tipo de cliente · los de la demo son textos de ejemplo', `
+    ${gs.map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:var(--azul)">${svg('documento')}</div><div class="item-b"><b>${esc(g.nombre)}</b><p>${esc(APLICA_GUION[g.aplica]||g.aplica)} · ${g.perfil.length} preguntas · ${g.objeciones.length} objeciones · ${g.cierre.length} puntos de cierre</p></div>
+      ${editable ? `<button class="btn btn-sec btn-xs" onclick="editarGuion('${g.id}')">${svg('engranaje')} Editar</button>` : ''}</div>`).join('') || vacio('Sin guiones')}
+    ${editable ? `<button class="btn btn-sec btn-bloque" style="margin-top:12px" onclick="editarGuion(null)">${svg('mas')} Nuevo guion</button>` : ''}`);
+}
+function editarGuion(id){
+  if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección edita los guiones.');
+  const g = cfg().guiones.find(x=>x.id===id) || {id:null, nombre:'', aplica:'GENERAL', apertura:'', perfil:[], objeciones:[], cierre:[]};
+  modal(`<div class="modal-h"><div><h3>${id?'Editar guion':'Nuevo guion'}</h3><p>Una línea por pregunta o punto de cierre · objeciones: "objeción | respuesta" por línea</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Nombre *</label><input class="inp" id="guN" value="${esc(g.nombre)}"></div>
+      <div class="campo"><label>Para</label><select class="inp" id="guA">${Object.entries(APLICA_GUION).map(([k,v])=>`<option value="${k}" ${g.aplica===k?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Apertura *</label><textarea class="inp" id="guAp" rows="3">${esc(g.apertura)}</textarea></div>
+      <div class="campo span2"><label>Preguntas de perfilamiento</label><textarea class="inp" id="guPf" rows="4">${esc(g.perfil.join('\n'))}</textarea></div>
+      <div class="campo span2"><label>Objeciones (objeción | respuesta)</label><textarea class="inp" id="guOb" rows="5">${esc(g.objeciones.map(x=>x.o+' | '+x.r).join('\n'))}</textarea></div>
+      <div class="campo span2"><label>Lista de cierre (antes de colgar)</label><textarea class="inp" id="guCi" rows="4">${esc(g.cierre.join('\n'))}</textarea></div>
+    </div></div>
+    <div class="modal-f">${id && cfg().guiones.length > 1 ? `<button class="btn btn-fu" onclick="borrarGuion('${id}')">${svg('x')} Quitar</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarGuion(${id?`'${id}'`:'null'})">${svg('check')} Guardar</button></div>`, 'lg');
+}
+function guardarGuion(id){
+  if(SES.rol!=='direccion') return;
+  const lineas = s => s.split('\n').map(x=>x.trim()).filter(Boolean);
+  const nombre = $('#guN').value.trim(), apertura = $('#guAp').value.trim();
+  if(!nombre || !apertura) return toast('err','Faltan datos','El nombre y la apertura son obligatorios.');
+  const objeciones = lineas($('#guOb').value).map(l=>{ const k = l.indexOf('|'); return k < 0 ? null : {o:l.slice(0,k).trim(), r:l.slice(k+1).trim()}; });
+  if(objeciones.some(x=>!x || !x.o || !x.r)) return toast('err','Objeción sin respuesta','Escribe cada objeción como "objeción | respuesta".');
+  const g = {id: id || 'GU'+Date.now().toString(36), nombre, aplica:$('#guA').value, apertura, perfil:lineas($('#guPf').value), objeciones, cierre:lineas($('#guCi').value)};
+  const gs = cfg().guiones, k = gs.findIndex(x=>x.id===id);
+  if(k >= 0) gs[k] = g; else gs.push(g);
+  auditar(SES.id, 'Guiones', `${id?'Editado':'Creado'}: ${nombre}`); guardar(); cerrarModal(); render(); toast('ok','Guion guardado', nombre);
+}
+function borrarGuion(id){
+  if(SES.rol!=='direccion') return;
+  const gs = cfg().guiones, g = gs.find(x=>x.id===id); if(!g || gs.length < 2) return;
+  cfg().guiones = gs.filter(x=>x.id!==id); auditar(SES.id, 'Guiones', `Quitado: ${g.nombre}`); guardar(); cerrarModal(); render(); toast('ok','Guion quitado', g.nombre);
+}
 function guardarReglas(confirmado){
   if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección cambia estas reglas.');
   const c = cfg(), n = Number($('#rgCuo')?.value ?? R._reglas?.n);
@@ -678,4 +743,93 @@ function extenderCampana(cid){
   (c.extensiones ||= []).push({de:c.hasta, a:h, ts:ahora(), u:SES.id}); const antes = c.hasta; c.hasta = h;
   auditar(SES.id, 'Campaña extendida', `${c.id}: del ${fecha(antes)} al ${fecha(h)}`); guardar(); cerrarModal(); render();
   toast('ok','Vigencia extendida', `${esc(c.nombre)} vence ahora el ${fecha(h)}`);
+}
+
+/* ---------------------------------------------------------------- INFORMES DE UN CLIC (fase 3.6)
+   La asesora experta (A20): "cuántos contactados, cuántos con acuerdo, por motivo de no pago, etc." en un clic.
+   Mes en curso (lo anterior solo tiene totales en la demo). El coordinador ve solo su casa. Cada informe se ve en
+   pantalla y se descarga en Excel; "Informe completo" baja todos en un solo libro, una hoja por informe. */
+function informesDatos(){
+  const per = PER_ACTUAL, cId = SES.rol==='coordinador' ? SES.casa : null;
+  const ases = S.usuarios.filter(u=>u.rol==='asesor' && (!cId || u.casa===cId));
+  const enMes = ts => iso(ts).startsWith(per), cn = id => casa(id)?.nombre || '—';
+  const vis = alcance(), obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && vis(o));
+  const R = [];
+  // 1 · contactabilidad
+  R.push({id:'cont', titulo:'Contactabilidad por asesor', desc:'Gestiones del mes, titulares gestionados y contacto', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'g', t:'Gestiones', num:1, tipo:'num'}, {k:'tit', t:'Titulares gestionados', num:1, tipo:'num'},
+    {k:'dir', t:'Contacto directo', num:1, tipo:'num'}, {k:'ind', t:'Contacto indirecto', num:1, tipo:'num'}, {k:'otros', t:'Sin contacto con el titular', num:1, tipo:'num'},
+    {k:'pc', t:'% contactabilidad', num:1, tipo:'pct'}, {k:'ef', t:'Efectivos', num:1, tipo:'num'}, {k:'pe', t:'% efectividad', num:1, tipo:'pct'}],
+    filas: ases.map(u=>{ const gs = S.gestiones.filter(g=>g.u===u.id && enMes(g.ts)), dir = gs.filter(esContactoDirecto).length, ind = gs.filter(g=>g.contacto==='TERCERO').length, ef = gs.filter(esEfectivo).length;
+      return {casa:cn(u.casa), asesor:u.nombre, g:gs.length, tit:unico(gs.map(g=>g.ced)).length, dir, ind, otros:gs.length-dir-ind, pc: gs.length ? dir/gs.length*100 : 0, ef, pe: dir ? ef/dir*100 : 0}; }),
+    totales:['g','tit','dir','ind','otros','ef']});
+  // 2 · acuerdos
+  R.push({id:'acu', titulo:'Acuerdos por asesor', desc:'Acuerdos creados en el mes, modalidad y cómo van', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Acuerdos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
+    {k:'tot', t:'Pago total', num:1, tipo:'num'}, {k:'cuo', t:'A cuotas', num:1, tipo:'num'}, {k:'abo', t:'Abono', num:1, tipo:'num'}, {k:'exc', t:'Por excepción', num:1, tipo:'num'},
+    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}],
+    filas: ases.map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts)), c = f => as.filter(f).length;
+      return {casa:cn(u.casa), asesor:u.nombre, n:as.length, valor:sum(as,a=>a.valor), tot:c(a=>a.modalidad==='TOTAL'), cuo:c(a=>a.modalidad==='CUOTAS'), abo:c(a=>a.modalidad==='ABONO'), exc:c(a=>a.origen==='EXCEPCION'),
+        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO')}; }),
+    totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc']});
+  // 3 · motivos de no pago (foto de la cartera, no del mes)
+  const motivos = unico([...motivosNP(), ...obs.map(o=>o.mnp).filter(Boolean)]);
+  const filaM = (m, l) => ({motivo:m, obs:l.length, tit:unico(l.map(o=>o.ced)).length, saldo:sum(l,o=>o.saldo), pct: obs.length ? l.length/obs.length*100 : 0, conAc:l.filter(o=>acuerdoVigente(o.id)).length});
+  R.push({id:'mnp', titulo:'Cartera por motivo de no pago', desc:'Foto de hoy: último motivo registrado en cada obligación', cols:[
+    {k:'motivo', t:'Motivo'}, {k:'obs', t:'Obligaciones', num:1, tipo:'num'}, {k:'tit', t:'Titulares', num:1, tipo:'num'}, {k:'saldo', t:'Saldo', num:1, tipo:'money'},
+    {k:'pct', t:'% de las obligaciones', num:1, tipo:'pct'}, {k:'conAc', t:'Con acuerdo vigente', num:1, tipo:'num'}],
+    filas: [...motivos.map(m=>filaM(m, obs.filter(o=>o.mnp===m))).filter(f=>f.obs), filaM('Sin motivo registrado', obs.filter(o=>!o.mnp))],
+    totales:['obs','saldo','conAc']});
+  // 4 · recaudo contra meta
+  R.push({id:'rec', titulo:'Recaudo contra meta', desc:'Recaudo del mes por asesor (lo de la pasarela cuenta cuando llega al banco)', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'rec', t:'Recaudo', num:1, tipo:'money'}, {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'cum', t:'% de la meta', num:1, tipo:'pct'}, {k:'act', t:'Estado'}],
+    filas: ases.map(u=>{ const rec = recaudoPeriodo(per, p=>p.asesor===u.id), meta = activo(u) ? metaAsesor(u.id).recaudo : 0;
+      return {casa:cn(u.casa), asesor:u.nombre, rec, meta, cum: meta ? rec/meta*100 : 0, act: activo(u) ? 'Activo' : 'Inactivo'}; }),
+    totales:['rec','meta']});
+  // 5 · promesas del mes
+  const proms = unico(S.gestiones.filter(g=>g.tip==='PRO' && enMes(g.ts)).map(g=>g.ced)).flatMap(c=>promesasDe(c)).filter(x=>enMes(x.g.ts));
+  R.push({id:'pro', titulo:'Promesas de pago', desc:'Promesas registradas en el mes y si se cumplieron', cols:[
+    {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
+    {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'},
+    {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
+    filas: ases.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente');
+      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
+    totales:['n','prom','cum','par','inc','vig','pag']});
+  // 6 · excepciones del mes
+  const casasV = S.casas.filter(c=>!cId || c.id===cId), exs = S.excepciones.filter(e=>enMes(e.ts) && (!cId || e.casa===cId));
+  R.push({id:'exc', titulo:'Excepciones por casa', desc:'Radicadas en el mes y su decisión', cols:[
+    {k:'casa', t:'Casa'}, {k:'n', t:'Radicadas', num:1, tipo:'num'}, {k:'apr', t:'Aprobadas', num:1, tipo:'num'}, {k:'neg', t:'Negadas', num:1, tipo:'num'}, {k:'rec', t:'Reconsideradas', num:1, tipo:'num'},
+    {k:'est', t:'En estudio', num:1, tipo:'num'}, {k:'cond', t:'Condonación aprobada', num:1, tipo:'money'}],
+    filas: casasV.map(c=>{ const l = exs.filter(e=>e.casa===c.id), k = s => l.filter(e=>e.estado===s).length;
+      return {casa:c.nombre, n:l.length, apr:k('APROBADO'), neg:k('NEGADO'), rec:k('RECONSIDERADO'), est:k('EN_ESTUDIO'), cond:sum(l.filter(e=>e.estado==='APROBADO'), e=>Math.max(0, e.propuesta.saldo - e.propuesta.valor))}; }).filter(f=>f.n || !cId),
+    totales:['n','apr','neg','rec','est','cond']});
+  return R;
+}
+VISTAS.informes = function(){
+  const R = informesDatos(), cId = SES.rol==='coordinador' ? SES.casa : null;
+  head('Informes de un clic', `${mesNombre(PER_ACTUAL)} hasta el ${fecha(HOY)}${cId ? ' · '+esc(casa(cId).nombre) : ' · todas las casas'}`,
+    `<button class="btn" onclick="informeCompleto()">${svg('descargar')} Informe completo (Excel)</button>`);
+  const resumen = {cont:f=>`${num(sum(f,x=>x.dir))} contactos directos de ${num(sum(f,x=>x.g))} gestiones`, acu:f=>`${num(sum(f,x=>x.n))} acuerdos por ${money(sum(f,x=>x.valor))}`,
+    mnp:f=>`${num(f.length-1)} motivos · ${num(f.at(-1)?.obs||0)} obligaciones sin motivo`, rec:f=>`${money(sum(f,x=>x.rec))} de ${money(sum(f,x=>x.meta))} de meta`,
+    pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum))} cumplidas · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
+  return `<div class="g-inf">${R.map((r,i)=>`<div class="card" style="animation-delay:${i*.05}s"><div class="card-h"><div><h2>${r.titulo}</h2><p>${r.desc}</p></div></div>
+    <div class="card-b"><div style="font-size:14px;font-weight:600;margin-bottom:12px">${resumen[r.id](r.filas)}</div>
+      <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${r.id}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${r.id}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
+    <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: lo que suma un informe es lo mismo que muestran Productividad, Acuerdos y el tablero.</p>`;
+};
+function verInforme(id){
+  const r = informesDatos().find(x=>x.id===id); if(!r) return;
+  modal(`<div class="modal-h"><div><h3>${r.titulo}</h3><p>${r.desc} · ${mesNombre(PER_ACTUAL)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">${tablaX('inf_'+id, r.cols, r.filas, {totales:r.totales, archivo:'informe_'+id+'_'+PER_ACTUAL, titulo:r.titulo})}</div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${id}')">${svg('descargar')} Excel</button></div>`, 'xl');
+}
+const hojaInforme = r => ({nombre:r.titulo, cols:r.cols.map(c=>({t:c.t, tipo:c.tipo||'txt'})), filas:r.filas.map(f=>r.cols.map(c=>f[c.k]))});
+function bajarInforme(id){
+  const r = informesDatos().find(x=>x.id===id); if(!r) return;
+  auditar(SES.id, 'Informe', `${r.titulo} · ${PER_ACTUAL}`); guardar();
+  descargar(`informe_${id}_${PER_ACTUAL}.xlsx`, libroExcel([hojaInforme(r)]), XL_TIPO);
+}
+function informeCompleto(){
+  const R = informesDatos(); auditar(SES.id, 'Informe', `Informe completo · ${PER_ACTUAL}`); guardar();
+  descargar(`informe_completo_${PER_ACTUAL}${SES.rol==='coordinador' ? '_'+SES.casa : ''}.xlsx`, libroExcel(R.map(hojaInforme)), XL_TIPO);
 }

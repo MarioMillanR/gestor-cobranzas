@@ -545,6 +545,26 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .perfil-f{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12.5px;color:var(--txt2)}
 .perfil-f svg{color:var(--azul);flex:none;margin-top:2px}
 .conf-ok{color:var(--menta);font-weight:700;font-size:10.5px}
+/* sugerencia de oferta (fase 3.4) */
+.sug{border:1px dashed var(--linea-f);border-radius:12px;padding:12px 14px;background:var(--sup2);font-size:12.5px}
+.sug b svg{vertical-align:-2px;color:var(--azul)}
+.sug p{margin:6px 0}
+.sug ul{margin:4px 0 8px 18px;color:var(--tenue)}
+/* guiones de llamada (fase 3.5) */
+.guion{border:1px solid var(--linea);border-radius:12px;background:var(--sup2);margin-bottom:12px}
+.guion>summary{cursor:pointer;padding:10px 14px;font-size:13px;list-style:none}
+.guion>summary svg{vertical-align:-2px;color:var(--azul)}
+.guion-b{padding:0 14px 14px}
+.guion-g{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:8px;font-size:13px}
+.guion-g .span2{grid-column:1/-1}
+.guion-g ul{margin:4px 0 0 18px}
+.obj{border-top:1px solid var(--linea-s);padding:6px 0}
+.obj summary{cursor:pointer;font-weight:600}
+.obj p{margin:4px 0 0 14px;color:var(--tenue)}
+.cierre{border:1px dashed var(--menta);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){.guion-g{grid-template-columns:1fr}}
+/* informes de un clic (fase 3.6) */
+.g-inf{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
 /* adjuntos (fase 3.1) */
 .adj-l{display:flex;flex-wrap:wrap;gap:6px}
 .adj{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);border-radius:9px;padding:4px 6px 4px 10px;background:var(--sup2);font-size:12.5px}

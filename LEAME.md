@@ -47,7 +47,9 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
 - ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
-- ⏳ Por aprobar: fases 3 y 4 de los 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
+- ✅ Fase 3 (2026-10-18): adjuntos reales, PDF del acuerdo, sugerencia de oferta (supuesto), guiones de llamada e
+  informes de un clic. Ver bitácora.
+- ⏳ Por aprobar: fase 4 de los 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
   (`docs/retroalimentacion-2026-10-17.md` y `-b.md`), entre ellos el error del correo y la dirección que se sobrescriben.
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
@@ -55,6 +57,41 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-18** · **Fase 3** (aprobada por Mario; él eligió adjuntos en el navegador y PDF real).
+  - **3.1 Adjuntos reales**:
+    - el archivo se guarda en el navegador (IndexedDB `gc_adjuntos`) y sus datos en `S.adjuntos`;
+    - PDF o imagen, máximo 5 MB por archivo; se ven y se descargan;
+    - van en la excepción (el comité los ve en su tarjeta), en el comprobante de pago (pestaña Pagos y ventana de
+      gestión) y en la pestaña nueva **Documentos** de la ficha (titular, obligación, acuerdo o excepción);
+    - cada equipo ve lo que se cargó en él; en producción irán a la nube.
+  - **3.2 PDF del acuerdo**:
+    - jsPDF 2.5.1 (MIT) incrustado en `src/vendor/`; `construir.py` lo une primero;
+    - PDF real con el logo, los colores de marca, el plan de cuotas, la referencia, la cláusula de vigencia y las firmas;
+    - si el acuerdo viene de una excepción, se titula "por excepción" y cita la excepción, quién la aprobó y cuándo;
+    - al aprobar una excepción se abre el acuerdo con su botón de PDF.
+    - De paso: el documento y el PDF usan la regla de vigencia del acuerdo o, si no la tiene, la vigente en Políticas
+      (antes decía 2 fijo), y el acuerdo que nace de una excepción guarda su regla.
+  - **3.4 Sugerencia de oferta (supuesto por validar)**:
+    - en el simulador, según el motivo de no pago y la capacidad de pago del perfil;
+    - rango de descuento desde un piso hasta el máximo de la política (nunca más), con el valor y la cuota;
+    - si la capacidad no alcanza, pasa a cuotas o a un abono de lo que puede pagar;
+    - "No reconoce la deuda" y "Pagó a un tercero" no ofrecen: primero validar;
+    - avisa si el mínimo ya supera la atribución del asesor;
+    - tabla por motivo editable en Políticas y marcada como supuesto.
+  - **3.5 Guiones de llamada**:
+    - plegados en "Ingresar gestión", elegidos solos: jurídico, varias obligaciones o general;
+    - apertura, perfilamiento, objeciones con su respuesta;
+    - lista de cierre ("antes de colgar") en promesas y negociaciones; no bloquea, queda registrada ("cierre 3 de 5");
+    - la dirección los crea y edita en Políticas; los de la demo son textos de ejemplo.
+  - **3.6 Informes de un clic** (menú de dirección y coordinador):
+    - contactabilidad, acuerdos, cartera por motivo de no pago, recaudo contra meta, promesas y excepciones;
+    - cada uno con "Ver" y "Excel", y un "Informe completo" con una hoja por informe;
+    - el coordinador ve solo su casa; los totales cuadran con Productividad, Acuerdos y el tablero.
+  - Pruebas: recorrido de botones de los 5 perfiles (611 clics, 0 errores), 28 tipificaciones (24 guardan, 4 abren el
+    simulador), PDF revisado como imagen, informes cruzados contra las otras pantallas y verificación independiente.
+  - Hallazgo de los datos de prueba (no corregido, para decidir con Mario): las 541 promesas sembradas no tienen valor
+    prometido, así que el informe de promesas muestra $ 0 en "valor prometido" salvo las nuevas.
 
 - **2026-10-18** · **Fase 5, grupo A** (aprobado por Mario, con supuestos marcados y configurables en Políticas).
   - **5.1 Pago de SMS promo sin acuerdo**: si el pago cubre el valor de la promoción vigente (menos la tolerancia,
