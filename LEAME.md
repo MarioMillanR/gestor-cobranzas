@@ -58,6 +58,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Celular y Paz y salvos** (Mario aprobó arreglar lo que había quedado anotado).
+  - **Celular**: la etiqueta del SMS promo se salía del borde porque su contenedor se encogía a 33 px. Ahora el bloque
+    del nombre ocupa todo el ancho, la etiqueta se parte en 2 líneas y las pestañas de la ficha se ven todas, sin
+    quedar escondidas a la derecha. Solo aplica a pantallas de 760 px o menos.
+  - **Paz y salvos** pasa de lista a tabla tipo Excel, con estado, titular, cédula, obligación, banco, fechas y motivo
+    de retención, sus botones (Revisar, Liberar y emitir, Emitir ya, Ver) y descarga en Excel con la cédula. Antes
+    mostraba solo los primeros 60.
+  - Pruebas: los botones de la tabla funcionan; recorrido de botones de recaudo y dirección sin errores; celular sin
+    nada fuera del borde.
+
 - **2026-10-18** · **Consola: Mi cartera, buscador, cédula y canal/teléfono** (reporte de Mario).
   - **Mi cartera ahora es un panel que se abre** (opción B, elegida por Mario):
     - botón "Mi cartera (N)" con el resumen de los filtros y un buscador siempre visible;

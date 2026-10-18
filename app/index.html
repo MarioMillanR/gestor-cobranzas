@@ -689,6 +689,9 @@ details.ant .mini{margin-top:3px}
 }
 @media (max-width:420px){ .k4,.k3,.k6,.k5{grid-template-columns:1fr} }
 
+/* celular (2026-10-18): las etiquetas de la ficha se parten en líneas y las pestañas se ven todas, sin quedar escondidas a la derecha */
+@media (max-width:760px){ .fcli-top>div:not(.ficha-av){flex:1 1 calc(100% - 80px)!important;min-width:0} .fcli-top .bdg,.fcab .bdg{white-space:normal;line-height:1.35;padding:3px 9px} .consola section .tabs{flex-wrap:wrap;overflow-x:visible} }
+
 </style>
 </head>
 <body>
@@ -4312,10 +4315,13 @@ VISTAS.pazysalvos = function(){
   </div>
   <div class="alerta al-azul">${svg('escudo')}<div><b>Doble validación antes de emitir</b><p>El sistema revisa que el pago aplicado iguale el valor acordado, que el acuerdo sea de pago total y que la tipificación del asesor coincida. Si algo no cuadra, el paz y salvo se retiene para revisión humana.</p></div></div>
   <div class="tabs">${[['PROGRAMADO','Programados'],['RETENIDO','Retenidos'],['EMITIDO','Emitidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?S.pys.length:S.pys.filter(p=>p.estado===k).length}</span></button>`).join('')}</div>
-  ${lista.length ? lista.slice(0,60).map((p,i)=>{ const t = tit(p.ced), o = ob(p.ob);
-    return `<div class="item" style="--i:${i};--c:${p.estado==='RETENIDO'?'var(--fucsia)':p.estado==='EMITIDO'?'var(--menta)':'var(--azul)'}"><div class="item-ic">${svg(p.estado==='RETENIDO'?'alerta':'pazysalvo')}</div>
-      <div class="item-b"><b>${esc(t.nombre)} · ${p.ob}</b><p>${esc(o.banco)} · pago del ${fecha(p.fechaPago)} · ${p.estado==='EMITIDO'?'emitido el':'emisión'} ${fecha(p.emision)}${p.motivo?` · <span class="neg">${esc(p.motivo)}</span>`:''}</p></div>
-      <div class="fila" style="gap:6px;flex:none">${p.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${p.ced}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${p.id}')">Liberar y emitir</button>`:''}${p.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${p.id}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${p.id}')">${svg('ojo')} Ver</button></div></div>`; }).join('') : card('Sin registros', '', vacio('No hay paz y salvos en este estado'))}`;
+  ${card(`Paz y salvos · ${({PROGRAMADO:'programados',RETENIDO:'retenidos',EMITIDO:'emitidos',TODOS:'todos'})[tab]}`, 'Con la cédula del titular, también en el Excel · clic en una fila para abrir el titular', lista.length ? tablaX('pys-'+tab, [
+    {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='RETENIDO'?'bdg-fucsia':f.estado==='EMITIDO'?'bdg-menta':'bdg-azul'}">${f.estadoN}</span>`},
+    {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'ob', t:'Obligación'}, {k:'banco', t:'Banco'},
+    {k:'fechaPago', t:'Fecha del pago', tipo:'fecha'}, {k:'emision', t:'Emisión', tipo:'fecha'}, {k:'motivo', t:'Motivo de retención'},
+    {k:'acc', t:'Acciones', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()">${f.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${f.ced}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${f.id}')">Liberar y emitir</button>`:''}${f.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${f.id}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${f.id}')">${svg('documento')} Ver</button></div>`}],
+    lista.map(p=>({id:p.id, estado:p.estado, estadoN:({PROGRAMADO:'Programado',RETENIDO:'Retenido',EMITIDO:'Emitido'})[p.estado]||p.estado, nombre:tit(p.ced).nombre, ced:p.ced, ob:p.ob, banco:ob(p.ob).banco, fechaPago:p.fechaPago, emision:p.emision, motivo:p.motivo||'', acc:''})),
+    {click:f=>`verTitular('${f.ced}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
 };
 function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); guardar(); render(); verPys(id); }
 function verPys(id){

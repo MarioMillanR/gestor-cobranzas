@@ -86,7 +86,8 @@ trivial: poner `[trivial]` en su mensaje.
   pantalla completa (`position:fixed`) dentro de la tarjeta. Usar `backwards`.
   Todo tablero tiene "Ver datos" descargable. Toda cantidad va con su valor en pesos.
   **Toda tabla de titulares lleva la cédula** (pedido de Mario 2026-10-18): `conCedula` en `tablaX` la agrega sola si
-  las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. Siempre como texto.
+  las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. Siempre como texto. Paz y salvos
+  también es `tablaX` (antes era una lista).
 - Cada perfil ve solo lo suyo (`alcance()`); para cambiar de perfil se cierra sesión.
 - Datos 100 % ficticios: empresas, bancos, personas. Nunca datos ni código de VANTAGE.
 - Reglas de negocio en `03-reglas.js`, separadas de las vistas: son las que pasarán a la API.
