@@ -108,9 +108,13 @@ Una entrada por avance, la más reciente arriba.
     - los informes no contaban a los coordinadores ni los acuerdos automáticos.
     - Además: recaudo ve el comprobante desde "Soportes por cruzar", el documento en pantalla dice "por excepción" y
       la cláusula del abono ya no habla de cuotas vencidas.
-    - **Por decidir con Mario**: el documento y el PDF muestran la regla de vigencia guardada en cada acuerdo, pero la
-      revisión automática aplica la regla vigente en Políticas a todos. Si se baja de 3 a 1, un acuerdo cuyo documento
-      dice "3 cuotas" se rompe con 1.
+    - **Decisión de Mario** sobre la vigencia: cada acuerdo se rompe con la regla que dice su documento, y el cambio
+      en Políticas aplica solo a los acuerdos nuevos.
+      - Los acuerdos sin regla propia (los 562 de los datos de demostración) siguen la regla de Políticas, que es la
+        que muestra su documento.
+      - Probado: un acuerdo con "3 cuotas" en su documento sigue vigente con la regla general en 1; los demás se
+        rompen y se recuperan como antes.
+      - Al cargar, el estado queda igual que antes del cambio (231 vigentes y 16 incumplidos).
     - Bajas sin corregir: el tipo de archivo se valida por la extensión que informa el navegador, y el guion jurídico
       sale si cualquier obligación del titular está en un estado especial.
 

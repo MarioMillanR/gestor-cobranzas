@@ -206,7 +206,7 @@ function aplicarPago(p, uId){
   }
   if(!cerrado){ o.saldo = Math.max(0, o.saldo - p.valor); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
-    if(cuotasQueRompen(ac) >= cfg().acuerdos.cuotasRompe) ac.estado = 'INCUMPLIDO';
+    if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
   /* la base maestra baja lo mismo que bajó el saldo: si había una diferencia por explicar, se conserva (auditoría) */
   o.saldoADA = (o.saldoADA ?? saldoAntes) - (saldoAntes - o.saldo);   // puede quedar negativa: la diferencia por explicar no se pierde
@@ -406,9 +406,13 @@ function cuotasQueRompen(a){
     enCamino = 0; if(c.fecha < lim) n++; }
   return n;
 }
+/* Decisión de Mario (2026-10-18): cada acuerdo se rompe con la regla que dice su documento (a.cuotasRompe, guardada
+   al crearlo). La regla de Políticas aplica a los acuerdos nuevos y a los que no tienen regla propia (los de los datos
+   de demostración), cuyo documento muestra justamente la regla vigente. n = regla general que se simula. */
+const reglaDeAcuerdo = (a, n = cfg().acuerdos.cuotasRompe) => a.cuotasRompe ?? n;
 function simularVigencias(n = cfg().acuerdos.cuotasRompe){
-  const rompe = S.acuerdos.filter(a=>a.estado==='VIGENTE' && cuotasQueRompen(a) >= n).map(a=>a.id);
-  const recupera = S.acuerdos.filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema && cuotasQueRompen(a) < n).map(a=>a.id);
+  const rompe = S.acuerdos.filter(a=>a.estado==='VIGENTE' && cuotasQueRompen(a) >= reglaDeAcuerdo(a, n)).map(a=>a.id);
+  const recupera = S.acuerdos.filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema && cuotasQueRompen(a) < reglaDeAcuerdo(a, n)).map(a=>a.id);
   return {rompe, recupera};
 }
 function revisarVigencias(n = cfg().acuerdos.cuotasRompe){
@@ -418,7 +422,7 @@ function revisarVigencias(n = cfg().acuerdos.cuotasRompe){
   recupera.forEach(id=>{ const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob);
     if(o && o.estado!=='PAGADA' && !acuerdoVigente(a.ob)){ a.estado = 'VIGENTE'; delete a.incumplidoTs; delete a.rotoPorSistema; o.estado = 'ACUERDO'; } });
   if(rompe.length || recupera.length){
-    auditar('SISTEMA', 'Vigencia de acuerdos', `${rompe.length} acuerdo(s) pasan a incumplido y ${recupera.length} vuelven a vigente (regla: ${n} cuota(s) vencida(s) hace más de ${GRACIA_DIAS} días)`);
+    auditar('SISTEMA', 'Vigencia de acuerdos', `${rompe.length} acuerdo(s) pasan a incumplido y ${recupera.length} vuelven a vigente (regla de cada acuerdo; sin regla propia: ${n} cuota(s) vencida(s) hace más de ${GRACIA_DIAS} días)`);
     indexar(); guardar(); }
   return rompe.length;
 }

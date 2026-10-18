@@ -164,6 +164,9 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - Vigencia: `revisarVigencias`, `simularVigencias` y `cuotasQueRompen`, con gracia `GRACIA_DIAS` y pagos por
     aplicar. Se marca `rotoPorSistema`, que se puede recuperar; `aplicarPago` lo reactiva. N vive en
     `S.cfg.acuerdos.cuotasRompe` y cada acuerdo guarda su `cuotasRompe`.
+  - **Decisión de Mario (2026-10-18)**: cada acuerdo se rompe con la regla de su documento
+    (`reglaDeAcuerdo(a)` = `a.cuotasRompe`, o la general si no tiene regla propia); el cambio en Políticas aplica
+    solo a los acuerdos nuevos.
   - Base maestra: `aplicarPago` conserva la diferencia (`saldoADA` puede quedar negativa).
   - Cierre: `cerrarMes`.
   - Metas por casa en `S.cfg.metas.casa[periodo][casa]` (`metaDe`, `metaBaseCasa`).

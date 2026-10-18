@@ -594,7 +594,7 @@ function tarjetaReglas(editable){
       <div class="campo span2"><label>Motivos de no pago (uno por línea)</label><textarea class="inp" id="rgMnp" rows="5" ${editable?'':'disabled'}>${esc(c.motivosNP.join('\n'))}</textarea></div>
       <div class="campo"><label>Cuotas vencidas sin pago que rompen un acuerdo</label>
         <input class="inp num" id="rgCuo" type="number" min="1" max="6" value="${c.acuerdos.cuotasRompe}" ${editable?'':'disabled'}>
-        <p class="mini" style="margin-top:4px">Con esa cantidad, el acuerdo pasa a incumplido y la obligación vuelve a gestión. Por defecto 2.</p></div>
+        <p class="mini" style="margin-top:4px">Con esa cantidad, el acuerdo pasa a incumplido y la obligación vuelve a gestión. Por defecto 2. Aplica a los acuerdos nuevos: cada acuerdo conserva la regla de su documento.</p></div>
     </div>
     ${editable ? `<div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-sm" onclick="guardarReglas()">${svg('check')} Guardar reglas</button></div>` : ''}`);
 }
@@ -670,8 +670,9 @@ function guardarReglas(confirmado){
   if(n !== c.acuerdos.cuotasRompe && !confirmado){                // primero mostrar el efecto y pedir confirmación
     const sim = simularVigencias(n); R._reglas = {n, aut};
     return modal(`<div class="modal-h"><div><h3>Cambiar la regla de vigencia</h3><p>De ${c.acuerdos.cuotasRompe} a ${n} cuota(s) vencida(s)</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-      <div class="modal-b"><p>Con la regla nueva, <b>${sim.rompe.length}</b> acuerdo(s) vigentes pasan a incumplido y <b>${sim.recupera.length}</b> que había roto la regla vuelven a vigente.</p>
-        <p class="mini" style="margin-top:8px">Solo se recuperan los que rompió la regla automática. Los acuerdos ya firmados conservan en su documento la regla con la que se crearon.</p></div>
+      <div class="modal-b"><p>La regla nueva aplica a los acuerdos que se creen desde hoy. Los acuerdos ya creados se rompen con la regla que dice su documento.</p>
+        <p style="margin-top:8px">Afecta ya a los <b>${num(S.acuerdos.filter(a=>a.cuotasRompe==null).length)}</b> acuerdo(s) sin regla propia (los de los datos de demostración): <b>${sim.rompe.length}</b> pasan a incumplido y <b>${sim.recupera.length}</b> que había roto la regla vuelven a vigente.</p>
+        <p class="mini" style="margin-top:8px">Solo se recuperan los que rompió la regla automática.</p></div>
       <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="cerrarModal();guardarReglas(true)">${svg('check')} Aplicar</button></div>`);
   }
   const tol = soloNum($('#rgTol')?.value ?? String(c.promo.tolerancia||0)), dias = Number($('#rgPas')?.value ?? c.pasarela.diasCaida);
