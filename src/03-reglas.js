@@ -442,7 +442,7 @@ function acuerdoPromoAutomatico(o, p){
     descPct: o.saldo ? Math.round((1 - valor/o.saldo)*1000)/10 : 0, valor, cuotas:[{n:1, fecha:p.fecha, valor, pagado:0}],
     estado:'VIGENTE', origen:'SMS_PROMO', aprobadoPor:'SISTEMA', correo:false, cuotasRompe:cfg().acuerdos.cuotasRompe, automatico:true};
   S.acuerdos.push(ac); o.estado = 'ACUERDO'; p.acuerdo = id; p.tipo = 'Pago total';
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:'SISTEMA', ts, contacto:'DIRECTO', tip:'SMP',
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:'SISTEMA', ts, contacto:'DIRECTO', tip:'SMP', canal:'Pago por pasarela (automático)',
     nota:`Acuerdo automático ${id}: pago de ${money(p.valor)} con la promoción "${pr.campana.nombre}" (valor ${money(pr.valor)}) sin acuerdo previo.`});
   auditar('SISTEMA', 'Acuerdo automático SMS promo', `${id} · ${o.id} · pago ${p.id} de ${money(p.valor)} cubre la promo de ${money(pr.valor)}`);
   return ac;

@@ -457,6 +457,7 @@ function sumarHabiles(f, n){ let d = aFecha(f), k = 0; while(k < n){ d = new Dat
    de promesasDe), el valor es lo pagado: así ninguna promesa cambia de estado. Si no, la cuota estimada de la
    obligación, sin pasar del saldo. Corre al arrancar y al reiniciar; solo toca promesas sin valor y las marca. */
 function completarPromesasDemo(){
+  if(S.demoPromesas) return 0;
   let n = 0;
   for(const g of S.gestiones){
     if(g.tip!=='PRO' || g.valor > 0 || !g.agenda) continue;
@@ -465,7 +466,7 @@ function completarPromesasDemo(){
     g.valor = pagado > 0 ? pagado : Math.max(1000, Math.min(cuotaOriginal(o), o.saldo > 0 ? Math.round(o.saldo/1000)*1000 : cuotaOriginal(o)));
     g.valorDemo = true; n++;
   }
-  if(n) guardar();
+  S.demoPromesas = true; guardar();
   return n;
 }
 
@@ -474,6 +475,7 @@ function completarPromesasDemo(){
    WhatsApp y el resto es llamada saliente a uno de los teléfonos del titular (elegido por el número de la gestión,
    siempre el mismo). Solo toca gestiones sin canal y las marca. */
 function completarGestionesDemo(){
+  if(S.demoCanal) return 0;   // una sola vez: las gestiones nuevas guardan su propio canal
   let n = 0;
   for(const g of S.gestiones){
     if(g.canal) continue;
@@ -482,6 +484,6 @@ function completarGestionesDemo(){
     if(!g.tel && tels.length) g.tel = tels[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % tels.length];
     g.canalDemo = true; n++;
   }
-  if(n) guardar();
+  S.demoCanal = true; guardar();
   return n;
 }

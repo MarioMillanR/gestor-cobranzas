@@ -415,10 +415,10 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .cola-btn{display:inline-flex;align-items:center;gap:8px}
 .cola-btn em{font-style:normal;font-family:var(--f-dato);font-size:12px;background:var(--txt-f);color:#fff;border-radius:20px;padding:1px 8px}
 .cola-btn .mini{margin-left:4px}
-.consola>.cola{position:absolute!important;left:0;top:0;z-index:40;width:min(360px,100%);max-height:calc(100vh - 150px)!important;
+.consola>.cola{position:absolute!important;left:0;top:0;z-index:16;width:min(360px,100%);max-height:calc(100vh - 150px)!important;
   transform:translateX(-12px);opacity:0;pointer-events:none;transition:transform var(--t-rapida),opacity var(--t-rapida)}
 .consola>.cola.on{transform:none;opacity:1;pointer-events:auto;box-shadow:0 18px 48px rgba(11,14,21,.18)}
-.cola-velo{position:absolute;inset:-8px;z-index:39;background:rgba(11,14,21,.12);border-radius:var(--radio);opacity:0;pointer-events:none;transition:opacity var(--t-rapida)}
+.cola-velo{position:absolute;inset:-8px;z-index:15;background:rgba(11,14,21,.12);border-radius:var(--radio);opacity:0;pointer-events:none;transition:opacity var(--t-rapida)}
 .cola-velo.on{opacity:1;pointer-events:auto}
 .cola-h h3 .btn-ic{width:28px;height:28px}
 .cola,.pgest{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);box-shadow:var(--sombra-s);position:sticky;top:calc(env(safe-area-inset-top,0px) + 74px);

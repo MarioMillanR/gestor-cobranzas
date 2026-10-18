@@ -35,11 +35,12 @@ const FILTROS_COLA = [['prioridad','Prioridad', x=>x.prio>=70], ['agenda','Agend
    (sin importar tildes ni mayúsculas), por cédula (con o sin puntos) o por número de obligación. */
 const normTxt = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 function coincideBusqueda(ced, q){
-  const n = normTxt(q); if(!n) return true;
-  const dig = n.replace(/[.\s,-]/g,'');
-  if(/^\d+$/.test(dig) && ced.includes(dig)) return true;
-  if(normTxt(tit(ced).nombre).includes(n)) return true;
-  return (IX.obsDe[ced]||[]).some(o=>normTxt(o.id)===n || String(o.numOrig||'').includes(dig));
+  const n = normTxt(q).replace(/\s+/g,' '); if(!n) return true;
+  if(!/[a-z0-9]/.test(n)) return false;                                  // solo signos: no es una búsqueda
+  const dig = n.replace(/[.\s,-]/g,''), esNum = /^\d+$/.test(dig);
+  if(esNum && dig.length >= 3 && (ced.includes(dig) || (IX.obsDe[ced]||[]).some(o=>String(o.numOrig||'').includes(dig)))) return true;
+  if(!esNum && normTxt(tit(ced).nombre).replace(/\s+/g,' ').includes(n)) return true;
+  return n.length >= 4 && (IX.obsDe[ced]||[]).some(o=>normTxt(o.id).includes(n.replace(/\s/g,'')));   // obligación: OB01344 u "ob013"
 }
 function filtrarCola(cola){
   const f = (FILTROS_COLA.find(x=>x[0]===(R.colaF||'prioridad')) || FILTROS_COLA[0])[2], q = (R.colaQ||'').trim();
@@ -61,16 +62,24 @@ function resultadosBusqueda(q){
 function buscarCola(v){
   R.colaQ = v; const cola = colaConsola(), lista = cola ? filtrarCola(cola) : resultadosBusqueda(v.trim());
   $('#colaL').innerHTML = itemsCola(lista);
-  const h = $('#colaTit'); if(h) h.textContent = v.trim() ? `${num(lista.length)} resultado(s) para "${v.trim()}"` : '';
+  const h = $('#colaTit'); if(h) h.textContent = textoBusqueda(v, lista, !!cola);
+  $$('.cola-f button').forEach(b=>b.classList.toggle('on', !v.trim() && b.dataset.k===(R.colaF||'prioridad')));
   abrirCola(true);   // los resultados salen en el panel; el campo de búsqueda conserva el cursor
 }
 /* Mi cartera como panel que se abre y se cierra sobre la ficha (opción B, decisión de Mario 2026-10-18): la ficha del
    cliente queda con todo el ancho. Se cierra al elegir un titular, con la X, con Escape o clic afuera. */
+const textoBusqueda = (v, lista, enCartera) => { const q = v.trim(); if(!q) return '';
+  if(!enCartera && q.length < 3) return 'Escribe al menos 3 caracteres (abajo, los consultados recientemente)';
+  return !enCartera && lista.length >= 60 ? `Se muestran los primeros 60 resultados para "${q}": escribe más para afinar` : `${num(lista.length)} resultado(s) para "${q}"`; };
 function abrirCola(abrir){
   R.colaAbierta = abrir; $('.cola')?.classList.toggle('on', abrir); $('.cola-velo')?.classList.toggle('on', abrir);
-  if(abrir) requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
+  if(!abrir) return;
+  const b = $('.cola-barra'), sup = $('.superior')?.offsetHeight || 0;
+  if(b){ const y = b.getBoundingClientRect().top + scrollY - sup - 8; if(Math.abs(scrollY - y) > 4) scrollTo({top:Math.max(0, y), behavior:'instant'}); }
+  const c = $('.cola'); if(c) c.style.maxHeight = Math.max(260, innerHeight - (c.getBoundingClientRect().top) - 12) + 'px';
+  requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
 }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && R.colaAbierta && !$('#modal.on')) abrirCola(false); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && R.colaAbierta && !$('#modal.on')) abrirCola(false); }, true);
 function selTitular(ced){
   if(bloqueoPorAlertas(ced)) return;
   const sc = $('#colaL')?.scrollTop || 0;
@@ -101,8 +110,8 @@ VISTAS.gestion = function(){
     <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
     <aside class="cola ${abierta?'on':''}" aria-label="${nomC}">
       <div class="cola-h"><h3>${nomC} <span>${cola ? num(cola.length)+' titulares' : ''}</span><button class="btn-ic" onclick="abrirCola(false)" aria-label="Cerrar">${svg('x')}</button></h3>
-        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
-        <div class="mini" id="colaTit">${(R.colaQ||'').trim() ? `${num(lista.length)} resultado(s) para "${esc(R.colaQ.trim())}"` : ''}</div></div>
+        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
+        <div class="mini" id="colaTit">${esc(textoBusqueda(R.colaQ||'', lista, !!cola))}</div></div>
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
     </aside>`; })()}
     <section style="min-width:0">${R.sel ? fichaCentro(R.sel) : card('Sin titular', '', vacio('Elige un titular de la lista', cola ? '' : 'Escribe al menos 3 caracteres para buscar.'))}</section>
@@ -471,7 +480,7 @@ function revisarAlertas(){
   if(nuevas.length) abrirAlertas();
 }
 setInterval(()=>{ if(SES?.rol==='asesor' && R.vista==='gestion'){ const a = $('.aviso-al'), html = avisoAlertas();
-  if(a) a.outerHTML = html || ''; else if(html) $('.consola')?.insertAdjacentHTML('beforebegin', html);
+  if(a) a.outerHTML = html || ''; else if(html) ($('.cola-barra') || $('.consola'))?.insertAdjacentHTML('beforebegin', html);
   revisarAlertas(); } }, 60000);
 function abrirAlertas(){
   const al = alertasDelDia(SES.id); al.forEach(x=>_alertasVistas.add(x.g.id));
@@ -481,7 +490,7 @@ function abrirAlertas(){
       <div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${esc(x.que)} · registrado el ${fechaHora(x.g.ts)} por ${esc(x.g.u===SES.id?'ti':usr(x.g.u).nombre)}</p></div>
       <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${x.ced}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
 }
-function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
+function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.colaQ = ''; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
 /** true si la política de bloqueo impide abrir ese titular (y avisa). */
 function bloqueoPorAlertas(ced){
   if(!SES || SES.rol!=='asesor' || !cfg().alertas.bloqueo) return false;

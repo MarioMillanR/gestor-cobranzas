@@ -428,10 +428,10 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .cola-btn{display:inline-flex;align-items:center;gap:8px}
 .cola-btn em{font-style:normal;font-family:var(--f-dato);font-size:12px;background:var(--txt-f);color:#fff;border-radius:20px;padding:1px 8px}
 .cola-btn .mini{margin-left:4px}
-.consola>.cola{position:absolute!important;left:0;top:0;z-index:40;width:min(360px,100%);max-height:calc(100vh - 150px)!important;
+.consola>.cola{position:absolute!important;left:0;top:0;z-index:16;width:min(360px,100%);max-height:calc(100vh - 150px)!important;
   transform:translateX(-12px);opacity:0;pointer-events:none;transition:transform var(--t-rapida),opacity var(--t-rapida)}
 .consola>.cola.on{transform:none;opacity:1;pointer-events:auto;box-shadow:0 18px 48px rgba(11,14,21,.18)}
-.cola-velo{position:absolute;inset:-8px;z-index:39;background:rgba(11,14,21,.12);border-radius:var(--radio);opacity:0;pointer-events:none;transition:opacity var(--t-rapida)}
+.cola-velo{position:absolute;inset:-8px;z-index:15;background:rgba(11,14,21,.12);border-radius:var(--radio);opacity:0;pointer-events:none;transition:opacity var(--t-rapida)}
 .cola-velo.on{opacity:1;pointer-events:auto}
 .cola-h h3 .btn-ic{width:28px;height:28px}
 .cola,.pgest{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);box-shadow:var(--sombra-s);position:sticky;top:calc(env(safe-area-inset-top,0px) + 74px);
@@ -1324,7 +1324,8 @@ const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f
 function conCedula(cols, filas){
   const m = filas.find(f=>f && f.ced); if(!m || cols.some(c=>c.k==='ced')) return cols;
   const i = cols.findIndex(c=>c.k==='nombre' || c.k==='titular');
-  const yaSeVe = i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced);
+  const unSoloTitular = filas.every(f=>!f?.ced || f.ced===m.ced);   // dentro de la ficha: ya está arriba
+  const yaSeVe = unSoloTitular || (i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced));
   const out = [...cols]; out.splice(i >= 0 ? i+1 : Math.min(1, out.length), 0, {k:'ced', t:'Cédula', ...(yaSeVe ? {soloXl:1} : {})});
   return out;
 }
@@ -2014,6 +2015,7 @@ function sumarHabiles(f, n){ let d = aFecha(f), k = 0; while(k < n){ d = new Dat
    de promesasDe), el valor es lo pagado: así ninguna promesa cambia de estado. Si no, la cuota estimada de la
    obligación, sin pasar del saldo. Corre al arrancar y al reiniciar; solo toca promesas sin valor y las marca. */
 function completarPromesasDemo(){
+  if(S.demoPromesas) return 0;
   let n = 0;
   for(const g of S.gestiones){
     if(g.tip!=='PRO' || g.valor > 0 || !g.agenda) continue;
@@ -2022,7 +2024,7 @@ function completarPromesasDemo(){
     g.valor = pagado > 0 ? pagado : Math.max(1000, Math.min(cuotaOriginal(o), o.saldo > 0 ? Math.round(o.saldo/1000)*1000 : cuotaOriginal(o)));
     g.valorDemo = true; n++;
   }
-  if(n) guardar();
+  S.demoPromesas = true; guardar();
   return n;
 }
 
@@ -2031,6 +2033,7 @@ function completarPromesasDemo(){
    WhatsApp y el resto es llamada saliente a uno de los teléfonos del titular (elegido por el número de la gestión,
    siempre el mismo). Solo toca gestiones sin canal y las marca. */
 function completarGestionesDemo(){
+  if(S.demoCanal) return 0;   // una sola vez: las gestiones nuevas guardan su propio canal
   let n = 0;
   for(const g of S.gestiones){
     if(g.canal) continue;
@@ -2039,7 +2042,7 @@ function completarGestionesDemo(){
     if(!g.tel && tels.length) g.tel = tels[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % tels.length];
     g.canalDemo = true; n++;
   }
-  if(n) guardar();
+  S.demoCanal = true; guardar();
   return n;
 }
 
@@ -2488,7 +2491,7 @@ function acuerdoPromoAutomatico(o, p){
     descPct: o.saldo ? Math.round((1 - valor/o.saldo)*1000)/10 : 0, valor, cuotas:[{n:1, fecha:p.fecha, valor, pagado:0}],
     estado:'VIGENTE', origen:'SMS_PROMO', aprobadoPor:'SISTEMA', correo:false, cuotasRompe:cfg().acuerdos.cuotasRompe, automatico:true};
   S.acuerdos.push(ac); o.estado = 'ACUERDO'; p.acuerdo = id; p.tipo = 'Pago total';
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:'SISTEMA', ts, contacto:'DIRECTO', tip:'SMP',
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:'SISTEMA', ts, contacto:'DIRECTO', tip:'SMP', canal:'Pago por pasarela (automático)',
     nota:`Acuerdo automático ${id}: pago de ${money(p.valor)} con la promoción "${pr.campana.nombre}" (valor ${money(pr.valor)}) sin acuerdo previo.`});
   auditar('SISTEMA', 'Acuerdo automático SMS promo', `${id} · ${o.id} · pago ${p.id} de ${money(p.valor)} cubre la promo de ${money(pr.valor)}`);
   return ac;
@@ -3869,7 +3872,7 @@ function confirmarNegociacion(){
     propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[]};
   S.excepciones.push(e);
   if(archivos?.length) guardarAdjuntos(archivos, {tipo:'excepcion', id:e.id}, o.ced, 'Soporte de excepción').then(()=>{ guardar(); if(R.vista==='comite') render(); });
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
   R.neg = null; R._negArch = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
 }
@@ -3878,7 +3881,7 @@ function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
   const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!tit(o.ced).email, cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${tit(o.ced).email ? "Enviado a "+tit(o.ced).email+"." : "No se envió: el titular no tiene correo activo."}`});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${tit(o.ced).email ? "Enviado a "+tit(o.ced).email+"." : "No se envió: el titular no tiene correo activo."}`});
   auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
   R.neg = null; R._negArch = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
@@ -4178,7 +4181,7 @@ function reenviarExcepcion(id){
   const nv = nivelAprobacion(o, e.propuesta.modalidad, e.propuesta.cuotas||1, d, 'asesor');
   e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
   e.estado = 'EN_ESTUDIO'; e.decisiones.push({ts:ahora(), u:SES.id, estado:'REENVIADA', nota:jus});
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', nota:`Excepción ${e.id} reenviada: ${pct(d,0)} (${money(valor)}). ${jus}`});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal:'Llamada saliente', nota:`Excepción ${e.id} reenviada: ${pct(d,0)} (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción reenviada', `${e.id} · ${pct(d,0)} · nivel ${e.nivel}`); indexar(); guardar(); cerrarModal(); render();
   toast('ok','Excepción reenviada', `${e.id} vuelve a estudio`);
 }
@@ -4403,11 +4406,12 @@ const FILTROS_COLA = [['prioridad','Prioridad', x=>x.prio>=70], ['agenda','Agend
    (sin importar tildes ni mayúsculas), por cédula (con o sin puntos) o por número de obligación. */
 const normTxt = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 function coincideBusqueda(ced, q){
-  const n = normTxt(q); if(!n) return true;
-  const dig = n.replace(/[.\s,-]/g,'');
-  if(/^\d+$/.test(dig) && ced.includes(dig)) return true;
-  if(normTxt(tit(ced).nombre).includes(n)) return true;
-  return (IX.obsDe[ced]||[]).some(o=>normTxt(o.id)===n || String(o.numOrig||'').includes(dig));
+  const n = normTxt(q).replace(/\s+/g,' '); if(!n) return true;
+  if(!/[a-z0-9]/.test(n)) return false;                                  // solo signos: no es una búsqueda
+  const dig = n.replace(/[.\s,-]/g,''), esNum = /^\d+$/.test(dig);
+  if(esNum && dig.length >= 3 && (ced.includes(dig) || (IX.obsDe[ced]||[]).some(o=>String(o.numOrig||'').includes(dig)))) return true;
+  if(!esNum && normTxt(tit(ced).nombre).replace(/\s+/g,' ').includes(n)) return true;
+  return n.length >= 4 && (IX.obsDe[ced]||[]).some(o=>normTxt(o.id).includes(n.replace(/\s/g,'')));   // obligación: OB01344 u "ob013"
 }
 function filtrarCola(cola){
   const f = (FILTROS_COLA.find(x=>x[0]===(R.colaF||'prioridad')) || FILTROS_COLA[0])[2], q = (R.colaQ||'').trim();
@@ -4429,16 +4433,24 @@ function resultadosBusqueda(q){
 function buscarCola(v){
   R.colaQ = v; const cola = colaConsola(), lista = cola ? filtrarCola(cola) : resultadosBusqueda(v.trim());
   $('#colaL').innerHTML = itemsCola(lista);
-  const h = $('#colaTit'); if(h) h.textContent = v.trim() ? `${num(lista.length)} resultado(s) para "${v.trim()}"` : '';
+  const h = $('#colaTit'); if(h) h.textContent = textoBusqueda(v, lista, !!cola);
+  $$('.cola-f button').forEach(b=>b.classList.toggle('on', !v.trim() && b.dataset.k===(R.colaF||'prioridad')));
   abrirCola(true);   // los resultados salen en el panel; el campo de búsqueda conserva el cursor
 }
 /* Mi cartera como panel que se abre y se cierra sobre la ficha (opción B, decisión de Mario 2026-10-18): la ficha del
    cliente queda con todo el ancho. Se cierra al elegir un titular, con la X, con Escape o clic afuera. */
+const textoBusqueda = (v, lista, enCartera) => { const q = v.trim(); if(!q) return '';
+  if(!enCartera && q.length < 3) return 'Escribe al menos 3 caracteres (abajo, los consultados recientemente)';
+  return !enCartera && lista.length >= 60 ? `Se muestran los primeros 60 resultados para "${q}": escribe más para afinar` : `${num(lista.length)} resultado(s) para "${q}"`; };
 function abrirCola(abrir){
   R.colaAbierta = abrir; $('.cola')?.classList.toggle('on', abrir); $('.cola-velo')?.classList.toggle('on', abrir);
-  if(abrir) requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
+  if(!abrir) return;
+  const b = $('.cola-barra'), sup = $('.superior')?.offsetHeight || 0;
+  if(b){ const y = b.getBoundingClientRect().top + scrollY - sup - 8; if(Math.abs(scrollY - y) > 4) scrollTo({top:Math.max(0, y), behavior:'instant'}); }
+  const c = $('.cola'); if(c) c.style.maxHeight = Math.max(260, innerHeight - (c.getBoundingClientRect().top) - 12) + 'px';
+  requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
 }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape' && R.colaAbierta && !$('#modal.on')) abrirCola(false); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && R.colaAbierta && !$('#modal.on')) abrirCola(false); }, true);
 function selTitular(ced){
   if(bloqueoPorAlertas(ced)) return;
   const sc = $('#colaL')?.scrollTop || 0;
@@ -4469,8 +4481,8 @@ VISTAS.gestion = function(){
     <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
     <aside class="cola ${abierta?'on':''}" aria-label="${nomC}">
       <div class="cola-h"><h3>${nomC} <span>${cola ? num(cola.length)+' titulares' : ''}</span><button class="btn-ic" onclick="abrirCola(false)" aria-label="Cerrar">${svg('x')}</button></h3>
-        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
-        <div class="mini" id="colaTit">${(R.colaQ||'').trim() ? `${num(lista.length)} resultado(s) para "${esc(R.colaQ.trim())}"` : ''}</div></div>
+        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
+        <div class="mini" id="colaTit">${esc(textoBusqueda(R.colaQ||'', lista, !!cola))}</div></div>
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
     </aside>`; })()}
     <section style="min-width:0">${R.sel ? fichaCentro(R.sel) : card('Sin titular', '', vacio('Elige un titular de la lista', cola ? '' : 'Escribe al menos 3 caracteres para buscar.'))}</section>
@@ -4839,7 +4851,7 @@ function revisarAlertas(){
   if(nuevas.length) abrirAlertas();
 }
 setInterval(()=>{ if(SES?.rol==='asesor' && R.vista==='gestion'){ const a = $('.aviso-al'), html = avisoAlertas();
-  if(a) a.outerHTML = html || ''; else if(html) $('.consola')?.insertAdjacentHTML('beforebegin', html);
+  if(a) a.outerHTML = html || ''; else if(html) ($('.cola-barra') || $('.consola'))?.insertAdjacentHTML('beforebegin', html);
   revisarAlertas(); } }, 60000);
 function abrirAlertas(){
   const al = alertasDelDia(SES.id); al.forEach(x=>_alertasVistas.add(x.g.id));
@@ -4849,7 +4861,7 @@ function abrirAlertas(){
       <div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${esc(x.que)} · registrado el ${fechaHora(x.g.ts)} por ${esc(x.g.u===SES.id?'ti':usr(x.g.u).nombre)}</p></div>
       <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${x.ced}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
 }
-function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
+function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.colaQ = ''; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
 /** true si la política de bloqueo impide abrir ese titular (y avisa). */
 function bloqueoPorAlertas(ced){
   if(!SES || SES.rol!=='asesor' || !cfg().alertas.bloqueo) return false;

@@ -70,8 +70,21 @@ Una entrada por avance, la más reciente arriba.
     aplicar, Promesas e indicadores; va como texto.
   - **Canal y teléfono**: las 6.299 gestiones de prueba no los tenían (esos campos existen desde la fase 1), por eso
     salían vacíos en "gestiones hoy" y "contactos directos". Se completan al arrancar, sin tocar el generador.
-  - Pruebas: 623 clics en los 5 perfiles sin errores, 28 tipificaciones y celular sin desbordes. La verificación
-    independiente está en curso.
+  - Pruebas: recorrido de botones de los 5 perfiles sin errores, 28 tipificaciones y celular sin desbordes.
+  - **Verificación independiente**: encontró 4 fallas medias y 8 bajas, todas corregidas.
+    - Dentro de la ficha, la cédula repetida en Pagos y Promesas creaba scroll; ahora en esas tablas sale solo en el
+      Excel, porque ya está arriba.
+    - El completado de canal y teléfono marcaba como "llamada" gestiones nuevas sin canal. Ahora corre una sola vez,
+      y el acuerdo, la excepción y el pago automático guardan su propio canal.
+    - El panel tapaba la barra superior y quedaba en parte fuera de la pantalla.
+    - Un Escape cerraba la ventana y el panel a la vez.
+    - El buscador: un signo devolvía toda la cartera, y una o dos cifras sueltas también; además faltaban los avisos
+      de "mínimo 3 caracteres" y "primeros 60".
+    - El filtro seguía resaltado mientras se buscaba.
+    - Ir a una alerta no limpiaba la búsqueda.
+    - El aviso de alertas del temporizador quedaba fuera de lugar.
+    - Fuera de este cambio, sin tocar: en celular se corta la etiqueta del SMS promo, y Paz y salvos es una lista, no
+      una tabla, así que no lleva columna de cédula.
 
 - **2026-10-18** · **Tres pendientes cortos cerrados** (decisiones de Mario).
   - La lista de chequeo "antes de colgar" sigue **opcional**: no impide guardar y queda registrado cuántos puntos

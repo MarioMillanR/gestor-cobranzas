@@ -225,7 +225,8 @@ const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f
 function conCedula(cols, filas){
   const m = filas.find(f=>f && f.ced); if(!m || cols.some(c=>c.k==='ced')) return cols;
   const i = cols.findIndex(c=>c.k==='nombre' || c.k==='titular');
-  const yaSeVe = i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced);
+  const unSoloTitular = filas.every(f=>!f?.ced || f.ced===m.ced);   // dentro de la ficha: ya está arriba
+  const yaSeVe = unSoloTitular || (i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced));
   const out = [...cols]; out.splice(i >= 0 ? i+1 : Math.min(1, out.length), 0, {k:'ced', t:'Cédula', ...(yaSeVe ? {soloXl:1} : {})});
   return out;
 }
