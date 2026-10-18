@@ -612,7 +612,7 @@ function tarjetaOferta(editable){
 }
 function guardarOferta(){
   if(SES.rol!=='direccion') return toast('err','Sin permiso','Solo la dirección cambia estas reglas.');
-  const c = cfg().oferta, motivos = motivosNP(), nuevas = {}, lee = i => ({enf:$(`.ofEnf[data-i="${i}"]`).value, piso:Number($(`.ofPiso[data-i="${i}"]`).value)});
+  const c = cfg().oferta, motivos = motivosNP(), nuevas = {}, lee = i => { const v = $(`.ofPiso[data-i="${i}"]`).value.trim(); return {enf:$(`.ofEnf[data-i="${i}"]`).value, piso: v==='' ? NaN : Number(v)}; };
   const todas = [...motivos.map((m,i)=>[m, lee(i)]), ['__def', lee('def')]];
   for(const [m, r] of todas){
     if(!ENFOQUES_OFERTA[r.enf]) return toast('err','Enfoque no válido', m);
@@ -752,6 +752,8 @@ function extenderCampana(cid){
 function informesDatos(){
   const per = PER_ACTUAL, cId = SES.rol==='coordinador' ? SES.casa : null;
   const ases = S.usuarios.filter(u=>u.rol==='asesor' && (!cId || u.casa===cId));
+  /* también gestionan los coordinadores y el sistema (acuerdos automáticos de SMS promo): van en filas aparte */
+  const gestores = [...ases, ...S.usuarios.filter(u=>u.rol==='coordinador' && (!cId || u.casa===cId)).map(u=>({...u, nombre:u.nombre+' (coordinador)'}))];
   const enMes = ts => iso(ts).startsWith(per), cn = id => casa(id)?.nombre || '—';
   const vis = alcance(), obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && vis(o));
   const R = [];
@@ -760,7 +762,7 @@ function informesDatos(){
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'g', t:'Gestiones', num:1, tipo:'num'}, {k:'tit', t:'Titulares gestionados', num:1, tipo:'num'},
     {k:'dir', t:'Contacto directo', num:1, tipo:'num'}, {k:'ind', t:'Contacto indirecto', num:1, tipo:'num'}, {k:'otros', t:'Sin contacto con el titular', num:1, tipo:'num'},
     {k:'pc', t:'% contactabilidad', num:1, tipo:'pct'}, {k:'ef', t:'Efectivos', num:1, tipo:'num'}, {k:'pe', t:'% efectividad', num:1, tipo:'pct'}],
-    filas: ases.map(u=>{ const gs = S.gestiones.filter(g=>g.u===u.id && enMes(g.ts)), dir = gs.filter(esContactoDirecto).length, ind = gs.filter(g=>g.contacto==='TERCERO').length, ef = gs.filter(esEfectivo).length;
+    filas: gestores.map(u=>{ const gs = S.gestiones.filter(g=>g.u===u.id && enMes(g.ts)), dir = gs.filter(esContactoDirecto).length, ind = gs.filter(g=>g.contacto==='TERCERO').length, ef = gs.filter(esEfectivo).length;
       return {casa:cn(u.casa), asesor:u.nombre, g:gs.length, tit:unico(gs.map(g=>g.ced)).length, dir, ind, otros:gs.length-dir-ind, pc: gs.length ? dir/gs.length*100 : 0, ef, pe: dir ? ef/dir*100 : 0}; }),
     totales:['g','tit','dir','ind','otros','ef']});
   // 2 · acuerdos
@@ -768,10 +770,11 @@ function informesDatos(){
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Acuerdos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'tot', t:'Pago total', num:1, tipo:'num'}, {k:'cuo', t:'A cuotas', num:1, tipo:'num'}, {k:'abo', t:'Abono', num:1, tipo:'num'}, {k:'exc', t:'Por excepción', num:1, tipo:'num'},
     {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}],
-    filas: ases.map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts)), c = f => as.filter(f).length;
+    filas: [...gestores, {id:'SISTEMA', nombre:'Sistema (acuerdo automático de SMS promo)', casa:cId}].map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts) && (u.id!=='SISTEMA' || !cId || a.casa===cId)), c = f => as.filter(f).length;
       return {casa:cn(u.casa), asesor:u.nombre, n:as.length, valor:sum(as,a=>a.valor), tot:c(a=>a.modalidad==='TOTAL'), cuo:c(a=>a.modalidad==='CUOTAS'), abo:c(a=>a.modalidad==='ABONO'), exc:c(a=>a.origen==='EXCEPCION'),
         vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO')}; }),
     totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc']});
+  R.at(-1).filas = R.at(-1).filas.filter(f=>f.n || !f.asesor.startsWith('Sistema'));
   // 3 · motivos de no pago (foto de la cartera, no del mes)
   const motivos = unico([...motivosNP(), ...obs.map(o=>o.mnp).filter(Boolean)]);
   const filaM = (m, l) => ({motivo:m, obs:l.length, tit:unico(l.map(o=>o.ced)).length, saldo:sum(l,o=>o.saldo), pct: obs.length ? l.length/obs.length*100 : 0, conAc:l.filter(o=>acuerdoVigente(o.id)).length});
@@ -792,7 +795,7 @@ function informesDatos(){
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
     {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'},
     {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
-    filas: ases.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente');
+    filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente');
       return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
     totales:['n','prom','cum','par','inc','vig','pag']});
   // 6 · excepciones del mes

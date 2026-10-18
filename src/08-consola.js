@@ -312,6 +312,7 @@ function guardarGestionConsola(siguiente){
   if(G.tip==='PRO' && !(G.valor > 0)) return toast('err','Falta el valor prometido');
   if(t.conf && G.sp && !(G.valor > 0)) return toast('err','Escribe el valor pagado','Recaudo lo necesita para cruzar el soporte con el extracto.');
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
+  if(t.conf && G.sp && adjInvalido(G.spFile)) return toast('err','Comprobante no válido', adjInvalido(G.spFile));
   if(['NEG','RCL','INS','LIQ'].includes(G.tip) && !(G.nota||'').trim()) return toast('err','Escribe la observación','Este resultado necesita el detalle de lo que dijo el titular.');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
     : t.agenda ? `${G.tip==='VLL' ? 'Volver a llamar' : t.n+': volver a llamar'} el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.`
@@ -609,7 +610,7 @@ async function adjuntarDocumento(ced){
   const f = $('#dcArch')?.files; if(!f?.length) return toast('err','Elige al menos un archivo');
   const [tipo, id] = $('#dcRef').value.split('|');
   const n = await guardarAdjuntos(f, {tipo, id}, ced, $('#dcCat').value);
-  guardar(); render(); if(n.length) toast('ok','Documentos adjuntos', `${n.length} archivo(s) guardado(s)`);
+  guardar(); render(); const ok = n.filter(m=>m.guardado).length; if(ok) toast('ok','Documentos adjuntos', `${ok} archivo(s) guardado(s)`);
 }
 
 /* ---------------------------------------------------------------- GUION Y LISTA DE CIERRE EN LA GESTIÓN (fase 3.5)
@@ -620,7 +621,7 @@ function bloqueGuion(ced){
   const g = gs.find(x=>x.id===G.guion) || guionPara(ced); if(!g) return '';
   return `<details class="guion" ${G.guionAbierto?'open':''} ontoggle="G.guionAbierto=this.open"><summary>${svg('documento',14)} <b>Guion de llamada:</b> ${esc(g.nombre)} <span class="mini">· ${esc(APLICA_GUION[g.aplica]||'')}</span></summary>
     <div class="guion-b">
-      ${gs.length > 1 ? `<div class="campo" style="max-width:340px"><label>Usar otro guion</label><select class="inp" onchange="G.guion=this.value;G.guionAbierto=true;pintarPanel()">${gs.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div>` : ''}
+      ${gs.length > 1 ? `<div class="campo" style="max-width:340px"><label>Usar otro guion</label><select class="inp" onchange="G.guion=this.value;G.guionAbierto=true;G.chk=[];pintarPanel()">${gs.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div>` : ''}
       <div class="guion-g">
         <div><div class="ante">1 · Apertura</div><p>${esc(g.apertura)}</p></div>
         <div><div class="ante">2 · Perfilamiento</div><ul>${g.perfil.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -630,7 +631,7 @@ function bloqueGuion(ced){
 const guionActual = ced => cfg().guiones.find(x=>x.id===G.guion) || guionPara(ced);
 function listaCierre(ced){
   const g = guionActual(ced); if(!g?.cierre?.length) return '';
-  G.chk ||= [];
+  G.chk = (G.chk||[]).filter(i=>i < g.cierre.length);
   return `<div class="cierre"><div class="ante">Antes de colgar · ${esc(g.nombre)}</div>${g.cierre.map((x,i)=>`<label class="tx-chk"><input type="checkbox" ${G.chk.includes(i)?'checked':''} onchange="G.chk=this.checked?[...new Set([...G.chk,${i}])]:G.chk.filter(k=>k!==${i});pintarPanel()"> ${esc(x)}</label>`).join('')}
     <span class="mini">${G.chk.length} de ${g.cierre.length} confirmados</span></div>`;
 }

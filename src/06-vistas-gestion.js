@@ -199,7 +199,7 @@ function cajaSugerencia(o, promo){
   const s = sugerenciaOferta(o);
   const cuerpo = s.enf==='VALIDAR' ? '<p><b>No ofrecer todavía.</b></p>'
     : s.mod==='ABONO' ? `<p><b>Abono de ${money(s.abono)}</b> para mantener el contacto.</p>`
-    : `<p><b>${s.mod==='TOTAL' ? 'Pago total' : s.n+' cuotas'}</b> · ofrecer desde <b class="dato">${money(s.vMax)}</b> (${pct(s.dMin,0)}) hasta <b class="dato">${money(s.vMin)}</b> (${pct(s.dMax,1)})${s.mod==='CUOTAS' ? ` · cuota de ${money(s.cuota)} a ${money(s.cuotaMin)}` : ''}</p>`;
+    : `<p><b>${s.mod==='TOTAL' ? 'Pago total' : s.n+' cuotas'}</b> · ofrecer desde <b class="dato">${money(s.vMax)}</b> (${pct(s.dMin,0)}) hasta <b class="dato">${money(s.vMin)}</b> (${pct(s.dMax,1)})${s.mod==='CUOTAS' ? ` · cuota de hasta ${money(s.cuota)} (con el mínimo descuento) a ${money(s.cuotaMin)}` : ''}</p>`;
   return `<div class="sug"><div class="fila-sp"><b>${svg('info',14)} Sugerencia de oferta</b><span class="bdg bdg-gris" title="Regla del prototipo por validar con la directora; se edita en Políticas">Supuesto</span></div>${cuerpo}
     <ul>${s.razones.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
     ${s.enf!=='VALIDAR' ? `<button type="button" class="btn btn-sec btn-xs" onclick="aplicarSugerencia()">${svg('check')} Aplicar sugerencia (empieza por el mínimo descuento)</button>` : ''}</div>`;
@@ -234,7 +234,7 @@ function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${tit(o.ced).email ? "Enviado a "+tit(o.ced).email+"." : "No se envió: el titular no tiene correo activo."}`});
   auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
-  R.neg = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
+  R.neg = null; R._negArch = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
 
 /* ---------------------------------------------------------------- acuerdos del titular */
@@ -256,7 +256,7 @@ function verDocAcuerdo(id, recien){
   modal(`<div class="modal-h"><div><h3>${recien?'Acuerdo creado y enviado':'Acuerdo de pago'}</h3><p>${recien?`Se envió a ${esc(t.email || 'sin correo registrado')} con la referencia de pago`:esc(a.id)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${recien?`<div class="alerta al-menta">${svg('correo')}<div><b>Correo enviado (simulado en la demo)</b><p>El titular recibe el acuerdo con su número, el plan de pagos y la referencia para pagar en línea: el pago llega identificado solo.</p></div></div>`:''}
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
-      <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">ACUERDO DE PAGO</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
+      <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">${excepcionDeAcuerdo(a) ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO'}</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
       <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
@@ -269,23 +269,33 @@ function verDocAcuerdo(id, recien){
 }
 
 const clausulaVigencia = a => { const n = a.cuotasRompe ?? cfg().acuerdos.cuotasRompe;
+  if(a.modalidad==='ABONO') return 'Es un abono a capital: baja el saldo y el valor restante sigue en gestión de cobro.';
   return a.modalidad==='TOTAL' ? 'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.'
     : `Si queda con ${n} cuota${n>1?'s':''} vencida${n>1?'s':''} sin pago, el acuerdo queda incumplido y el saldo vuelve a su valor original menos lo pagado.`; };
 /** Texto de la excepción de la que nace un acuerdo (o '' si no viene de una). */
 function excepcionDeAcuerdo(a){
   if(a.origen!=='EXCEPCION') return '';
   const e = S.excepciones.find(x=>x.acuerdo===a.id), d = e?.decisiones.filter(x=>x.estado==='APROBADO').pop();
-  return e ? `aprobado en la excepción ${e.id}${d ? ` el ${fecha(d.ts)} por ${usr(d.u).nombre}` : ''}` : `aprobado por el comité (${usr(a.aprobadoPor).nombre})`;
+  if(e) return `aprobado en la excepción ${e.id}${d ? ` el ${fecha(d.ts)} por ${usr(d.u).nombre}` : ''}`;
+  const ap = S.usuarios.find(u=>u.id===a.aprobadoPor);
+  return ap && ['direccion','coordinador'].includes(ap.rol) ? `aprobado por ${ap.nombre}` : 'aprobado por el comité de excepciones';
 }
 
 /* ---------------------------------------------------------------- PDF del acuerdo (fase 3.2, decisión de Mario 2026-10-18)
    PDF real con jsPDF incrustado (src/vendor, sin internet): fuente estándar Helvetica, colores DATAMARK360 y el logo
    dibujado en vectores. Sirve para todo acuerdo; si viene de una excepción aprobada, lo dice y cita la excepción. */
+/* Helvetica estándar solo escribe Latin-1 (WinAnsi): las letras de otros alfabetos se pasan a su base sin tilde y lo
+   demás a "?" para que el PDF nunca salga ilegible (verificación fase 3). */
+const WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const PDF_BASE = {'Ł':'L','ł':'l','Đ':'D','đ':'d','Ħ':'H','ħ':'h','ı':'i','Œ':'OE','œ':'oe'};
+const pdfTxt = s => Array.from(String(s ?? '')).map(ch => ch.charCodeAt(0) <= 0xFF || WINANSI_EXTRA.includes(ch) ? ch : PDF_BASE[ch] || (ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x00-\xFF]/g,'') || '?')).join('');
 function pdfAcuerdo(id){
   const a = S.acuerdos.find(x=>x.id===id); if(!a) return;
   if(!window.jspdf?.jsPDF) return toast('err','No se pudo generar el PDF','Falta la librería de PDF en este archivo.');
   const o = ob(a.ob), t = tit(a.ced), exc = excepcionDeAcuerdo(a);
   const doc = new window.jspdf.jsPDF({unit:'mm', format:'letter', compress:true}), W = 215.9, M = 18, ancho = W - 2*M;
+  const _text = doc.text.bind(doc); doc.text = (s, ...r) => _text(Array.isArray(s) ? s.map(pdfTxt) : pdfTxt(s), ...r);
+  const _split = doc.splitTextToSize.bind(doc); doc.splitTextToSize = (s, ...r) => _split(pdfTxt(s), ...r);
   const TXT = [57,66,79], OSC = [11,14,21], MENTA = [0,168,118], LINEA = [213,217,224], TENUE = [121,130,143];
   let y = 0;
   const salto = h => { if(y + h > 262){ doc.addPage(); y = 20; } };
@@ -345,6 +355,7 @@ function panelPagos(ced, obs){
 function cargarSoporte(ced){
   const v = soloNum($('#spV').value), obId = $('#spOb').value, a = S.asig[obId];
   if(v <= 0) return toast('err','Escribe el valor del pago');
+  const malo = adjInvalido($('#spA').files[0]); if(malo) return toast('err','Comprobante no válido', malo);
   const spId = 'SP'+String(S.seq.sop++).padStart(6,'0'), arch = $('#spA').files;
   S.soportes.push({id:spId, ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:arch[0]?.name || `soporte_${ced}.jpg`});
   if(arch?.length) guardarAdjuntos(arch, {tipo:'soporte', id:spId}, ced, 'Comprobante de pago').then(()=>{ guardar(); render(); });

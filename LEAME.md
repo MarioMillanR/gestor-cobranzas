@@ -92,6 +92,27 @@ Una entrada por avance, la más reciente arriba.
     simulador), PDF revisado como imagen, informes cruzados contra las otras pantallas y verificación independiente.
   - Hallazgo de los datos de prueba (no corregido, para decidir con Mario): las 541 promesas sembradas no tienen valor
     prometido, así que el informe de promesas muestra $ 0 en "valor prometido" salvo las nuevas.
+  - **Verificación independiente**: encontró 2 fallas altas, 5 medias y 7 bajas, todas corregidas salvo la que es una
+    decisión de negocio:
+    - la sugerencia podía dejar la cuota por encima de la capacidad de pago y aun así decir que cabía;
+    - con piso 100 % podía pasar el máximo de la política, y en saldos pequeños dejaba el simulador bloqueado.
+      Ahora el plazo se elige con la cuota más alta (la del mínimo descuento, con el residuo); si no cabe, pasa a
+      abono, y si el saldo no alcanza para cuotas, a pago total.
+      Probado en 1.527 obligaciones con 7 escenarios: 0 casos fuera de regla.
+    - la lista de cierre conservaba las marcas al cambiar de guion;
+    - el acuerdo ficticio por excepción citaba a una asesora como "comité";
+    - un comprobante no válido creaba igual el soporte;
+    - avisos contradictorios al adjuntar;
+    - letras fuera del alfabeto latino se veían ilegibles en el PDF;
+    - un piso vacío se guardaba como 0;
+    - los informes no contaban a los coordinadores ni los acuerdos automáticos.
+    - Además: recaudo ve el comprobante desde "Soportes por cruzar", el documento en pantalla dice "por excepción" y
+      la cláusula del abono ya no habla de cuotas vencidas.
+    - **Por decidir con Mario**: el documento y el PDF muestran la regla de vigencia guardada en cada acuerdo, pero la
+      revisión automática aplica la regla vigente en Políticas a todos. Si se baja de 3 a 1, un acuerdo cuyo documento
+      dice "3 cuotas" se rompe con 1.
+    - Bajas sin corregir: el tipo de archivo se valida por la extensión que informa el navegador, y el guion jurídico
+      sale si cualquier obligación del titular está en un estado especial.
 
 - **2026-10-18** · **Fase 5, grupo A** (aprobado por Mario, con supuestos marcados y configurables en Políticas).
   - **5.1 Pago de SMS promo sin acuerdo**: si el pago cubre el valor de la promoción vigente (menos la tolerancia,

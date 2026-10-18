@@ -419,6 +419,8 @@ async function guardarAdjuntos(files, ref, ced, categoria){
   if(creados.some(m=>!m.guardado)) toast('warn', 'Solo se guardó el nombre', 'Este navegador no permite guardar archivos (modo privado).');
   return creados;
 }
+/** Motivo por el que un archivo no se puede adjuntar, o '' si sirve. */
+const adjInvalido = f => !f ? '' : !ADJ_TIPOS.includes(f.type) ? `${f.name}: solo PDF o imagen (JPG, PNG, WEBP)` : f.size > ADJ_MAX ? `${f.name}: pasa de 5 MB` : '';
 const adjuntosDe = (pred) => (S.adjuntos||[]).filter(pred);
 const tamTxt = b => b > 1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' : Math.max(1, Math.round(b/1024))+' KB';
 function listaAdjuntos(lista, vacioTxt='Sin documentos adjuntos'){

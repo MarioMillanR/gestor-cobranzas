@@ -489,29 +489,41 @@ const CUOTAS_OPC = [2,3,4,5,6,8,10,12,18,24];
 const reglaOferta = motivo => (motivo && cfg().oferta.reglas[motivo]) || cfg().oferta.defecto;
 /** Sugerencia para la obligación: {enf, mod, n, dMin, dMax, vMin, vMax, cuota, abono, motivo, cap, razones[]}. */
 function sugerenciaOferta(o){
-  const t = tit(o.ced), motivo = o.mnp || null, r = reglaOferta(motivo), cap = +(t.perfil?.cap) || 0, razones = [];
+  const t = tit(o.ced), motivo = o.mnp || null, r = reglaOferta(motivo), cap = +(t.perfil?.cap) || 0, razones = [], cMin = S.politica.cuotaMin;
   razones.push(motivo ? `Motivo de no pago: ${motivo}` : 'Sin motivo de no pago registrado (regla general)');
   if(r.enf==='VALIDAR') return {enf:'VALIDAR', motivo, cap, razones:[...razones, 'Antes de ofrecer, valida la deuda o pide el soporte del pago que dice haber hecho.']};
-  const valorCon = (d) => Math.round(o.saldo*(1-d/100)/1000)*1000;
+  const valorCon = d => Math.round(o.saldo*(1-d/100)/1000)*1000;
+  const pisoDe = dMax => Math.min(dMax, Math.floor(dMax * r.piso / 100));          // nunca por encima del máximo (verificación)
+  /* plan a cuotas empezando por el mínimo descuento: la cuota más alta (la última lleva el residuo) y la más baja */
+  const planDe = k => { const dMax = descuentoMaxPolitica(o,'CUOTAS',k), dMin = pisoDe(dMax), vMax = valorCon(dMin), vMin = valorCon(dMax), base = Math.floor(vMax/k/1000)*1000;
+    return {k, dMax, dMin, vMax, vMin, base, alta: vMax - base*(k-1), baja: Math.floor(vMin/k/1000)*1000}; };
+  const abonoDe = () => Math.min(o.saldo, cap || cMin);   // lo que puede pagar; nunca más que su capacidad
   let mod = r.enf, n = 1, abono = 0;
-  const abonoDe = () => Math.min(o.saldo, cap || S.politica.cuotaMin);   // lo que puede pagar; nunca más que su capacidad
-  if(mod==='ABONO'){ abono = abonoDe(); razones.push(cap ? `Abono igual a su capacidad de pago (${money(cap)})` : `Abono de ${money(abono)} (cuota mínima; perfila al cliente para afinar)`); }
-  if(mod==='TOTAL' && cap && cap < valorCon(descuentoMaxPolitica(o,'TOTAL',1))){ mod = 'CUOTAS'; razones.push(`Su capacidad (${money(cap)} al mes) no alcanza para el pago total: se pasa a cuotas`); }
+  if(mod==='TOTAL' && cap && cap < valorCon(pisoDe(descuentoMaxPolitica(o,'TOTAL',1)))){ mod = 'CUOTAS'; razones.push(`Su capacidad (${money(cap)} al mes) no alcanza para el pago total: se pasa a cuotas`); }
   if(mod==='CUOTAS'){
-    n = 6;
-    if(cap){ const ok = CUOTAS_OPC.find(k=>valorCon(descuentoMaxPolitica(o,'CUOTAS',k))/k <= cap);
-      if(ok) n = ok; else { mod = 'ABONO'; abono = abonoDe(); razones.push(`Ni a ${CUOTAS_OPC.at(-1)} cuotas le alcanza: abono de su capacidad (${money(abono)})`); } }
-    else razones.push('Sin capacidad de pago registrada: 6 cuotas por defecto (perfila al cliente para afinar)');
-    while(mod==='CUOTAS' && n > 2 && valorCon(descuentoMaxPolitica(o,'CUOTAS',n))/n < S.politica.cuotaMin) n = CUOTAS_OPC[CUOTAS_OPC.indexOf(n)-1];
-    if(mod==='CUOTAS' && cap) razones.push(`${n} cuotas: la cuota cabe en su capacidad de ${money(cap)} al mes`);
+    const planes = CUOTAS_OPC.map(planDe), validos = planes.filter(p=>p.base >= cMin);   // la cuota al aplicar no baja de la mínima
+    if(!validos.length){
+      if(cap && cap < valorCon(pisoDe(descuentoMaxPolitica(o,'TOTAL',1)))){ mod = 'ABONO'; abono = abonoDe(); razones.push(`El saldo es pequeño para cuotas y su capacidad no alcanza el pago total: abono de lo que puede pagar`); }
+      else { mod = 'TOTAL'; razones.push(`El saldo es pequeño: ni a 2 cuotas llega a la cuota mínima (${money(cMin)}); se sugiere pago total`); } }
+    else if(cap){
+      if(cap < cMin){ mod = 'ABONO'; abono = abonoDe(); razones.push(`Su capacidad (${money(cap)}) es menor que la cuota mínima (${money(cMin)}): abono de lo que puede pagar`); }
+      else { const ok = validos.find(p=>p.alta <= cap);
+        if(ok){ n = ok.k; razones.push(`${n} cuotas: aun empezando por el mínimo descuento, la cuota más alta (${money(ok.alta)}) cabe en su capacidad de ${money(cap)}`); }
+        else { mod = 'ABONO'; abono = abonoDe(); razones.push(`Ni a ${validos.at(-1).k} cuotas le alcanza: abono de su capacidad (${money(abono)})`); } }
+    } else { n = (validos.find(p=>p.k===6) || validos.at(-1)).k; razones.push(`Sin capacidad de pago registrada: ${n} cuotas por defecto (perfila al cliente para afinar)`); }
   }
-  if(mod==='ABONO') return {enf:r.enf, mod, n:1, abono, motivo, cap, dMin:0, dMax:0, vMin:abono, vMax:abono, razones};
-  const dMax = descuentoMaxPolitica(o, mod, n), dMin = Math.round(dMax * r.piso / 100);
-  razones.push(`Descuento desde ${pct(dMin,0)} (${r.piso} % del máximo) hasta ${pct(dMax,1)} (máximo de la política)`);
+  if(mod==='ABONO'){
+    if(r.enf==='ABONO'){ abono = abonoDe(); razones.push(cap ? `Abono igual a su capacidad de pago (${money(cap)})` : `Abono de ${money(abono)} (cuota mínima; perfila al cliente para afinar)`); }
+    return {enf:r.enf, mod, n:1, abono, motivo, cap, dMin:0, dMax:0, vMin:abono, vMax:abono, razones};
+  }
+  const dMax = descuentoMaxPolitica(o, mod, n), dMin = pisoDe(dMax), vMax = valorCon(dMin), vMin = valorCon(dMax);
+  if(!S.politica.activa || dMax <= 0) razones.push('La política de descuentos del mes está apagada: la oferta va sin descuento');
+  else razones.push(`Descuento desde ${pct(dMin,0)} (${r.piso} % del máximo) hasta ${pct(dMax,1)} (máximo de la política)`);
   const atr = S.atrib[SES?.rol==='coordinador' ? 'coordinador' : 'asesor'];
   if(SES?.rol!=='direccion' && dMin > atr) razones.push(`El mínimo ya supera tu atribución (${pct(atr,0)}): la oferta pasa a aprobación`);
-  const vMax = valorCon(dMin), vMin = valorCon(dMax);
-  return {enf:r.enf, mod, n, dMin, dMax, vMin, vMax, cuota: mod==='CUOTAS' ? Math.floor(vMax/n/1000)*1000 : vMax, cuotaMin: mod==='CUOTAS' ? Math.floor(vMin/n/1000)*1000 : vMin, motivo, cap, razones};
+  const pl = mod==='CUOTAS' ? planDe(n) : null;
+  if(pl && pl.baja < cMin) razones.push(`Si subes al descuento máximo, la cuota baja de la mínima (${money(cMin)}): usa menos cuotas`);
+  return {enf:r.enf, mod, n, dMin, dMax, vMin, vMax, cuota: pl ? pl.alta : vMax, cuotaMin: pl ? pl.baja : vMin, motivo, cap, razones};
 }
 
 /* ---------------------------------------------------------------- GUIONES DE LLAMADA (fase 3.5)
