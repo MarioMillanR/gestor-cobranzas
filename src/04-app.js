@@ -40,7 +40,8 @@ function contador(clave){
   return 0;
 }
 function excepcionesPara(u){
-  return S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && (u.rol==='direccion' || u.rol==='admin' ? e.nivel==='direccion' : u.rol==='coordinador' ? e.nivel==='coordinador' && e.casa===u.casa : false));
+  /* la dirección también decide las de nivel coordinador de casas sin coordinador (equipo interno) */
+  return S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && (u.rol==='direccion' || u.rol==='admin' ? (e.nivel==='direccion' || (e.nivel==='coordinador' && !tieneCoordinador(e.casa))) : u.rol==='coordinador' ? e.nivel==='coordinador' && e.casa===u.casa : false));
 }
 /** Qué obligaciones ve el usuario (alcance por perfil). */
 function alcance(u=SES){
@@ -178,7 +179,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar();
+  cargarEstado(); indexar(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);

@@ -56,6 +56,42 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Fase de correcciones** (aprobada por Mario, sale de la trazabilidad).
+
+  Contradicciones corregidas:
+  - **Excepciones**: las del equipo interno (sin coordinador) las decide la dirección.
+  - **SMS promo**: solo la dirección y una persona autorizada, que se elige en Políticas.
+  - **Capital**: aplicar todo a capital queda marcado como supuesto.
+  - **Base maestra**: un pago ya no borra la diferencia con ella.
+  - **Cierre de mes**: guarda de verdad la foto, vuelve a validar los puntos y no cierra un mes que no ha terminado.
+  - **Paz y salvo**: valida la vigencia de la promoción y queda retenido si no la encuentra.
+  - **Vigencia de acuerdos**: con N cuotas vencidas sin pago (N en Políticas, por defecto 2) el acuerdo pasa a
+    incumplido. Detalles de la regla:
+    - da 5 días de gracia y descuenta los pagos y soportes que ya llegaron y faltan por aplicar;
+    - un pago que lo pone al día lo reactiva;
+    - cambiar N muestra el efecto y pide confirmación, y lo que rompió la regla se recupera si N sube;
+    - el acuerdo roto queda como prioridad para renegociar;
+    - el estado dice por qué sigue vigente (pago por aplicar o días de gracia).
+
+  Lista de acuerdos:
+  - valor de la cuota mensual;
+  - obligación, banco y cédula bajo el titular, y como columnas en el Excel (`soloXl` en tablaX).
+
+  Completado:
+  - correo y dirección con tipo y baja con motivo, que pasa al histórico;
+  - "promesas hoy" en la jornada;
+  - meta de recaudo por casa, guardada por mes: la meta total pasa a ser la suma de las casas, más el ranking de
+    casas y la meta en Reparto.
+
+  Propuesta: nueva **Fase 5** con lo no capturado, por priorizar.
+
+  Verificación:
+  - recorrido de botones de los 5 perfiles (575 clics, 0 errores; repetido en 3 perfiles después de las correcciones);
+  - 28 tipificaciones;
+  - la verificación independiente reprodujo el valor de cuota de 562 acuerdos, las metas por casa y las promesas
+    sin diferencias. Encontró 11 problemas, todos corregidos y probados. El más grave: la regla de vigencia rompía
+    acuerdos que ya tenían el pago recibido por aplicar.
+
 - **2026-10-18** · **Trazabilidad de requisitos** (`docs/trazabilidad-requisitos-2026-10-18.md`).
   - Por qué: Mario preguntó si se estaban integrando con cuidado las tres fuentes (directora, asesora experta de
     otra empresa, asesora independiente). Respuesta honesta: la directora nunca se había cruzado punto por punto.

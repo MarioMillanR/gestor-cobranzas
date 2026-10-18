@@ -206,9 +206,9 @@ function confirmarNegociacion(){
 }
 function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
-  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:true};
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!tit(o.ced).email, cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. Enviado a ${tit(o.ced).email}.`});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${tit(o.ced).email ? "Enviado a "+tit(o.ced).email+"." : "No se envió: el titular no tiene correo activo."}`});
   auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
   R.neg = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
@@ -218,7 +218,7 @@ function panelAcuerdos(obs){
   const acs = obs.flatMap(o=>acuerdosDe(o.id)).sort((a,b)=>b.ts-a.ts);
   if(!acs.length) return card('Acuerdos', '', vacio('Sin acuerdos de pago', 'Se crean desde la pestaña Negociar.'));
   return acs.map((a,i)=>{ const pag = sum(a.cuotas,c=>c.pagado), p = pag/a.valor*100, av = avanceAcuerdo(a);
-    return card(`${a.id} · ${a.modalidad==='TOTAL'?'Pago total':a.modalidad==='CUOTAS'?a.cuotas.length+' cuotas':'Abono'}`, `${fechaHora(a.ts)} · ${esc(usr(a.u).nombre)} · origen ${({POLITICA:'política',EXCEPCION:'excepción aprobada',SMS_PROMO:'SMS promo'})[a.origen]} · referencia ${a.ref}`, `
+    return card(`${a.id} · ${a.ob} · ${a.modalidad==='TOTAL'?'Pago total':a.modalidad==='CUOTAS'?a.cuotas.length+' cuotas de '+money(a.cuotas[0].valor):'Abono'}`, `${fechaHora(a.ts)} · ${esc(usr(a.u).nombre)} · origen ${({POLITICA:'política',EXCEPCION:'excepción aprobada',SMS_PROMO:'SMS promo'})[a.origen]} · referencia ${a.ref}`, `
       <div class="dl"><div class="dt"><div class="dt-l">Saldo base</div><div class="dt-v">${money(a.saldoBase)}</div></div><div class="dt"><div class="dt-l">Descuento</div><div class="dt-v">${pct(a.descPct,0)}</div></div>
         <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div></div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div>
         <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''} sin pago` : 'sin cuotas vencidas'}</div></div></div>
@@ -229,7 +229,7 @@ function panelAcuerdos(obs){
 }
 function verDocAcuerdo(id, recien){
   const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
-  modal(`<div class="modal-h"><div><h3>${recien?'Acuerdo creado y enviado':'Acuerdo de pago'}</h3><p>${recien?`Se envió a ${esc(t.email)} con la referencia de pago`:esc(a.id)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+  modal(`<div class="modal-h"><div><h3>${recien?'Acuerdo creado y enviado':'Acuerdo de pago'}</h3><p>${recien?`Se envió a ${esc(t.email || 'sin correo registrado')} con la referencia de pago`:esc(a.id)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${recien?`<div class="alerta al-menta">${svg('correo')}<div><b>Correo enviado (simulado en la demo)</b><p>El titular recibe el acuerdo con su número, el plan de pagos y la referencia para pagar en línea: el pago llega identificado solo.</p></div></div>`:''}
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">ACUERDO DE PAGO</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
@@ -238,10 +238,10 @@ function verDocAcuerdo(id, recien){
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#00E5A0"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
-      <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':'Si incumple dos cuotas, el acuerdo se anula y el saldo vuelve a su valor original menos lo pagado.'}</p>
+      <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':`Si queda con ${a.cuotasRompe ?? 2} cuota${(a.cuotasRompe ?? 2)>1?'s':''} vencida${(a.cuotasRompe ?? 2)>1?'s':''} sin pago, el acuerdo queda incumplido y el saldo vuelve a su valor original menos lo pagado.`}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="toast('ok','Correo reenviado','${esc(t.email)}')">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="${t.email ? `toast('ok','Correo reenviado','${esc(t.email)}')` : `toast('err','Sin correo activo','Registra un correo con Localizado → Nuevo correo')`}">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
 }
 
 /* ---------------------------------------------------------------- pagos y soportes del titular */
@@ -278,8 +278,8 @@ function panelContacto(t){
   return `<div class="grid2">${card('Datos del titular', 'Se pide el mínimo necesario (Habeas Data)', `<div class="dl">
       ${t.tels.map((x,i)=>`<div class="dt"><div class="dt-l">Teléfono ${i+1} · ${esc(tipoTel(t,x))}</div><div class="dt-v">${esc(x)}</div></div>`).join('')}
       ${t.telsBaja?.length ? `<div class="dt" style="grid-column:span 2"><div class="dt-l">Teléfonos dados de baja</div>${bajasTel(t)}</div>` : ''}
-      <div class="dt" style="grid-column:span 2"><div class="dt-l">Correo</div><div class="dt-v" style="font-size:13px">${esc(t.email)}</div>${anteriores(t.emailsAnt, 'correo')}</div>
-      <div class="dt" style="grid-column:span 2"><div class="dt-l">Dirección</div><div class="dt-v" style="font-size:13px">${esc(t.direccion)} · ${esc(t.ciudad)}</div>${anteriores(t.direccionesAnt, 'dirección')}</div></div>`)}
+      <div class="dt" style="grid-column:span 2"><div class="dt-l">Correo</div><div class="dt-v" style="font-size:13px">${esc(t.email || 'sin correo registrado')}</div>${anteriores(t.emailsAnt, 'correo')}</div>
+      <div class="dt" style="grid-column:span 2"><div class="dt-l">Dirección</div><div class="dt-v" style="font-size:13px">${t.direccion ? esc(t.direccion)+' · ' : '<span class="neg">Sin dirección activa</span> · '}${esc(t.ciudad)}</div>${anteriores(t.direccionesAnt, 'dirección')}</div></div>`)}
     ${card('Terceros contactados', 'Nombre y parentesco son obligatorios al registrar un tercero', t.terceros.length ? t.terceros.map((x,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(x.nombre)}</b><p>${esc(x.parentesco)} · ${fechaHora(x.ts)}</p></div></div>`).join('')
       : (()=>{ const gs = (IX.obsDe[t.ced]||[]).flatMap(o=>gestionesDe(o.id)).filter(g=>g.tercero); return gs.length ? gs.slice(-6).reverse().map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(g.tercero)}</b><p>${esc(g.parentesco)} · ${fechaHora(g.ts)}</p></div></div>`).join('') : vacio('Sin terceros registrados'); })())}</div>`;
 }
@@ -301,14 +301,16 @@ VISTAS.acuerdos = function(){
   </div>
   <div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
-    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${f.ced}</div>`}, {k:'modalidadN', t:'Modalidad'},
+    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">C.C. ${f.ced} · ${f.ob} · ${esc(f.banco)}</div>`},
+    {k:'ced', t:'Cédula', soloXl:1}, {k:'ob', t:'Obligación', soloXl:1}, {k:'banco', t:'Banco', soloXl:1}, {k:'modalidadN', t:'Modalidad'},
+    {k:'cuota', t:'Valor de la cuota', num:1, tipo:'money', html:f=>`<b>${money(f.cuota)}</b><div class="mini">${f.total>1?'mensual':'pago único'}</div>`},
     {k:'avanceN', t:'Cuotas pagas', val:f=>f.pagas/(f.total||1), html:f=>`<b>${f.avanceN}</b>${barra(f.pagas/(f.total||1)*100, f.vencidas?'var(--fucsia)':'var(--menta)', 0)}`},
     {k:'vencidas', t:'Cuotas vencidas', num:1, tipo:'num', html:f=>f.vencidas?`<b class="neg">${num(f.vencidas)}</b>`:'<span class="mini">0</span>'},
     {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estadoC}">${esc(f.estadoN)}</span>`},
     {k:'origenN', t:'Origen'}, {k:'casaN', t:'Casa'}, {k:'asesorN', t:'Asesor'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''}],
     lista.map(a=>{ const pc = proximaCuota(a), av = avanceAcuerdo(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
-      avanceN:av.texto, pagas:av.pagas, total:av.total, vencidas: a.estado==='CUMPLIDO' ? 0 : av.vencidas, estadoN:estadoAcuerdoTxt(a), estadoC:colEstadoAcuerdo(a), orden:a.estado==='VIGENTE' ? (av.vencidas ? 0 : 1) : a.estado==='INCUMPLIDO' ? 2 : 3,
+      ob:a.ob, banco:ob(a.ob)?.banco||'', cuota:(pc || a.cuotas[0]).valor, avanceN:av.texto, pagas:av.pagas, total:av.total, vencidas: a.estado==='CUMPLIDO' ? 0 : av.vencidas, estadoN:estadoAcuerdoTxt(a), estadoC:colEstadoAcuerdo(a), orden:a.estado==='VIGENTE' ? (av.vencidas ? 0 : 1) : a.estado==='INCUMPLIDO' ? 2 : 3,
       origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null}; })
     .sort((a,b)=>a.orden-b.orden || b.vencidas-a.vencidas || (a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${f.ced}')`, totales:['valor','pagado']}), {flush:true})}`;
 };
@@ -316,7 +318,7 @@ VISTAS.acuerdos = function(){
 /* ================================================================ COMITÉ DE EXCEPCIONES */
 VISTAS.comite = function(){
   const pend = excepcionesPara(SES).sort((a,b)=>a.ts-b.ts), dir = SES.rol==='direccion' || SES.rol==='admin';
-  const otras = dir ? S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && e.nivel==='coordinador') : [];
+  const otras = dir ? S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && e.nivel==='coordinador' && tieneCoordinador(e.casa)) : [];
   const hist = S.excepciones.filter(e=>e.estado!=='EN_ESTUDIO' && (dir || e.casa===SES.casa)).sort((a,b)=>b.ts-a.ts);
   const aprob = hist.filter(e=>e.estado==='APROBADO').length;
   head(dir ? 'Comité de excepciones' : 'Excepciones por aprobar', dir ? 'Negociaciones que superan la política o las atribuciones' : `Lo que supera la atribución de los asesores de ${esc(casa(SES.casa).nombre)}`);

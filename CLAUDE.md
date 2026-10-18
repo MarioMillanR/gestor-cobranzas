@@ -154,6 +154,18 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     Bloqueo en `S.cfg.alertas.bloqueo`, que se activa en Políticas.
   - Seguimiento: `promesasDe`, canal (`CANALES`), `detallePromo`, `verCuentasPago`.
   - Teléfonos: `t.telInfo` (tipo) y `t.telsBaja` (nunca se borran; al reactivar se marcan con `reactivado`).
+- **Fase de correcciones (2026-10-18)**:
+  - Excepciones: `tieneCoordinador`; casa sin coordinador → dirección.
+  - SMS promo: `puedePromo` y `S.cfg.promo.autorizado` (solo un coordinador; lo elige la dirección en Políticas).
+  - Vigencia: `revisarVigencias`, `simularVigencias` y `cuotasQueRompen`, con gracia `GRACIA_DIAS` y pagos por
+    aplicar. Se marca `rotoPorSistema`, que se puede recuperar; `aplicarPago` lo reactiva. N vive en
+    `S.cfg.acuerdos.cuotasRompe` y cada acuerdo guarda su `cuotasRompe`.
+  - Base maestra: `aplicarPago` conserva la diferencia (`saldoADA` puede quedar negativa).
+  - Cierre: `cerrarMes`.
+  - Metas por casa en `S.cfg.metas.casa[periodo][casa]` (`metaDe`, `metaBaseCasa`).
+  - Correo y dirección: `abrirBajaDato`/`darBajaDato`; `emailTipo`/`direccionTipo`.
+  - tablaX: columnas `soloXl`, que solo salen en el Excel.
+  - La auditoría automática va a nombre de `'SISTEMA'`.
 - **Reglas en `03-reglas.js`**: `avanceAcuerdo` ("N de M", vencidas = fecha < HOY sin cubrir), `estadoAcuerdoTxt`,
   `situacionOb` y `resumenObligaciones`. `cuotaOriginal` es **estimada en la demo**; en producción usar `o.cuotaOrig`
   del banco.

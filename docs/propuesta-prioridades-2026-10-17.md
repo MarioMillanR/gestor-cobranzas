@@ -80,6 +80,45 @@ Decisiones técnicas que Mario debe tomar antes de esta fase (el prototipo es un
 En la versión de la Dra. Liliana (cartera castigada) varias de estas reglas van ligadas a la política de saldos que
 ella aún no ha enviado.
 
+## Fase de correcciones (2026-10-18, aprobada y hecha)
+
+Salió de la trazabilidad de las tres fuentes (`trazabilidad-requisitos-2026-10-18.md`):
+- **Contradicciones 2 a 8** corregidas:
+  - las excepciones del equipo interno van a la dirección;
+  - SMS promo solo la dirección y una persona autorizada;
+  - aplicar a capital marcado como supuesto;
+  - el pago ya no borra la diferencia con la base maestra;
+  - el cierre de mes guarda la foto;
+  - el paz y salvo valida la vigencia de la promoción;
+  - los acuerdos con N cuotas vencidas pasan a incumplido (N por política, por defecto 2).
+- **Lista de acuerdos**: valor de la cuota mensual; obligación, banco y cédula bajo el titular y como columnas en el
+  Excel.
+- **Lo que quedó a medias**:
+  - correo y dirección con tipo y baja;
+  - promesas del día en la jornada;
+  - meta de recaudo por casa (la meta total pasa a ser la suma de las casas) y ranking de casas.
+
+## Fase 5 · No capturado en ningún documento hasta la trazabilidad (POR PRIORIZAR con Mario)
+
+| # | Qué | Fuente | Qué hay que definir |
+|---|---|---|---|
+| 5.1 | **Pago de una promo sin acuerdo creado**: reconocerlo como pago total, condonar, cerrar y programar el paz y salvo. Era su desarrollo clave para bajar el 40 % manual | Directora p27 | Regla de coincidencia (valor exacto, vigencia, obligación) |
+| 5.2 | **Pasarela "en tránsito"**: no aplicar hasta ver el abono en el banco, y conciliar el reporte de la pasarela contra el banco | Directora p22 | Corte y tiempo de caída de la pasarela |
+| 5.3 | **Cargue por archivo** de portafolio, base maestra (ADA) y asignación | Directora p22 | Estructura de ADA (pendiente de ella) |
+| 5.4 | Reporte a centrales de riesgo | Directora p21 | Formato y periodicidad |
+| 5.5 | Portal del titular: entrar con la cédula, ver el acuerdo, pagar y pedir el paz y salvo o un certificado | Directora p13, p21 | Va con la versión con servidor |
+| 5.6 | Liquidación de las casas: cruzar su reporte de recaudo contra lo identificado y liquidar la comisión | Directora p17 | Fechas de corte y forma de pago |
+| 5.7 | Usuarios y permisos: alta y baja de usuarios de las casas, y que la casa asigne su cartera a sus asesores | Directora p19 | Roles de cada casa |
+| 5.8 | Recompra y sustitución con flujo (marcar, plazo, dinero devuelto, obligación de reemplazo) | Directora p30 | Contrato con cada banco |
+| 5.9 | Política de condonación por mes, con versiones y sus tablas por capital, días de mora y cuotas | Directora p25 | Sus tablas reales |
+| 5.10 | SMS promo: cargue por archivo con el valor por obligación y extender la vigencia | Directora p26, p28 | — |
+| 5.11 | Perfilamiento antes de ofrecer (capacidad de pago, actividad económica, ingresos adicionales) y **catálogo configurable de motivos de no pago** (temporales, privado de la libertad, pagó a un tercero…) | Asesora experta p12-14, p24-25 | Va con la 3.4 |
+| 5.12 | Confirmar los datos con el cliente: marcar un dato como confirmado, con fecha | Asesora experta p6 | — |
+| 5.13 | Tipificaciones por probabilidad y las que faltan (no valida titularidad, abandono, ocupado, posible fraude) | Asesora experta p9 | Árbol final con la directora |
+| 5.14 | Calidad o calibración de llamadas con rúbrica | Asesora experta p22-24 | Va con telefonía y grabación |
+| 5.15 | "Reconsiderado" en las excepciones con flujo para reenviar; cruzar las excepciones aprobadas que nunca se pagan | Directora p24, p31 | — |
+| 5.16 | Homologación o API con los aplicativos de las casas; grabación de llamadas; modelos predictivos de valoración y compras | Directora p12, p19, p32 | Fase con servidor y proveedores |
+
 ## Cómo se trabaja cada fase
 
 1. Mario aprueba la fase (o la ajusta).

@@ -52,8 +52,9 @@ VISTAS.conciliacion = function(){
     const listo = checks.every(c=>c[1]);
     cuerpo = `<div class="g-21">${card(`Cierre de ${mesNombre(per)}`, `Meta: cierre oficial al día 3 hábil (${fecha(sumarHabiles(iso(new Date(HOY.getFullYear(), HOY.getMonth()+1, 0)),3))})`, `
       ${checks.map(([t,ok,d],i)=>`<div class="item" style="--i:${i};--c:${ok?'var(--menta)':'var(--fucsia)'}"><div class="item-ic">${svg(ok?'check':'alerta')}</div><div class="item-b"><b>${t}</b><p>${d}</p></div><span class="bdg ${ok?'bdg-menta':'bdg-fucsia'}">${ok?'Listo':'Pendiente'}</span></div>`).join('')}
-      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="toast('ok','Mes cerrado','Foto de cierre guardada')">${svg('candado')} Cerrar ${mesNombre(per)}</button>
-      ${listo?'':`<p class="mini" style="text-align:center;margin-top:8px">El cierre se habilita cuando todos los puntos estén listos.</p>`}`)}
+      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="cerrarMes('${per}')" ${S.cierres.some(c=>c.periodo===per)?'disabled':''}>${svg('candado')} ${S.cierres.some(c=>c.periodo===per) ? `${mesNombre(per)} cerrado el ${fecha(S.cierres.find(c=>c.periodo===per).fechaCierre)}` : `Cerrar ${mesNombre(per)}`}</button>
+      ${listo?'':`<p class="mini" style="text-align:center;margin-top:8px">El cierre se habilita cuando todos los puntos estén listos.</p>`}
+      <p class="mini" style="text-align:center;margin-top:6px">El mes se cierra cuando ya terminó, a más tardar el día 3 hábil del mes siguiente.</p>`)}
       ${card('Cierres anteriores', 'Recaudo frente a la meta y día de cierre', tablaX('cierres', [{k:'per', t:'Mes'}, {k:'meta', t:'Meta', num:1, tipo:'money'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'}, {k:'cumpl', t:'Cumplimiento', num:1, tipo:'pct'}, {k:'fechaCierre', t:'Cerrado el', tipo:'fecha'}],
         S.cierres.slice().reverse().map(c=>({...c, per:mesNombre(c.periodo), cumpl:c.recaudo/c.meta*100}))), {flush:true})}</div>`;
   }
@@ -124,7 +125,7 @@ VISTAS.pazysalvos = function(){
 function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); guardar(); render(); verPys(id); }
 function verPys(id){
   const p = S.pys.find(x=>x.id===id), t = tit(p.ced), o = ob(p.ob);
-  modal(`<div class="modal-h"><div><h3>Paz y salvo ${p.id}</h3><p>${p.estado==='EMITIDO'?'Enviado a '+esc(t.email):'Vista previa'}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+  modal(`<div class="modal-h"><div><h3>Paz y salvo ${p.id}</h3><p>${p.estado==='EMITIDO'?'Enviado a '+esc(t.email || 'sin correo registrado'):'Vista previa'}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b"><div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:26px;font-size:13px;line-height:1.6">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">PAZ Y SALVO</b><div class="dato">${p.id}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
@@ -134,4 +135,21 @@ function verPys(id){
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button></div>`, 'ancho');
+}
+
+/* ---------------------------------------------------------------- cierre de mes real (corrección 2026-10-18)
+   Antes el botón solo mostraba un aviso. Ahora guarda la foto: recaudo, pagos, meta y saldos por estado al cierre. */
+function cerrarMes(per){
+  if(S.cierres.some(c=>c.periodo===per)) return toast('warn','Ya está cerrado', mesNombre(per));
+  const [y, m] = per.split('-').map(Number), finMes = iso(new Date(y, m, 0));
+  if(iso(HOY) <= finMes) return toast('err','El mes no ha terminado', `${mesNombre(per)} se cierra después del ${fecha(finMes)}, hasta el día 3 hábil del mes siguiente.`);
+  const pend = S.movimientos.filter(x=>x.estado==='PENDIENTE').length, sinId = S.movimientos.filter(x=>x.estado==='SIN_IDENTIFICAR'),
+        porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO').length, ret = S.pys.filter(p=>p.estado==='RETENIDO').length;
+  if(pend || sinId.length || porAplicar || ret) return toast('err','Faltan puntos para cerrar', `${pend} sin cruzar · ${sinId.length} sin identificar · ${porAplicar} por aplicar · ${ret} paz y salvos retenidos`);
+  const ps = pagosPeriodo(per), vivas = S.obligaciones.filter(o=>o.estado!=='DEVUELTA');
+  const porEstado = {}; vivas.forEach(o=>{ porEstado[o.estado] = (porEstado[o.estado]||0) + o.saldo; });
+  S.cierres.push({periodo:per, meta:metaDe(per), recaudo:sum(ps,p=>p.valor), pagos:ps.length, fechaCierre:iso(HOY), u:SES.id, sinIdentificar:sum(sinId, x=>x.valor),
+    foto:{ts:ahora(), saldoTotal:sum(vivas,o=>o.saldo), obligaciones:vivas.length, saldoPorEstado:porEstado}});
+  auditar(SES.id, 'Cierre de mes', `${mesNombre(per)} cerrado con ${money(sum(ps,p=>p.valor))} de recaudo y foto de saldos (${money(sum(vivas,o=>o.saldo))})`);
+  guardar(); render(); toast('ok','Mes cerrado', 'La foto de saldos y recaudo quedó guardada en "Cierres anteriores"');
 }

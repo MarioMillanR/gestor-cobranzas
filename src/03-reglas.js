@@ -62,6 +62,7 @@ function promoVigente(obId, fechaRef=iso(HOY)){
   return null;
 }
 const NIVELES = ['asesor','coordinador','direccion'];
+const tieneCoordinador = casaId => !!casaId && S.usuarios.some(u=>u.rol==='coordinador' && u.casa===casaId);
 /** Quién puede aprobar una negociación. Atribución por cargo y nunca por encima de la política,
     salvo dirección (comité). Devuelve {nivel, enLinea, fueraPolitica, motivo}. */
 function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual){
@@ -72,6 +73,8 @@ function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual){
   if(descPct <= 0) return {nivel:'asesor', enLinea:true, max, motivo:'Sin descuento.'};
   const fuera = descPct > max;
   let nivel = fuera ? 'direccion' : descPct <= Math.min(max, a.asesor) ? 'asesor' : descPct <= Math.min(max, a.coordinador) ? 'coordinador' : 'direccion';
+  /* casa sin coordinador (equipo interno: la directora decide directo, conversación p26): sube a dirección */
+  if(nivel==='coordinador' && !tieneCoordinador(S.asig[o.id]?.casa)) nivel = 'direccion';
   const propio = NIVELES.indexOf(rolActual==='admin' ? 'direccion' : rolActual);
   const enLinea = propio >= 0 && NIVELES.indexOf(nivel) <= propio;
   return {nivel, enLinea, fueraPolitica:fuera, max,
@@ -102,7 +105,10 @@ function avanceAcuerdo(a){
 function estadoAcuerdoTxt(a){
   if(a.estado!=='VIGENTE') return ({CUMPLIDO:'Cumplido', INCUMPLIDO:'Incumplido'})[a.estado] || a.estado.toLowerCase();
   const v = avanceAcuerdo(a).vencidas;
-  return v ? `Vigente · ${v} cuota${v>1?'s':''} caída${v>1?'s':''}` : 'Vigente · al día';
+  if(!v) return 'Vigente · al día';
+  const caidas = `${v} cuota${v>1?'s':''} caída${v>1?'s':''}`, rompen = typeof cuotasQueRompen==='function' ? cuotasQueRompen(a) : v;
+  /* por qué sigue vigente aunque tenga cuotas caídas: plata que llegó y falta aplicar, o días de gracia */
+  return rompen < v ? `Vigente · ${caidas}, ${rompen===0 && v>0 ? 'pago recibido por aplicar o en días de gracia' : 'en días de gracia'}` : `Vigente · ${caidas}`;
 }
 const colEstadoAcuerdo = a => a.estado==='CUMPLIDO' ? 'bdg-menta' : a.estado==='INCUMPLIDO' ? 'bdg-fucsia' : avanceAcuerdo(a).alDia ? 'bdg-azul' : 'bdg-fucsia';
 /** Situación de cada obligación del titular (para el resumen "2 obligaciones: 1 con acuerdo al día · 1 en mora"). */
@@ -175,13 +181,16 @@ function identificarManual(movId, obId, uId){
 }
 
 /* ---------------------------------------------------------------- aplicación de pagos al saldo
-   Aplica a capital (como opera hoy la empresa), descuenta la cuota del acuerdo y, si se cumple un
+   SUPUESTO DEL PROTOTIPO (por validar: la directora necesita causar interés corriente, p24): aplica a capital, descuenta la cuota del acuerdo y, si se cumple un
    acuerdo de pago total, condona el resto, cierra la obligación y programa el paz y salvo a 3 días
    hábiles con prevalidación (la tipificación del asesor debe coincidir: "tipifican con las patas"). */
 function aplicarPago(p, uId){
   const o = ob(p.ob); if(!o || p.estado!=='IDENTIFICADO') return null;
-  const ac = p.acuerdo ? S.acuerdos.find(a=>a.id===p.acuerdo) : acuerdoVigente(o.id);
-  let resto = p.valor, cerrado = false;
+  let ac = p.acuerdo ? S.acuerdos.find(a=>a.id===p.acuerdo) : acuerdoVigente(o.id);
+  if(!ac) ac = acuerdosDe(o.id).filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema).sort((a,b)=>b.ts-a.ts)[0] || null;
+  let reactivado = false;
+  if(ac && ac.estado==='INCUMPLIDO' && ac.rotoPorSistema && !acuerdoVigente(o.id)){ ac.estado = 'VIGENTE'; reactivado = true; }   // se re-evalúa abajo
+  let resto = p.valor, cerrado = false; const saldoAntes = o.saldo;
   if(ac && ac.estado==='VIGENTE'){
     for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
     if(ac.cuotas.every(c=>c.pagado >= c.valor)){
@@ -190,15 +199,27 @@ function aplicarPago(p, uId){
     }
   }
   if(!cerrado){ o.saldo = Math.max(0, o.saldo - p.valor); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
-  o.saldoADA = o.saldo;
+  if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
+    if(cuotasQueRompen(ac) >= cfg().acuerdos.cuotasRompe) ac.estado = 'INCUMPLIDO';
+    else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
+  /* la base maestra baja lo mismo que bajó el saldo: si había una diferencia por explicar, se conserva (auditoría) */
+  o.saldoADA = (o.saldoADA ?? saldoAntes) - (saldoAntes - o.saldo);   // puede quedar negativa: la diferencia por explicar no se pierde
   p.estado = 'APLICADO'; p.aplicadoTs = ahora();
   if(cerrado){
     const ug = ultimaGestion(o.id), tipOk = !ug || ['ACT','CPT','SMP'].includes(ug.tip) || (ac && ac.modalidad==='TOTAL');
     const val = ['Pago aplicado y obligación en cero'];
     if(ac) val.push(ac.modalidad==='TOTAL' ? 'Acuerdo de pago total cumplido' : 'Plan de cuotas cumplido');
+    let fueraVigencia = false;
+    if(ac?.origen==='SMS_PROMO'){                                  // validación real de la vigencia de la promoción
+      const camp = S.campanas.find(c=>c.items.some(i=>i.ob===o.id) && c.desde <= iso(ac.ts) && c.hasta >= iso(ac.ts));
+      if(camp && p.fecha > camp.hasta){ fueraVigencia = true; val.push(`Pago FUERA de la vigencia de la promoción (hasta ${fecha(camp.hasta)})`); }
+      else if(camp) val.push(`Pago dentro de la vigencia de la promoción (hasta ${fecha(camp.hasta)})`);
+      else { fueraVigencia = true; val.push('No se encontró la campaña que respalda la promoción'); }
+    }
     if(tipOk) val.push('Tipificación coherente con el pago'); else val.push('La tipificación no corresponde a un pago total');
     S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3),
-      estado: tipOk ? 'PROGRAMADO' : 'RETENIDO', validaciones:val, motivo: tipOk ? null : `Última tipificación: "${TIP[ug.tip]?.n}". Revisar antes de emitir.`});
+      estado: tipOk && !fueraVigencia ? 'PROGRAMADO' : 'RETENIDO', validaciones:val,
+      motivo: fueraVigencia ? [val.find(x=>/FUERA|No se encontró/.test(x)), !tipOk ? `Última tipificación: "${TIP[ug.tip]?.n}"` : ''].filter(Boolean).join(' · ') + '. Revisar antes de emitir.' : tipOk ? null : `Última tipificación: "${TIP[ug.tip]?.n}". Revisar antes de emitir.`});
   }
   return {cerrado};
 }
@@ -232,15 +253,24 @@ function proyeccionCierre(f=()=>true){
   const ritmo = promAcc ? accHoy/promAcc : 0;
   return {accHoy, promAcc, promTot, ritmo, proyeccion: Math.round(promTot*ritmo), dia};
 }
-const metaDe = (per, casaId) => { const m = S.metas[per] || 0; if(!casaId) return m;
-  const c = casa(casaId); if(c.id==='INT') return m*.24; if(c.id==='ORI') return 0; return m*.76*(c.participacion||0)/100; };   // jurídica: procesos de insolvencia, sin meta de recaudo mensual
+/* meta del mes: por defecto se reparte la meta total entre las casas; la dirección puede fijar la de cada casa
+   (corrección 2026-10-18) y entonces la meta total del mes es la suma de las casas. */
+const metaBaseCasa = (m, casaId) => { const c = casa(casaId); if(c.id==='INT') return m*.24; if(c.id==='ORI') return 0; return m*.76*(c.participacion||0)/100; };
+const metaDe = (per, casaId) => {
+  const m = S.metas[per] || 0, ov = S.cfg?.metas?.casa?.[per] || {};
+  if(!casaId) return Object.keys(ov).length ? sum(S.casas, c=>metaDe(per, c.id)) : m;
+  return ov[casaId] != null ? ov[casaId] : metaBaseCasa(m, casaId); };   // jurídica: procesos de insolvencia, sin meta de recaudo mensual
 
 /* ---------------------------------------------------------------- configuración (fase 2, 2026-10-17)
    Se crea con valores por defecto si el estado guardado no la trae, así no hay que regenerar los datos. */
 function cfg(){
   S.cfg ||= {};
   S.cfg.metas ||= {gestDia:40, ase:{}};          // ase[uId] = {g: gestiones diarias, r: recaudo del mes}
+  S.cfg.metas.casa ||= {};                       // casa[periodo][id] = meta de recaudo de la casa en ese mes (dirección)
+  if(Object.values(S.cfg.metas.casa).some(v=>typeof v==='number')) S.cfg.metas.casa = {[PER_ACTUAL]: S.cfg.metas.casa};   // formato anterior, sin mes
   S.cfg.alertas ||= {bloqueo:false};             // bloqueo: no deja pasar a otro titular con promesas o agendas vencidas
+  S.cfg.promo ||= {autorizado:null};            // persona autorizada para cargar SMS promo además de la dirección
+  S.cfg.acuerdos ||= {cuotasRompe:2};           // cuotas vencidas sin pago que rompen un acuerdo (por política)
   return S.cfg;
 }
 const asesoresDe = casaId => S.usuarios.filter(u=>u.rol==='asesor' && u.casa===casaId);
@@ -330,6 +360,8 @@ function colaPara(pred){
     const ac = acuerdoVigente(o.id), c = ac && proximaCuota(ac), ug = ultimaGestion(o.id), promo = promoVigente(o.id);
     let prio = 0, razon = 'Por gestionar', ic = 'telefono', col = 'gris';
     if(c && c.fecha < hoy){ prio = 100; razon = `Cuota vencida el ${fechaCorta(c.fecha)}`; ic = 'alerta'; col = 'fucsia'; }
+    else if(!ac && (()=>{ const r = acuerdosDe(o.id).find(a=>a.estado==='INCUMPLIDO' && a.incumplidoTs); return r && (!ug || ug.ts < r.incumplidoTs); })()){
+      prio = 95; razon = 'Acuerdo incumplido: renegociar'; ic = 'alerta'; col = 'fucsia'; }
     else if(c && c.fecha <= manana){ prio = 90; razon = `Cuota vence el ${fechaCorta(c.fecha)}`; ic = 'calendario'; col = 'azul'; }
     else if(ug && ug.tip==='PRO' && ug.agenda && ug.agenda <= hoy){ prio = 85; razon = `Promesa de pago para el ${fechaCorta(ug.agenda)}`; ic = 'acuerdo'; col = 'azul'; }
     else if(ug && ug.agenda===hoy){ prio = 80; razon = 'Agendado para hoy'; ic = 'reloj'; col = 'azul'; }
@@ -342,3 +374,37 @@ function colaPara(pred){
 
 /* ---------------------------------------------------------------- auditoría */
 function auditar(uId, accion, det){ S.audit.push({ts:ahora(), u:uId, accion, det}); }
+
+/* ---------------------------------------------------------------- vigencia de los acuerdos (corrección 2026-10-18)
+   Para la asesora que lo revisó, "vigente" significa al día. Un acuerdo pasa a INCUMPLIDO cuando tiene N cuotas vencidas
+   sin pago (N por política, por defecto 2: "si faltan dos o tres cuotas ya no es viable"), contando solo las vencidas
+   hace más de GRACIA_DIAS y descontando los pagos identificados por aplicar y los soportes pendientes de ese acuerdo
+   (la plata ya llegó, falta aplicarla). Lo que rompe la regla automática se puede recuperar: si llega un pago o sube N,
+   vuelve a VIGENTE. La auditoría lo registra a nombre de "Sistema". */
+const GRACIA_DIAS = 5;
+function cuotasQueRompen(a){
+  const lim = iso(new Date(HOY.getTime() - GRACIA_DIAS*DIA));
+  let enCamino = sum(S.pagos.filter(p=>p.estado==='IDENTIFICADO' && (p.acuerdo===a.id || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
+               + sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.ob===a.ob && s.fecha >= iso(a.ts)), s=>s.valor);
+  let n = 0;
+  for(const c of a.cuotas){ const falta = c.valor - c.pagado; if(falta <= 0) continue;
+    if(enCamino >= falta){ enCamino -= falta; continue; }        // la cubre plata que ya llegó y falta aplicar
+    enCamino = 0; if(c.fecha < lim) n++; }
+  return n;
+}
+function simularVigencias(n = cfg().acuerdos.cuotasRompe){
+  const rompe = S.acuerdos.filter(a=>a.estado==='VIGENTE' && cuotasQueRompen(a) >= n).map(a=>a.id);
+  const recupera = S.acuerdos.filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema && cuotasQueRompen(a) < n).map(a=>a.id);
+  return {rompe, recupera};
+}
+function revisarVigencias(n = cfg().acuerdos.cuotasRompe){
+  const {rompe, recupera} = simularVigencias(n);
+  rompe.forEach(id=>{ const a = S.acuerdos.find(x=>x.id===id); a.estado = 'INCUMPLIDO'; a.incumplidoTs = ahora(); a.rotoPorSistema = true;
+    const o = ob(a.ob); if(o && o.estado==='ACUERDO') o.estado = 'ACTIVA'; });
+  recupera.forEach(id=>{ const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob);
+    if(o && o.estado!=='PAGADA' && !acuerdoVigente(a.ob)){ a.estado = 'VIGENTE'; delete a.incumplidoTs; delete a.rotoPorSistema; o.estado = 'ACUERDO'; } });
+  if(rompe.length || recupera.length){
+    auditar('SISTEMA', 'Vigencia de acuerdos', `${rompe.length} acuerdo(s) pasan a incumplido y ${recupera.length} vuelven a vigente (regla: ${n} cuota(s) vencida(s) hace más de ${GRACIA_DIAS} días)`);
+    indexar(); guardar(); }
+  return rompe.length;
+}

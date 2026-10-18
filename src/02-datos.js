@@ -79,7 +79,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -99,7 +99,7 @@ function indexar(){
 }
 const tit = ced => IX.tit[ced];
 const ob = id => IX.ob[id];
-const usr = id => IX.usr[id] || {nombre:'—'};
+const usr = id => IX.usr[id] || (id==='SISTEMA' ? {nombre:'Sistema (regla automática)'} : {nombre:'—'});
 const casa = id => IX.casa[id] || {nombre:'Sin asignar', id:'—'};
 
 /* ================================================================ GENERADOR */

@@ -91,13 +91,15 @@ function jornada(cola){
   const acs = S.acuerdos.filter(a=>ases.includes(a.u) && iso(a.ts)===hoy), metaDia = Math.max(1, sum(ases, u=>metaAsesor(u).gestDia));
   const rec = recaudoPeriodo(PER_ACTUAL, p=>ases.includes(p.asesor)), metaMes = sum(ases, u=>metaAsesor(u).recaudo);
   const pend = cola.filter(x=>x.prio>=70 && !gestionadoHoyCasa(x.o.ced)).length;
+  const proms = gs.filter(g=>g.tip==='PRO');                  // promesas de pago obtenidas hoy (fase de correcciones)
   const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${t}','${q}','${r}')"`;
   return `<div class="jornada">
     <div class="jor" style="--i:0" ${clic('gestiones','hoy')}>${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
     <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
     <div class="jor" style="--i:2" ${clic('acuerdos','hoy')}>${svg('acuerdo')}<div><b>${num(acs.length)}</b> <span>acuerdos hoy · ${money(sum(acs,a=>a.valor))}</span></div></div>
     <div class="jor" style="--i:3" ${clic('recaudo','mes')}>${svg('recaudo')}<div><b>${money(rec)}</b> <span>recaudo del mes · ${metaMes ? pct(rec/metaMes*100,0)+' de la meta' : 'sin meta de recaudo'}</span></div></div>
-    <div class="jor" style="--i:4;--c:var(--fucsia)" ${clic('pendientes','hoy')}>${svg('alerta')}<div><b>${num(pend)}</b> <span>prioridades sin gestionar hoy</span></div></div>
+    <div class="jor" style="--i:4;--c:var(--azul)" ${clic('promesas','hoy')}>${svg('calendario')}<div><b>${num(proms.length)}</b> <span>${proms.length===1?'promesa':'promesas'} hoy${sum(proms,g=>g.valor||0) ? ' · '+money(sum(proms,g=>g.valor||0)) : ''}</span></div></div>
+    <div class="jor" style="--i:5;--c:var(--fucsia)" ${clic('pendientes','hoy')}>${svg('alerta')}<div><b>${num(pend)}</b> <span>prioridades sin gestionar hoy</span></div></div>
   </div>`;
 }
 
@@ -151,8 +153,8 @@ function fichaCentro(ced){
       <div class="contacto-l">
         ${t.tels.length ? t.tels.map(x=>`<span class="tel-fila"><button class="tel ${LLAMADA?.ced===ced && LLAMADA.tel===x?'on':''}" onclick="llamar('${ced}','${esc(x)}')" title="Llamar a este número">${svg('telefono')} <em>${LLAMADA?.ced===ced && LLAMADA.tel===x?'En llamada':'Llamar'}</em> ${esc(x)} <small class="tel-tipo">${esc(tipoTel(t,x))}</small></button>${puedeGestionar() ? `<button class="tel-baja" onclick="abrirBajaTel('${ced}','${esc(x)}')" title="Ya no pertenece al titular" aria-label="Dar de baja ${esc(x)}">${svg('x',13)}</button>` : ''}</span>`).join('')
           : `<span class="mini neg">Sin teléfonos activos: registra uno nuevo con "Localizado → Nuevo teléfono"</span>`}${bajasTel(t)}
-        <div class="contacto-f">${svg('correo',15)} <span>${esc(t.email)}</span></div>${anteriores(t.emailsAnt, 'correo')}
-        <div class="contacto-f">${svg('casa',15)} <span>${esc(t.direccion)} · ${esc(t.ciudad)}</span></div>${anteriores(t.direccionesAnt, 'dirección')}
+        <div class="contacto-f">${svg('correo',15)} <span>${t.email ? `${esc(t.email)} <small class="tel-tipo">${esc(t.emailTipo||'Personal')}</small>` : '<span class="neg">Sin correo activo</span>'}</span>${t.email && puedeGestionar() ? `<button class="dato-baja" onclick="abrirBajaDato('${ced}','email')" title="Ya no sirve">${svg('x',12)}</button>` : ''}</div>${anteriores(t.emailsAnt, 'correo')}
+        <div class="contacto-f">${svg('casa',15)} <span>${t.direccion ? `${esc(t.direccion)} · ${esc(t.ciudad)} <small class="tel-tipo">${esc(t.direccionTipo||'Residencia')}</small>` : `<span class="neg">Sin dirección activa</span> · ${esc(t.ciudad)}`}</span>${t.direccion && puedeGestionar() ? `<button class="dato-baja" onclick="abrirBajaDato('${ced}','direccion')" title="Ya no sirve">${svg('x',12)}</button>` : ''}</div>${anteriores(t.direccionesAnt, 'dirección')}
       </div>
       ${LLAMADA?.ced===ced ? `<div style="margin-top:10px"><span class="crono"><i></i><span class="crono-v">En llamada 00:00</span></span></div>` : ''}
     </div></div>
@@ -185,7 +187,7 @@ function anteriores(lista, que){
   if(!lista?.length) return '';
   const pl = lista.length > 1, nombre = pl ? ({correo:'correos', 'dirección':'direcciones'})[que] : que;
   return `<details class="ant"><summary>${lista.length} ${nombre} anterior${pl?'es':''}</summary>
-    ${lista.map(x=>`<div class="mini">${esc(x.v)} · ${que==='correo'?'reemplazado':'reemplazada'} el ${fechaHora(x.hasta)} por ${esc(nombreU(x.u))}</div>`).join('')}</details>`;
+    ${lista.map(x=>`<div class="mini">${esc(x.v)}${x.tipo?` · ${esc(x.tipo)}`:''} · ${x.motivo ? `${que==='correo'?'dado':'dada'} de baja: ${esc(x.motivo)}${x.nota?` (${esc(x.nota)})`:''}` : (que==='correo'?'reemplazado':'reemplazada')} el ${fechaHora(x.hasta)} por ${esc(nombreU(x.u))}</div>`).join('')}</details>`;
 }
 const nombreU = id => id===SES.id ? 'ti' : usr(id).nombre;
 
@@ -239,6 +241,7 @@ function contenidoGestion(ced){
     const d = [];
     if(G.contacto==='TERCERO') d.push(`<div class="campo"><label>Nombre del tercero *</label><input class="inp" id="gcTer" value="${esc(G.tercero||'')}" oninput="G.tercero=this.value" placeholder="Obligatorio"></div>
       <div class="campo"><label>Parentesco *</label><select class="inp" id="gcPar" onchange="G.paren=this.value"><option value="">Selecciona</option>${PARENTESCOS.map(p=>`<option ${G.paren===p?'selected':''}>${p}</option>`).join('')}</select></div>`);
+    if(t.dato==='Correo' || t.dato==='Dirección') d.push(`<div class="campo"><label>Tipo de ${t.dato.toLowerCase()}</label><select class="inp" id="gcDatoTipo" onchange="G.datoTipo=this.value">${(t.dato==='Correo'?TIPOS_CORREO:TIPOS_DIR).map(x=>`<option ${G.datoTipo===x?'selected':''}>${x}</option>`).join('')}</select></div>`);
     if(t.dato==='Teléfono') d.push(`<div class="campo"><label>Tipo de teléfono</label><select class="inp" id="gcTelTipo" onchange="G.telTipo=this.value">${TIPOS_TEL.map(x=>`<option ${(G.telTipo||'Celular')===x?'selected':''}>${x}</option>`).join('')}</select></div>`);
     if(t.dato) d.push(`<div class="campo"><label>${t.dato} nuevo *</label><input class="inp" id="gcDato" value="${esc(G.dato||'')}" oninput="G.dato=this.value" placeholder="${t.dato==='Teléfono'?'3001234567':t.dato==='Correo'?'nombre@correo.com':'Calle, número y ciudad'}"></div>`);
     if(G.tip==='PRO') d.push(`<div class="campo"><label>Fecha de la promesa *</label><input class="inp" type="date" id="gcAg" value="${G.agenda||sumarHabiles(iso(HOY),2)}" onchange="G.agenda=this.value"></div>
@@ -287,7 +290,7 @@ function contenidoGestion(ced){
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
 /* datos del paso Detalle que dependen del subestado: se limpian al cambiarlo */
-function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','dato','telTipo'].forEach(k=>delete G[k]); }
+function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','dato','telTipo','datoTipo'].forEach(k=>delete G[k]); }
 function pintarPanel(){
   const m = $('#modal .modal.gestm'); if(!m || !R.sel) return;
   const sc = $('.gestm-b', m)?.scrollTop || 0;
@@ -321,8 +324,8 @@ function guardarGestionConsola(siguiente){
       (ti.telInfo ||= {})[d] = {tipo: TIPOS_TEL.includes(G.telTipo) ? G.telTipo : 'Celular', desde:g.ts, u:SES.id};
       (ti.telsBaja||[]).forEach(b=>{ if(b.v===d && !b.reactivado){ b.reactivado = g.ts; b.uReact = SES.id; } }); }
     else { const campo = t.dato==='Correo' ? 'email' : 'direccion', hist = t.dato==='Correo' ? 'emailsAnt' : 'direccionesAnt';
-      if(ti[campo] && ti[campo]!==v) (ti[hist] ||= []).unshift({v:ti[campo], hasta:g.ts, u:SES.id});
-      ti[campo] = v; }
+      if(ti[campo] && ti[campo]!==v) (ti[hist] ||= []).unshift({v:ti[campo], tipo:ti[campo+'Tipo']||null, hasta:g.ts, u:SES.id});
+      ti[campo] = v; const lista = t.dato==='Correo' ? TIPOS_CORREO : TIPOS_DIR; ti[campo+'Tipo'] = lista.includes(G.datoTipo) ? G.datoTipo : lista[0]; }
   }
   if(t.conf && G.sp && G.valor > 0){                       // soporte del pago cargado desde la gestión: recaudo lo cruza
     const a = S.asig[o.id], sp = {id:'SP'+String(S.seq.sop++).padStart(6,'0'), ob:o.id, ced, valor:G.valor, fecha:G.spF||iso(HOY),
@@ -372,6 +375,12 @@ function verIndicador(tipo, quien, rango){
       .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, res:`${TIPIF[g.contacto]?.nombre||''} → ${TIP[g.tip]?.n||g.tip}`, canal:g.canal||'—', tel:g.tel||'—', asesor:usr(g.u).nombre, nota:g.nota||''}))
       .sort((a,b)=>b.ts-a.ts);
     cols = [{k:'ts', t:'Fecha y hora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'nota', t:'Observación'}];
+  } else if(tipo==='promesas'){
+    titulo = 'Promesas de pago';
+    filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && g.tip==='PRO')
+      .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, valor:g.valor||0, fecha:g.agenda||'', asesor:usr(g.u).nombre})).sort((a,b)=>b.ts-a.ts);
+    cols = [{k:'ts', t:'Registrada', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor prometido', num:1, tipo:'money'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'}, {k:'asesor', t:'Asesor'}];
+    tot = ['valor'];
   } else if(tipo==='acuerdos'){
     titulo = 'Acuerdos';
     filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts))).map(a=>{ const av = avanceAcuerdo(a);
@@ -504,4 +513,26 @@ function darBajaTel(ced, x){
   if(LLAMADA?.ced===ced && LLAMADA.tel===x) detenerLlamada();
   auditar(SES.id, 'Teléfono dado de baja', `${ced} · ${x} · ${motivo}`); guardar(); cerrarModal(); render();
   toast('ok','Teléfono dado de baja', `${x} queda en el histórico del titular`);
+}
+
+/* ---------------------------------------------------------------- CORREO Y DIRECCIÓN: TIPO Y BAJA (corrección 2026-10-18)
+   Igual que los teléfonos: tipo, y "ya no sirve" con motivo; el dato pasa al histórico y nunca se borra. */
+const TIPOS_CORREO = ['Personal','Laboral','Otro'];
+const TIPOS_DIR = ['Residencia','Oficina','Familiar','Otra'];
+const MOTIVOS_BAJA_DATO = ['No pertenece al titular','Dato errado','Desactualizado','Otro'];
+function abrirBajaDato(ced, campo){
+  const t = tit(ced), nombre = campo==='email' ? 'correo' : 'dirección';
+  modal(`<div class="modal-h"><div><h3>Dar de baja ${campo==='email'?'el correo':'la dirección'}</h3><p>${esc(t[campo])} · ${esc(t.nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><p class="mini" style="margin-bottom:12px">Queda en el histórico del titular con el motivo. Registra ${campo==='email'?'uno nuevo':'una nueva'} con "Localizado".</p>
+      <div class="campo"><label>Motivo *</label><select class="inp" id="bdMot">${MOTIVOS_BAJA_DATO.map(m=>`<option>${m}</option>`).join('')}</select></div>
+      <div class="campo" style="margin-top:10px"><label>Detalle</label><input class="inp" id="bdNota" placeholder="Ej.: el titular dice que ya no lo usa"></div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaDato('${ced}','${campo}')">${svg('check')} Dar de baja</button></div>`);
+}
+function darBajaDato(ced, campo){
+  const t = tit(ced); if(!puedeGestionar() || !t[campo]) return cerrarModal();
+  const hist = campo==='email' ? 'emailsAnt' : 'direccionesAnt', motivo = $('#bdMot')?.value || MOTIVOS_BAJA_DATO[0], nota = ($('#bdNota')?.value||'').trim();
+  (t[hist] ||= []).unshift({v:t[campo], tipo:t[campo+'Tipo']||null, hasta:ahora(), u:SES.id, motivo, nota});
+  auditar(SES.id, campo==='email' ? 'Correo dado de baja' : 'Dirección dada de baja', `${ced} · ${t[campo]} · ${motivo}`);
+  t[campo] = ''; delete t[campo+'Tipo']; guardar(); cerrarModal(); render();
+  toast('ok', campo==='email' ? 'Correo dado de baja' : 'Dirección dada de baja', 'Queda en el histórico del titular');
 }

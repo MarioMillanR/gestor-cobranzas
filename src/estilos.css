@@ -537,6 +537,8 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .tel-tipo{font-size:10.5px;color:var(--suave);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .tel-baja{display:grid;place-items:center;width:30px;border:1px solid color-mix(in srgb,var(--menta) 45%,var(--linea));border-left:0;border-radius:0 10px 10px 0;background:var(--sup);color:var(--suave);cursor:pointer}
 .tel-baja:hover{color:var(--fucsia);background:var(--fucsia-bg)}
+.dato-baja{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;border:1px solid var(--linea);border-radius:6px;background:var(--sup);color:var(--suave);cursor:pointer;flex:none}
+.dato-baja:hover{color:var(--fucsia);background:var(--fucsia-bg)}
 .contacto-f{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2);width:100%}
 .contacto-f svg{color:var(--suave);flex:none}
 @media (max-width:1100px){ .fgrid{grid-template-columns:1fr} }

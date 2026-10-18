@@ -213,7 +213,7 @@ function libroExcel(hojas){
 }
 
 /* ---------------------------------------------------------------- TABLA TIPO EXCEL
-   tablaX(id, cols, filas, opts) · col: {k, t, num?, tipo? (money|num|pct|fecha|fechahora|txt), html?(f), txt?(f), val?(f)}
+   tablaX(id, cols, filas, opts) · col: {k, t, num?, tipo? (money|num|pct|fecha|fechahora|txt), html?(f), txt?(f), val?(f), soloXl? (solo en el Excel)}
    Ordenar y filtrar desde cada encabezado, pantalla completa y descarga .xlsx de lo filtrado.
    El estado vive en TX[id] y sobrevive a los repintados. Regla: TODA tabla de datos es así. */
 const TX = {};
@@ -234,17 +234,17 @@ function txVisibles(id){
   return fs;
 }
 function txCuerpo(id){
-  const st = TX[id], fs = txVisibles(id), nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
+  const st = TX[id], vis = st.cols.filter(c=>!c.soloXl), fs = txVisibles(id), nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
   const flecha = k => st.orden?.k===k ? (st.orden.dir>0?' ▲':' ▼') : '';
-  const totales = st.opts.totales ? `<tfoot><tr>${st.cols.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (c.tipo==='money'?money(sum(fs,f=>f[c.k])):num(sum(fs,f=>f[c.k]))) : ''}</td>`).join('')}</tr></tfoot>` : '';
+  const totales = st.opts.totales ? `<tfoot><tr>${vis.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (c.tipo==='money'?money(sum(fs,f=>f[c.k])):num(sum(fs,f=>f[c.k]))) : ''}</td>`).join('')}</tr></tfoot>` : '';
   return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
   <div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
     <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
     <button class="btn btn-sec btn-xs" onclick="txDescargar('${id}')">${svg('descargar')} Excel</button>
     <button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button></div></div>
-  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${st.cols.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
-  <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${st.cols.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
-    || `<tr><td colspan="${st.cols.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
+  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
+  <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
 }
 function txPintar(id){ const el = $('#tx-'+id); if(el){ el.classList.toggle('tx-full', !!TX[id].full); el.innerHTML = txCuerpo(id); } }
 function txLimpiar(id){ TX[id].filtros = {}; TX[id].orden = null; txPintar(id); }

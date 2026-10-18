@@ -9,7 +9,9 @@ Cómo se hizo:
   código;
 - las contradicciones graves se verificaron después en el código y en la transcripción.
 
-No se cambió código: las correcciones esperan la aprobación de Mario.
+Actualización del mismo día: Mario aprobó la **fase de correcciones**. Las contradicciones C2 a C8, la cuota mensual
+en la lista de acuerdos y los parciales de correo y dirección, promesas del día y meta por casa quedaron hechos (ver
+LEAME). Lo no capturado grande pasó a la **Fase 5** de `propuesta-prioridades-2026-10-17.md`, por priorizar.
 
 **Fuentes:**
 - **L**: conversación con la directora de cobranza (Dra. Liliana), 2026-10-14, 41 páginas.
