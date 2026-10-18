@@ -119,7 +119,9 @@ a{color:var(--azul)}
 .chip-fecha{font-family:var(--f-dato);font-size:11.5px;color:var(--suave);border:1px solid var(--linea);padding:6px 10px;border-radius:8px}
 .btn-menu{display:none}
 .contenido{padding:24px 28px 60px;max-width:1500px;width:100%}
-.contenido>*{animation:subir .55s var(--curva) both}
+/* backwards (no both): al terminar la animación no debe quedar ningún transform en la tarjeta; si queda, un
+   position:fixed interior (tabla en pantalla completa) queda atrapado y recortado dentro de ella (falla 2026-10-17) */
+.contenido>*{animation:subir .55s var(--curva) backwards}
 .contenido>*:nth-child(2){animation-delay:.06s}.contenido>*:nth-child(3){animation-delay:.12s}
 .contenido>*:nth-child(4){animation-delay:.18s}.contenido>*:nth-child(5){animation-delay:.24s}
 .contenido>*:nth-child(6){animation-delay:.3s}.contenido>*:nth-child(n+7){animation-delay:.36s}
@@ -248,6 +250,8 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .tx-th.on{color:var(--menta)}
 .tx.tx-full{position:fixed;inset:14px;z-index:90;background:var(--sup);border:1px solid var(--linea);border-radius:16px;padding-top:14px;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(20,26,36,.25);animation:aparecer .3s var(--curva)}
 .tx.tx-full .tx-wrap{flex:1;max-height:none!important}
+/* seguridad: la tarjeta que contiene una tabla en pantalla completa no puede tener transform (ver .contenido>*) */
+.contenido>*:has(.tx-full), .card:has(.tx-full){animation:none!important;transform:none!important}
 .tx-full-h{padding:0 20px 10px;display:flex;align-items:baseline;gap:12px}
 .tx-full-h b{font-family:var(--f-tit);font-size:21px}
 #txPop{position:fixed;z-index:120;background:var(--sup2);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--sombra);padding:8px;display:none}

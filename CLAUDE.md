@@ -80,6 +80,8 @@ trivial: poner `[trivial]` en su mensaje.
   arcos que giran, cruce de recaudo animado. Todo cubierto por `prefers-reduced-motion`.
 - Cifras de dinero **siempre completas** (`$ 30.200.000`), nunca abreviadas.
 - Toda tabla de datos es `tablaX` (ordenar, filtrar por valores, pantalla completa, descarga .xlsx real).
+  **Ninguna animación que quede puesta (`forwards`/`both`) con `transform` en un contenedor de tablas**: atrapa la
+  pantalla completa (`position:fixed`) dentro de la tarjeta. Usar `backwards`.
   Todo tablero tiene "Ver datos" descargable. Toda cantidad va con su valor en pesos.
 - Cada perfil ve solo lo suyo (`alcance()`); para cambiar de perfil se cierra sesión.
 - Datos 100 % ficticios: empresas, bancos, personas. Nunca datos ni código de VANTAGE.

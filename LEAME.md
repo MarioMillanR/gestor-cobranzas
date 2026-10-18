@@ -56,6 +56,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-17** · Corregido: **el botón "Pantalla completa" de las tablas no hacía nada** (lo reportó Mario).
+  - Causa: la animación de entrada de las tarjetas (`.contenido>*`, `subir … both`) dejaba en la tarjeta un
+    transform neutro al terminar. Con eso, la tabla en `position:fixed` quedaba atrapada dentro de la tarjeta y
+    recortada: medía 691 × 43 px y la tabla 0 px de alto.
+  - Corrección: la animación usa `backwards` (se ve igual) y hay una regla de seguridad (`:has(.tx-full)`) que le quita
+    animación y transform a la tarjeta mientras la tabla está ampliada.
+  - Probado en los 5 perfiles, con las animaciones terminadas y sin esperarlas: todas las tablas de las pantallas, las
+    de las pestañas, las de "Ver datos" (en ventana emergente) y las de la ficha cubren la pantalla y cierran con el
+    botón y con Esc. 0 fallas.
+
 - **2026-10-17** · Ventana de gestión: los resultados de contacto directo quedan **agrupados en secciones que se
   expanden y contraen** (Negociación, Confirmación de pago, Seguimiento, Novedad jurídica; una abierta a la vez).
   Lo pidió Mario porque la lista era demasiado larga: la columna pasa de 775 px a 329 px con los grupos cerrados.
