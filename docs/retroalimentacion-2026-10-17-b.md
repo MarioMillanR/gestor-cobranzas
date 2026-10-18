@@ -22,10 +22,13 @@ que se agregue no debe volverse complicado**; debe seguir siendo "fácil, amigab
 2. **El Excel descargado tampoco trae cuántas cuotas lleva pagas** ni cuántas debe. Sale de las mismas columnas de la
    tabla, así que se arregla junto con el punto 1.
 3. **Regla de vigencia**: si faltan 2 o 3 cuotas, el acuerdo deja de ser viable, salvo que el cliente pague el total
-   (sería una excepción interna). Si está vigente es porque está al día. Hoy el generador marca INCUMPLIDO con 2 o
-   más cuotas vencidas sin pago; cuántas cuotas lo rompen debería ser **configurable por política**.
+   (sería una excepción interna). Si está vigente es porque está al día. Corrección del 2026-10-18: solo el
+   generador de datos marca INCUMPLIDO con 2 o más cuotas vencidas; ninguna regla lo aplica mientras se usa la
+   aplicación (hay 8 acuerdos "vigentes" con 2 o más caídas). Cuántas cuotas lo rompen debería ser **configurable
+   por política**, con la excepción por pago total.
 4. **Cumplidos e incumplidos sin abrir pestaña por pestaña**: el asesor debe ver "de una" el estado de sus acuerdos.
-   Hoy están separados en pestañas.
+   Corrección del 2026-10-18: la pestaña "Todos" ya existía. Su queja real era tener que abrir cada cliente para
+   saber cuántas cuotas debe, y eso lo resolvió la fase 1.8 con el avance y las cuotas vencidas en la lista.
 5. **Acuerdo por una sola obligación** en clientes multiproducto: "no siempre el cliente puede pagar todas" (en otro
    aplicativo que usó, el acuerdo se hacía por un solo producto).
    - Hoy **sí se puede**: el simulador y la ventana de gestión tienen un selector de obligación.
@@ -66,3 +69,8 @@ que se agregue no debe volverse complicado**; debe seguir siendo "fácil, amigab
     - Es una forma de presión para que los abogados carguen esa información al sistema y la mantengan al día, hasta
       el **desistimiento tácito**.
     - Hoy no existe.
+
+## Pedido nuevo · 2026-10-18
+
+13. **Valor de la cuota mensual en la lista de acuerdos** (y en su Excel): "falta que se vea el valor de la cuota
+    mensual que debe pagar el cliente". Hoy solo se ve en la ficha. No estaba capturado antes de este registro.

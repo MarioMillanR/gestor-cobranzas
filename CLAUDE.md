@@ -88,22 +88,40 @@ trivial: poner `[trivial]` en su mensaje.
 - Reglas de negocio en `03-reglas.js`, separadas de las vistas: son las que pasarán a la API.
 - Si se cambia el generador, subir `CONFIG.LS_KEY` para que los navegadores regeneren los datos.
 
-## Reglas de negocio (de la directora)
+## Reglas de negocio
 
-- Auditoría de saldos: capital comprado − pagos verticales − condonado = saldo esperado vs base maestra.
-- Reparto de apertura: insolvencias → casa jurídica; saldo > $ 30.000.000 → equipo interno; con acuerdo vigente
-  se queda con quien lo logró; resto por participación de las casas externas. Asignación con historial.
-- Condonación: descuento máximo = matriz[franja de mora][tramo de capital] × factor de modalidad.
-  Atribuciones: asesor 15 %, coordinador 35 %, dirección sin tope. Nunca por encima de la política (comité).
-- SMS promo: si el valor de una campaña vigente se respeta, el acuerdo pasa directo. Solo dirección y coordinador
-  cargan campañas.
-- Excepciones: En estudio → Aprobado / Negado / Reconsiderado, con soportes y nota obligatoria al negar.
-- Recaudo: plan A pasarela con referencia del acuerdo; plan B soporte ↔ extracto (cuenta, valor, ±3 días);
-  lo demás queda sin identificar. Aplicación a capital; pago total cumplido cierra la obligación y programa
-  paz y salvo a 3 días hábiles con prevalidación de la tipificación.
-- Tipificaciones especiales (insolvencia, liquidación, PQR, recompra, sustitución, fallecido) salen del marcador.
-- Contacto con tercero: nombre y parentesco obligatorios. Confirmaciones no cuentan doble como contacto efectivo.
-- Proyección de cierre: recaudo promedio de 3 meses × (acumulado hoy ÷ acumulado promedio al mismo día).
+**Corrección del 2026-10-18 (trazabilidad, ver `docs/trazabilidad-requisitos-2026-10-18.md`):** varias reglas de esta
+sección se habían escrito como "de la directora" pero fueron **supuestos** para armar el prototipo. Ahora están
+separadas. **Nunca presentar un supuesto como regla de un cliente.**
+
+### Dichas por la directora (conversación del 2026-10-14)
+- Auditoría de saldos desde la compra original: capital comprado − pagos verticales − condonado = saldo esperado vs
+  base maestra (ADA). Detectar rebajas de saldo sin recaudo (p16).
+- Condonación con tablas de política (por capital, días de mora y cuotas) que se prenden o apagan cada mes (p25).
+- Atribuciones escalonadas por cargo; solo escala lo que sale de la atribución. **Sus ejemplos:** asesor 10 %,
+  gerente de cartera hasta 60 %; por encima de 60 % decide ella. En la empresa nueva no hay coordinador interno:
+  ella decide directo ("estoy yo directa con todo") (p25-26). Las casas externas, con su propia atribución.
+- SMS promo: si el titular paga el valor de la campaña vigente, el acuerdo pasa directo sin política. **Solo ella y
+  una persona más cargan campañas** (p26). El asesor no ve la tipificación SMS promo.
+- Excepciones: el asesor la radica en la plataforma; en estudio → aprobado / negado / reconsiderado, con soportes
+  (ADRES, vivienda, vehículo) (p25, p31).
+- Recaudo: plan A pasarela con referencia del acuerdo; plan B soporte ↔ extracto bancario; conciliar primero la
+  cuenta y después el saldo del cliente (p17-22). No aplicar lo de la pasarela hasta verlo en la cuenta (p22).
+- Paz y salvo automático a los 3 días hábiles, con prevalidación de la tipificación (p28).
+- Tipificaciones especiales (insolvencia, liquidación, PQR, recompra, sustitución) salen del marcador (p30-31).
+- Contacto con tercero: nombre y parentesco obligatorios. Las confirmaciones no cuentan doble como contacto efectivo
+  (p31-32).
+- Necesita causar interés corriente y calcular días de mora (p24): hoy el prototipo aplica todo a capital (supuesto).
+
+### Supuestos del prototipo (POR VALIDAR con la directora; no son reglas suyas)
+- Atribuciones 15 % asesor / 35 % coordinador / dirección hasta la política (ella dio 10 % y 60 %).
+- Reparto de apertura: insolvencias → casa jurídica; saldo > $ 30.000.000 → equipo interno; con acuerdo vigente se
+  queda con quien lo logró; resto por participación de las casas.
+- Cruce soporte ↔ extracto con ±3 días de tolerancia.
+- Todo pago se aplica a capital.
+- Proyección de cierre: promedio de 3 meses × (acumulado hoy ÷ acumulado promedio al mismo día).
+- "Si incumple dos cuotas el acuerdo se anula" (texto del documento del acuerdo).
+- Coordinadores de casa pueden cargar SMS promo para su cartera (contradice lo que ella pidió; ver trazabilidad C2).
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
 
 ## Consola de gestión de cobro (centro del aplicativo)

@@ -56,6 +56,20 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Trazabilidad de requisitos** (`docs/trazabilidad-requisitos-2026-10-18.md`).
+  - Por qué: Mario preguntó si se estaban integrando con cuidado las tres fuentes (directora, asesora experta de
+    otra empresa, asesora independiente). Respuesta honesta: la directora nunca se había cruzado punto por punto.
+  - Cómo: tres revisores independientes leyeron cada fuente completa y la contrastaron con el código.
+  - Resultado: 147 requisitos en total.
+  - Hallazgos:
+    - 8 contradicciones verificadas, entre ellas excepciones del equipo interno sin quién las decida, SMS promo que
+      cualquier coordinador puede cargar, reglas supuestas escritas como de la directora, un pago que borra la
+      diferencia con la base maestra y un cierre de mes que no guarda nada;
+    - 18 puntos no capturados, entre ellos el pago de una promo sin acuerdo, la pasarela "en tránsito", el reporte
+      a centrales, el cargue por archivo y el valor de la cuota mensual en la lista de acuerdos (pedido de hoy).
+  - Se corrigió la documentación (CLAUDE.md separa las reglas de la directora de los supuestos). El código no se
+    tocó y espera la aprobación de Mario.
+
 - **2026-10-17** · **Fase 2 de la propuesta de prioridades** (aprobada por Mario): metas, indicadores y seguimiento.
   - **Metas configurables por asesor** (gestiones diarias y recaudo del mes): las editan el coordinador (su casa) y la
     dirección (todas, más la meta diaria general) en Productividad. Se ven en la jornada, en el ranking ("28 % de

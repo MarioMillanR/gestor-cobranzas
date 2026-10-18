@@ -4,8 +4,9 @@ Revisó el prototipo con Mario en una llamada. Aquí está **solo lo que aplica 
 Gestor de Cobranzas DATAMARK360 y a la versión de la Dra. Liliana. Lo específico de otra empresa va en un documento
 aparte, fuera de este repositorio (separación aprobada por Mario el 2026-10-17).
 
-Estado: **pendientes por priorizar con Mario.** En cada punto se indica qué existe hoy en el prototipo y qué falta
-(revisado contra el código el 2026-10-17, con verificación independiente).
+Estado: **actualizado el 2026-10-18.** Las fases 1 y 2 ya resolvieron los puntos 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14,
+17 y 18 (el 6 queda parcial: el teléfono tiene tipo y baja, el correo y la dirección todavía no). El estado vivo de
+cada punto está en `docs/trazabilidad-requisitos-2026-10-18.md`. Las descripciones de abajo son las del 2026-10-17.
 
 ## Ficha del cliente y obligaciones
 
