@@ -134,3 +134,17 @@ Salió de la trazabilidad de las tres fuentes (`trazabilidad-requisitos-2026-10-
 4. Revisión completa de pantallas y botones, más verificación independiente donde haya cifras.
 5. Si cambia el generador, se sube `CONFIG.LS_KEY`.
 6. LEAME, CLAUDE.md, memoria y skill al día, commit y republicación del enlace.
+
+## Fase 6 · Lo que ofrece la competencia (propuesta, sin aprobar)
+
+Sale del análisis de Moonflow (`docs/competencia-moonflow-2026-10-18.md`). No se programa sin la aprobación de Mario.
+
+| # | Qué | Prototipo | Servidor |
+|---|---|---|---|
+| 6.1 | Envío por WhatsApp, SMS y correo desde la ficha, con plantillas variables y registro de entrega | Simulado | Proveedor real |
+| 6.2 | Estrategias por segmento con secuencias de toques y disparadores | Configurable y simulado | Procesos programados |
+| 6.3 | Bandeja de conversaciones por titular | Maqueta | Proveedor real |
+| 6.4 | Asistente de IA para el asesor (resumen, respuesta sugerida, borrador) | Maqueta con reglas | Proveedor de IA |
+| 6.5 | Agente de IA que negocia dentro de la política | — | Fase posterior |
+| 6.6 | Portal del deudor (es la 5.5) | Maqueta | Real |
+| 6.7 | Página de seguridad y cumplimiento para la propuesta | Documento | — |

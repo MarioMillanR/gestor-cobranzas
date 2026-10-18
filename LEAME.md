@@ -58,6 +58,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-18** · **Análisis de la competencia: Moonflow** (pedido de Mario, para estructurar la propuesta y el
+  costeo) → `docs/competencia-moonflow-2026-10-18.md`.
+  - Qué ofrecen y cuánto cobran: USD 599 al mes por 2.500 personas + USD 2.000 de integración, con los variables
+    aparte. El módulo de cartera castigada se cobra aparte.
+  - 12 cosas que tienen y nosotros no. Las grandes: canales reales (WhatsApp, SMS, correo), estrategias
+    automáticas, agentes de IA, bandeja de conversaciones y portal del deudor.
+  - Lo que tenemos y ellos no muestran, y las debilidades de su oferta.
+  - Opciones de estructura de precio, para que Mario decida.
+  - Se omitieron la empresa que recibió la propuesta, los nombres de personas y todo dato de VANTAGE.
+  - Fase 6 propuesta (sin aprobar) en `docs/propuesta-prioridades-2026-10-17.md`.
+
 - **2026-10-18** · **Fase 3** (aprobada por Mario; él eligió adjuntos en el navegador y PDF real).
   - **3.1 Adjuntos reales**:
     - el archivo se guarda en el navegador (IndexedDB `gc_adjuntos`) y sus datos en `S.adjuntos`;

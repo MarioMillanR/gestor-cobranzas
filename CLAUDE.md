@@ -61,6 +61,8 @@ trivial: poner `[trivial]` en su mensaje.
 - `docs/retroalimentacion-2026-10-17-b.md` — segunda revisión, de una experta independiente en cobranzas: 12
   pendientes (avance de acuerdos "2 de 12", soporte de pago desde la gestión, documentos, PDF de excepción, sábana
   de pagos, metas en ranking y Excel, jurídico) y la advertencia de no volverlo complicado.
+- `docs/competencia-moonflow-2026-10-18.md` — competencia (Moonflow): qué ofrece, precios, huecos frente al
+  aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
   una fase sin aprobación de Mario).
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
