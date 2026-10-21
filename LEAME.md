@@ -58,6 +58,32 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Bloque 1 de la base del cliente y puente entre equipos** (aprobado por Mario, junto con el
+  modelo de datos A: semilla y el aplicativo lleva las cuentas).
+  - **Puente**: documento "Buenas prácticas de aplicativos de cobranza (puente entre equipos)" en la carpeta de Google
+    Drive "DATAMARK360 · Puente cobranzas". Solo lleva prácticas genéricas, sin datos. Cada Claude lo lee al empezar y
+    agrega lo aprendido al terminar.
+  - **Datos nuevos de cada obligación**:
+    - dueño de la cartera;
+    - lote de compra y valor de compra (capital × precio del portafolio);
+    - valor y fecha de desembolso, y último pago al banco;
+    - intereses corrientes, intereses de mora, seguros, otros conceptos y total de la obligación;
+    - número de tarjeta, solo en tarjetas;
+    - pagaduría, sector y subsector, **solo en libranzas**.
+  - **Datos nuevos del titular**: tipo de documento, género, fecha de nacimiento (edad) y departamento.
+  - Se completan una sola vez al arrancar (`completarBloque1Demo`), con un generador aparte por registro: no se
+    alteró ningún dato que ya existía. Todo es ficticio.
+  - **Ficha**: el bloque Documento muestra el tipo, el género y la edad; Ciudad muestra el departamento.
+  - **Detalle de cada obligación** (botón "Detalle"): compra, crédito original, deuda con su total, mora con las
+    franjas del cliente (días, años y saldo) y pagaduría.
+  - Comprobado:
+    - el valor de compra suma lo mismo que el precio de cada portafolio, con menos de $ 1.000 de diferencia por
+      redondeo;
+    - la pagaduría solo está en las 176 libranzas;
+    - las fechas son coherentes;
+    - los datos salen idénticos al regenerar.
+  - Recorrido de botones de los 5 perfiles: 627 clics sin errores.
+
 - **2026-10-21** · **Colores del cliente** (pedido de Mario, con la idea de la directora: magenta como principal y un
   color por módulo; es una maqueta para iterar).
   - El verde menta hacía dos trabajos (marca y "positivo"); se separaron:

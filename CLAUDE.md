@@ -143,6 +143,9 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
   acuerdo vigente se queda con su asesor, y piso de 90 % de descuento en las campañas por archivo.
 - Fecha fija de la demo: `HOY` = 15 oct 2026.
 - Valor de las promesas sembradas (`completarPromesasDemo`): lo pagado en la ventana de la promesa o la cuota estimada.
+- Franjas del cliente (`FRANJAS_DIAS_CLIENTE`, `FRANJAS_SALDO_CLIENTE` en 03): los cortes de las franjas bajas no
+  vienen en la muestra; son supuesto. Las 5 franjas de política (`FRANJAS`) siguen para la matriz de condonación.
+- Intereses, seguros y otros conceptos son informativos: los pagos se siguen aplicando a capital.
 - Canal y teléfono de las gestiones sembradas (`completarGestionesDemo`): llamada saliente (WhatsApp para "Mensaje por
   WhatsApp o SMS") a un teléfono del titular.
 - El coordinador autorizado para SMS promo carga campañas para toda la empresa (decisión provisional de Mario; por
@@ -230,6 +233,19 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - Guiones: `cfg().guiones`, `guionPara(ced)` en 03; `bloqueGuion`, `listaCierre`, `cierreDe` en 08 (`G.guion`,
     `G.chk`; `G.chk` se limpia al cambiar de subestado). La gestión guarda `g.cierre`.
   - Informes: `informesDatos()` en 05 (mes en curso; el coordinador solo su casa).
+- **Base del cliente, bloque 1 (2026-10-21)**. Modelo de datos aprobado por Mario (opción A):
+  - la base maestra se carga una vez como semilla y desde ahí el aplicativo lleva las cuentas;
+  - la base se descarga con la estructura del cliente;
+  - los cargues posteriores son solo de novedades, con reporte de diferencias antes de aplicar.
+  - Campos nuevos (los completa `completarBloque1Demo` en 02, una vez, con un generador por registro):
+    - en `o`: `dueno`, `lote`, `valorCompra`, `desembolso`, `fDesembolso`, `fUltPagoBanco`, `intCte`, `intMora`,
+      `seguros`, `otros`, `numTarjeta`, y `pagaduria`/`sector`/`subsector` solo en libranzas;
+    - en `t`: `tipoDoc`, `genero`, `fNac`, `depto`.
+  - Reglas en 03: `deudaTotal`, `edadDe` y las franjas del cliente. Pantalla: `detalleObligacion(o)` en 08
+    (`R.obDet`).
+- **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
+  aplicativos de cobranza (puente entre equipos)". Leerlo al empezar y agregar en su sección 6 lo aprendido, sin
+  ningún dato.
 - **Reglas en `03-reglas.js`**: `avanceAcuerdo` ("N de M", vencidas = fecha < HOY sin cubrir), `estadoAcuerdoTxt`,
   `situacionOb` y `resumenObligaciones`. `cuotaOriginal` es **estimada en la demo**; en producción usar `o.cuotaOrig`
   del banco.

@@ -167,8 +167,8 @@ function fichaCentro(ced){
       ${puedeGestionar() ? `<button class="btn btn-grande" ${gestionable?'':'disabled'} onclick="abrirGestion()">${svg('mas')} Ingresar gestión</button>` : ''}
     </div>
     <div class="fbloques">
-      ${bloque('Cédula', ced)}
-      ${bloque('Ciudad', esc(t.ciudad))}
+      ${bloque('Documento', `${esc(t.tipoDoc||'CC')} ${ced}`, [t.genero, edadDe(t)!=null ? edadDe(t)+' años' : ''].filter(Boolean).join(' · '))}
+      ${bloque('Ciudad', esc(t.ciudad), esc(t.depto||''))}
       ${bloque('Tipo de cartera', tipoCartera(ced), `${obs.length} obligación(es) · ${unico(obs.map(o=>o.banco)).length} banco(s)`)}
       ${bloqueAsesor(obs, bloque)}
     </div>
@@ -198,12 +198,14 @@ function fichaCentro(ced){
     </div></div>
   </div>
 
-  <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
+  <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th><th></th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
       return `<tr class="anim" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
-      <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td></tr>`; }).join('')}</tbody></table></div></div></div>
+      <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
+      <td><button class="btn btn-sec btn-xs" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar' : 'Detalle'}</button></td></tr>
+      ${R.obDet===o.id ? `<tr class="ob-det"><td colspan="8">${detalleObligacion(o)}</td></tr>` : ''}`; }).join('')}</tbody></table></div></div></div>
 
   <div class="tabs">${tabs.map(([k,tt])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${tt}</button>`).join('')}</div>
   ${cuerpo}`;
@@ -675,4 +677,26 @@ function cierreDe(ced){
   const g = guionActual(ced); if(!g?.cierre?.length) return null;
   const ok = (G.chk||[]).filter(i=>i < g.cierre.length);
   return {guion:g.id, hechos:ok.length, total:g.cierre.length, faltan:g.cierre.filter((x,i)=>!ok.includes(i))};
+}
+
+/* ---------------------------------------------------------------- DETALLE DE LA OBLIGACIÓN (bloque 1 de la base, 2026-10-21)
+   Lo que el cliente mira de cada obligación: compra, crédito original, desglose de la deuda, mora con sus franjas y,
+   solo en libranzas, la pagaduría. */
+function detalleObligacion(o){
+  const d = diasMora(o), fila = (et, v) => `<div class="od-f"><span>${et}</span><b>${v}</b></div>`;
+  const grupo = (tit, filas) => `<div class="od-g"><div class="ante">${tit}</div>${filas.filter(Boolean).join('')}</div>`;
+  return `<div class="od">
+    ${grupo('Compra', [fila('Dueño de la cartera', esc(o.dueno||CONFIG.empresa)), fila('Banco de origen', esc(o.banco)), fila('Lote de compra', esc(o.lote||'—')),
+      fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`), o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
+    ${grupo('Crédito original', [fila('Producto', esc(o.producto)), o.numTarjeta ? fila('Número de tarjeta', esc(o.numTarjeta)) : '', fila('Número de operación', esc(o.numOrig)),
+      fila('Valor desembolsado', `<span class="dato">${money(o.desembolso||0)}</span>`), fila('Fecha de desembolso', o.fDesembolso ? fecha(o.fDesembolso) : '—'),
+      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Fecha de castigo', fecha(o.fMora))])}
+    ${grupo('Deuda', [fila('Saldo de capital', `<span class="dato">${money(o.saldo)}</span>`), fila('Intereses corrientes', `<span class="dato">${money(o.intCte||0)}</span>`),
+      fila('Intereses de mora', `<span class="dato">${money(o.intMora||0)}</span>`), fila('Seguros', `<span class="dato">${money(o.seguros||0)}</span>`),
+      fila('Otros conceptos', `<span class="dato">${money(o.otros||0)}</span>`), `<div class="od-f od-tot"><span>Total de la obligación</span><b class="dato">${money(deudaTotal(o))}</b></div>`])}
+    ${grupo('Mora', [fila('Días de mora', num(d)), fila('Franja de días', esc(franjaDiasCliente(d))), fila('Años de mora', String(aniosMora(d)).replace('.',',')),
+      fila('Franja de años', esc(franjaAniosCliente(d))), fila('Franja de saldo', esc(franjaSaldoCliente(o.saldo)))])}
+    ${o.pagaduria ? grupo('Pagaduría (libranza)', [fila('Pagaduría', esc(o.pagaduria)), fila('Sector', esc(o.sector||'')), fila('Subsector', esc(o.subsector||''))]) : ''}
+  </div>
+  <p class="mini" style="margin-top:8px">Los pagos se aplican a capital mientras la directora define la regla de intereses. Los cortes de las franjas más bajas son supuesto, por confirmar.</p>`;
 }

@@ -79,7 +79,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -485,5 +485,52 @@ function completarGestionesDemo(){
     g.canalDemo = true; n++;
   }
   S.demoCanal = true; guardar();
+  return n;
+}
+
+/* BLOQUE 1 de la base del cliente (2026-10-21, ver docs/base-maestra-estructura-2026-10-21.md): datos de la obligación
+   y del titular que el cliente mira. Datos 100 % ficticios. No toca el generador: cada registro usa su propio
+   generador aleatorio sembrado con su identificador (siempre el mismo valor), y corre una sola vez. */
+const DUENOS_DEMO = [['__empresa__',82],['Fondo Andino de Cartera',11],['Inversiones Cóndor S.A.S.',7]];   // dueño de la cartera (ficticios)
+const PAGADURIAS_DEMO = [['Colpensiones','Pensionados','Colpensiones',34],['Fopep','Pensionados','Consorcio Fopep',22],['Caja de Retiro de las FF.MM.','Pensionados','Caja de Retiro',12],
+  ['Casur','Pensionados','Casur',8],['Secretaría de Educación','Sector público','Docentes',14],['Policía Nacional','Sector público','Activos',10]];
+const DEPTO_DE = {'Bogotá':'Cundinamarca','Medellín':'Antioquia','Cali':'Valle del Cauca','Barranquilla':'Atlántico','Bucaramanga':'Santander','Cartagena':'Bolívar',
+  'Pereira':'Risaralda','Manizales':'Caldas','Ibagué':'Tolima','Villavicencio':'Meta','Cúcuta':'Norte de Santander','Neiva':'Huila','Pasto':'Nariño','Santa Marta':'Magdalena'};
+const NOMBRES_F_DEMO = ['Ana','Luisa','Carolina','Diana','Paula','Marcela','Sandra','Natalia','Claudia','Juliana','Andrea','Viviana','Lorena','Adriana','Mónica','Patricia','Gloria','Liliana','Yolanda','Daniela','Camila','Valentina','Esperanza','Rocío','Martha'];
+function completarBloque1Demo(){
+  if(S.demoBloque1) return 0;
+  const gen = id => { const g = mulberry32(semilla('b1:' + id)); const r = (a,b) => a + g()*(b-a);
+    return {g, r, ri:(a,b)=>Math.floor(r(a,b+1)), pickW:(pares,k=1)=>{ const t = pares.reduce((s,p)=>s+p[p.length-1],0); let x = g()*t; for(const p of pares){ if((x -= p[p.length-1]) <= 0) return p; } return pares[0]; }}; };
+  const red = (v, m=1) => Math.round(v/m)*m, isoD = d => iso(d), DIA_MS = 864e5;
+  const nPort = Object.fromEntries(S.portafolios.map((p,i)=>[p.id, i+1]));
+  let n = 0;
+  for(const o of S.obligaciones){
+    if(o.dueno) continue;
+    const {g, r, ri, pickW} = gen(o.id), p = S.portafolios.find(x=>x.id===o.port);
+    const d = pickW(DUENOS_DEMO)[0]; o.dueno = d === '__empresa__' ? CONFIG.empresa : d;
+    o.lote = `${o.banco} ${nPort[o.port] || 1}`;                                   // "Compra" de la base: banco + número del lote
+    o.valorCompra = red(o.capital * (p?.precioPct || 8) / 100);                     // precio pagado por esta obligación
+    o.desembolso = red(o.capital * r(.78, 1.12), 100000);
+    const fMora = aFecha(o.fMora);
+    o.fDesembolso = isoD(new Date(fMora.getTime() - ri(400, 2400) * DIA_MS));
+    if(g() < .6) o.fUltPagoBanco = isoD(new Date(fMora.getTime() - ri(30, 200) * DIA_MS));
+    o.intCte = g() < .75 ? red(o.capital * r(.005, .06)) : 0;                         // desglose de la deuda (como lo trae el banco)
+    o.intMora = g() < .35 ? red(o.capital * r(.002, .04)) : 0;
+    o.seguros = g() < .3 ? red(o.capital * r(.001, .012)) : 0;
+    o.otros = g() < .55 ? red(o.capital * r(.0005, .006)) : 0;
+    if(/tarjeta/i.test(o.producto)) o.numTarjeta = '**** ' + String(ri(1000, 9999));
+    if(o.producto === 'Libranza'){ const pg = pickW(PAGADURIAS_DEMO); o.pagaduria = pg[0]; o.sector = pg[1]; o.subsector = pg[2]; }
+    n++;
+  }
+  for(const t of S.titulares){
+    if(t.tipoDoc) continue;
+    const {g, ri, pickW} = gen(t.ced);
+    t.tipoDoc = pickW([['CC',95],['CE',4],['PA',1]])[0];
+    t.genero = NOMBRES_F_DEMO.includes(t.nombre.split(' ')[0]) ? 'Femenino' : 'Masculino';
+    const esLib = (IX.obsDe[t.ced]||[]).some(o=>o.producto==='Libranza');
+    t.fNac = iso(new Date(HOY.getFullYear() - (esLib ? ri(52, 82) : ri(24, 70)), ri(0, 11), ri(1, 28)));
+    t.depto = DEPTO_DE[t.ciudad] || '';
+  }
+  S.demoBloque1 = true; guardar();
   return n;
 }

@@ -563,3 +563,20 @@ function guionPara(ced){
   const tipo = obs.some(o=>o.esp) ? 'ESPECIAL' : obs.length > 1 ? 'MULTI' : 'GENERAL';
   return gs.find(g=>g.aplica===tipo) || gs.find(g=>g.aplica==='GENERAL') || gs[0] || null;
 }
+
+/* ---------------------------------------------------------------- BLOQUE 1 · lectura de la base del cliente (2026-10-21)
+   Total de la obligación como lo arma la base: capital + intereses corrientes + intereses de mora + seguros + otros.
+   El aplicativo sigue aplicando los pagos a capital (supuesto hasta que la directora defina la regla de intereses). */
+const deudaTotal = o => (o.saldo||0) + (o.intCte||0) + (o.intMora||0) + (o.seguros||0) + (o.otros||0);
+const edadDe = t => t?.fNac ? Math.floor((HOY - aFecha(t.fNac)) / (365.25*DIA)) : null;
+/* Franjas del cliente. Confirmadas por la muestra: "9. > 1080 Hasta 1440", "10. > 1440", años "n. > n-1 Hasta n",
+   saldo "10. > $50m Hasta $100m" y "11. > $100m". Los cortes de las franjas más bajas son SUPUESTO (la muestra no
+   los trae): se confirman con la directora. */
+const FRANJAS_DIAS_CLIENTE = [[30,'1. Hasta 30'],[60,'2. > 30 Hasta 60'],[90,'3. > 60 Hasta 90'],[120,'4. > 90 Hasta 120'],[180,'5. > 120 Hasta 180'],
+  [360,'6. > 180 Hasta 360'],[720,'7. > 360 Hasta 720'],[1080,'8. > 720 Hasta 1080'],[1440,'9. > 1080 Hasta 1440'],[Infinity,'10. > 1440']];
+const FRANJAS_SALDO_CLIENTE = [[1e6,'1. Hasta $1m'],[2e6,'2. > $1m Hasta $2m'],[3e6,'3. > $2m Hasta $3m'],[5e6,'4. > $3m Hasta $5m'],[10e6,'5. > $5m Hasta $10m'],
+  [15e6,'6. > $10m Hasta $15m'],[20e6,'7. > $15m Hasta $20m'],[30e6,'8. > $20m Hasta $30m'],[50e6,'9. > $30m Hasta $50m'],[100e6,'10. > $50m Hasta $100m'],[Infinity,'11. > $100m']];
+const franjaDiasCliente = d => FRANJAS_DIAS_CLIENTE.find(([m])=>d <= m)[1];
+const franjaSaldoCliente = v => FRANJAS_SALDO_CLIENTE.find(([m])=>v <= m)[1];
+const aniosMora = d => Math.round(d/365*10)/10;
+const franjaAniosCliente = d => { const a = d/365, n = Math.max(1, Math.ceil(a)); return n === 1 ? '1. Hasta 1' : `${n}. > ${n-1} Hasta ${n}`; };

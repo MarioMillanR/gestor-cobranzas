@@ -692,3 +692,12 @@ details.ant .mini{margin-top:3px}
 .superior h1{border-left:4px solid var(--mod,var(--marca));padding-left:10px}
 .lat-grupo .ante{display:flex;align-items:center;gap:6px}
 .lat-grupo .ante i{width:7px;height:7px;border-radius:50%;background:var(--mod,var(--marca));display:inline-block}
+
+/* detalle de la obligación (bloque 1 de la base, 2026-10-21) */
+.ob-det td{background:var(--sup2);padding:14px 16px!important;max-width:0;white-space:normal}   /* max-width:0: el detalle no ensancha la tabla */
+.od{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 22px}
+.od-g .ante{margin-bottom:6px;color:var(--mod,var(--marca))}
+.od-f{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:12.5px;padding:3px 0;border-bottom:1px dashed var(--linea-s)}
+.od-f span{color:var(--suave)} .od-f b{color:var(--txt-f);font-weight:600;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
+.od-tot{border-bottom:0;border-top:1px solid var(--linea);margin-top:4px;padding-top:6px}
+.od-tot span{color:var(--txt-f);font-weight:600}
