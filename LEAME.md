@@ -58,6 +58,30 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Bloque 5 de la base: pagaré y garantías** (aprobado por Mario).
+  - Las columnas de la base, por obligación:
+    - pagaré y su tipo (físico o desmaterializado);
+    - código y custodio;
+    - carta de instrucciones;
+    - endoso con su código;
+    - codeudor (identificación, nombre, teléfono y correo);
+    - otra garantía.
+  - "Pagaré" y "Pagaré recibido" son el mismo dato en las 9 filas de la muestra: aquí es un solo dato, compartido con
+    cesión y centrales, para que nunca se contradigan.
+  - En la ficha: marca "Con codeudor" en la tabla de obligaciones y un grupo "Pagaré y garantías" en el detalle.
+  - **Actualizar pagaré y garantías** (dirección y coordinador, en su cartera; supuesto). Validaciones:
+    - el codeudor necesita cédula y nombre, y no puede ser el mismo titular;
+    - teléfono y correo del codeudor;
+    - formato de los códigos;
+    - el endoso con código tiene que estar marcado.
+
+    Cada cambio queda en el historial.
+  - Datos de prueba: 900 pagarés (646 físicos con custodio el banco, 254 desmaterializados en Deceval), 377
+    codeudores y 107 prendas de vehículo, ficticios. Carta, endoso y codeudor vienen vacíos en la muestra; se
+    pusieron en una parte para ver la pantalla. Se recalculan en cada arranque y no gastan espacio.
+  - Pruebas: las 28 tipificaciones; recorrido de dirección, asesor y coordinador sin errores. Verificación
+    independiente en curso.
+
 - **2026-10-21** · **Bloque 4 de la base: cesión y centrales de riesgo** (aprobado por Mario).
   - Las columnas de la base, por obligación:
     - notificación de la cesión;

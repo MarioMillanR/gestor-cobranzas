@@ -638,3 +638,16 @@ function centralesDe(o){
   if(activa && c.notifCesion !== 'Notificado') alertas.push('La cesión no le ha sido notificada al titular.');
   return {...c, alturaMora: menor8 ? 'Menor a 8 años' : '8 años o más', sePuedeReportar: puede, alertas};
 }
+
+/* ---------------------------------------------------------------- BLOQUE 5 · PAGARÉ Y GARANTÍAS (2026-10-21)
+   Columnas de la base: Pagaré, Tipo Pagaré, Código Pagaré Físico, Custodio Físico, Código Pagaré Desmaterializado,
+   Custodio Desmaterializado, Carta de Instrucciones, Endoso, Código Endoso Físico, Codeudor (identificación, nombre,
+   teléfono, correo) y Otra Garantía. En la muestra "Pagaré" = "Pagaré Recibido" en las 9 filas: aquí es UN SOLO dato,
+   el de cesión y centrales (centralesDe(o).pagareRecibido), para que nunca se contradigan.
+   Modelo: o.pagBase (prueba, no se guarda) · o.pagManual (cambios de un usuario, solo lo que difiere) · o.pagHist. */
+const TIPOS_PAGARE = ['Físico','Desmaterializado'];
+function pagareDe(o){
+  const tiene = !!centralesDe(o).pagareRecibido, c = {...(o.pagBase||{}), ...(o.pagManual||{})};
+  if(!tiene) return {tiene:false, carta:false, endoso:false, codeudor:c.codeudor || null, otraGarantia:c.otraGarantia || ''};
+  return {...c, tiene:true};
+}

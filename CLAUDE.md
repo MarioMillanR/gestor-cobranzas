@@ -270,6 +270,11 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     está reportada, cesión sin notificar).
   - Pantalla en 08: `grupoCentrales`, `abrirCentrales`/`guardarCentrales`. Editan dirección y coordinador
     (`puedeCentrales`, supuesto). El historial queda en `o.centHist`.
+- **Base del cliente, bloque 5 (2026-10-21)**: pagaré y garantías.
+  - `pagareDe(o)` en 03: "tiene pagaré" = `centralesDe(o).pagareRecibido` (un solo dato con el bloque 4); el resto,
+    `o.pagBase` (prueba, no se guarda) + `o.pagManual` (solo lo que difiere).
+  - Pantalla en 08: `grupoPagare`, `abrirPagare`/`guardarPagare` (dirección y coordinador). El historial queda en
+    `o.pagHist`, y el cambio de "pagaré recibido" también en `o.centHist`.
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
   reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el

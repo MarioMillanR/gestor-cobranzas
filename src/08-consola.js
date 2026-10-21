@@ -203,7 +203,7 @@ function fichaCentro(ced){
       return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar detalle' : 'Ver detalle'}</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
-      <td>${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
+      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
 </tr>`; }).join('')}</tbody></table></div>
     ${obs.some(o=>o.id===R.obDet) ? `<div class="ob-det-c"><div class="fila-sp"><b>Detalle de la obligación ${R.obDet}</b><button class="btn btn-sec btn-xs" onclick="R.obDet=null;render()">${svg('x')} Ocultar</button></div>${detalleObligacion(ob(R.obDet))}</div>` : ''}</div></div>
 
@@ -752,6 +752,7 @@ function detalleObligacion(o){
       fila('Franja de años', esc(franjaAniosCliente(d))), fila('Franja de saldo', esc(franjaSaldoCliente(o.saldo)))])}
     ${grupoJudicial(o, grupo, fila)}
     ${grupoCentrales(o, grupo, fila)}
+    ${grupoPagare(o, grupo, fila)}
     ${o.pagaduria ? grupo('Pagaduría (libranza)', [fila('Pagaduría', esc(o.pagaduria)), fila('Sector', esc(o.sector||'')), fila('Subsector', esc(o.subsector||''))]) : ''}
   </div>
   <p class="mini" style="margin-top:8px">Los pagos se aplican a capital mientras la directora define la regla de intereses. Los cortes de las franjas más bajas son supuesto, por confirmar.</p>`;
@@ -896,4 +897,83 @@ function guardarCentrales(obId){
   (o.centHist ||= []).push(...cambios.map(([k, nom])=>({campo:nom, antes:antes[k], despues:d[k], ts, u:SES.id})));
   auditar(SES.id, 'Cesión y centrales', `${o.id} · ${cambios.map(([,n])=>n).join(', ')}`); guardar(); cerrarModal(); render();
   toast('ok','Cesión y centrales actualizadas', `${cambios.length} cambio(s)`);
+}
+
+/* ---------------------------------------------------------------- PAGARÉ Y GARANTÍAS EN LA FICHA (bloque 5, 2026-10-21)
+   Editan la dirección y el coordinador, como cesión y centrales (supuesto). */
+function grupoPagare(o, grupo, fila){
+  const p = pagareDe(o), si = v => v ? 'Sí' : 'No', cd = p.codeudor;
+  return grupo('Pagaré y garantías', [fila('Pagaré', si(p.tiene)),
+    p.tiene ? fila('Tipo de pagaré', esc(p.tipo||'—')) : '',
+    p.tiene && p.tipo === 'Físico' ? fila('Código del pagaré', `<span class="dato">${esc(p.codigoFisico||'—')}</span>`) : '', p.tiene && p.tipo === 'Físico' ? fila('Custodio', esc(p.custodioFisico||'—')) : '',
+    p.tiene && p.tipo === 'Desmaterializado' ? fila('Código desmaterializado', `<span class="dato">${esc(p.codigoDesm||'—')}</span>`) : '', p.tiene && p.tipo === 'Desmaterializado' ? fila('Custodio', esc(p.custodioDesm||'—')) : '',
+    p.tiene ? fila('Carta de instrucciones', si(p.carta)) : '', p.tiene ? fila('Endoso', si(p.endoso) + (p.codEndoso ? ` · <span class="dato">${esc(p.codEndoso)}</span>` : '')) : '',
+    fila('Codeudor', cd ? `${esc(cd.nombre)}<div class="mini">${esc(cd.tipoDoc||'CC')} ${esc(cd.ced)}</div>` : 'No'),
+    cd ? fila('Contacto del codeudor', `${esc(cd.tel||'—')}<div class="mini">${esc(cd.correo||'')}</div>`) : '',
+    fila('Otra garantía', esc(p.otraGarantia || 'No')),
+    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirPagare('${o.id}')">${svg('engranaje')} Actualizar pagaré y garantías</button>` : '',
+    (o.pagHist||[]).length ? `<div class="mini" style="margin-top:4px">${o.pagHist.length} cambio(s) registrado(s); el último: ${fechaHora(o.pagHist[o.pagHist.length-1].ts)}</div>` : '']);
+}
+function abrirPagare(obId){
+  if(!puedeCentrales()) return toast('err','Sin permiso','Solo la dirección y el coordinador actualizan el pagaré.');
+  const o = ob(obId); if(!alcance()(o)) return toast('err','Sin permiso','La obligación no está en tu cartera.');
+  const p = pagareDe(o), cd = p.codeudor || {}, sn = (id, v) => `<select class="inp" id="${id}"><option value="1" ${v?'selected':''}>Sí</option><option value="0" ${v?'':'selected'}>No</option></select>`;
+  modal(`<div class="modal-h"><div><h3>Pagaré y garantías</h3><p>${o.id} · ${esc(o.banco)} · ${esc(o.producto)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Pagaré recibido</label>${sn('pgTiene', p.tiene)}<span class="mini">Es el mismo dato de cesión y centrales.</span></div>
+      <div class="campo"><label>Tipo de pagaré</label><select class="inp" id="pgTipo">${TIPOS_PAGARE.map(x=>`<option ${p.tipo===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Código del pagaré</label><input class="inp" id="pgCod" value="${esc((p.tipo==='Desmaterializado' ? p.codigoDesm : p.codigoFisico) || '')}"></div>
+      <div class="campo"><label>Custodio</label><input class="inp" id="pgCus" value="${esc((p.tipo==='Desmaterializado' ? p.custodioDesm : p.custodioFisico) || '')}"></div>
+      <div class="campo"><label>Carta de instrucciones</label>${sn('pgCarta', p.carta)}</div>
+      <div class="campo"><label>Endoso</label>${sn('pgEnd', p.endoso)}</div>
+      <div class="campo"><label>Código del endoso</label><input class="inp" id="pgCodEnd" value="${esc(p.codEndoso||'')}"></div>
+      <div class="campo"><label>Otra garantía</label><input class="inp" id="pgOtra" value="${esc(p.otraGarantia||'')}" placeholder="Ej.: prenda sobre el vehículo"></div>
+      <div class="campo span2"><label>Codeudor</label><div class="mini">Déjalo vacío si no hay codeudor.</div></div>
+      <div class="campo"><label>Cédula del codeudor</label><input class="inp" id="pgCdCed" value="${esc(cd.ced||'')}"></div>
+      <div class="campo"><label>Nombre del codeudor</label><input class="inp" id="pgCdNom" value="${esc(cd.nombre||'')}"></div>
+      <div class="campo"><label>Teléfono del codeudor</label><input class="inp" id="pgCdTel" value="${esc(cd.tel||'')}"></div>
+      <div class="campo"><label>Correo del codeudor</label><input class="inp" id="pgCdCor" value="${esc(cd.correo||'')}"></div></div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPagare('${obId}')">${svg('check')} Guardar</button></div>`, 'lg');
+}
+function guardarPagare(obId){
+  if(!puedeCentrales()) return toast('err','Sin permiso');
+  const o = ob(obId); if(!alcance()(o)) return toast('err','Sin permiso','La obligación no está en tu cartera.');
+  const v = id => ($('#'+id)?.value||'').trim(), b = id => $('#'+id).value === '1', antes = pagareDe(o);
+  const tiene = b('pgTiene'), tipo = v('pgTipo'), cod = v('pgCod'), cus = v('pgCus');
+  if(!TIPOS_PAGARE.includes(tipo)) return toast('err','Tipo de pagaré no válido');
+  if(tiene && cod && !/^[A-Za-z0-9-]{4,24}$/.test(cod)) return toast('err','Código del pagaré no válido','Letras, números y guiones, de 4 a 24.');
+  if(v('pgCodEnd') && !/^[A-Za-z0-9-]{3,24}$/.test(v('pgCodEnd'))) return toast('err','Código del endoso no válido');
+  if(!b('pgEnd') && v('pgCodEnd')) return toast('err','Revisa el endoso','Hay código de endoso pero el endoso dice No.');
+  const ced = v('pgCdCed').replace(/[.\s]/g,''), nom = v('pgCdNom'), tel = v('pgCdTel').replace(/[\s.-]/g,''), cor = v('pgCdCor');
+  let codeudor = null;
+  if(ced || nom || tel || cor){
+    if(!/^\d{5,12}$/.test(ced)) return toast('err','Cédula del codeudor no válida','De 5 a 12 dígitos.');
+    if(!nom) return toast('err','Falta el nombre del codeudor');
+    if(ced === o.ced) return toast('err','El codeudor no puede ser el mismo titular');
+    if(tel && !/^\d{7,10}$/.test(tel)) return toast('err','Teléfono del codeudor no válido','De 7 a 10 dígitos, sin letras.');
+    if(cor && !/^[^\s@'"<>`]+@[^\s@'"<>`]+\.[^\s@'"<>`]{2,}$/.test(cor)) return toast('err','Correo del codeudor no válido');
+    codeudor = {tipoDoc:'CC', ced, nombre:nom, tel, correo:cor};
+  }
+  const d = {tipo, carta: tiene && b('pgCarta'), endoso: tiene && b('pgEnd'), codEndoso: tiene && b('pgEnd') ? v('pgCodEnd') : '', otraGarantia: v('pgOtra'), codeudor,
+    codigoFisico: tiene && tipo==='Físico' ? cod : '', custodioFisico: tiene && tipo==='Físico' ? cus : '', codigoDesm: tiene && tipo==='Desmaterializado' ? cod : '', custodioDesm: tiene && tipo==='Desmaterializado' ? cus : ''};
+  const ts = ahora(), cambios = [];
+  if(antes.tiene !== tiene){                                                    // el pagaré recibido es el dato de cesión y centrales
+    const base = o.centBase || {}, man = {...(o.centManual||{})};
+    if(!!base.pagareRecibido === tiene) delete man.pagareRecibido; else man.pagareRecibido = tiene; o.centManual = man;
+    (o.centHist ||= []).push({campo:'Pagaré recibido', antes:antes.tiene, despues:tiene, ts, u:SES.id}); cambios.push(['Pagaré recibido', antes.tiene, tiene]); }
+  const nombres = {tipo:'Tipo de pagaré', codigoFisico:'Código del pagaré', custodioFisico:'Custodio', codigoDesm:'Código desmaterializado', custodioDesm:'Custodio desmaterializado',
+    carta:'Carta de instrucciones', endoso:'Endoso', codEndoso:'Código del endoso', otraGarantia:'Otra garantía', codeudor:'Codeudor'};
+  const txt = x => x && typeof x === 'object' ? `${x.nombre} (${x.ced})` : x === true ? 'Sí' : x === false ? 'No' : (x || '—');
+  const actual = {...(o.pagBase||{}), ...(o.pagManual||{})}, base = o.pagBase || {}, man = {...(o.pagManual||{})};
+  for(const k of Object.keys(nombres)){
+    const nuevo = d[k], viejo = actual[k] ?? (typeof nuevo === 'boolean' ? false : k==='codeudor' ? null : '');
+    if(!tiene && ['tipo','codigoFisico','custodioFisico','codigoDesm','custodioDesm','carta','endoso','codEndoso'].includes(k)) continue;   // sin pagaré no se tocan sus datos
+    if(JSON.stringify(viejo ?? null) !== JSON.stringify(nuevo ?? null)) cambios.push([nombres[k], txt(viejo), txt(nuevo)]);
+    if(JSON.stringify(base[k] ?? null) === JSON.stringify(nuevo ?? null)) delete man[k]; else man[k] = nuevo;
+  }
+  if(!cambios.length) return cerrarModal();
+  o.pagManual = man;
+  (o.pagHist ||= []).push(...cambios.filter(c=>c[0]!=='Pagaré recibido').map(([campo, a, z])=>({campo, antes:a, despues:z, ts, u:SES.id})));
+  auditar(SES.id, 'Pagaré y garantías', `${o.id} · ${cambios.map(c=>c[0]).join(', ')}`); guardar(); cerrarModal(); render();
+  toast('ok','Pagaré y garantías actualizados', `${cambios.length} cambio(s)`);
 }

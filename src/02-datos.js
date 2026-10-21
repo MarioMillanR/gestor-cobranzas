@@ -76,7 +76,7 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 let S = null;
 /* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
    llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
-const B1_OB = new Set(['centBase','judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_OB = new Set(['pagBase','centBase','judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
 function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
 const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
@@ -84,7 +84,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -619,4 +619,27 @@ function completarBloque4Demo(){
     n++;
   }
   return n;
+}
+
+/* BLOQUE 5 (2026-10-21): pagaré y garantías de prueba. Con pagaré (dato del bloque 4): físico con código de 2 letras y
+   9 números y custodio el banco de origen, como la muestra; una parte desmaterializado (custodio Deceval). Carta de
+   instrucciones, endoso y codeudor vienen vacíos en la muestra: aquí se ponen en una parte para ver la pantalla
+   (ficticios). Vehículo → prenda. Tomas fijas por obligación ('b5:'+id); se recalcula en cada arranque. */
+const CODEUDORES_F = ['Martha','Claudia','Rosa','Gloria','Diana','Liliana'], CODEUDORES_M = ['Jorge','Luis','Carlos','Hernán','Fabio','Iván'];
+function completarBloque5Demo(){
+  const APE = ['Gómez','Rojas','Díaz','Moreno','Ruiz','Castro','Ortiz','Suárez'];
+  for(const o of S.obligaciones){
+    if(o.pagBase !== undefined) continue;
+    const g = mulberry32(semilla('b5:' + o.id)), x = Array.from({length:14}, () => g()), ri = (k, a, b) => a + Math.floor(x[k]*(b-a+1));
+    const desm = x[0] < .3, b = {};
+    b.tipo = desm ? 'Desmaterializado' : 'Físico';
+    if(desm){ b.codigoDesm = String(ri(1, 1000000000, 9999999999)); b.custodioDesm = 'Deceval'; }
+    else { b.codigoFisico = 'PG' + String(ri(1, 100000000, 999999999)); b.custodioFisico = o.banco; }
+    b.carta = x[2] < .8; b.endoso = x[3] < .6; if(b.endoso && !desm) b.codEndoso = 'END-' + String(ri(4, 10000, 99999));
+    if(x[5] < .15){ const f = x[6] < .5, n = (f ? CODEUDORES_F : CODEUDORES_M)[ri(7, 0, 5)], a1 = APE[ri(8, 0, 7)], a2 = APE[ri(9, 0, 7)];
+      b.codeudor = {tipoDoc:'CC', ced:String(ri(10, 10000000, 1099999999)), nombre:`${n} ${a1} ${a2}`, tel:'3' + String(ri(11, 100000000, 299999999)).slice(0,9),
+        correo:`${n.toLowerCase()}.${a1.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}${ri(12, 1, 99)}@correo-demo.co`}; }
+    b.otraGarantia = /veh/i.test(o.producto) ? 'Prenda sobre el vehículo' : '';
+    o.pagBase = b;
+  }
 }
