@@ -687,7 +687,7 @@ function detalleObligacion(o){
   const grupo = (tit, filas) => `<div class="od-g"><div class="ante">${tit}</div>${filas.filter(Boolean).join('')}</div>`;
   return `<div class="od">
     ${grupo('Compra', [fila('Dueño de la cartera', esc(o.dueno||CONFIG.empresa)), fila('Banco de origen', esc(o.banco)), fila('Lote de compra', esc(o.lote||'—')),
-      fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`), o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
+      veCompra() ? fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`) : '', veCompra() && o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
     ${grupo('Crédito original', [fila('Producto', esc(o.producto)), o.numTarjeta ? fila('Número de tarjeta', esc(o.numTarjeta)) : '', fila('Número de operación', esc(o.numOrig)),
       fila('Valor desembolsado', `<span class="dato">${money(o.desembolso||0)}</span>`), fila('Fecha de desembolso', o.fDesembolso ? fecha(o.fDesembolso) : '—'),
       fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Castigo (desde aquí cuenta la mora)', fecha(o.fMora))])}

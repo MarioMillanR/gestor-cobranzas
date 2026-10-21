@@ -58,6 +58,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Precio de compra reservado** (decisión de Mario).
+  - Solo la dirección y el administrador ven el valor de compra de cada obligación (y su % sobre el capital), el
+    precio pagado por los portafolios, el retorno sobre el precio y la pestaña Portafolios.
+  - Asesores, coordinadores y recaudo no lo ven. Recaudo entra a Cartera directo en la auditoría de saldos.
+  - Regla `veCompra()` en `03-reglas.js`.
+  - Probado por perfil, también forzando la pestaña. Recorrido de botones de recaudo y dirección sin errores.
+
 - **2026-10-21** · **Bloque 1 de la base del cliente y puente entre equipos** (aprobado por Mario, junto con el
   modelo de datos A: semilla y el aplicativo lleva las cuentas).
   - **Puente**: documento "Buenas prácticas de aplicativos de cobranza (puente entre equipos)" en la carpeta de Google
@@ -98,7 +105,6 @@ Una entrada por avance, la más reciente arriba.
     - **Espacio del navegador**: con el bloque 1, los datos guardados pasaban de 3,8 a 4,5 millones de caracteres,
       cerca del límite de unos 5,2 millones de Chrome y Edge. Ahora esos datos no se guardan: se recalculan
       idénticos en cada arranque. Lo guardado volvió a 3,8 millones.
-  - Por decidir con Mario: si el valor de compra lo ven todos los perfiles o solo la dirección.
 
 - **2026-10-21** · **Colores del cliente** (pedido de Mario, con la idea de la directora: magenta como principal y un
   color por módulo; es una maqueta para iterar).

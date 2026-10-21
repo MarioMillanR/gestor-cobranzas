@@ -152,19 +152,19 @@ function lecturaAutomatica(cId){
 
 /* ================================================================ CARTERA Y PORTAFOLIOS */
 VISTAS.cartera = function(){
-  const tab = R.tab || 'portafolios';
+  const tab = !veCompra() && (!R.tab || R.tab==='portafolios') ? 'auditoria' : (R.tab || 'portafolios');   // el precio de compra es reservado
   const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA'), vivas = obs.filter(enMarcador);
   const recaudoPort = p => p.recaudoAntes + sum(S.pagos.filter(x=>ob(x.ob)?.port===p.id), x=>x.valor);
   const capTot = sum(S.portafolios,p=>p.capital), precioTot = sum(S.portafolios,p=>p.precio), recTot = sum(S.portafolios, recaudoPort);
   const dif = diferenciasSaldo();
   head('Cartera y portafolios', 'Lo que se compró, lo que se ha recuperado y si los saldos cuadran',
     `<button class="btn btn-sec btn-sm" onclick="verDatosObs('Base completa de obligaciones', S.obligaciones)">${svg('descargar')} Base completa</button>`);
-  const tabs = `<div class="tabs">${[['portafolios','Portafolios'],['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`]].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`]].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k5">
     ${kpi(0,'Capital comprado', cuenta(capTot), `${S.portafolios.length} portafolios · ${num(S.obligaciones.length)} obligaciones`, {ic:'banco', c:'var(--azul)'})}
-    ${kpi(1,'Precio pagado', cuenta(precioTot), `${pct(precioTot/capTot*100)} del capital`, {ic:'cartera', c:'var(--azul)'})}
+    ${veCompra() ? kpi(1,'Precio pagado', cuenta(precioTot), `${pct(precioTot/capTot*100)} del capital`, {ic:'cartera', c:'var(--azul)'}) : ''}
     ${kpi(2,'Recaudo acumulado', cuenta(recTot), `${pct(recTot/capTot*100)} del capital comprado`, {ic:'recaudo'})}
-    ${kpi(3,'Retorno sobre el precio', `<span data-cuenta="${recTot/precioTot*100}" data-fmt="pct">${pct(recTot/precioTot*100)}</span>`, `por cada $ 100 pagados han vuelto $ ${num(recTot/precioTot*100)}`, {ic:'productividad', w:clamp(recTot/precioTot*100,0,100)})}
+    ${veCompra() ? kpi(3,'Retorno sobre el precio', `<span data-cuenta="${recTot/precioTot*100}" data-fmt="pct">${pct(recTot/precioTot*100)}</span>`, `por cada $ 100 pagados han vuelto $ ${num(recTot/precioTot*100)}`, {ic:'productividad', w:clamp(recTot/precioTot*100,0,100)}) : ''}
     ${kpi(4,'Saldo de capital', cuenta(sum(obs,o=>o.saldo)), `${num(vivas.length)} obligaciones en gestión`, {ic:'diana', c:'var(--fucsia)'})}
   </div>`;
   let cuerpo = '';

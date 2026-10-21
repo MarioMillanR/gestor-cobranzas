@@ -587,3 +587,7 @@ const franjaAniosCliente = d => { if(!Number.isFinite(d)) return '—'; const a 
 const DOC_NOMBRE = {CC:'cédula de ciudadanía', CE:'cédula de extranjería', PA:'pasaporte', TI:'tarjeta de identidad', NIT:'NIT'};
 const docCorto = ced => `${(tit(ced)?.tipoDoc) || 'CC'} ${ced}`;
 const docLargo = ced => `${DOC_NOMBRE[(tit(ced)?.tipoDoc) || 'CC'] || 'documento'} ${ced}`;
+
+/* Precio de compra de la cartera: reservado (decisión de Mario 2026-10-21). Solo lo ven la dirección y el administrador;
+   asesores, coordinadores y recaudo no. */
+const veCompra = () => ['direccion','admin'].includes(SES?.rol);

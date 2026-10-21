@@ -102,6 +102,8 @@ trivial: poner `[trivial]` en su mensaje.
   las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. Siempre como texto. Paz y salvos
   también es `tablaX` (antes era una lista).
 - Cada perfil ve solo lo suyo (`alcance()`); para cambiar de perfil se cierra sesión.
+- **El precio de compra es reservado** (decisión de Mario 2026-10-21): solo la dirección y el administrador lo ven
+  (`veCompra()`), en el detalle de la obligación, en los indicadores de Cartera y en la pestaña Portafolios.
 - Datos 100 % ficticios: empresas, bancos, personas. Nunca datos ni código de VANTAGE.
 - Reglas de negocio en `03-reglas.js`, separadas de las vistas: son las que pasarán a la API.
 - Si se cambia el generador, subir `CONFIG.LS_KEY` para que los navegadores regeneren los datos.
