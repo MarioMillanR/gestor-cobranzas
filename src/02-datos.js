@@ -76,7 +76,7 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 let S = null;
 /* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
    llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
-const B1_OB = new Set(['dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_OB = new Set(['judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
 function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
 const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
@@ -84,7 +84,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -564,5 +564,35 @@ function completarBloque2Demo(){
     if(dirs.length) t.direccionesAdic = dirs;
   }
   principalesBloque2(); S.demoBloque2 = true; guardar();
+  return n;
+}
+
+/* BLOQUE 3 (2026-10-21): proceso judicial de prueba. Judicializadas: las de la casa jurídica y una parte de las de
+   saldo alto (como la muestra del cliente, donde todas lo estaban). Generador por obligación ('b3:'+id); se recalcula
+   en cada arranque (no se guarda). Abogados y firmas ficticios; tipo de juzgado por cuantía (supuesto). */
+const ABOGADOS_DEMO = [['Laura Camila Rincón','Jurídica Orión'],['Andrés Felipe Ocampo','Jurídica Orión'],['María José Salcedo','Salcedo & Asociados'],['Julián David Peña','Peña Abogados']];
+function completarBloque3Demo(){
+  const DIA_MS = 864e5, hoy = iso(HOY);
+  let n = 0;
+  for(const o of S.obligaciones){
+    if(o.judBase !== undefined) continue;
+    const g = mulberry32(semilla('b3:' + o.id)), ri = (a,b) => a + Math.floor(g()*(b-a+1));
+    const enJuridica = S.asig[o.id]?.casa === 'ORI', alto = o.capital > 25e6;
+    if(!(enJuridica || (alto && g() < .35) || g() < .04) || o.esp === 'INSOLVENCIA' || o.esp === 'LIQUIDACION'){ o.judBase = null; continue; }   // insolvencia va por su propio proceso
+    const t = tit(o.ced), ab = ABOGADOS_DEMO[ri(0, ABOGADOS_DEMO.length-1)];
+    const fDem = new Date(Math.min(aFecha(o.fMora).getTime() + ri(120, 900)*DIA_MS, HOY.getTime() - 90*DIA_MS));
+    const dias = Math.max(30, Math.round((HOY - fDem)/DIA_MS)), fUlt = new Date(fDem.getTime() + ri(20, dias-10)*DIA_MS);
+    const avance = Math.min(7, Math.floor(dias / 180) + ri(0, 1));        // más antiguo, más avanzado; tope: liquidación aprobada (como la muestra)
+    let etapa = ETAPAS_JUD[Math.max(0, avance)];
+    if(avance === 7 && g() < .12) etapa = 'Remate';
+    if(o.estado === 'PAGADA') etapa = 'Terminado por pago'; else if(g() < .06) etapa = 'Terminado por desistimiento tácito';
+    const slug = ab[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(' ');
+    o.judBase = {tipo: /veh/i.test(o.producto) ? 'Ejecutivo con garantía real' : 'Ejecutivo singular', etapa,
+      radicado: `${fDem.getFullYear()}-${String(ri(100, 99999)).padStart(5,'0')}`, juzgadoNum: String(ri(1, 38)).padStart(3,'0'),
+      juzgadoTipo: o.capital <= 50e6 ? TIPOS_JUZGADO[0] : o.capital <= 200e6 ? TIPOS_JUZGADO[1] : TIPOS_JUZGADO[2], juzgadoCiudad: t?.ciudad || 'Bogotá',
+      abogado: ab[0], firma: ab[1], abogadoTel: '3' + String(ri(100000000, 199999999)).slice(0,9), abogadoCorreo: `${slug[0]}.${slug[slug.length-1]}@juridica-demo.co`,
+      fDemanda: iso(fDem), fUltAct: iso(fUlt) > hoy ? hoy : iso(fUlt)};
+    n++;
+  }
   return n;
 }

@@ -711,3 +711,6 @@ details.ant .mini{margin-top:3px}
 .contacto-f>span{min-width:0;overflow-wrap:anywhere}
 .contacto-f>button,.contacto-f .dato-pp{flex:none}
 .dl .dt-v{overflow-wrap:anywhere}
+
+/* proceso judicial (bloque 3, 2026-10-21) */
+.jud-m{display:flex;align-items:center;gap:4px;color:var(--mod,var(--marca));font-weight:600;margin-bottom:3px}

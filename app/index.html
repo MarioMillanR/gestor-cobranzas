@@ -725,6 +725,9 @@ details.ant .mini{margin-top:3px}
 .contacto-f>button,.contacto-f .dato-pp{flex:none}
 .dl .dt-v{overflow-wrap:anywhere}
 
+/* proceso judicial (bloque 3, 2026-10-21) */
+.jud-m{display:flex;align-items:center;gap:4px;color:var(--mod,var(--marca));font-weight:600;margin-bottom:3px}
+
 </style>
 </head>
 <body>
@@ -1670,7 +1673,7 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 let S = null;
 /* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
    llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
-const B1_OB = new Set(['dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_OB = new Set(['judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
 function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
 const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
@@ -1678,7 +1681,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -2158,6 +2161,36 @@ function completarBloque2Demo(){
     if(dirs.length) t.direccionesAdic = dirs;
   }
   principalesBloque2(); S.demoBloque2 = true; guardar();
+  return n;
+}
+
+/* BLOQUE 3 (2026-10-21): proceso judicial de prueba. Judicializadas: las de la casa jurídica y una parte de las de
+   saldo alto (como la muestra del cliente, donde todas lo estaban). Generador por obligación ('b3:'+id); se recalcula
+   en cada arranque (no se guarda). Abogados y firmas ficticios; tipo de juzgado por cuantía (supuesto). */
+const ABOGADOS_DEMO = [['Laura Camila Rincón','Jurídica Orión'],['Andrés Felipe Ocampo','Jurídica Orión'],['María José Salcedo','Salcedo & Asociados'],['Julián David Peña','Peña Abogados']];
+function completarBloque3Demo(){
+  const DIA_MS = 864e5, hoy = iso(HOY);
+  let n = 0;
+  for(const o of S.obligaciones){
+    if(o.judBase !== undefined) continue;
+    const g = mulberry32(semilla('b3:' + o.id)), ri = (a,b) => a + Math.floor(g()*(b-a+1));
+    const enJuridica = S.asig[o.id]?.casa === 'ORI', alto = o.capital > 25e6;
+    if(!(enJuridica || (alto && g() < .35) || g() < .04) || o.esp === 'INSOLVENCIA' || o.esp === 'LIQUIDACION'){ o.judBase = null; continue; }   // insolvencia va por su propio proceso
+    const t = tit(o.ced), ab = ABOGADOS_DEMO[ri(0, ABOGADOS_DEMO.length-1)];
+    const fDem = new Date(Math.min(aFecha(o.fMora).getTime() + ri(120, 900)*DIA_MS, HOY.getTime() - 90*DIA_MS));
+    const dias = Math.max(30, Math.round((HOY - fDem)/DIA_MS)), fUlt = new Date(fDem.getTime() + ri(20, dias-10)*DIA_MS);
+    const avance = Math.min(7, Math.floor(dias / 180) + ri(0, 1));        // más antiguo, más avanzado; tope: liquidación aprobada (como la muestra)
+    let etapa = ETAPAS_JUD[Math.max(0, avance)];
+    if(avance === 7 && g() < .12) etapa = 'Remate';
+    if(o.estado === 'PAGADA') etapa = 'Terminado por pago'; else if(g() < .06) etapa = 'Terminado por desistimiento tácito';
+    const slug = ab[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(' ');
+    o.judBase = {tipo: /veh/i.test(o.producto) ? 'Ejecutivo con garantía real' : 'Ejecutivo singular', etapa,
+      radicado: `${fDem.getFullYear()}-${String(ri(100, 99999)).padStart(5,'0')}`, juzgadoNum: String(ri(1, 38)).padStart(3,'0'),
+      juzgadoTipo: o.capital <= 50e6 ? TIPOS_JUZGADO[0] : o.capital <= 200e6 ? TIPOS_JUZGADO[1] : TIPOS_JUZGADO[2], juzgadoCiudad: t?.ciudad || 'Bogotá',
+      abogado: ab[0], firma: ab[1], abogadoTel: '3' + String(ri(100000000, 199999999)).slice(0,9), abogadoCorreo: `${slug[0]}.${slug[slug.length-1]}@juridica-demo.co`,
+      fDemanda: iso(fDem), fUltAct: iso(fUlt) > hoy ? hoy : iso(fUlt)};
+    n++;
+  }
   return n;
 }
 
@@ -2756,6 +2789,25 @@ const docLargo = ced => `${DOC_NOMBRE[(tit(ced)?.tipoDoc) || 'CC'] || 'documento
    asesores, coordinadores y recaudo no. */
 const veCompra = () => ['direccion','admin'].includes(SES?.rol);
 
+/* ---------------------------------------------------------------- BLOQUE 3 · PROCESO JUDICIAL (2026-10-21)
+   Columnas de la base del cliente: Judicialización, Tipo de proceso, Etapa, Número de radicado, Número / Tipo / Ciudad
+   del juzgado, Abogado apoderado (nombre, teléfono, correo), Fecha de presentación de la demanda y de la última
+   actuación. Las etapas de la muestra vienen abreviadas ("Postjurliquida", "Aprobacionliqui", "Terminado",
+   "Terminadotacito"); el catálogo completo de abajo es SUPUESTO (etapas usuales de un ejecutivo en Colombia), por
+   confirmar con la directora. Modelo: o.judBase (datos de prueba, no se guarda) · o.judManual (proceso registrado
+   por un usuario) · o.judAct (actuaciones registradas, [{etapa, fecha, nota, ts, u}]). */
+const ETAPAS_JUD = ['Demanda presentada','Mandamiento de pago','Notificación al demandado','Medidas cautelares','Seguir adelante la ejecución',
+  'Liquidación del crédito','Aprobación de la liquidación','Post jurídico con liquidación aprobada','Remate','Terminado por pago','Terminado por desistimiento tácito','Terminado'];
+const ETAPAS_JUD_FIN = ['Terminado por pago','Terminado por desistimiento tácito','Terminado'];
+const TIPOS_PROCESO = ['Ejecutivo singular','Ejecutivo con garantía real','Verbal'];
+const TIPOS_JUZGADO = ['Civil Municipal de Pequeñas Causas','Civil Municipal','Civil del Circuito'];
+/** Proceso judicial vigente de la obligación (null si no está judicializada): base o manual, con la última actuación encima. */
+function procesoJud(o){
+  const b = o.judManual || o.judBase; if(!b) return null;
+  const acts = (o.judAct||[]).slice().sort((x,y)=>x.fecha.localeCompare(y.fecha) || x.ts-y.ts), ult = acts[acts.length-1];
+  return {...b, etapa: ult ? ult.etapa : b.etapa, fUltAct: ult && ult.fecha > (b.fUltAct||'') ? ult.fecha : b.fUltAct, acts, terminado: ETAPAS_JUD_FIN.includes(ult ? ult.etapa : b.etapa)};
+}
+
 /* ===== 04-app.js ===== */
 /* ============================================================================
    04 · APLICACIÓN — sesión, portada animada, menús por perfil, enrutador y layout
@@ -2943,7 +2995,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); revisarVigencias();
+  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);
@@ -4168,6 +4220,8 @@ function panelHistorial(obs){
   const ev = [
     ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
+    ...obs.flatMap(o=>(o.judAct||[]).map(a=>({ts:a.ts, c:'var(--azul)', t:`Actuación judicial: ${a.etapa}`, s:`${usr(a.u).nombre} · ${o.id} · fecha de la actuación ${fecha(a.fecha)}`, p:a.nota}))),
+    ...obs.filter(o=>o.judManual).map(o=>({ts:o.judManual.ts, c:'var(--azul)', t:`Proceso judicial registrado: ${o.judManual.radicado}`, s:`${usr(o.judManual.registradoPor).nombre} · ${o.id} · ${o.judManual.tipo} · juzgado ${o.judManual.juzgadoNum} ${o.judManual.juzgadoTipo} de ${o.judManual.juzgadoCiudad}`, p:`Etapa: ${o.judManual.etapa}`})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
   return card('Historial del titular', `${num(ev.length)} eventos: gestiones, pagos y excepciones`, ev.length ? `<div class="tl">${ev.slice(0,60).map((e,i)=>`<div class="tl-it" style="--i:${i};--c:${e.c}"><b>${esc(e.t)}</b><div class="mini">${fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`).join('')}</div>` : vacio('Sin eventos'));
@@ -4729,7 +4783,7 @@ function fichaCentro(ced){
       return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar detalle' : 'Ver detalle'}</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
-      <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
+      <td>${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
 </tr>`; }).join('')}</tbody></table></div>
     ${obs.some(o=>o.id===R.obDet) ? `<div class="ob-det-c"><div class="fila-sp"><b>Detalle de la obligación ${R.obDet}</b><button class="btn btn-sec btn-xs" onclick="R.obDet=null;render()">${svg('x')} Ocultar</button></div>${detalleObligacion(ob(R.obDet))}</div>` : ''}</div></div>
 
@@ -5276,6 +5330,7 @@ function detalleObligacion(o){
       obPagada(o) ? '<div class="mini" style="margin-top:4px">Obligación pagada: no queda deuda pendiente.</div>' : '']); })()}
     ${grupo('Mora', [fila('Días de mora', num(d)), fila('Franja de días', esc(franjaDiasCliente(d))), fila('Años de mora', String(aniosMora(d)).replace('.',',')),
       fila('Franja de años', esc(franjaAniosCliente(d))), fila('Franja de saldo', esc(franjaSaldoCliente(o.saldo)))])}
+    ${grupoJudicial(o, grupo, fila)}
     ${o.pagaduria ? grupo('Pagaduría (libranza)', [fila('Pagaduría', esc(o.pagaduria)), fila('Sector', esc(o.sector||'')), fila('Subsector', esc(o.subsector||''))]) : ''}
   </div>
   <p class="mini" style="margin-top:8px">Los pagos se aplican a capital mientras la directora define la regla de intereses. Los cortes de las franjas más bajas son supuesto, por confirmar.</p>`;
@@ -5287,6 +5342,72 @@ function filasDato(t, campo){
   if(!act.length) return `<div class="contacto-f">${svg(ic,15)} <span class="neg">${campo==='email' ? 'Sin correo activo' : 'Sin dirección activa'}</span>${campo==='direccion' ? ` · ${esc(t.ciudad)}` : ''}</div>`;
   return act.map(x=>`<div class="contacto-f ${x.principal ? '' : 'dato-adic'}">${svg(ic,15)} <span>${esc(x.v)}${campo==='direccion' && x.principal ? ` · ${esc(t.ciudad)}` : ''} <small class="tel-tipo">${esc(x.tipo || '')}</small>${x.principal && act.length > 1 ? ' <small class="bdg bdg-gris">Principal</small>' : ''}${confirmadoTxt(t, campo, x.v)}</span>
     ${puedeGestionar() ? `${!x.principal ? `<button class="btn-link dato-pp" onclick="hacerPrincipal('${ced}','${campo}',${x.idx})">Hacer principal</button>` : ''}<button class="dato-baja" onclick="abrirBajaDato('${ced}','${campo}',${x.idx})" title="Ya no sirve" aria-label="Dar de baja">${svg('x',12)}</button>` : ''}</div>`).join('');
+}
+
+/* ---------------------------------------------------------------- PROCESO JUDICIAL EN LA FICHA (bloque 3, 2026-10-21) */
+function grupoJudicial(o, grupo, fila){
+  const pj = procesoJud(o), puede = puedeGestionar();
+  if(!pj) return grupo('Proceso judicial', [fila('Judicialización', 'No'), puede && enMarcador(o) && !o.esp ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirProcesoJud('${o.id}')">${svg('balanza')} Registrar proceso judicial</button>` : '']);
+  return grupo('Proceso judicial', [fila('Judicialización', 'Sí'), fila('Tipo de proceso', esc(pj.tipo)), fila('Etapa', `<span class="${pj.terminado ? 'mini' : ''}">${esc(pj.etapa)}</span>`),
+    fila('Radicado', `<span class="dato">${esc(pj.radicado)}</span>`), fila('Juzgado', esc(`${pj.juzgadoNum} ${pj.juzgadoTipo}`)), fila('Ciudad del juzgado', esc(pj.juzgadoCiudad)),
+    fila('Abogado apoderado', esc(pj.abogado) + (pj.firma ? `<div class="mini">${esc(pj.firma)}</div>` : '')), fila('Contacto del abogado', `${esc(pj.abogadoTel||'')}<div class="mini">${esc(pj.abogadoCorreo||'')}</div>`),
+    fila('Presentación de la demanda', pj.fDemanda ? fecha(pj.fDemanda) : '—'), fila('Última actuación', pj.fUltAct ? fecha(pj.fUltAct) : '—'),
+    pj.acts.length ? `<div class="mini" style="margin-top:4px">${pj.acts.length} actuación(es) registrada(s): ${pj.acts.slice(-3).reverse().map(a=>`${fecha(a.fecha)} · ${esc(a.etapa)}`).join(' · ')}</div>` : '',
+    puede ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirActuacion('${o.id}')">${svg('mas')} Registrar actuación</button>` : '']);
+}
+function abrirActuacion(obId){
+  if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
+  const o = ob(obId), pj = procesoJud(o); if(!pj) return;
+  modal(`<div class="modal-h"><div><h3>Registrar actuación judicial</h3><p>${o.id} · radicado ${esc(pj.radicado)} · etapa actual: ${esc(pj.etapa)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Nueva etapa *</label><select class="inp" id="jaEt">${ETAPAS_JUD.map(e=>`<option ${e===pj.etapa?'selected':''}>${esc(e)}</option>`).join('')}</select></div>
+      <div class="campo"><label>Fecha de la actuación *</label><input class="inp" type="date" id="jaF" value="${iso(HOY)}" max="${iso(HOY)}" min="${pj.fDemanda||''}"></div>
+      <div class="campo span2"><label>Detalle *</label><textarea class="inp" id="jaN" rows="2" placeholder="Ej.: el juzgado aprobó la liquidación del crédito"></textarea></div></div>
+      <p class="mini" style="margin-top:8px">El catálogo de etapas es un supuesto por confirmar con la directora.</p></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarActuacion('${obId}')">${svg('check')} Guardar actuación</button></div>`);
+}
+function guardarActuacion(obId){
+  if(!puedeGestionar()) return toast('err','Sin permiso');
+  const o = ob(obId), pj = procesoJud(o); if(!pj) return cerrarModal();
+  const etapa = $('#jaEt').value, f = $('#jaF').value, nota = $('#jaN').value.trim();
+  if(!ETAPAS_JUD.includes(etapa)) return toast('err','Etapa no válida');
+  if(!f || f > iso(HOY)) return toast('err','Fecha no válida','No puede ser futura.');
+  if(pj.fDemanda && f < pj.fDemanda) return toast('err','Fecha no válida','No puede ser anterior a la presentación de la demanda.');
+  if(!nota) return toast('err','Escribe el detalle de la actuación');
+  (o.judAct ||= []).push({etapa, fecha:f, nota, ts:ahora(), u:SES.id});
+  auditar(SES.id, 'Actuación judicial', `${o.id} · ${pj.radicado} · ${etapa} · ${f}`); guardar(); cerrarModal(); render();   // no es una gestión de cobro: va al historial como evento jurídico
+  toast('ok','Actuación registrada', `${etapa} · ${fecha(f)}`);
+}
+function abrirProcesoJud(obId){
+  if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
+  const o = ob(obId), t = tit(o.ced);
+  modal(`<div class="modal-h"><div><h3>Registrar proceso judicial</h3><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Tipo de proceso *</label><select class="inp" id="jpTipo">${TIPOS_PROCESO.map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Etapa *</label><select class="inp" id="jpEt">${ETAPAS_JUD.slice(0, -3).map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Número de radicado *</label><input class="inp" id="jpRad" placeholder="2026-00123"></div>
+      <div class="campo"><label>Fecha de presentación de la demanda *</label><input class="inp" type="date" id="jpFD" max="${iso(HOY)}"></div>
+      <div class="campo"><label>Número del juzgado *</label><input class="inp" id="jpJN" placeholder="006"></div>
+      <div class="campo"><label>Tipo de juzgado *</label><select class="inp" id="jpJT">${TIPOS_JUZGADO.map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Ciudad del juzgado *</label><input class="inp" id="jpJC" value="${esc(t?.ciudad||'')}"></div>
+      <div class="campo"><label>Abogado apoderado *</label><input class="inp" id="jpAb"></div>
+      <div class="campo"><label>Teléfono del abogado</label><input class="inp" id="jpAT" placeholder="3001234567"></div>
+      <div class="campo"><label>Correo del abogado</label><input class="inp" id="jpAC" placeholder="abogado@firma.com"></div></div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarProcesoJud('${obId}')">${svg('check')} Registrar</button></div>`, 'lg');
+}
+function guardarProcesoJud(obId){
+  if(!puedeGestionar()) return toast('err','Sin permiso');
+  const o = ob(obId); if(procesoJud(o)) return cerrarModal();
+  const v = id => ($('#'+id)?.value||'').trim(), d = {tipo:v('jpTipo'), etapa:v('jpEt'), radicado:v('jpRad'), fDemanda:v('jpFD'), juzgadoNum:v('jpJN'), juzgadoTipo:v('jpJT'), juzgadoCiudad:v('jpJC'),
+    abogado:v('jpAb'), abogadoTel:v('jpAT').replace(/\D/g,''), abogadoCorreo:v('jpAC'), firma:''};
+  if(!d.radicado || !d.fDemanda || !d.juzgadoNum || !d.juzgadoCiudad || !d.abogado) return toast('err','Faltan datos','Radicado, fecha de la demanda, juzgado, ciudad y abogado son obligatorios.');
+  if(d.fDemanda > iso(HOY)) return toast('err','Fecha no válida','La demanda no puede tener fecha futura.');
+  if(!TIPOS_PROCESO.includes(d.tipo) || !ETAPAS_JUD.includes(d.etapa) || !TIPOS_JUZGADO.includes(d.juzgadoTipo)) return toast('err','Dato no válido');
+  if(d.abogadoTel && !/^\d{7,10}$/.test(d.abogadoTel)) return toast('err','Teléfono del abogado no válido','De 7 a 10 dígitos.');
+  if(d.abogadoCorreo && !/^[^\s@'"<>`]+@[^\s@'"<>`]+\.[^\s@'"<>`]{2,}$/.test(d.abogadoCorreo)) return toast('err','Correo del abogado no válido');
+  d.fUltAct = d.fDemanda; d.registradoPor = SES.id; d.ts = ahora(); o.judManual = d;
+  auditar(SES.id, 'Proceso judicial', `${o.id} · ${d.radicado} · ${d.etapa}`); guardar(); cerrarModal(); render();
+  toast('ok','Proceso judicial registrado', d.radicado);
 }
 
 /* ===== 99-arranque.js ===== */

@@ -148,6 +148,8 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Franjas del cliente (`FRANJAS_DIAS_CLIENTE`, `FRANJAS_SALDO_CLIENTE` en 03): los cortes de las franjas bajas no
   vienen en la muestra; son supuesto. Las 5 franjas de política (`FRANJAS`) siguen para la matriz de condonación.
 - Intereses, seguros y otros conceptos son informativos: los pagos se siguen aplicando a capital.
+- Proceso judicial (bloque 3): el catálogo de etapas y el tipo de juzgado según la cuantía son supuesto. Quién puede
+  registrar actuaciones: los mismos perfiles que gestionan (asesor, coordinador y dirección), por confirmar.
 - Canal y teléfono de las gestiones sembradas (`completarGestionesDemo`): llamada saliente (WhatsApp para "Mensaje por
   WhatsApp o SMS") a un teléfono del titular.
 - El coordinador autorizado para SMS promo carga campañas para toda la empresa (decisión provisional de Mario; por
@@ -254,6 +256,13 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     campo, idx)` (con idx -1 es el principal: sube el primer adicional) y `filasDato`.
   - Datos de prueba: `completarBloque2Demo`, una vez (`S.demoBloque2`). Estos campos SÍ se guardan, porque el asesor
     los edita.
+- **Base del cliente, bloque 3 (2026-10-21)**: proceso judicial.
+  - `procesoJud(o)` en 03 = `o.judManual` (registrado por un usuario) o `o.judBase` (prueba, NO se guarda), con la
+    última actuación de `o.judAct` encima.
+  - Catálogos en 03: `ETAPAS_JUD` (supuesto), `TIPOS_PROCESO` y `TIPOS_JUZGADO`.
+  - Datos de prueba: `completarBloque3Demo` en 02, en cada arranque.
+  - Pantalla en 08: `grupoJudicial`, `abrirActuacion`/`guardarActuacion` (no crean gestión de cobro) y
+    `abrirProcesoJud`/`guardarProcesoJud`. El historial del titular muestra las actuaciones.
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
   reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el

@@ -58,6 +58,28 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Bloque 3 de la base: proceso judicial** (aprobado por Mario).
+  - Las columnas judiciales de la base del cliente, por obligación:
+    - judicialización y tipo de proceso;
+    - etapa;
+    - radicado;
+    - juzgado (número, tipo y ciudad);
+    - abogado apoderado con su teléfono y correo;
+    - fecha de presentación de la demanda y de la última actuación.
+  - En la ficha: marca "Proceso judicial" en la tabla de obligaciones y un grupo "Proceso judicial" en el detalle.
+  - **Registrar actuación**: nueva etapa, fecha y detalle. Valida que la fecha no sea futura ni anterior a la demanda,
+    y queda en el historial del titular. No cuenta como gestión de cobro, para no inflar la productividad.
+  - **Registrar proceso judicial** en una obligación que aún no lo tiene.
+  - Datos de prueba:
+    - 261 procesos ficticios: una parte de las obligaciones de saldo alto y algunas más;
+    - las pagadas salen "Terminado por pago" y las insolvencias no tienen proceso ejecutivo;
+    - la mayoría en "liquidación aprobada", como la muestra;
+    - se recalculan en cada arranque y no gastan espacio; lo que registra el usuario sí se guarda.
+  - **Supuestos por confirmar con la directora**: el catálogo de etapas (la muestra solo trae 4, abreviadas) y el tipo
+    de juzgado según la cuantía.
+  - Pruebas: las 28 tipificaciones; recorrido de asesor, dirección, coordinador y recaudo sin errores. Verificación
+    independiente en curso.
+
 - **2026-10-21** · **Bloque 2 de la base: varios correos y direcciones activos** (aprobado por Mario).
   - Como la base del cliente: hasta 5 correos y 3 direcciones activos por titular.
   - El principal sigue siendo el que usan el acuerdo, el paz y salvo y los envíos.
