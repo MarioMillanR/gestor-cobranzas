@@ -58,6 +58,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · Datos de prueba del bloque 5: los correos de los codeudores salían con tilde en el nombre (por
+  ejemplo "iván.castro…"), que no es un correo válido. Corregido con autorización de Mario: 0 de 339 correos inválidos,
+  los mismos codeudores, ida y vuelta de la base en cero y botones de la dirección sin errores.
+
 - **2026-10-21** · **Base maestra: descarga en el formato del cliente y cargue de novedades** (aprobado por Mario).
   Detalle completo en `docs/base-maestra-descarga-y-cargue-2026-10-21.md`. Código nuevo en `src/09-base-maestra.js`.
   - Cartera → pestaña **Base maestra**, solo para la dirección (supuesto).

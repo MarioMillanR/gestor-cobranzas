@@ -641,7 +641,7 @@ function completarBloque5Demo(){
     b.carta = x[2] < .8; b.endoso = x[3] < .6; if(b.endoso && !desm) b.codEndoso = 'END-' + String(ri(4, 10000, 99999));
     if(x[5] < .35){ const f = x[6] < .5, n = (f ? CODEUDORES_F : CODEUDORES_M)[ri(7, 0, 5)], a1 = APE[ri(8, 0, 7)], a2 = APE[ri(9, 0, 7)];
       b.codeudor = {tipoDoc:'CC', ced:String(ri(10, 10000000, 1099999999)), nombre:`${n} ${a1} ${a2}`, tel:'3' + String(ri(11, 100000000, 299999999)).slice(0,9),
-        correo:`${n.toLowerCase()}.${a1.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}${ri(12, 1, 99)}@correo-demo.co`}; }
+        correo:`${`${n}.${a1}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}${ri(12, 1, 99)}@correo-demo.co`}; }   // sin tildes en el nombre ni en el apellido
     o.pagBase = b;
   }
 }
