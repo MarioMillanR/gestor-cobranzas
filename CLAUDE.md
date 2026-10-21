@@ -61,6 +61,9 @@ trivial: poner `[trivial]` en su mensaje.
 - `docs/retroalimentacion-2026-10-17-b.md` — segunda revisión, de una experta independiente en cobranzas: 12
   pendientes (avance de acuerdos "2 de 12", soporte de pago desde la gestión, documentos, PDF de excepción, sábana
   de pagos, metas en ranking y Excel, jurídico) y la advertencia de no volverlo complicado.
+- `docs/base-maestra-estructura-2026-10-21.md` — estructura de la base de gestión real del cliente (159 columnas en
+  16 bloques), cruce con el aplicativo y colores del logo del cliente. **Solo estructura**: la base trae datos reales
+  de personas, que nunca se copian. La carpeta `Videos Insumo Retroalimentacion/` y los `.xlsx` están en `.gitignore`.
 - `docs/competencia-moonflow-2026-10-18.md` — competencia (Moonflow): qué ofrece, precios, huecos frente al
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa

@@ -58,6 +58,22 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Base de gestión del cliente y colores de marca: análisis** (pedido de Mario; no se programó
+  nada) → `docs/base-maestra-estructura-2026-10-21.md`.
+  - La base, la "base maestra" de la directora, tiene 159 columnas en 16 bloques: 1 completo en el aplicativo,
+    11 a medias y 4 que no existen (título valor y garantías, cesión y centrales, proceso judicial, condiciones del
+    crédito).
+  - Hallazgos de estructura:
+    - el precio de compra va por obligación (4,02 % del saldo en la muestra);
+    - "Total Obligación" desglosa capital, intereses, seguros y otros;
+    - la mora se cuenta desde el castigo;
+    - el cliente usa sus propias franjas de mora y de saldo;
+    - hay un historial de casa asignada por fecha de corte.
+  - Colores del logo del cliente extraídos, con su contraste: petróleo `#058DA4` dominante, naranja, ámbar, magenta,
+    índigo y morado. Propuesta por aprobar.
+  - **Protección**: la base trae datos reales de personas y la carpeta de insumos no estaba excluida del
+    repositorio. Se agregaron a `.gitignore` la carpeta y los archivos Excel; nunca se versionó ninguno.
+
 - **2026-10-18** · **Celular y Paz y salvos** (Mario aprobó arreglar lo que había quedado anotado).
   - **Celular**: la etiqueta del SMS promo se salía del borde porque su contenedor se encogía a 33 px. Ahora el bloque
     del nombre ocupa todo el ancho, la etiqueta se parte en 2 líneas y las pestañas de la ficha se ven todas, sin

@@ -5,3 +5,9 @@
 publicar/
 __pycache__/
 .claude/estado/
+
+# Insumos del cliente (bases reales con datos personales, imágenes de marca): nunca al repositorio (2026-10-21)
+Videos Insumo Retroalimentacion/
+*.xlsx
+*.xls
+*.xlsb
