@@ -76,7 +76,7 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 let S = null;
 /* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
    llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
-const B1_OB = new Set(['judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_OB = new Set(['centBase','judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
 function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
 const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
@@ -84,7 +84,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -597,6 +597,25 @@ function completarBloque3Demo(){
       juzgadoTipo: o.capital <= 50e6 ? 'Civil Municipal de Pequeñas Causas' : o.capital <= 200e6 ? 'Civil Municipal' : 'Civil del Circuito', juzgadoCiudad: t?.ciudad || 'Bogotá',
       abogado: ab[0], firma: ab[1], abogadoTel: '3' + String(ri(9, 100000000, 199999999)).slice(0,9), abogadoCorreo: `${slug[0]}.${slug[slug.length-1]}@juridica-demo.co`,
       fDemanda: iso(fDem), fUltAct: iso(fUlt) > hoy ? hoy : iso(fUlt)};
+    n++;
+  }
+  return n;
+}
+
+/* BLOQUE 4 (2026-10-21): cesión y centrales de prueba, con las proporciones de la muestra del cliente. Generador por
+   obligación ('b4:'+id) con tomas fijas; se recalcula en cada arranque (no se guarda). Como en la muestra, la
+   autorización de reporte va con el pagaré recibido, y "Ninguna" central cuando no hay reporte. */
+function completarBloque4Demo(){
+  let n = 0;
+  for(const o of S.obligaciones){
+    if(o.centBase !== undefined) continue;
+    const g = mulberry32(semilla('b4:' + o.id)), x = Array.from({length:8}, () => g());
+    // pagadas: la mayoría ya con el reporte actualizado
+    const pagare = x[0] < .4, reportado = x[1] < .65 && !(o.estado === 'PAGADA' && x[6] < .85), central = !reportado ? 'Ninguna' : x[2] < .85 ? 'Datacrédito' : x[2] < .95 ? 'TransUnion' : 'Ambas';
+    const cod = String(o.numOrig || '').padEnd(18, '0');
+    o.centBase = {notifCesion: x[3] < .75 ? 'Notificado' : 'No notificado', autCentrales: x[4] < .97, reportado, central,
+      codDatacredito: central==='Datacrédito' || central==='Ambas' ? cod : '', codTransunion: central==='TransUnion' || central==='Ambas' ? cod : '',
+      pagareRecibido: pagare, autReporte: pagare, notifPrevia: x[5] < .75};
     n++;
   }
   return n;

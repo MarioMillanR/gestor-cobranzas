@@ -58,6 +58,31 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Bloque 4 de la base: cesión y centrales de riesgo** (aprobado por Mario).
+  - Las columnas de la base, por obligación:
+    - notificación de la cesión;
+    - autorización de centrales;
+    - pagaré recibido;
+    - autorización de reporte y notificación previa;
+    - altura de mora;
+    - ¿se puede reportar?;
+    - reportado y en qué central;
+    - códigos en Datacrédito y TransUnion.
+  - **Regla para reportar (supuesto por confirmar)**: autorización de reporte + notificación previa + mora de menos
+    de 8 años. Sale de la muestra del cliente, donde se cumple en las 9 filas, y es coherente con la ley de habeas
+    data.
+  - **Alertas** en el detalle:
+    - reportado sin cumplir los requisitos;
+    - pagada y aún reportada (hay que actualizar el reporte);
+    - cumple y no está reportada;
+    - cesión no notificada.
+  - **Actualizar cesión y centrales** (dirección y coordinador, en su cartera; supuesto): valida la central contra el
+    reporte y los códigos, no deja reportar sin requisitos y deja cada cambio en el historial del titular.
+  - Datos de prueba con las proporciones de la muestra (casi la mitad reportadas sin requisitos, como en la base
+    real); se recalculan en cada arranque y no gastan espacio. Lo que cambia el usuario sí se guarda.
+  - Pruebas: las 28 tipificaciones; recorrido de asesor, dirección, coordinador y recaudo sin errores.
+    Verificación independiente en curso.
+
 - **2026-10-21** · **Bloque 3 de la base: proceso judicial** (aprobado por Mario).
   - Las columnas judiciales de la base del cliente, por obligación:
     - judicialización y tipo de proceso;

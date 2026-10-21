@@ -728,6 +728,10 @@ details.ant .mini{margin-top:3px}
 /* proceso judicial (bloque 3, 2026-10-21) */
 .jud-m{display:flex;align-items:center;gap:4px;color:var(--mod,var(--marca));font-weight:600;margin-bottom:3px}
 
+/* cesión y centrales (bloque 4, 2026-10-21) */
+.cent-al{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--fucsia)}
+.cent-al svg{vertical-align:-2px}
+
 </style>
 </head>
 <body>
@@ -1673,7 +1677,7 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 let S = null;
 /* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
    llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
-const B1_OB = new Set(['judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_OB = new Set(['centBase','judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
 function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
 const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
@@ -1681,7 +1685,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -2194,6 +2198,25 @@ function completarBloque3Demo(){
       juzgadoTipo: o.capital <= 50e6 ? 'Civil Municipal de Pequeñas Causas' : o.capital <= 200e6 ? 'Civil Municipal' : 'Civil del Circuito', juzgadoCiudad: t?.ciudad || 'Bogotá',
       abogado: ab[0], firma: ab[1], abogadoTel: '3' + String(ri(9, 100000000, 199999999)).slice(0,9), abogadoCorreo: `${slug[0]}.${slug[slug.length-1]}@juridica-demo.co`,
       fDemanda: iso(fDem), fUltAct: iso(fUlt) > hoy ? hoy : iso(fUlt)};
+    n++;
+  }
+  return n;
+}
+
+/* BLOQUE 4 (2026-10-21): cesión y centrales de prueba, con las proporciones de la muestra del cliente. Generador por
+   obligación ('b4:'+id) con tomas fijas; se recalcula en cada arranque (no se guarda). Como en la muestra, la
+   autorización de reporte va con el pagaré recibido, y "Ninguna" central cuando no hay reporte. */
+function completarBloque4Demo(){
+  let n = 0;
+  for(const o of S.obligaciones){
+    if(o.centBase !== undefined) continue;
+    const g = mulberry32(semilla('b4:' + o.id)), x = Array.from({length:8}, () => g());
+    // pagadas: la mayoría ya con el reporte actualizado
+    const pagare = x[0] < .4, reportado = x[1] < .65 && !(o.estado === 'PAGADA' && x[6] < .85), central = !reportado ? 'Ninguna' : x[2] < .85 ? 'Datacrédito' : x[2] < .95 ? 'TransUnion' : 'Ambas';
+    const cod = String(o.numOrig || '').padEnd(18, '0');
+    o.centBase = {notifCesion: x[3] < .75 ? 'Notificado' : 'No notificado', autCentrales: x[4] < .97, reportado, central,
+      codDatacredito: central==='Datacrédito' || central==='Ambas' ? cod : '', codTransunion: central==='TransUnion' || central==='Ambas' ? cod : '',
+      pagareRecibido: pagare, autReporte: pagare, notifPrevia: x[5] < .75};
     n++;
   }
   return n;
@@ -2817,6 +2840,27 @@ function procesoJud(o){
   return {...b, etapa, fUltAct: vig.fecha || b.fUltAct, acts, terminado: ETAPAS_JUD_FIN.includes(etapa)};
 }
 
+/* ---------------------------------------------------------------- BLOQUE 4 · CESIÓN Y CENTRALES DE RIESGO (2026-10-21)
+   Columnas de la base del cliente: Notificación de Cesión, Autorización Centrales, Reporte en Centrales, Central de
+   Riesgo, Crédito Datacrédito / TransUnion, ¿Se puede Reportar?, Altura de Mora, Pagaré Recibido, Autorización
+   Reporte, Notificación. Modelo: o.centBase (prueba, no se guarda) · o.centManual (lo que cambia un usuario, se
+   guarda) · o.centHist (cambios, [{campo, antes, despues, ts, u}]).
+   REGLA "¿se puede reportar?" (SUPUESTO por confirmar con la directora): autorización de reporte + notificación
+   previa + mora de menos de 8 años. Sale de la muestra del cliente (se cumple en sus 9 filas) y es coherente con la
+   ley de habeas data (autorización, aviso previo y caducidad del dato negativo a los 8 años). */
+const CENTRALES = ['Datacrédito','TransUnion','Ambas','Ninguna'];
+function centralesDe(o){
+  const b = o.centBase || {}, m = o.centManual || {}, c = {...b, ...m};
+  const anios = diasMora(o) / 365, menor8 = anios < 8;
+  const puede = !!c.autReporte && !!c.notifPrevia && menor8;
+  const alertas = [];
+  if(c.reportado && !puede) alertas.push('Está reportado sin cumplir los requisitos para reportar: revisar.');
+  if(c.reportado && o.estado === 'PAGADA') alertas.push('La obligación está pagada: actualizar el reporte en centrales.');
+  if(!c.reportado && puede && o.estado !== 'PAGADA') alertas.push('Cumple los requisitos para reportar y no está reportada.');
+  if(c.notifCesion !== 'Notificado') alertas.push('La cesión no le ha sido notificada al titular.');
+  return {...c, alturaMora: menor8 ? 'Menor a 8 años' : '8 años o más', sePuedeReportar: puede, alertas};
+}
+
 /* ===== 04-app.js ===== */
 /* ============================================================================
    04 · APLICACIÓN — sesión, portada animada, menús por perfil, enrutador y layout
@@ -3004,7 +3048,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); revisarVigencias();
+  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);
@@ -4230,10 +4274,11 @@ function panelHistorial(obs){
     ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
     ...obs.flatMap(o=>(o.judAct||[]).map(a=>({ts:a.ts, c:'var(--azul)', t:`Actuación judicial: ${a.etapa}`, s:`${usr(a.u).nombre} · ${o.id} · fecha de la actuación ${fecha(a.fecha)}`, p:a.nota}))),
+    ...obs.flatMap(o=>(o.centHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Centrales: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}`, p:`${h.antes===true?'Sí':h.antes===false?'No':(h.antes||'—')} → ${h.despues===true?'Sí':h.despues===false?'No':(h.despues||'—')}`}))),
     ...obs.filter(o=>o.judManual).map(o=>({ts:o.judManual.ts, c:'var(--azul)', t:`Proceso judicial registrado: ${o.judManual.radicado}`, s:`${usr(o.judManual.registradoPor).nombre} · ${o.id} · ${o.judManual.tipo} · juzgado ${o.judManual.juzgadoNum} ${o.judManual.juzgadoTipo} de ${o.judManual.juzgadoCiudad}`, p:`Etapa: ${o.judManual.etapa}`})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
-  return card('Historial del titular', `${num(ev.length)} eventos: gestiones, pagos, excepciones y actuaciones judiciales`, ev.length ? `<div class="tl">${ev.slice(0,60).map((e,i)=>`<div class="tl-it" style="--i:${i};--c:${e.c}"><b>${esc(e.t)}</b><div class="mini">${fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`).join('')}</div>` : vacio('Sin eventos'));
+  return card('Historial del titular', `${num(ev.length)} eventos: gestiones, pagos, excepciones, actuaciones judiciales y centrales`, ev.length ? `<div class="tl">${ev.slice(0,60).map((e,i)=>`<div class="tl-it" style="--i:${i};--c:${e.c}"><b>${esc(e.t)}</b><div class="mini">${fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`).join('')}</div>` : vacio('Sin eventos'));
 }
 function panelContacto(t){
   return `<div class="grid2">${card('Datos del titular', 'Se pide el mínimo necesario (Habeas Data)', `<div class="dl">
@@ -5340,6 +5385,7 @@ function detalleObligacion(o){
     ${grupo('Mora', [fila('Días de mora', num(d)), fila('Franja de días', esc(franjaDiasCliente(d))), fila('Años de mora', String(aniosMora(d)).replace('.',',')),
       fila('Franja de años', esc(franjaAniosCliente(d))), fila('Franja de saldo', esc(franjaSaldoCliente(o.saldo)))])}
     ${grupoJudicial(o, grupo, fila)}
+    ${grupoCentrales(o, grupo, fila)}
     ${o.pagaduria ? grupo('Pagaduría (libranza)', [fila('Pagaduría', esc(o.pagaduria)), fila('Sector', esc(o.sector||'')), fila('Subsector', esc(o.subsector||''))]) : ''}
   </div>
   <p class="mini" style="margin-top:8px">Los pagos se aplican a capital mientras la directora define la regla de intereses. Los cortes de las franjas más bajas son supuesto, por confirmar.</p>`;
@@ -5424,6 +5470,59 @@ function guardarProcesoJud(obId){
   d.fUltAct = d.fDemanda || iso(HOY); d.registradoPor = SES.id; d.ts = ahora(); o.judManual = d;
   auditar(SES.id, 'Proceso judicial', `${o.id} · ${d.radicado} · ${d.etapa}`); guardar(); cerrarModal(); render();
   toast('ok','Proceso judicial registrado', d.radicado);
+}
+
+/* ---------------------------------------------------------------- CESIÓN Y CENTRALES EN LA FICHA (bloque 4, 2026-10-21)
+   Editan la dirección y el coordinador (SUPUESTO: el reporte a centrales es delicado; por confirmar con la directora). */
+const puedeCentrales = () => ['direccion','coordinador'].includes(SES?.rol);
+function grupoCentrales(o, grupo, fila){
+  const c = centralesDe(o), si = v => v ? 'Sí' : 'No';
+  return grupo('Cesión y centrales de riesgo', [fila('Notificación de la cesión', esc(c.notifCesion||'—')), fila('Autorización de centrales', si(c.autCentrales)),
+    fila('Pagaré recibido', si(c.pagareRecibido)), fila('Autorización de reporte', si(c.autReporte)), fila('Notificación previa al reporte', si(c.notifPrevia)),
+    fila('Altura de mora', esc(c.alturaMora)), `<div class="od-f od-tot"><span>¿Se puede reportar?</span><b class="${c.sePuedeReportar ? 'pos' : ''}">${si(c.sePuedeReportar)}</b></div>`,
+    fila('Reportado en centrales', si(c.reportado)), fila('Central de riesgo', esc(c.central||'Ninguna')),
+    c.codDatacredito ? fila('Código Datacrédito', `<span class="dato">${esc(c.codDatacredito)}</span>`) : '', c.codTransunion ? fila('Código TransUnion', `<span class="dato">${esc(c.codTransunion)}</span>`) : '',
+    c.alertas.length ? `<div class="cent-al">${c.alertas.map(a=>`<div>${svg('alerta',12)} ${esc(a)}</div>`).join('')}</div>` : '',
+    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirCentrales('${o.id}')">${svg('engranaje')} Actualizar cesión y centrales</button>` : '',
+    (o.centHist||[]).length ? `<div class="mini" style="margin-top:4px">${o.centHist.length} cambio(s) registrado(s); el último: ${fechaHora(o.centHist[o.centHist.length-1].ts)}</div>` : '']);
+}
+const CAMPOS_CENT = [['notifCesion','Notificación de la cesión'],['autCentrales','Autorización de centrales'],['pagareRecibido','Pagaré recibido'],['autReporte','Autorización de reporte'],
+  ['notifPrevia','Notificación previa al reporte'],['reportado','Reportado en centrales'],['central','Central de riesgo'],['codDatacredito','Código Datacrédito'],['codTransunion','Código TransUnion']];
+function abrirCentrales(obId){
+  if(!puedeCentrales()) return toast('err','Sin permiso','Solo la dirección y el coordinador actualizan centrales.');
+  const o = ob(obId), c = centralesDe(o), sn = (id, v) => `<select class="inp" id="${id}"><option value="1" ${v?'selected':''}>Sí</option><option value="0" ${v?'':'selected'}>No</option></select>`;
+  modal(`<div class="modal-h"><div><h3>Cesión y centrales de riesgo</h3><p>${o.id} · ${esc(o.banco)} · ${esc(c.alturaMora)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo"><label>Notificación de la cesión</label><select class="inp" id="ceNC">${['Notificado','No notificado'].map(x=>`<option ${c.notifCesion===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Autorización de centrales</label>${sn('ceAC', c.autCentrales)}</div>
+      <div class="campo"><label>Pagaré recibido</label>${sn('cePR', c.pagareRecibido)}</div>
+      <div class="campo"><label>Autorización de reporte</label>${sn('ceAR', c.autReporte)}</div>
+      <div class="campo"><label>Notificación previa al reporte</label>${sn('ceNP', c.notifPrevia)}</div>
+      <div class="campo"><label>Reportado en centrales</label>${sn('ceRE', c.reportado)}</div>
+      <div class="campo"><label>Central de riesgo</label><select class="inp" id="ceCE">${CENTRALES.map(x=>`<option ${c.central===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="campo"><label>Código Datacrédito</label><input class="inp" id="ceCD" value="${esc(c.codDatacredito||'')}"></div>
+      <div class="campo"><label>Código TransUnion</label><input class="inp" id="ceCT" value="${esc(c.codTransunion||'')}"></div></div>
+      <p class="mini" style="margin-top:8px">Regla para reportar (supuesto por confirmar): autorización de reporte + notificación previa + mora de menos de 8 años.</p></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCentrales('${obId}')">${svg('check')} Guardar</button></div>`, 'lg');
+}
+function guardarCentrales(obId){
+  if(!puedeCentrales()) return toast('err','Sin permiso');
+  const o = ob(obId); if(!alcance()(o)) return toast('err','Sin permiso','La obligación no está en tu cartera.');
+  const antes = centralesDe(o), b = id => $('#'+id).value === '1';
+  const d = {notifCesion:$('#ceNC').value, autCentrales:b('ceAC'), pagareRecibido:b('cePR'), autReporte:b('ceAR'), notifPrevia:b('ceNP'), reportado:b('ceRE'), central:$('#ceCE').value,
+    codDatacredito:$('#ceCD').value.trim(), codTransunion:$('#ceCT').value.trim()};
+  if(!['Notificado','No notificado'].includes(d.notifCesion) || !CENTRALES.includes(d.central)) return toast('err','Dato no válido');
+  if(d.reportado && d.central === 'Ninguna') return toast('err','Falta la central','Si está reportado, elige en qué central.');
+  if(!d.reportado && d.central !== 'Ninguna') return toast('err','Revisa la central','Si no está reportado, la central debe ser "Ninguna".');
+  for(const k of ['codDatacredito','codTransunion']) if(d[k] && !/^\d{6,24}$/.test(d[k])) return toast('err','Código no válido','Solo dígitos, de 6 a 24.');
+  if(d.reportado && !antes.reportado){ const sim = centralesDe({...o, centManual:{...(o.centManual||{}), ...d}});   // no se reporta sin requisitos
+    if(!sim.sePuedeReportar) return toast('err','No se puede reportar','Faltan requisitos: autorización de reporte, notificación previa y mora de menos de 8 años.'); }
+  const ts = ahora(), cambios = CAMPOS_CENT.filter(([k])=>String(antes[k]??'') !== String(d[k]??''));
+  if(!cambios.length) return cerrarModal();
+  o.centManual = {...(o.centManual||{}), ...d};
+  (o.centHist ||= []).push(...cambios.map(([k, nom])=>({campo:nom, antes:antes[k], despues:d[k], ts, u:SES.id})));
+  auditar(SES.id, 'Cesión y centrales', `${o.id} · ${cambios.map(([,n])=>n).join(', ')}`); guardar(); cerrarModal(); render();
+  toast('ok','Cesión y centrales actualizadas', `${cambios.length} cambio(s)`);
 }
 
 /* ===== 99-arranque.js ===== */

@@ -614,3 +614,24 @@ function procesoJud(o){
   if(o.estado === 'PAGADA' && !ETAPAS_JUD_FIN.includes(etapa)) etapa = 'Terminado por pago';   // obligación pagada: el proceso se da por terminado
   return {...b, etapa, fUltAct: vig.fecha || b.fUltAct, acts, terminado: ETAPAS_JUD_FIN.includes(etapa)};
 }
+
+/* ---------------------------------------------------------------- BLOQUE 4 · CESIÓN Y CENTRALES DE RIESGO (2026-10-21)
+   Columnas de la base del cliente: Notificación de Cesión, Autorización Centrales, Reporte en Centrales, Central de
+   Riesgo, Crédito Datacrédito / TransUnion, ¿Se puede Reportar?, Altura de Mora, Pagaré Recibido, Autorización
+   Reporte, Notificación. Modelo: o.centBase (prueba, no se guarda) · o.centManual (lo que cambia un usuario, se
+   guarda) · o.centHist (cambios, [{campo, antes, despues, ts, u}]).
+   REGLA "¿se puede reportar?" (SUPUESTO por confirmar con la directora): autorización de reporte + notificación
+   previa + mora de menos de 8 años. Sale de la muestra del cliente (se cumple en sus 9 filas) y es coherente con la
+   ley de habeas data (autorización, aviso previo y caducidad del dato negativo a los 8 años). */
+const CENTRALES = ['Datacrédito','TransUnion','Ambas','Ninguna'];
+function centralesDe(o){
+  const b = o.centBase || {}, m = o.centManual || {}, c = {...b, ...m};
+  const anios = diasMora(o) / 365, menor8 = anios < 8;
+  const puede = !!c.autReporte && !!c.notifPrevia && menor8;
+  const alertas = [];
+  if(c.reportado && !puede) alertas.push('Está reportado sin cumplir los requisitos para reportar: revisar.');
+  if(c.reportado && o.estado === 'PAGADA') alertas.push('La obligación está pagada: actualizar el reporte en centrales.');
+  if(!c.reportado && puede && o.estado !== 'PAGADA') alertas.push('Cumple los requisitos para reportar y no está reportada.');
+  if(c.notifCesion !== 'Notificado') alertas.push('La cesión no le ha sido notificada al titular.');
+  return {...c, alturaMora: menor8 ? 'Menor a 8 años' : '8 años o más', sePuedeReportar: puede, alertas};
+}
