@@ -1342,7 +1342,7 @@ function archivosExcel(hojas){
     if(typeof v==='number') return `<c r="${ref}" s="${tipo==='num'||!XL_EST[tipo] ? (Number.isInteger(v)?2:7) : XL_EST[tipo]}"><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
   const hojaXML = (h,k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t>${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
   const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
   return [
     {nombre:'[Content_Types].xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/>${hojas.map((h,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')}</Types>`},
@@ -4344,9 +4344,9 @@ function panelHistorial(obs){
     ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
     ...obs.flatMap(o=>(o.judAct||[]).map(a=>({ts:a.ts, c:'var(--azul)', t:`Actuación judicial: ${a.etapa}`, s:`${usr(a.u).nombre} · ${o.id} · fecha de la actuación ${fecha(a.fecha)}`, p:a.nota}))),
-    ...obs.flatMap(o=>(o.pagHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Pagaré: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}`, p:`${h.antes===true?'Sí':h.antes===false?'No':(h.antes||'—')} → ${h.despues===true?'Sí':h.despues===false?'No':(h.despues||'—')}`}))),
+    ...obs.flatMap(o=>(o.pagHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Pagaré: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}${h.origen?` · ${h.origen}`:''}`, p:`${h.antes===true?'Sí':h.antes===false?'No':(h.antes||'—')} → ${h.despues===true?'Sí':h.despues===false?'No':(h.despues||'—')}`}))),
     ...obs.flatMap(o=>(o.judHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Proceso judicial: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}${h.origen?` · ${h.origen}`:''}`, p:`${h.antes||'—'} → ${h.despues||'—'}`}))),
-    ...obs.flatMap(o=>(o.centHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Centrales: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}`, p:`${h.antes===true?'Sí':h.antes===false?'No':(h.antes||'—')} → ${h.despues===true?'Sí':h.despues===false?'No':(h.despues||'—')}`}))),
+    ...obs.flatMap(o=>(o.centHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Centrales: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}${h.origen?` · ${h.origen}`:''}`, p:`${h.antes===true?'Sí':h.antes===false?'No':(h.antes||'—')} → ${h.despues===true?'Sí':h.despues===false?'No':(h.despues||'—')}`}))),
     ...obs.filter(o=>o.judManual).map(o=>({ts:o.judManual.ts, c:'var(--azul)', t:`Proceso judicial registrado: ${o.judManual.radicado}`, s:`${usr(o.judManual.registradoPor).nombre} · ${o.id} · ${o.judManual.tipo} · juzgado ${o.judManual.juzgadoNum} ${o.judManual.juzgadoTipo} de ${o.judManual.juzgadoCiudad}`, p:`Etapa: ${o.judManual.etapa}`})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
@@ -5930,7 +5930,7 @@ async function leerXlsx(buf){
   const rel = tags(xml(await leer('xl/_rels/workbook.xml.rels') || '<x/>'), 'Relationship').find(r=>r.getAttribute('Id') === rid);
   let destino = rel?.getAttribute('Target') || 'worksheets/sheet1.xml'; destino = destino.startsWith('/') ? destino.slice(1) : 'xl/' + destino.replace(/^\.\//,'');
   const ssTxt = await leer('xl/sharedStrings.xml');
-  const ss = ssTxt ? [...ssTxt.matchAll(/<(?:\w+:)?si\b[^>]*>([\s\S]*?)<\/(?:\w+:)?si>/g)].map(x=>textoXml(x[1])) : [];
+  const ss = ssTxt ? [...ssTxt.matchAll(/<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g)].map(x=>textoXml(x[1] || '')) : [];
   const sh = await leer(destino); if(!sh) throw new Error('No se encontró la primera hoja del Excel.');
   return filasDeHoja(sh, ss);
 }
@@ -5951,7 +5951,7 @@ function filasDeHoja(sh, ss){
       if(ref){ i = 0; for(const ch of ref[1]) i = i*26 + ch.charCodeAt(0) - 64; i--; }
       if(i < 0) i = auto; auto = i + 1;
       const t = reT.exec(k[1])?.[1], dentro = k[2] || '', vm = reV.exec(dentro), v = vm ? desXml(vm[1]) : undefined;
-      c[i] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? textoXml(reIs.exec(dentro)?.[1] || '') : t === 'str' ? (v ?? '') : t === 'b' ? (v === '1' ? 'Si' : 'No') : t === 'e' ? '' : (v === undefined || v === '' ? '' : Number(v));
+      c[i] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? textoXml(reIs.exec(dentro)?.[1] || '') : t === 'str' ? (v ?? '') : t === 'b' ? (v === '1' ? 'Si' : 'No') : t === 'e' ? '' : t === 'd' ? (v ?? '') : (v === undefined || v === '' ? '' : Number(v));
     }
     filas.push({n:nr ? +nr[1] : j, c});
   }
@@ -5964,7 +5964,7 @@ function leerCsv(txt){
   for(let i = 0; i < txt.length; i++){
     const ch = txt[i];
     if(q){ if(ch === '"'){ if(txt[i+1] === '"'){ campo += '"'; i++; } else q = false; } else campo += ch; continue; }
-    if(ch === '"') q = true; else if(ch === sep){ fila.push(campo); campo = ''; }
+    if(ch === '"' && campo === '') q = true; else if(ch === sep){ fila.push(campo); campo = ''; }
     else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && txt[i+1] === '\n') i++; fila.push(campo); filas.push({n:n++, c:fila}); fila = []; campo = ''; }
     else campo += ch;
   }
@@ -5974,6 +5974,7 @@ function leerCsv(txt){
 
 /* ---------------------------------------------------------------- VALORES: del archivo y del aplicativo, comparables */
 /* fecha de Excel: la parte entera del número es el día; la fracción, la hora */
+const fechaValida = (y, m, d) => { const t = new Date(Date.UTC(+y, +m - 1, +d)); return t.getUTCFullYear() === +y && t.getUTCMonth() === +m - 1 && t.getUTCDate() === +d; };
 const serialIso = x => { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(x + 1e-9) * DIA); return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`; };
 /** Valor de una celda del archivo según el tipo de la columna: '' (vacío o "-"), número, fecha aaaa-mm-dd o texto; {err} si no se entiende. */
 function valorCelda(x, tipo){
@@ -5981,13 +5982,13 @@ function valorCelda(x, tipo){
   if(typeof x === 'string'){ x = x.trim(); if(x === '' || x === '-') return ''; }
   if(tipo === 'fecha'){
     if(typeof x === 'number') return x > 1 && x < 2958466 ? serialIso(x) : {err:`fecha no válida (${x})`};
-    let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x); if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-    m = /^(\d{4})-(\d{2})-(\d{2})/.exec(x); if(m) return m[0];
+    let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x); if(m) return fechaValida(m[3], m[2], m[1]) ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : {err:`fecha no válida (${x})`};
+    m = /^(\d{4})-(\d{2})-(\d{2})/.exec(x); if(m) return fechaValida(m[1], m[2], m[3]) ? m[0] : {err:`fecha no válida (${x})`};
     return {err:`fecha no válida (${x})`};
   }
   if(tipo === 'money' || tipo === 'num' || tipo === 'dec'){
     if(typeof x === 'number') return x;
-    let s = x.replace(/[$\s]/g, '');
+    let s = x.replace(/[$\s]/g, ''); if(s === '-' || s === '') return '';
     s = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.');
     const v = Number(s); return s !== '' && isFinite(v) ? v : {err:`número no válido (${x})`};
   }
@@ -6007,6 +6008,7 @@ const txtVal = (v, tipo) => v === '' || v === null || v === undefined ? '(vacío
 /* ---------------------------------------------------------------- RECONOCER LAS COLUMNAS DEL ARCHIVO */
 function mapearEncabezados(cab){
   const idx = new Map(COLS_BASE.map((col, i)=>[normH(encabezadoBase(col)), i])), usadas = new Set(), map = [], ignoradas = [];
+  idx.delete('');                                                     // la columna sin encabezado solo es el documento si va después de "Tipo Documento"
   const iDoc = COLS_BASE.findIndex(c=>c.h === ''), iTipoDoc = COLS_BASE.findIndex(c=>c.h === 'Tipo Documento');
   for(let j = 0; j < cab.length; j++){   // con for y no forEach: una celda de encabezado que no existe en el Excel no se salta
     const h = cab[j], nh = typeof h === 'number' ? '' : normH(h);
@@ -6101,6 +6103,7 @@ function validarJud(o, nuevos){
     if(!enMarcador(o) || o.esp) return {err:'No se registra el proceso: la obligación está pagada, devuelta o en un estado especial.'};
     const falta = [['tipo','tipo de proceso'],['etapa','etapa'],['juzgadoTipo','tipo de juzgado']].filter(([k])=>!d[k]).map(([,n])=>n);
     if(falta.length) return {err:`Para registrar el proceso faltan: ${falta.join(', ')}.`};
+    if(ETAPAS_JUD_FIN.includes(d.etapa)) return {err:`Un proceso nuevo no se registra en una etapa de terminación (${d.etapa}).`};
     const nuevo = {tipo:d.tipo, etapa:d.etapa, radicado:d.radicado||'', fDemanda:d.fDemanda||'', juzgadoNum:d.juzgadoNum||'', juzgadoTipo:d.juzgadoTipo, juzgadoCiudad:d.juzgadoCiudad||'',
       abogado:d.abogado||'', abogadoTel:d.abogadoTel||'', abogadoCorreo:d.abogadoCorreo||'', firma:''};
     nuevo.fUltAct = d.fUltAct || nuevo.fDemanda || hoy;
@@ -6108,15 +6111,21 @@ function validarJud(o, nuevos){
     return {crear:nuevo, cambios:[['Proceso judicial', 'No', `${nuevo.tipo} · ${nuevo.etapa}`]]};
   }
   if(nuevos.judicializado === false) return {err:'El aplicativo tiene un proceso judicial: no se quita desde el cargue.'};
-  const ultAct = ultimo((cur.acts||[]).map(a=>a.fecha).sort()) || '';
-  if('etapa' in d){
-    if(cur.terminado) return {err:`El proceso está terminado (${cur.etapa}): no cambia de etapa.`};
-    d.fUltAct = d.fUltAct || hoy;
-    if(ultAct && ultAct > d.fUltAct) return {err:`El aplicativo tiene una actuación más reciente (${fecha(ultAct)}): revisar antes de cambiar la etapa.`};
-  } else if('fUltAct' in d && d.fUltAct < (cur.fUltAct || '')) return {err:`El aplicativo tiene una actuación más reciente (${fecha(cur.fUltAct)}).`};
-  const fDem = d.fDemanda || cur.fDemanda;
-  if(d.fUltAct && fDem && d.fUltAct < fDem) return {err:'La última actuación no puede ser anterior a la demanda.'};
-  return {nov:d, cur, cambios:Object.keys(d).filter(k=>String(cur[k]??'') !== String(d[k]??'')).map(k=>[NOM_JUD[k] || k, cur[k] || '', d[k]])};
+  /* La etapa y la fecha de la última actuación entran como una ACTUACIÓN nueva (o.judAct), igual que desde la ficha:
+     así gana sobre las anteriores aunque tengan la misma fecha, y nunca se reescribe la etapa del proceso de base. */
+  let act = null;
+  if('etapa' in d || 'fUltAct' in d){
+    if(cur.terminado) return {err:`El proceso está terminado (${cur.etapa}): no cambia la etapa ni la fecha de actuación.`};
+    const f = d.fUltAct || hoy, fDem = d.fDemanda || cur.fDemanda;
+    if(f < (cur.fUltAct || '')) return {err:`El aplicativo tiene una actuación más reciente (${fecha(cur.fUltAct)}): la etapa no retrocede.`};
+    if(fDem && f < fDem) return {err:'La última actuación no puede ser anterior a la demanda.'};
+    act = {etapa:d.etapa || cur.etapa, fecha:f};
+    delete d.etapa; delete d.fUltAct;
+  }
+  const cambios = Object.keys(d).filter(k=>String(cur[k]??'') !== String(d[k]??'')).map(k=>[NOM_JUD[k] || k, cur[k] || '', d[k], k]);
+  if(act && act.etapa !== cur.etapa) cambios.push([NOM_JUD.etapa, cur.etapa, act.etapa, 'etapa']);
+  if(act && act.fecha !== (cur.fUltAct || '')) cambios.push([NOM_JUD.fUltAct, cur.fUltAct || '', act.fecha, 'fUltAct']);
+  return {nov:d, act, cur, cambios};
 }
 
 /* ---------------------------------------------------------------- REPORTE DE DIFERENCIAS
@@ -6151,9 +6160,9 @@ function analizarCargue(filas){
     if(pr.length > 1 && pr.some(v=>v !== pr[0])) errG.cent = '"Pagare" y "Pagare Recibido" no coinciden en el archivo.';
     for(const m of map){
       const col = m.col; if(['clave','calc','hist'].includes(col.cat)) continue;
+      if(col.cat === 'nocub'){ const crudo = String(f.c[m.j] ?? '').trim(); if(crudo !== '' && crudo !== '-' && !['no','0'].includes(normTxt(crudo))) noCub[hLimpio(col.h)] = (noCub[hLimpio(col.h)]||0) + 1; continue; }
       const arch = valorCelda(f.c[m.j], col.tipo);
       if(arch && typeof arch === 'object'){ add(f, o, col, '', String(f.c[m.j]), 'Error', `Valor no válido: ${arch.err}.`); if(grupos[col.cat]) errG[col.cat] ||= `La columna "${hLimpio(col.h)}" tiene un valor no válido.`; continue; }
-      if(col.cat === 'nocub'){ if(arch !== '' && !['no','0'].includes(normTxt(arch))) noCub[hLimpio(col.h)] = (noCub[hLimpio(col.h)]||0) + 1; continue; }
       if(col.cat === 'cont'){ if(arch !== ''){ const l = cont.get(o.ced) || {f, o, vals:[]}; l.vals.push({col, v:String(arch).trim()}); cont.set(o.ced, l); } continue; }
       const app = col.v(c), igual = normComp(app, col.tipo) === normComp(arch, col.tipo);
       if(igual || (col.canon && arch !== '' && normComp(col.canon(arch) || '') === normComp(app))) continue;   // "Postjurliquida" = "Post jurídico con liquidación aprobada"
@@ -6170,18 +6179,21 @@ function analizarCargue(filas){
     }
     /* en orden: centrales (incluye el pagaré recibido), pagaré y proceso judicial. Un error en una columna frena todo su bloque. */
     const marcar = (g, r, extra=[]) => { filasG[g].forEach(x=>add(f, o, x.col, txtVal(x.app, x.col.tipo), txtVal(x.arch, x.col.tipo), r.err ? 'Error' : 'Se aplica', r.err || ''));
-      if(!r.err) extra.forEach(([campo, a, z])=>det.push({fila:f.n, ob:o.id, ced:o.ced, nombre:tit(o.ced)?.nombre || '', bloque:BLOQUE_CAT[g], campo, app:txtVal(a), arch:txtVal(z), accion:'Se aplica', motivo:'Cambia como consecuencia de otra columna del archivo.'})); };
+      if(!r.err) extra.forEach(([campo, a, z, tipo])=>det.push({fila:f.n, ob:o.id, ced:o.ced, nombre:tit(o.ced)?.nombre || '', bloque:BLOQUE_CAT[g], campo, app:txtVal(a, tipo), arch:txtVal(z, tipo), accion:'Se aplica', motivo:'Cambia como consecuencia de otra columna del archivo.'})); };
     const delArchivo = g => new Set(filasG[g].map(x=>x.col.k.startsWith('cd.') ? 'codeudor' : x.col.k));
     const txtPag = x => x && typeof x === 'object' ? `${x.nombre} (${x.ced})` : x;
     let tiene = !!c.cen.pagareRecibido;
     if(filasG.cent.length){ const r = errG.cent ? {err:errG.cent} : validarCent(o, grupos.cent), ya = delArchivo('cent');
       marcar('cent', r, r.err ? [] : r.cambios.filter(([k])=>!ya.has(k)).map(([k, nom])=>[nom, r.antes[k], r.d[k]]));
-      if(!r.err && r.cambios.length){ plan.push({tipo:'cent', ob:o.id, d:r.d}); tiene = !!r.d.pagareRecibido; } }
+      if(!r.err && r.cambios.length){ plan.push({tipo:'cent', ob:o.id, d:r.d, n:r.cambios.length}); tiene = !!r.d.pagareRecibido; } }
     if(filasG.pag.length){ const r = errG.pag ? {err:errG.pag} : validarPag(o, grupos.pag, tiene), ya = delArchivo('pag');
-      marcar('pag', r, r.err ? [] : r.cambios.filter(k=>!ya.has(k)).map(k=>[NOM_PAG[k], txtPag(r.raw[k]), txtPag(r.nuevo[k])])); if(!r.err && r.cambios.length) plan.push({tipo:'pag', ob:o.id, nuevo:r.nuevo}); }
+      marcar('pag', r, r.err ? [] : r.cambios.filter(k=>!ya.has(k)).map(k=>[NOM_PAG[k], txtPag(r.raw[k]), txtPag(r.nuevo[k])])); if(!r.err && r.cambios.length) plan.push({tipo:'pag', ob:o.id, nuevo:r.nuevo, n:r.cambios.length}); }
     if(filasG.jud.length){ const r = errG.jud ? {err:errG.jud} : validarJud(o, grupos.jud), ya = delArchivo('jud');
-      marcar('jud', r, r.err ? [] : r.crear ? Object.keys(NOM_JUD).filter(k=>!ya.has(k) && r.crear[k]).map(k=>[NOM_JUD[k], '', r.crear[k]]) : Object.keys(r.nov).filter(k=>!ya.has(k) && String(r.cur[k]??'') !== String(r.nov[k]??'')).map(k=>[NOM_JUD[k] || k, r.cur[k] || '', r.nov[k]]));
-      if(!r.err && r.crear) plan.push({tipo:'judCrear', ob:o.id, d:r.crear}); else if(!r.err && r.cambios.length) plan.push({tipo:'judNov', ob:o.id, d:r.nov}); }
+      const tipoJ = k => k === 'fDemanda' || k === 'fUltAct' ? 'fecha' : '';
+      marcar('jud', r, r.err ? [] : r.crear ? Object.keys(NOM_JUD).filter(k=>!ya.has(k) && r.crear[k]).map(k=>[NOM_JUD[k], '', r.crear[k], tipoJ(k)])
+        : r.cambios.filter(x=>!ya.has(x[3])).map(([campo, a, z, k])=>[campo, a, z, tipoJ(k)]));
+      if(!r.err && r.crear) plan.push({tipo:'judCrear', ob:o.id, d:r.crear, n:1 + Object.keys(NOM_JUD).filter(k=>r.crear[k]).length});
+      else if(!r.err && r.cambios.length) plan.push({tipo:'judNov', ob:o.id, d:r.nov, act:r.act, cambios:r.cambios, n:r.cambios.length}); }
   }
   /* contacto: por titular (un titular con varias obligaciones viene en varias filas) */
   for(const [ced, {f, o, vals}] of cont){
@@ -6200,12 +6212,12 @@ function analizarCargue(filas){
       if(datosActivos(t, campo).length + nuevos[campo].length >= MAX_DATO[campo]){ add(f, o, col, '', v, 'Error', `El titular ya tiene ${MAX_DATO[campo]} ${campo === 'email' ? 'correos' : 'direcciones'} activos (el tope): da de baja uno en la ficha.`); continue; }
       nuevos[campo].push({v, tipo:col.tipoDato}); add(f, o, col, '(no está)', v, 'Se aplica', `Se agrega como ${campo === 'email' ? 'correo' : 'dirección'} adicional.`);
     }
-    telsN.forEach(x=>plan.push({tipo:'tel', ced, d:x.d, tipoTel:x.tipo}));
-    for(const campo of ['email','direccion']) nuevos[campo].forEach(x=>plan.push({tipo:'dato', ced, campo, v:x.v, tipoDato:x.tipo}));
+    telsN.forEach(x=>plan.push({tipo:'tel', ced, d:x.d, tipoTel:x.tipo, n:1}));
+    for(const campo of ['email','direccion']) nuevos[campo].forEach(x=>plan.push({tipo:'dato', ced, campo, v:x.v, tipoDato:x.tipo, n:1}));
   }
   const n = a => det.filter(x=>x.accion === a).length;
   return {leidas, encontradas, noEnc, det, noCub, vacios, plan, ignoradas, faltan, columnas:map.length,
-    aplica:n('Se aplica'), info:n('Informativo'), errores:n('Error'), obsPlan:unico(plan.map(p=>p.ob || p.ced)).length};
+    aplica:sum(plan, p=>p.n), info:n('Informativo'), errores:n('Error'), obsPlan:unico(plan.map(p=>p.ob || p.ced)).length};
 }
 const BLOQUE_CAT = {info:'Dato que lleva el aplicativo', cent:'Cesión y centrales', pag:'Pagaré y garantías', jud:'Proceso judicial', cont:'Contacto', clave:'Cruce'};
 
@@ -6231,19 +6243,23 @@ function aplicarCargue(){
       o.pagManual = man; }
     else if(p.tipo === 'judCrear'){ const o = ob(p.ob); o.judManual = {...p.d, registradoPor:u, ts, origen};
       reg.push([o.id, 'Judicialización', 'No', 'Sí']); Object.keys(NOM_JUD).forEach(k=>{ if(p.d[k]) reg.push([o.id, NOM_JUD[k], '', p.d[k]]); }); }
-    else if(p.tipo === 'judNov'){ const o = ob(p.ob), cur = procesoJud(o);
-      Object.keys(p.d).forEach(k=>{ if(String(cur[k]??'') !== String(p.d[k]??'')){ (o.judHist ||= []).push({campo:NOM_JUD[k] || k, antes:cur[k] || '', despues:p.d[k], ts, u, origen}); reg.push([o.id, NOM_JUD[k] || k, cur[k] || '', p.d[k]]); } });
-      o.judNov = {...(o.judNov||{}), ...p.d}; }
-    else if(p.tipo === 'tel'){ const t = tit(p.ced); if(!(t.tels||[]).some(x=>String(x).replace(/\D/g,'') === p.d)){ (t.tels ||= []).push(p.d); (t.telInfo ||= {})[p.d] = {tipo:p.tipoTel, desde:ts, u, origen}; reg.push([p.ced, 'Teléfono', '', p.d]); } }
+    else if(p.tipo === 'judNov'){ const o = ob(p.ob);
+      p.cambios.forEach(([campo, a, z, k])=>{ reg.push([o.id, campo, a, z]); if(k !== 'etapa' && k !== 'fUltAct') (o.judHist ||= []).push({campo, antes:a, despues:z, ts, u, origen}); });
+      if(Object.keys(p.d).length) o.judNov = {...(o.judNov||{}), ...p.d};
+      if(p.act) (o.judAct ||= []).push({etapa:p.act.etapa, fecha:p.act.fecha, nota:'Registrada por el cargue de novedades de la base.', ts, u}); }   // la etapa va como actuación (sale en el historial)
+    /* teléfono: origen 'CG' = cargue de novedades (corto: con miles de teléfonos ahorra espacio) */
+    else if(p.tipo === 'tel'){ const t = tit(p.ced); if(!(t.tels||[]).some(x=>String(x).replace(/\D/g,'') === p.d)){ (t.tels ||= []).push(p.d); (t.telInfo ||= {})[p.d] = {tipo:p.tipoTel, desde:ts, u, origen:'CG'}; reg.push([p.ced, 'Teléfono', '', p.d]); } }
     else if(p.tipo === 'dato'){ const t = tit(p.ced), res = agregarDato(t, p.campo, p.v, p.tipoDato, 'adicional', ts, u);
       if(res.res === 'agregado') reg.push([p.ced, p.campo === 'email' ? 'Correo' : 'Dirección', '', p.v]); }
   }
   const resumen = {id:'CG-' + String((S.cargues||[]).length + 1).padStart(4,'0'), ts, u, archivo:cg.archivo, leidas:r.leidas, encontradas:r.encontradas, noEnc:r.noEnc.length,
-    aplicados:reg.length, obs:r.obsPlan, info:r.info, errores:r.errores, cambios:reg.slice(0, 300).map(([ref, campo, a, z])=>({ref, campo, antes:a === true ? 'Sí' : a === false ? 'No' : String(a ?? ''), despues:z === true ? 'Sí' : z === false ? 'No' : String(z ?? '')}))};
+    aplicados:reg.length, obs:r.obsPlan, info:r.info, errores:r.errores, cambios:reg.slice(0, 100).map(([ref, campo, a, z])=>({ref, campo, antes:a === true ? 'Sí' : a === false ? 'No' : String(a ?? ''), despues:z === true ? 'Sí' : z === false ? 'No' : String(z ?? '')}))};
   (S.cargues ||= []).unshift(resumen); S.cargues.length = Math.min(S.cargues.length, 10);   // se guardan los 10 últimos (el detalle completo queda en el historial de cada obligación)
   auditar(u, 'Cargue de novedades', `${cg.archivo} · ${reg.length} cambios en ${r.obsPlan} registros · ${r.info} diferencias informativas · ${r.errores} errores`);
   indexar(); guardar();
+  let guardado = false; try{ guardado = localStorage.getItem(CONFIG.LS_KEY)?.length === JSON.stringify(S, sinBloque1).length; }catch(e){}
   R.cargue = {aplicado:resumen}; R.cargueConf = false; render();
+  if(!guardado) return toast('err','No se pudo guardar', `Se aplicaron ${num(reg.length)} cambios, pero el almacenamiento de este navegador está lleno: se pierden al recargar la página.`);
   toast('ok','Novedades aplicadas', `${num(reg.length)} cambios en ${num(r.obsPlan)} registros`);
 }
 

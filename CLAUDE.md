@@ -303,7 +303,9 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     `guardarActuacion`. Si se cambia una regla de esos formularios, cambiarla también aquí.
   - Aplicación: `aplicarCargue` recalcula el reporte y aplica el plan.
     - El historial queda con origen "Cargue de novedades".
-    - Proceso existente: `o.judNov` (novedades encima del proceso, las lee `procesoJud`) y `o.judHist`.
+    - Proceso existente: la etapa y la fecha de actuación entran como actuación en `o.judAct` (como desde la ficha;
+      un proceso terminado no cambia y la etapa no retrocede); los demás datos van a `o.judNov` (los lee `procesoJud`)
+      y su historial a `o.judHist`.
     - Proceso nuevo: `o.judManual`.
     - `S.cargues` guarda los 10 últimos.
   - Prueba obligatoria tras cualquier cambio aquí o en los bloques 1 a 5: descargar toda la base y volver a cargarla

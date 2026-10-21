@@ -121,6 +121,21 @@ el cargue de novedades con reporte de diferencias". Es la parte que faltaba del 
 - **Vista de celular** sin desbordes.
 - **Almacenamiento** después del cargue: 4,0 millones de caracteres de 5,2.
 
+**Verificación independiente (2026-10-21).** Encontró 2 errores altos, 5 medios y varios bajos; todos se corrigieron
+y se volvieron a probar (detalle en la bitácora del LEAME). Desde entonces, en el proceso judicial:
+- la etapa y la fecha de última actuación que llegan en el archivo se registran como una **actuación**, igual que desde
+  la ficha;
+- un proceso terminado no cambia de etapa ni de fecha;
+- la etapa no retrocede con una fecha anterior a la última actuación;
+- un proceso nuevo no se registra ya terminado.
+
+**Dudas de diseño que dejó la verificación** (por decidir con Mario o la directora):
+- Un proceso terminado sigue aceptando cambios de radicado, abogado y juzgado.
+- Si el archivo cambia solo el documento del codeudor, se conservan el nombre, el teléfono y el correo del anterior
+  (porque una celda vacía no borra).
+- Las diferencias de solo mayúsculas o tildes no se aplican: se comparan sin tildes ni mayúsculas.
+- La base del cliente trae la fecha de presentación de la demanda como texto: se lee como día/mes/año.
+
 ## 5. Pendientes
 
 - Foto de la casa asignada al cierre de cada mes, para tener las columnas por fecha de corte (por aprobar).

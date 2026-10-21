@@ -84,6 +84,31 @@ Una entrada por avance, la más reciente arriba.
     - permisos y vista de celular.
   - **Lección:** un comentario `//` puesto en medio de una línea volvió a dañar el script (ya pasó con el bloque 4).
     Ahora se revisa el balance de llaves y paréntesis antes de cada construcción.
+  - **Verificación independiente.** Confirmó como buenos la ida y vuelta en cero (después de muchos tipos de cambios),
+    la fidelidad del formato, la seguridad y los permisos. Encontró 2 altas, 5 medias y varias bajas, todas corregidas:
+    - **Etapa y fecha del proceso:**
+      - un cambio de etapa no se aplicaba si había una actuación con la misma fecha;
+      - cambiar solo la fecha devolvía la etapa de base, y hasta reabría un proceso terminado.
+      - Corrección: la etapa y la fecha que llegan en el archivo ahora entran como una actuación, igual que desde la
+        ficha. Un proceso terminado no acepta cambios de etapa ni de fecha, y la etapa no retrocede con una fecha vieja.
+    - Un proceso nuevo no se registra en una etapa de terminación.
+    - Fechas imposibles (31/02, mes 13) se rechazan.
+    - El conteo del reporte ahora es el de cambios reales: "Pagare" y "Pagare Recibido" son uno, y las 4 columnas del
+      codeudor son una.
+    - **Almacenamiento:** un cargue muy grande de teléfonos podía llenarlo. Ahora el origen se guarda corto, se
+      guardan menos detalles por cargue y, si el navegador no pudo guardar, el aviso lo dice.
+    - **Lector y presentación:**
+      - textos vacíos en el Excel;
+      - celdas de fecha ISO;
+      - comillas dentro de un campo CSV;
+      - "$ -";
+      - una columna sin encabezado que no es la del documento;
+      - fechas en el reporte;
+      - el origen en el historial de centrales y pagaré;
+      - el espacio final de un encabezado.
+    - Los `.csv` quedan fuera del repositorio, como los Excel.
+    - Se repitieron las pruebas: ida y vuelta en cero, los 7 casos de la verificación corregidos, archivo del cliente
+      igual que antes y 5 perfiles sin errores.
 
 - **2026-10-21** · **Bloque 5 de la base: pagaré y garantías** (aprobado por Mario).
   - Las columnas de la base, por obligación:
