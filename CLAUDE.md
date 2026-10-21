@@ -246,8 +246,9 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     `docCorto`/`docLargo` (tipo de documento real en documentos y pantallas). Pantalla: `detalleObligacion(o)` en 08,
     debajo de la tabla de obligaciones (`R.obDet`).
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
-  aplicativos de cobranza (puente entre equipos)". Leerlo al empezar y agregar en su sección 6 lo aprendido, sin
-  ningún dato.
+  aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
+  reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el
+  conector de Drive crea y lee archivos pero no edita uno existente. Nunca lleva datos.
 - **Reglas en `03-reglas.js`**: `avanceAcuerdo` ("N de M", vencidas = fecha < HOY sin cubrir), `estadoAcuerdoTxt`,
   `situacionOb` y `resumenObligaciones`. `cuotaOriginal` es **estimada en la demo**; en producción usar `o.cuotaOrig`
   del banco.
