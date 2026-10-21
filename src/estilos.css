@@ -704,3 +704,7 @@ details.ant .mini{margin-top:3px}
 .od-f>span{color:var(--suave)} .od-f b,.od-f b .dato{color:var(--txt-f)} .od-f b{color:var(--txt-f);font-weight:600;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
 .od-tot{border-bottom:0;border-top:1px solid var(--linea);margin-top:4px;padding-top:6px}
 .od-tot span{color:var(--txt-f);font-weight:600}
+
+/* varios correos y direcciones activos (bloque 2, 2026-10-21) */
+.dato-adic{opacity:.92}
+.dato-pp{display:inline;margin:0 6px 0 auto;font-size:11px}

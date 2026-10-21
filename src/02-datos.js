@@ -84,7 +84,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -535,5 +535,30 @@ function completarBloque1Demo(){   // corre en cada arranque: estos campos no se
     t.fNac = iso(new Date(HOY.getFullYear() - (pens ? ri(53, 82) : libs.length ? ri(28, 60) : ri(24, 70)), ri(0, 11), ri(1, 28)));
     t.depto = DEPTO_DE[t.ciudad] || '';
   }
+  return n;
+}
+
+/* BLOQUE 2 (2026-10-21): correos y direcciones adicionales activos en los datos de prueba, como la base del cliente.
+   Generador aparte por titular (semilla 'b2:'+cédula), una sola vez (S.demoBloque2). Sí se guardan: el asesor los
+   cambia (baja, principal). Ficticios: dominios terminados en "-demo". */
+function completarBloque2Demo(){
+  if(S.demoBloque2) return 0;
+  const DOM = ['correo-demo.co','mail-demo.com','empresa-demo.com.co','net-demo.co'];
+  const VIAS = ['Calle','Carrera','Avenida','Transversal','Diagonal'];
+  let n = 0;
+  for(const t of S.titulares){
+    if(t.emailsAdic || t.direccionesAdic) continue;
+    const g = mulberry32(semilla('b2:' + t.ced)), ri = (a,b) => a + Math.floor(g()*(b-a+1));
+    const base = t.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(' ');
+    const x = g(), nE = x < .55 ? 0 : x < .85 ? 1 : x < .97 ? 2 : 3, y = g(), nD = y < .65 ? 0 : y < .93 ? 1 : 2;
+    const emails = [];
+    for(let k=0; k<nE; k++){ const v = `${base[0][0]}${base[1]}${k ? base[2]?.[0]||'' : ''}${ri(1,99)}@${DOM[ri(0, DOM.length-1)]}`;
+      if(v !== t.email && !emails.some(e=>e.v===v)) emails.push({v, tipo:['Laboral','Otro','Personal'][k % 3], desde:null, u:null}); }
+    const dirs = [];
+    for(let k=0; k<nD; k++) dirs.push({v:`${VIAS[ri(0,4)]} ${ri(1,140)} # ${ri(1,99)}-${ri(1,99)}`, tipo:['Oficina','Microempresa','Familiar'][ri(0,2)], desde:null, u:null});
+    if(emails.length){ t.emailsAdic = emails; n++; }
+    if(dirs.length) t.direccionesAdic = dirs;
+  }
+  S.demoBloque2 = true; guardar();
   return n;
 }

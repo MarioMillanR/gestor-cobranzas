@@ -58,6 +58,21 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Bloque 2 de la base: varios correos y direcciones activos** (aprobado por Mario).
+  - Como la base del cliente: hasta 5 correos y 3 direcciones activos por titular.
+  - El principal sigue siendo el que usan el acuerdo, el paz y salvo y los envíos.
+  - En la ficha, cada dato muestra su tipo y su marca de confirmado, más "Principal", "Hacer principal" y un botón
+    de baja.
+  - Localizado → nuevo correo o dirección: el asesor elige si queda como **principal** (el anterior pasa a
+    adicional y sigue activo) o como **adicional**.
+  - Validaciones: el formato del correo, el tope y los repetidos (no se duplican), antes de guardar la gestión.
+  - La baja del principal sube al primer adicional; lo dado de baja queda en el histórico.
+  - Confirmar datos y la pestaña Terceros incluyen todos los activos. Tipo de dirección nuevo: Microempresa.
+  - Datos de prueba: 874 titulares con correos adicionales y 763 con direcciones adicionales, ficticios, generados
+    una sola vez (`completarBloque2Demo`). Lo guardado pasó de 3,82 a 3,99 millones de caracteres.
+  - Pruebas: todos los flujos; las 28 tipificaciones; recorrido de asesor, coordinador, dirección y recaudo sin
+    errores. Verificación independiente en curso.
+
 - **2026-10-21** · **Precio de compra reservado** (decisión de Mario).
   - Solo la dirección y el administrador ven el valor de compra de cada obligación (y su % sobre el capital), el
     precio pagado por los portafolios, el retorno sobre el precio y la pestaña Portafolios.

@@ -247,6 +247,13 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - Reglas en 03: `deudaDe`, `deudaTotal` (una obligación pagada = $ 0), `edadDe`, las franjas del cliente y
     `docCorto`/`docLargo` (tipo de documento real en documentos y pantallas). Pantalla: `detalleObligacion(o)` en 08,
     debajo de la tabla de obligaciones (`R.obDet`).
+- **Base del cliente, bloque 2 (2026-10-21)**: varios correos y direcciones activos (tope `MAX_DATO`: 5 y 3).
+  - El principal sigue en `t.email` / `t.direccion` (acuerdo, paz y salvo, envíos). Los adicionales van en
+    `t.emailsAdic` / `t.direccionesAdic` = [{v, tipo, desde, u}].
+  - Funciones en 08: `datosActivos`, `agregarDato` (rol principal o adicional), `hacerPrincipal`, `darBajaDato(ced,
+    campo, idx)` (con idx -1 es el principal: sube el primer adicional) y `filasDato`.
+  - Datos de prueba: `completarBloque2Demo`, una vez (`S.demoBloque2`). Estos campos SÍ se guardan, porque el asesor
+    los edita.
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
   reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el
