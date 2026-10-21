@@ -76,11 +76,21 @@ trivial: poner `[trivial]` en su mensaje.
 
 ## Reglas duras
 
-- **Área de trabajo en CLARO** (decisión de Mario 2026-10-16: se usa horas seguidas): paleta DATAMARK360 para fondo
-  blanco (texto `#39424F`, menta `#00A876`, azul `#3D6FE0`, fucsia `#E01A7C`). Menú lateral y portada en oscuro
-  (clase `.oscuro`) con la paleta de fondo oscuro (`#00E5A0`, `#5B8CFF`, `#FF3D9A`). Gráficas con la paleta clara (`COL`).
-- **Marca DATAMARK360** (skill `datamark360-marca`): Barlow Condensed (títulos), Inter (texto), JetBrains Mono (cifras). Positivo = menta,
-  negativo = fucsia. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en Inter.
+- **Área de trabajo en CLARO** (decisión de Mario 2026-10-16: se usa horas seguidas). Menú lateral y portada en
+  oscuro (clase `.oscuro`).
+- **Colores del CLIENTE** (2026-10-21; Mario los sacó del logo del cliente y la directora pidió magenta como
+  principal y un color por módulo). Es una maqueta para iterar.
+  - Viven en el bloque "TEMA DEL CLIENTE" de `:root` y de `.oscuro` en `estilos.css`; es una plantilla: para otra
+    empresa se cambian solo esos bloques y `COL`.
+  - `--marca` `#A31158` (magenta): botones, menú, pestañas y foco. Positivo `--menta` `#2F7D20` (verde). Información
+    `--azul` `#0B6E80` (petróleo). Negativo `--fucsia` `#C21F32` (rojo). Los nombres de las variables son los de
+    antes, para no tocar el resto del código.
+  - Color por módulo (`MODULO_DE` en `04-app.js`): inicio magenta, cobranza petróleo, cartera naranja `#B35A00`,
+    recaudo verde, configuración morado `#562D7E`. Sale en el punto del grupo del menú, en el ítem activo y en la
+    barra del título.
+  - El logo de DATAMARK360 no cambia: es la marca del producto. El nombre y el logo del cliente no se muestran.
+- **Tipografía DATAMARK360**: Barlow Condensed (títulos), Inter (texto), JetBrains Mono (cifras). Positivo = verde,
+  negativo = rojo. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en Inter.
 - **Animado** (pedido de Mario): entradas escalonadas, cifras que cuentan, barras que crecen, líneas que se trazan,
   arcos que giran, cruce de recaudo animado. Todo cubierto por `prefers-reduced-motion`.
 - Cifras de dinero **siempre completas** (`$ 30.200.000`), nunca abreviadas.

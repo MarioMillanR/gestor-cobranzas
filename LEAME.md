@@ -58,6 +58,18 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Colores del cliente** (pedido de Mario, con la idea de la directora: magenta como principal y un
+  color por módulo; es una maqueta para iterar).
+  - El verde menta hacía dos trabajos (marca y "positivo"); se separaron:
+    - `--marca` magenta `#A31158` para botones, menú y pestañas;
+    - verde `#2F7D20` para lo positivo, rojo `#C21F32` para lo negativo y petróleo `#0B6E80` para la información.
+  - Cada módulo tiene su color: inicio magenta, cobranza petróleo, cartera naranja, recaudo verde y configuración
+    morado. Se ve en el menú y en la barra del título.
+  - También cambiaron el encabezado de los Excel, el documento y el PDF del acuerdo, el mapa de calor y las franjas.
+  - Todo el color vive en un bloque "TEMA DEL CLIENTE": para otra empresa se cambia solo ese bloque.
+  - Contraste revisado: todos los tonos se leen sobre blanco (de 4,8 a 10,1) y sobre el menú oscuro.
+  - Recorrido de botones de dirección y asesor sin errores.
+
 - **2026-10-21** · **Base de gestión del cliente y colores de marca: análisis** (pedido de Mario; no se programó
   nada) → `docs/base-maestra-estructura-2026-10-21.md`.
   - La base, la "base maestra" de la directora, tiene 159 columnas en 16 bloques: 1 completo en el aplicativo,

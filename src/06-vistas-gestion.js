@@ -260,7 +260,7 @@ function verDocAcuerdo(id, recien){
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
       <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
-      <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#00E5A0"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
+      <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#F0559E"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
@@ -296,17 +296,17 @@ function pdfAcuerdo(id){
   const doc = new window.jspdf.jsPDF({unit:'mm', format:'letter', compress:true}), W = 215.9, M = 18, ancho = W - 2*M;
   const _text = doc.text.bind(doc); doc.text = (s, ...r) => _text(Array.isArray(s) ? s.map(pdfTxt) : pdfTxt(s), ...r);
   const _split = doc.splitTextToSize.bind(doc); doc.splitTextToSize = (s, ...r) => _split(pdfTxt(s), ...r);
-  const TXT = [57,66,79], OSC = [11,14,21], MENTA = [0,168,118], LINEA = [213,217,224], TENUE = [121,130,143];
+  const TXT = [57,66,79], OSC = [11,14,21], MENTA = [163,17,88], LINEA = [213,217,224], TENUE = [121,130,143];
   let y = 0;
   const salto = h => { if(y + h > 262){ doc.addPage(); y = 20; } };
   const parrafo = (txt, tam=10, color=TXT, estilo='normal') => { doc.setFont('helvetica', estilo); doc.setFontSize(tam); doc.setTextColor(...color);
     const l = doc.splitTextToSize(txt, ancho); salto(l.length*tam*0.42 + 2); doc.text(l, M, y); y += l.length*tam*0.42 + 2.5; };
   // encabezado: franja oscura con el logo y el nombre de la empresa
   doc.setFillColor(...OSC); doc.rect(0, 0, W, 30, 'F');
-  doc.setFillColor(0,229,160); doc.rect(M, 17, 3, 6, 'F'); doc.setFillColor(91,140,255); doc.rect(M+4, 13, 3, 10, 'F'); doc.setFillColor(255,61,154); doc.rect(M+8, 9, 3, 14, 'F');
+  doc.setFillColor(244,130,7); doc.rect(M, 17, 3, 6, 'F'); doc.setFillColor(5,141,164); doc.rect(M+4, 13, 3, 10, 'F'); doc.setFillColor(163,17,88); doc.rect(M+8, 9, 3, 14, 'F');   // colores del cliente
   doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(255,255,255); doc.text(CONFIG.empresa, M+15, 16);
   doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(190,198,210); doc.text('NIT ' + CONFIG.nitEmpresa, M+15, 22);
-  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(0,229,160); doc.text(exc ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO', W-M, 15, {align:'right'});
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(240,85,158); doc.text(exc ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO', W-M, 15, {align:'right'});
   doc.setFont('courier','bold'); doc.setFontSize(10); doc.setTextColor(255,255,255); doc.text(`${a.id} · ${fecha(a.ts)}`, W-M, 22, {align:'right'});
   y = 42;
   parrafo(`Titular: ${t.nombre} · C.C. ${t.ced}`, 10.5, OSC, 'bold');
@@ -316,7 +316,7 @@ function pdfAcuerdo(id){
   parrafo(`El titular se compromete a pagar ${money(a.valor)} ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.`);
   // plan de pagos
   y += 2; salto(10);
-  doc.setFillColor(...OSC); doc.rect(M, y, ancho, 8, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(0,229,160);
+  doc.setFillColor(...OSC); doc.rect(M, y, ancho, 8, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(240,85,158);
   doc.text('Cuota', M+3, y+5.4); doc.text('Fecha límite', M+30, y+5.4); doc.text('Valor', W-M-3, y+5.4, {align:'right'}); y += 8;
   doc.setFont('helvetica','normal'); doc.setTextColor(...TXT);
   for(const c of a.cuotas){ salto(7); doc.text(String(c.n), M+3, y+5); doc.text(fecha(c.fecha), M+30, y+5); doc.setFont('courier','bold'); doc.text(money(c.valor), W-M-3, y+5, {align:'right'}); doc.setFont('helvetica','normal');

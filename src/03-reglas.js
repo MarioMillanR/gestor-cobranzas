@@ -8,7 +8,7 @@
 const diasMora = o => Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA));
 const franjaDe = o => FRANJAS.find(f=>{ const d = diasMora(o); return d >= f.min && d <= f.max; }) || FRANJAS[0];
 /* franjas = escala de severidad en una sola tinta (marca: máximo 3 series; la mora es negativa → fucsia) */
-const COL_FRANJA = {F1:'#E01A7C40', F2:'#E01A7C66', F3:'#E01A7C99', F4:'#E01A7CCC', F5:'#E01A7C'};
+const COL_FRANJA = {F1:'#A3115840', F2:'#A3115866', F3:'#A3115899', F4:'#A31158CC', F5:'#A31158'};   // tema del cliente
 /* Cuota original del crédito (retroalimentación 2026-10-17). En producción viene de la base del banco (o.cuotaOrig).
    En la demo se ESTIMA con el capital y el plazo típico del producto a 1,8 % mensual (cuota fija), sin tocar el
    generador de datos. */

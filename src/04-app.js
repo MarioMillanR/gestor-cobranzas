@@ -142,6 +142,10 @@ function verTitular(ced){ if(typeof bloqueoPorAlertas==='function' && bloqueoPor
 
 let HEAD = {t:'', s:'', acc:''};
 const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };
+/* color por módulo (pedido de la directora, 2026-10-21) */
+const MODULO_DE = {tablero:'inicio', gestion:'cobranza', comite:'cobranza', acuerdos:'cobranza', productividad:'cobranza', informes:'cobranza',
+  cartera:'cartera', reparto:'cartera', conciliacion:'recaudo', pazysalvos:'recaudo', politicas:'config', campanas:'config', usuarios:'config', auditoria:'config'};
+const modDe = id => MODULO_DE[id] || 'inicio';
 function render(){
   if(!SES) return vPortada();
   txCerrar();
@@ -149,12 +153,12 @@ function render(){
   HEAD = {t:'', s:'', acc:''};
   const cuerpo = v();                               // la vista llama head() y devuelve su HTML
   const c = casa(SES.casa);
-  $('#raiz').innerHTML = `<div class="app">
+  $('#raiz').innerHTML = `<div class="app" style="--mod:var(--mod-${modDe(R.vista)})">
     <aside class="lateral oscuro">
       <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
       <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
-      <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo"><div class="ante">${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
-        return `<button class="lat-it ${R.vista===id?'on':''}" onclick="ir('${id}')">${svg(ic)}<span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
+      <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo" style="--mod:var(--mod-${modDe(g.items[0][0])})"><div class="ante"><i></i>${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
+        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${id}')">${svg(ic)}<span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
       <div class="lat-pie"><div class="avatar">${iniciales(SES.nombre)}</div><div style="min-width:0;flex:1"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SES.nombre)}</b><span class="mini">${esc(ROLES[SES.rol].nombre)}</span></div>
         <button class="btn-ic" title="Cerrar sesión" onclick="salir()">${svg('salir')}</button></div>
     </aside>
