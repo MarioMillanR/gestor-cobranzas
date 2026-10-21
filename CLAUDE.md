@@ -50,7 +50,8 @@ trivial: poner `[trivial]` en su mensaje.
   `02-datos.js` catálogos y generador de datos ficticios (determinista) ·
   `03-reglas.js` reglas de negocio puras · `04-app.js` sesión, portada, menús y enrutador ·
   `05-vistas-direccion.js` · `06-vistas-gestion.js` · `07-vistas-recaudo.js` ·
-  `08-consola.js` **consola de gestión de cobro** (pantalla principal del asesor) · `99-arranque.js`.
+  `08-consola.js` **consola de gestión de cobro** (pantalla principal del asesor) ·
+  `09-base-maestra.js` descarga de la base en el formato del cliente y cargue de novedades · `99-arranque.js`.
 - `app/index.html` — **generado**: archivo único, sin internet, con las fuentes de marca embebidas.
   Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
 - `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
@@ -64,6 +65,8 @@ trivial: poner `[trivial]` en su mensaje.
 - `docs/base-maestra-estructura-2026-10-21.md` — estructura de la base de gestión real del cliente (159 columnas en
   16 bloques), cruce con el aplicativo y colores del logo del cliente. **Solo estructura**: la base trae datos reales
   de personas, que nunca se copian. La carpeta `Videos Insumo Retroalimentacion/` y los `.xlsx` están en `.gitignore`.
+- `docs/base-maestra-descarga-y-cargue-2026-10-21.md` — descarga de la base en el formato del cliente y cargue de
+  novedades: qué hace el aplicativo con cada una de las 159 columnas, reglas, supuestos y pruebas.
 - `docs/competencia-moonflow-2026-10-18.md` — competencia (Moonflow): qué ofrece, precios, huecos frente al
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
@@ -157,6 +160,9 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Sugerencia de oferta por motivo de no pago (fase 3.4): enfoque y piso por motivo (`OFERTA_DEFECTO`, editable en
   Políticas). Nadie dio esa tabla.
 - Guiones de llamada (fase 3.5): los textos de la demo son ejemplos; cada empresa carga los suyos.
+- Base maestra (09): solo la dirección descarga y carga; se cruza por No. Operación; un cargue aplica solo contacto,
+  cesión y centrales, pagaré y proceso judicial (lo demás se informa); una celda vacía no borra nada; los valores que
+  no trae la muestra (estado pagada o devuelta, tipo de pago, tipo de cliente multi, altura de cuota) son supuestos.
 
 ## Consola de gestión de cobro (centro del aplicativo)
 
@@ -278,6 +284,30 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     conservan sus datos aunque no se muestren.
   - Supuesto: el custodio físico de prueba es el banco. Para descargar en el formato del cliente, convertir "Físico"
     a "Fisico", "Sí" a "Si" y los vacíos a "-".
+- **Base maestra: descarga y cargue de novedades (2026-10-21)**, en `09-base-maestra.js`. Detalle en
+  `docs/base-maestra-descarga-y-cargue-2026-10-21.md`.
+  - `COLS_BASE`: las 150 columnas del cliente en su orden. Cada una lleva:
+    - `h`: el encabezado exacto, con sus errores de escritura y saltos de línea; `{empresa}` = `CONFIG.empresa`;
+    - `tipo`;
+    - `cat`: clave, info, calc, hist, nocub, cent, pag, jud o cont;
+    - `v(c)`: el valor que se descarga;
+    - `k`: el campo que actualiza;
+    - `canon`: para entender nombres abreviados.
+  - `ctxBase(o, cache)` reúne lo de una fila.
+  - Descarga: `descargarBaseMaestra` usa `libroExcelComprimido` (01). `libroExcel` ahora es
+    `zipSimple(archivosExcel(hojas))` y produce lo mismo que antes.
+  - Lectura: `leerXlsx` (zip con DecompressionStream; hoja leída por texto con `filasDeHoja`: con DOMParser tardaba
+    12 s) y `leerCsv`.
+  - Reporte: `analizarCargue(filas)` no cambia nada; devuelve el detalle y el plan. Lo valida con `validarCent`,
+    `validarPag` y `validarJud`, que copian las reglas de `guardarCentrales`, `guardarPagare`, `guardarProcesoJud` y
+    `guardarActuacion`. Si se cambia una regla de esos formularios, cambiarla también aquí.
+  - Aplicación: `aplicarCargue` recalcula el reporte y aplica el plan.
+    - El historial queda con origen "Cargue de novedades".
+    - Proceso existente: `o.judNov` (novedades encima del proceso, las lee `procesoJud`) y `o.judHist`.
+    - Proceso nuevo: `o.judManual`.
+    - `S.cargues` guarda los 10 últimos.
+  - Prueba obligatoria tras cualquier cambio aquí o en los bloques 1 a 5: descargar toda la base y volver a cargarla
+    tiene que dar 0 cambios, 0 informativos y 0 errores.
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
   reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el

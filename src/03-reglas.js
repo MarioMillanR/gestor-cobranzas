@@ -598,7 +598,8 @@ const veCompra = () => ['direccion','admin'].includes(SES?.rol);
    actuación. Las etapas de la muestra vienen abreviadas ("Postjurliquida", "Aprobacionliqui", "Terminado",
    "Terminadotacito"); el catálogo completo de abajo es SUPUESTO (etapas usuales de un ejecutivo en Colombia), por
    confirmar con la directora. Modelo: o.judBase (datos de prueba, no se guarda) · o.judManual (proceso registrado
-   por un usuario) · o.judAct (actuaciones registradas, [{etapa, fecha, nota, ts, u}]). */
+   por un usuario) · o.judAct (actuaciones registradas, [{etapa, fecha, nota, ts, u}]) · o.judNov (novedades del cargue de la
+   base maestra, 09-base-maestra.js) · o.judHist (cambios del cargue, [{campo, antes, despues, ts, u, origen}]). */
 const ETAPAS_JUD = ['Demanda presentada','Mandamiento de pago','Notificación al demandado','Medidas cautelares','Seguir adelante la ejecución',
   'Liquidación del crédito','Aprobación de la liquidación','Post jurídico con liquidación aprobada','Remate','Terminado por pago','Terminado por desistimiento tácito','Terminado'];
 const ETAPAS_JUD_FIN = ['Terminado por pago','Terminado por desistimiento tácito','Terminado'];
@@ -606,7 +607,8 @@ const TIPOS_PROCESO = ['Ejecutivo singular','Ejecutivo con garantía real','Verb
 const TIPOS_JUZGADO = ['Civil Municipal de Pequeñas Causas','Civil Municipal','Civil del Circuito','Promiscuo Municipal'];   // Promiscuo aparece en la base real
 /** Proceso judicial vigente de la obligación (null si no está judicializada): base o manual, con la última actuación encima. */
 function procesoJud(o){
-  const b = o.judManual || o.judBase; if(!b) return null;
+  const b0 = o.judManual || o.judBase; if(!b0) return null;
+  const b = o.judNov ? {...b0, ...o.judNov} : b0;                 // novedades del cargue de la base (o.judNov), encima del proceso
   const acts = (o.judAct||[]).slice().sort((x,y)=>x.fecha.localeCompare(y.fecha) || x.ts-y.ts);
   /* la etapa vigente es la de la fecha más reciente, entre la del proceso y las actuaciones (una actuación vieja no lo devuelve) */
   const cand = [{etapa:b.etapa, fecha:b.fUltAct || b.fDemanda || '', ts:0}, ...acts].sort((x,y)=>x.fecha.localeCompare(y.fecha) || x.ts-y.ts), vig = cand[cand.length-1];

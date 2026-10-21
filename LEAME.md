@@ -58,6 +58,33 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Base maestra: descarga en el formato del cliente y cargue de novedades** (aprobado por Mario).
+  Detalle completo en `docs/base-maestra-descarga-y-cargue-2026-10-21.md`. Código nuevo en `src/09-base-maestra.js`.
+  - Cartera → pestaña **Base maestra**, solo para la dirección (supuesto).
+  - **Descarga:**
+    - las 150 columnas de datos del cliente en su orden, con sus encabezados tal cual y sus convenciones ("Si"/"No",
+      "-" para vacío, "Fisico", "No Notificado", "Datacredito");
+    - al final, la casa asignada a hoy. El aplicativo no guarda la foto de cada fecha de corte: queda pendiente;
+    - va comprimida: 1,9 MB en vez de 23 MB.
+  - **Cargue de novedades** (.xlsx o CSV; puede traer solo algunas filas y columnas). Se cruza por No. Operación y,
+    si viene, se verifica el documento.
+    - Se aplican contacto (se agrega, nunca se borra), cesión y centrales, pagaré y proceso judicial, con las
+      validaciones de los formularios de la ficha.
+    - Lo que lleva el aplicativo (saldos, estados, asignación) solo se informa.
+    - Una celda vacía no borra nada.
+    - El reporte de diferencias muestra qué se aplica, qué se informa y qué tiene error, y lo que cambia como
+      consecuencia de otra columna. Se confirma en la misma página.
+    - Cada cambio queda en el historial, a nombre de quien cargó.
+  - **Pruebas:**
+    - ida y vuelta de toda la base en cero (encontró y se corrigió un día de corrimiento en las fechas);
+    - lectura del archivo con un lector independiente: encabezados idénticos a los del cliente;
+    - archivo "como lo guarda el cliente" con 10 casos buenos y malos: todo lo esperado;
+    - persistencia al recargar;
+    - botones de los 5 perfiles sin errores (243, 215, 54, 55 y 59 clics);
+    - permisos y vista de celular.
+  - **Lección:** un comentario `//` puesto en medio de una línea volvió a dañar el script (ya pasó con el bloque 4).
+    Ahora se revisa el balance de llaves y paréntesis antes de cada construcción.
+
 - **2026-10-21** · **Bloque 5 de la base: pagaré y garantías** (aprobado por Mario).
   - Las columnas de la base, por obligación:
     - pagaré y su tipo (físico o desmaterializado);

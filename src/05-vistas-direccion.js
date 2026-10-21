@@ -159,7 +159,7 @@ VISTAS.cartera = function(){
   const dif = diferenciasSaldo();
   head('Cartera y portafolios', 'Lo que se compró, lo que se ha recuperado y si los saldos cuadran',
     `<button class="btn btn-sec btn-sm" onclick="verDatosObs('Base completa de obligaciones', S.obligaciones)">${svg('descargar')} Base completa</button>`);
-  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`]].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`], ...(puedeBaseMaestra() ? [['base','Base maestra']] : [])].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k5">
     ${kpi(0,'Capital comprado', cuenta(capTot), `${S.portafolios.length} portafolios · ${num(S.obligaciones.length)} obligaciones`, {ic:'banco', c:'var(--azul)'})}
     ${veCompra() ? kpi(1,'Precio pagado', cuenta(precioTot), `${pct(precioTot/capTot*100)} del capital`, {ic:'cartera', c:'var(--azul)'}) : ''}
@@ -194,6 +194,8 @@ VISTAS.cartera = function(){
         ${card('Saldo por producto', 'Obligaciones en gestión', grafBarrasH(prods.slice(0,3).map((p,i)=>({l:p.l, v:p.v, c:SERIES[i], extra:`${num(p.n)} obligaciones`})).concat(prods.length>3?[{l:'Otros productos', v:sum(prods.slice(3),p=>p.v), c:COL.gris, extra:`${num(sum(prods.slice(3),p=>p.n))} obligaciones`}]:[])))}
         ${card('Fuera del marcador', 'Estados especiales: no se llaman', esp.map((e,i)=>`<div class="item click" style="--i:${i};--c:var(--azul)" onclick="verDatosObs('${e.l}', S.obligaciones.filter(o=>o.esp==='${e.k}'))"><div class="item-ic">${svg('candado')}</div><div class="item-b"><b>${e.l}</b><p>${num(e.n)} obligaciones</p></div><div class="item-v"><b>${money(e.v)}</b></div></div>`).join(''))}
       </div>`;
+  }else if(tab==='base' && puedeBaseMaestra()){
+    cuerpo = vistaBaseMaestra();                                       // descarga en el formato del cliente y cargue de novedades (09)
   }else{
     const ceros = dif.filter(x=>x.ada===0);
     cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Conciliación inicial: el saldo se reconstruye desde la compra</b>

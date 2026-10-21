@@ -190,7 +190,7 @@ const colLetra = i => { let s=''; i++; while(i){ const m=(i-1)%26; s=String.from
 const XL_EST = {txt:0, num:2, money:3, fecha:4, fechahora:5, pct:6, dec:7};
 const serialExcel = t => { const d = aFecha(t); return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()) - Date.UTC(1899,11,30)) / DIA; };
 /** hojas: [{nombre, cols:[{t,tipo}], filas:[[v]]}] · tipo: txt num dec money pct fecha fechahora */
-function libroExcel(hojas){
+function archivosExcel(hojas){
   hojas = hojas.map((h,k)=>({...h, nombre:String(h.nombre||'Hoja '+(k+1)).replace(/[\[\]:*?\/\\]/g,' ').slice(0,31)}));
   const ancho = (h,i) => { const c = h.cols[i]; if(c.tipo==='fecha') return 12; if(c.tipo==='fechahora') return 18; if(c.tipo==='money') return 18;
     return Math.max(9, Math.min(48, Math.max(c.t.length, ...h.filas.slice(0,400).map(f=>String(f[i]??'').length)) + 2)); };
@@ -202,14 +202,38 @@ function libroExcel(hojas){
   const hojaXML = (h,k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t>${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
   const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
-  return zipSimple([
+  return [
     {nombre:'[Content_Types].xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/>${hojas.map((h,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')}</Types>`},
     {nombre:'_rels/.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
     {nombre:'xl/workbook.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map((h,k)=>`<sheet name="${xmlEsc(h.nombre)}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets><definedNames>${hojas.map((h,k)=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${k}" hidden="1">'${xmlEsc(h.nombre.replace(/'/g,"''"))}'!$A$1:$${colLetra(h.cols.length-1)}$${h.filas.length+1}</definedName>`).join('')}</definedNames></workbook>`},
     {nombre:'xl/_rels/workbook.xml.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
     {nombre:'xl/styles.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="167" formatCode="0.0\\ &quot;%&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFF0559E"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0E15"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
     ...hojas.map((h,k)=>({nombre:`xl/worksheets/sheet${k+1}.xml`, texto:hojaXML(h,k)}))
-  ]);
+  ];
+}
+function libroExcel(hojas){ return zipSimple(archivosExcel(hojas)); }
+/** El mismo libro, comprimido (deflate): para archivos grandes como la base maestra (2026-10-21). Si el navegador no
+    comprime, sale sin comprimir, igual que libroExcel. */
+async function libroExcelComprimido(hojas){
+  const archivos = archivosExcel(hojas);
+  if(typeof CompressionStream === 'undefined') return zipSimple(archivos);
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  for(const a of archivos){
+    const nom = enc.encode(a.nombre), dat = enc.encode(a.texto), crc = crc32(dat);
+    const comp = new Uint8Array(await new Response(new Blob([dat]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,8,true); h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true); h.setUint32(18,comp.length,true); h.setUint32(22,dat.length,true); h.setUint16(26,nom.length,true);
+    partes.push(new Uint8Array(h.buffer), nom, comp);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,8,true); c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true); c.setUint32(20,comp.length,true); c.setUint32(24,dat.length,true); c.setUint16(28,nom.length,true); c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer), nom); off += 30 + nom.length + comp.length;
+  }
+  const tam = sum(central, x=>x.length), fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0,0x06054b50,true); fin.setUint16(8,archivos.length,true); fin.setUint16(10,archivos.length,true); fin.setUint32(12,tam,true); fin.setUint32(16,off,true);
+  const todo = [...partes, ...central, new Uint8Array(fin.buffer)], out = new Uint8Array(sum(todo, x=>x.length));
+  let p = 0; for(const x of todo){ out.set(x,p); p += x.length; } return out;
 }
 
 /* ---------------------------------------------------------------- TABLA TIPO EXCEL

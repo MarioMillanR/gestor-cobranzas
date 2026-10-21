@@ -134,3 +134,18 @@ Salen de la muestra de su base (estructura, sin datos de personas). Hoy funciona
 7. **Plazo de 8 años**: ¿se cuenta desde la fecha de castigo o desde el inicio de la mora?
 8. **Fechas de corte**: ¿qué son las columnas con fechas en el encabezado (casa asignada por corte)? ¿Por qué hay
    cortes en 2027?
+
+## E. Preguntas sobre la descarga y el cargue de la base (agregadas el 2026-10-21)
+
+1. **¿Quién descarga y carga la base?** Hoy solo la dirección. ¿También el administrador o alguien de operaciones?
+2. **¿Qué se puede cambiar con un cargue?** Hoy se aplican contacto, cesión y centrales, pagaré y proceso judicial.
+   Saldos, pagos, estados y asignación solo se informan, porque el aplicativo lleva esas cuentas. ¿Está bien así?
+3. **Celdas vacías**: hoy una celda vacía no borra el dato del aplicativo. ¿Hay casos en que el archivo debe borrar
+   un dato?
+4. **Cruce**: ¿el No. Operación es único en toda su cartera, o puede repetirse entre bancos?
+5. **Fotos por fecha de corte**: ¿cada cuánto toman la foto de la casa asignada? ¿Al cierre de cada mes?
+6. **Valores que no vienen en la muestra**: ¿cómo escriben el estado de una obligación pagada o devuelta, el tipo de
+   pago del acuerdo y el tipo de cliente multiproducto o multibanco?
+7. **"Altura Cuota Acuerdo"**: ¿es el número de cuotas pagadas o el valor de la cuota?
+8. **Columnas que aún no se guardan** (crédito migrado, compra de datos, venta, detalle de insolvencia y de PQR,
+   condiciones del crédito): ¿cuáles son prioritarias?
