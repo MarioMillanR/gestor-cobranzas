@@ -265,8 +265,9 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     `abrirProcesoJud`/`guardarProcesoJud`. El historial del titular muestra las actuaciones.
 - **Base del cliente, bloque 4 (2026-10-21)**: cesión y centrales.
   - `centralesDe(o)` en 03 = `o.centBase` (prueba, no se guarda) + `o.centManual` (se guarda). Calcula
-    `sePuedeReportar` (SUPUESTO: autorización de reporte + notificación previa + mora de menos de 8 años) y las
-    alertas.
+    `sePuedeReportar` (SUPUESTO: obligación activa + autorización de reporte + notificación previa + mora de menos de
+    8 años; se lee como "se puede hacer un reporte nuevo") y las alertas (pagada o especial aún reportada, cumple y no
+    está reportada, cesión sin notificar).
   - Pantalla en 08: `grupoCentrales`, `abrirCentrales`/`guardarCentrales`. Editan dirección y coordinador
     (`puedeCentrales`, supuesto). El historial queda en `o.centHist`.
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de

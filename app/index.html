@@ -2211,12 +2211,12 @@ function completarBloque4Demo(){
   for(const o of S.obligaciones){
     if(o.centBase !== undefined) continue;
     const g = mulberry32(semilla('b4:' + o.id)), x = Array.from({length:8}, () => g());
-    // pagadas: la mayoría ya con el reporte actualizado
-    const pagare = x[0] < .4, reportado = x[1] < .65 && !(o.estado === 'PAGADA' && x[6] < .85), central = !reportado ? 'Ninguna' : x[2] < .85 ? 'Datacrédito' : x[2] < .95 ? 'TransUnion' : 'Ambas';
+    const pagare = x[0] < .4, reportado = x[1] < .65, central = !reportado ? 'Ninguna' : x[2] < .85 ? 'Datacrédito' : x[2] < .95 ? 'TransUnion' : 'Ambas';
     const cod = String(o.numOrig || '').padEnd(18, '0');
-    o.centBase = {notifCesion: x[3] < .75 ? 'Notificado' : 'No notificado', autCentrales: x[4] < .97, reportado, central,
+    const notificado = x[3] < .75;   // en la base real la notificación previa coincide con la cesión notificada (9 de 9 filas)
+    o.centBase = {notifCesion: notificado ? 'Notificado' : 'No notificado', autCentrales: x[4] < .97, reportado, central,
       codDatacredito: central==='Datacrédito' || central==='Ambas' ? cod : '', codTransunion: central==='TransUnion' || central==='Ambas' ? cod : '',
-      pagareRecibido: pagare, autReporte: pagare, notifPrevia: x[5] < .75};
+      pagareRecibido: pagare, autReporte: pagare, notifPrevia: notificado};
     n++;
   }
   return n;
@@ -2845,19 +2845,22 @@ function procesoJud(o){
    Riesgo, Crédito Datacrédito / TransUnion, ¿Se puede Reportar?, Altura de Mora, Pagaré Recibido, Autorización
    Reporte, Notificación. Modelo: o.centBase (prueba, no se guarda) · o.centManual (lo que cambia un usuario, se
    guarda) · o.centHist (cambios, [{campo, antes, despues, ts, u}]).
-   REGLA "¿se puede reportar?" (SUPUESTO por confirmar con la directora): autorización de reporte + notificación
-   previa + mora de menos de 8 años. Sale de la muestra del cliente (se cumple en sus 9 filas) y es coherente con la
+   REGLA "¿se puede reportar?" (SUPUESTO por confirmar con la directora): obligación activa + autorización de reporte +
+   notificación previa + mora de menos de 8 años. Sale de la muestra del cliente (se cumple en sus 9 filas) y es coherente con la
    ley de habeas data (autorización, aviso previo y caducidad del dato negativo a los 8 años). */
 const CENTRALES = ['Datacrédito','TransUnion','Ambas','Ninguna'];
 function centralesDe(o){
   const b = o.centBase || {}, m = o.centManual || {}, c = {...b, ...m};
-  const anios = diasMora(o) / 365, menor8 = anios < 8;
-  const puede = !!c.autReporte && !!c.notifPrevia && menor8;
+  const anios = diasMora(o) / 365.25, menor8 = anios < 8;
+  const activa = enMarcador(o);                                   // pagada, devuelta o en estado especial: no se reporta de nuevo
+  const puede = activa && !!c.autReporte && !!c.notifPrevia && menor8;
   const alertas = [];
-  if(c.reportado && !puede) alertas.push('Está reportado sin cumplir los requisitos para reportar: revisar.');
+  /* "¿Se puede reportar?" se lee como "se puede hacer un reporte NUEVO" (en la base real 4 de 6 reportadas dicen No):
+     por eso NO se alerta "reportado sin requisitos" (por confirmar con la directora). */
   if(c.reportado && o.estado === 'PAGADA') alertas.push('La obligación está pagada: actualizar el reporte en centrales.');
-  if(!c.reportado && puede && o.estado !== 'PAGADA') alertas.push('Cumple los requisitos para reportar y no está reportada.');
-  if(c.notifCesion !== 'Notificado') alertas.push('La cesión no le ha sido notificada al titular.');
+  else if(c.reportado && (o.estado === 'DEVUELTA' || o.esp)) alertas.push(`Revisar el reporte: la obligación está ${o.estado === 'DEVUELTA' ? 'devuelta' : 'en estado especial (' + (ESPECIALES[o.esp]?.nombre || o.esp) + ')'}.`);
+  if(!c.reportado && puede) alertas.push('Cumple los requisitos para reportar y no está reportada.');
+  if(activa && c.notifCesion !== 'Notificado') alertas.push('La cesión no le ha sido notificada al titular.');
   return {...c, alturaMora: menor8 ? 'Menor a 8 años' : '8 años o más', sePuedeReportar: puede, alertas};
 }
 
@@ -5490,6 +5493,7 @@ const CAMPOS_CENT = [['notifCesion','Notificación de la cesión'],['autCentrale
   ['notifPrevia','Notificación previa al reporte'],['reportado','Reportado en centrales'],['central','Central de riesgo'],['codDatacredito','Código Datacrédito'],['codTransunion','Código TransUnion']];
 function abrirCentrales(obId){
   if(!puedeCentrales()) return toast('err','Sin permiso','Solo la dirección y el coordinador actualizan centrales.');
+  if(!alcance()(ob(obId))) return toast('err','Sin permiso','La obligación no está en tu cartera.');
   const o = ob(obId), c = centralesDe(o), sn = (id, v) => `<select class="inp" id="${id}"><option value="1" ${v?'selected':''}>Sí</option><option value="0" ${v?'':'selected'}>No</option></select>`;
   modal(`<div class="modal-h"><div><h3>Cesión y centrales de riesgo</h3><p>${o.id} · ${esc(o.banco)} · ${esc(c.alturaMora)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="form-g">
@@ -5514,12 +5518,18 @@ function guardarCentrales(obId){
   if(!['Notificado','No notificado'].includes(d.notifCesion) || !CENTRALES.includes(d.central)) return toast('err','Dato no válido');
   if(d.reportado && d.central === 'Ninguna') return toast('err','Falta la central','Si está reportado, elige en qué central.');
   if(!d.reportado && d.central !== 'Ninguna') return toast('err','Revisa la central','Si no está reportado, la central debe ser "Ninguna".');
+  const usaDC = ['Datacrédito','Ambas'].includes(d.central), usaTU = ['TransUnion','Ambas'].includes(d.central);
+  if(!usaDC) d.codDatacredito = ''; if(!usaTU) d.codTransunion = '';      // el código solo existe si está reportado en esa central
   for(const k of ['codDatacredito','codTransunion']) if(d[k] && !/^\d{6,24}$/.test(d[k])) return toast('err','Código no válido','Solo dígitos, de 6 a 24.');
-  if(d.reportado && !antes.reportado){ const sim = centralesDe({...o, centManual:{...(o.centManual||{}), ...d}});   // no se reporta sin requisitos
-    if(!sim.sePuedeReportar) return toast('err','No se puede reportar','Faltan requisitos: autorización de reporte, notificación previa y mora de menos de 8 años.'); }
+  if((usaDC && !d.codDatacredito) || (usaTU && !d.codTransunion)) return toast('err','Falta el código', `Escribe el código de ${usaDC && !d.codDatacredito ? 'Datacrédito' : 'TransUnion'}.`);
+  const cuenta = c => c==='Ambas' ? 2 : c==='Ninguna' ? 0 : 1, amplia = d.reportado && (!antes.reportado || cuenta(d.central) > cuenta(antes.central) || (cuenta(d.central)===1 && d.central!==antes.central));
+  if(amplia){ const sim = centralesDe({...o, centManual:{...(o.centManual||{}), ...d}});   // reporte nuevo o en otra central: con requisitos
+    if(!sim.sePuedeReportar) return toast('err','No se puede reportar', enMarcador(o) ? 'Faltan requisitos: autorización de reporte, notificación previa y mora de menos de 8 años.' : 'La obligación está pagada, devuelta o en un estado especial.'); }
   const ts = ahora(), cambios = CAMPOS_CENT.filter(([k])=>String(antes[k]??'') !== String(d[k]??''));
   if(!cambios.length) return cerrarModal();
-  o.centManual = {...(o.centManual||{}), ...d};
+  const base = o.centBase || {}, man = {...(o.centManual||{})};          // se guarda solo lo que difiere del dato de base (ahorra espacio)
+  for(const [k] of CAMPOS_CENT){ if(String(base[k]??'') === String(d[k]??'')) delete man[k]; else man[k] = d[k]; }
+  o.centManual = man;
   (o.centHist ||= []).push(...cambios.map(([k, nom])=>({campo:nom, antes:antes[k], despues:d[k], ts, u:SES.id})));
   auditar(SES.id, 'Cesión y centrales', `${o.id} · ${cambios.map(([,n])=>n).join(', ')}`); guardar(); cerrarModal(); render();
   toast('ok','Cesión y centrales actualizadas', `${cambios.length} cambio(s)`);

@@ -610,12 +610,12 @@ function completarBloque4Demo(){
   for(const o of S.obligaciones){
     if(o.centBase !== undefined) continue;
     const g = mulberry32(semilla('b4:' + o.id)), x = Array.from({length:8}, () => g());
-    // pagadas: la mayoría ya con el reporte actualizado
-    const pagare = x[0] < .4, reportado = x[1] < .65 && !(o.estado === 'PAGADA' && x[6] < .85), central = !reportado ? 'Ninguna' : x[2] < .85 ? 'Datacrédito' : x[2] < .95 ? 'TransUnion' : 'Ambas';
+    const pagare = x[0] < .4, reportado = x[1] < .65, central = !reportado ? 'Ninguna' : x[2] < .85 ? 'Datacrédito' : x[2] < .95 ? 'TransUnion' : 'Ambas';
     const cod = String(o.numOrig || '').padEnd(18, '0');
-    o.centBase = {notifCesion: x[3] < .75 ? 'Notificado' : 'No notificado', autCentrales: x[4] < .97, reportado, central,
+    const notificado = x[3] < .75;   // en la base real la notificación previa coincide con la cesión notificada (9 de 9 filas)
+    o.centBase = {notifCesion: notificado ? 'Notificado' : 'No notificado', autCentrales: x[4] < .97, reportado, central,
       codDatacredito: central==='Datacrédito' || central==='Ambas' ? cod : '', codTransunion: central==='TransUnion' || central==='Ambas' ? cod : '',
-      pagareRecibido: pagare, autReporte: pagare, notifPrevia: x[5] < .75};
+      pagareRecibido: pagare, autReporte: pagare, notifPrevia: notificado};
     n++;
   }
   return n;

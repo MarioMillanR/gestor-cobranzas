@@ -81,7 +81,20 @@ Una entrada por avance, la más reciente arriba.
   - Datos de prueba con las proporciones de la muestra (casi la mitad reportadas sin requisitos, como en la base
     real); se recalculan en cada arranque y no gastan espacio. Lo que cambia el usuario sí se guarda.
   - Pruebas: las 28 tipificaciones; recorrido de asesor, dirección, coordinador y recaudo sin errores.
-    Verificación independiente en curso.
+  - **Verificación independiente**: encontró 2 fallas altas y 4 medias, todas corregidas:
+    - pagar una obligación cambiaba sus datos de prueba de centrales al recargar;
+    - se podía reportar como nueva una obligación pagada, devuelta o en estado especial (ahora la regla exige que
+      esté activa);
+    - los códigos no se cruzaban con la central elegida (ahora se exige el código de la central elegida y se borra
+      el de una central que no aplica);
+    - se podía ampliar un reporte a otra central sin cumplir los requisitos;
+    - como en la base real, la notificación previa coincide con la cesión notificada;
+    - **se quitó la alerta "reportado sin requisitos"**: en la base real 4 de 6 reportadas dicen "¿Se puede
+      reportar? No", así que esa columna parece indicar si se puede hacer un reporte NUEVO. Queda como pregunta
+      para la directora.
+    - Se agregó una alerta para devueltas o en estado especial que siguen reportadas.
+    - Se guarda solo lo que cambia frente al dato de base, para ahorrar espacio.
+    - Los años de mora se cuentan con años bisiestos.
 
 - **2026-10-21** · **Bloque 3 de la base: proceso judicial** (aprobado por Mario).
   - Las columnas judiciales de la base del cliente, por obligación:

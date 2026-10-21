@@ -856,6 +856,7 @@ const CAMPOS_CENT = [['notifCesion','Notificación de la cesión'],['autCentrale
   ['notifPrevia','Notificación previa al reporte'],['reportado','Reportado en centrales'],['central','Central de riesgo'],['codDatacredito','Código Datacrédito'],['codTransunion','Código TransUnion']];
 function abrirCentrales(obId){
   if(!puedeCentrales()) return toast('err','Sin permiso','Solo la dirección y el coordinador actualizan centrales.');
+  if(!alcance()(ob(obId))) return toast('err','Sin permiso','La obligación no está en tu cartera.');
   const o = ob(obId), c = centralesDe(o), sn = (id, v) => `<select class="inp" id="${id}"><option value="1" ${v?'selected':''}>Sí</option><option value="0" ${v?'':'selected'}>No</option></select>`;
   modal(`<div class="modal-h"><div><h3>Cesión y centrales de riesgo</h3><p>${o.id} · ${esc(o.banco)} · ${esc(c.alturaMora)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="form-g">
@@ -880,12 +881,18 @@ function guardarCentrales(obId){
   if(!['Notificado','No notificado'].includes(d.notifCesion) || !CENTRALES.includes(d.central)) return toast('err','Dato no válido');
   if(d.reportado && d.central === 'Ninguna') return toast('err','Falta la central','Si está reportado, elige en qué central.');
   if(!d.reportado && d.central !== 'Ninguna') return toast('err','Revisa la central','Si no está reportado, la central debe ser "Ninguna".');
+  const usaDC = ['Datacrédito','Ambas'].includes(d.central), usaTU = ['TransUnion','Ambas'].includes(d.central);
+  if(!usaDC) d.codDatacredito = ''; if(!usaTU) d.codTransunion = '';      // el código solo existe si está reportado en esa central
   for(const k of ['codDatacredito','codTransunion']) if(d[k] && !/^\d{6,24}$/.test(d[k])) return toast('err','Código no válido','Solo dígitos, de 6 a 24.');
-  if(d.reportado && !antes.reportado){ const sim = centralesDe({...o, centManual:{...(o.centManual||{}), ...d}});   // no se reporta sin requisitos
-    if(!sim.sePuedeReportar) return toast('err','No se puede reportar','Faltan requisitos: autorización de reporte, notificación previa y mora de menos de 8 años.'); }
+  if((usaDC && !d.codDatacredito) || (usaTU && !d.codTransunion)) return toast('err','Falta el código', `Escribe el código de ${usaDC && !d.codDatacredito ? 'Datacrédito' : 'TransUnion'}.`);
+  const cuenta = c => c==='Ambas' ? 2 : c==='Ninguna' ? 0 : 1, amplia = d.reportado && (!antes.reportado || cuenta(d.central) > cuenta(antes.central) || (cuenta(d.central)===1 && d.central!==antes.central));
+  if(amplia){ const sim = centralesDe({...o, centManual:{...(o.centManual||{}), ...d}});   // reporte nuevo o en otra central: con requisitos
+    if(!sim.sePuedeReportar) return toast('err','No se puede reportar', enMarcador(o) ? 'Faltan requisitos: autorización de reporte, notificación previa y mora de menos de 8 años.' : 'La obligación está pagada, devuelta o en un estado especial.'); }
   const ts = ahora(), cambios = CAMPOS_CENT.filter(([k])=>String(antes[k]??'') !== String(d[k]??''));
   if(!cambios.length) return cerrarModal();
-  o.centManual = {...(o.centManual||{}), ...d};
+  const base = o.centBase || {}, man = {...(o.centManual||{})};          // se guarda solo lo que difiere del dato de base (ahorra espacio)
+  for(const [k] of CAMPOS_CENT){ if(String(base[k]??'') === String(d[k]??'')) delete man[k]; else man[k] = d[k]; }
+  o.centManual = man;
   (o.centHist ||= []).push(...cambios.map(([k, nom])=>({campo:nom, antes:antes[k], despues:d[k], ts, u:SES.id})));
   auditar(SES.id, 'Cesión y centrales', `${o.id} · ${cambios.map(([,n])=>n).join(', ')}`); guardar(); cerrarModal(); render();
   toast('ok','Cesión y centrales actualizadas', `${cambios.length} cambio(s)`);
