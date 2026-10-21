@@ -115,3 +115,22 @@ Con datos cambiados o tapados (sin nombres ni cédulas reales):
 - [ ] Las tablas de condonación que va a usar.
 - [ ] Un archivo de SMS promo con valores.
 - [ ] Si lo tiene: el formato del reporte a centrales y la lista de motivos de no pago.
+
+## D. Preguntas sobre la base de gestión (bloques 1 a 4, agregadas el 2026-10-21)
+
+Salen de la muestra de su base (estructura, sin datos de personas). Hoy funcionan como supuestos en el prototipo.
+
+1. **Franjas**: la muestra trae las franjas 9 y 10 de días de mora y las 10 y 11 de saldo. ¿Cuáles son los cortes
+   de las franjas más bajas?
+2. **Intereses**: ¿los pagos se aplican primero a intereses, seguros y otros conceptos, o a capital?
+3. **Etapas del proceso judicial**: la muestra trae "Postjurliquida", "Aprobacionliqui", "Terminado" y
+   "Terminadotacito". ¿Cuál es el catálogo completo de etapas?
+4. **Juzgado**: ¿el tipo de juzgado se define por la cuantía? ¿Con qué cortes?
+5. **¿Quién registra?** ¿Quién registra las actuaciones judiciales (asesor, coordinador, jurídica)? ¿Quién actualiza
+   la cesión y las centrales? Hoy lo hacen la dirección y el coordinador.
+6. **"¿Se puede reportar?"**: en su muestra vale Sí solo cuando hay autorización de reporte y notificación, con mora de
+   menos de 8 años. ¿Esa es la regla? ¿Significa "se puede hacer un reporte nuevo"? En la muestra hay obligaciones
+   reportadas que dicen No.
+7. **Plazo de 8 años**: ¿se cuenta desde la fecha de castigo o desde el inicio de la mora?
+8. **Fechas de corte**: ¿qué son las columnas con fechas en el encabezado (casa asignada por corte)? ¿Por qué hay
+   cortes en 2027?
