@@ -636,6 +636,7 @@ function centralesDe(o){
   else if(c.reportado && (o.estado === 'DEVUELTA' || o.esp)) alertas.push(`Revisar el reporte: la obligación está ${o.estado === 'DEVUELTA' ? 'devuelta' : 'en estado especial (' + (ESPECIALES[o.esp]?.nombre || o.esp) + ')'}.`);
   if(!c.reportado && puede) alertas.push('Cumple los requisitos para reportar y no está reportada.');
   if(activa && c.notifCesion !== 'Notificado') alertas.push('La cesión no le ha sido notificada al titular.');
+  if(!!c.pagareRecibido !== !!c.autReporte) alertas.push('El pagaré recibido y la autorización de reporte no coinciden: revisar (en la base real siempre coinciden).');
   return {...c, alturaMora: menor8 ? 'Menor a 8 años' : '8 años o más', sePuedeReportar: puede, alertas};
 }
 

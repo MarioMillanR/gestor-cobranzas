@@ -631,15 +631,17 @@ function completarBloque5Demo(){
   for(const o of S.obligaciones){
     if(o.pagBase !== undefined) continue;
     const g = mulberry32(semilla('b5:' + o.id)), x = Array.from({length:14}, () => g()), ri = (k, a, b) => a + Math.floor(x[k]*(b-a+1));
-    const desm = x[0] < .3, b = {};
+    const b = {}, tienePag = !!o.centBase?.pagareRecibido;            // sin pagaré (bloque 4): sin datos de pagaré ni codeudor
+    b.otraGarantia = /veh/i.test(o.producto) ? 'Prenda sobre el vehículo' : '';
+    if(!tienePag){ o.pagBase = b; continue; }
+    const desm = x[0] < .3;
     b.tipo = desm ? 'Desmaterializado' : 'Físico';
     if(desm){ b.codigoDesm = String(ri(1, 1000000000, 9999999999)); b.custodioDesm = 'Deceval'; }
     else { b.codigoFisico = 'PG' + String(ri(1, 100000000, 999999999)); b.custodioFisico = o.banco; }
     b.carta = x[2] < .8; b.endoso = x[3] < .6; if(b.endoso && !desm) b.codEndoso = 'END-' + String(ri(4, 10000, 99999));
-    if(x[5] < .15){ const f = x[6] < .5, n = (f ? CODEUDORES_F : CODEUDORES_M)[ri(7, 0, 5)], a1 = APE[ri(8, 0, 7)], a2 = APE[ri(9, 0, 7)];
+    if(x[5] < .35){ const f = x[6] < .5, n = (f ? CODEUDORES_F : CODEUDORES_M)[ri(7, 0, 5)], a1 = APE[ri(8, 0, 7)], a2 = APE[ri(9, 0, 7)];
       b.codeudor = {tipoDoc:'CC', ced:String(ri(10, 10000000, 1099999999)), nombre:`${n} ${a1} ${a2}`, tel:'3' + String(ri(11, 100000000, 299999999)).slice(0,9),
         correo:`${n.toLowerCase()}.${a1.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}${ri(12, 1, 99)}@correo-demo.co`}; }
-    b.otraGarantia = /veh/i.test(o.producto) ? 'Prenda sobre el vehículo' : '';
     o.pagBase = b;
   }
 }

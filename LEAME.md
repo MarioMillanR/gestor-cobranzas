@@ -76,11 +76,27 @@ Una entrada por avance, la más reciente arriba.
     - el endoso con código tiene que estar marcado.
 
     Cada cambio queda en el historial.
-  - Datos de prueba: 900 pagarés (646 físicos con custodio el banco, 254 desmaterializados en Deceval), 377
-    codeudores y 107 prendas de vehículo, ficticios. Carta, endoso y codeudor vienen vacíos en la muestra; se
-    pusieron en una parte para ver la pantalla. Se recalculan en cada arranque y no gastan espacio.
-  - Pruebas: las 28 tipificaciones; recorrido de dirección, asesor y coordinador sin errores. Verificación
-    independiente en curso.
+  - Datos de prueba: 900 pagarés (646 físicos con custodio el banco, 254 desmaterializados en Deceval), 339
+    codeudores (solo en obligaciones con pagaré) y 107 prendas de vehículo, ficticios. Carta, endoso y codeudor vienen
+    vacíos en la muestra; se pusieron en una parte para ver la pantalla. Se recalculan en cada arranque y no gastan
+    espacio.
+  - Pruebas: las 28 tipificaciones; recorrido de dirección, asesor y coordinador sin errores.
+  - **Verificación independiente**: sin fallas de seguridad, de permisos ni cifras alteradas; 4 medias y varias bajas,
+    todas corregidas:
+    - desmarcar y volver a marcar el pagaré borraba sus datos (ahora se conservan aunque no se muestren);
+    - marcar el pagaré desde cesión y centrales hacía aparecer datos ocultos (ahora, sin pagaré, no hay datos de
+      pagaré ni codeudor de prueba);
+    - al cambiar el tipo pasaban el código y el custodio del tipo anterior;
+    - un codeudor que también es titular de la cartera ahora genera un aviso (no se bloquea: puede pasar, por
+      ejemplo entre cónyuges);
+    - se guarda solo lo que de verdad cambia;
+    - el cambio de "pagaré recibido" también queda en el historial del pagaré;
+    - si el endoso pasa a No, su código se borra solo;
+    - tipo de documento del codeudor (CC, CE o pasaporte);
+    - alerta nueva si el pagaré y la autorización de reporte no coinciden (en la base real siempre coinciden).
+  - Supuestos y notas para la descarga en el formato del cliente:
+    - el custodio físico de la demo es el banco (en la base es un almacén del grupo del banco);
+    - la base escribe "Fisico", "Si" sin tilde y "-" para vacío; habrá que convertirlo al descargar.
 
 - **2026-10-21** · **Bloque 4 de la base: cesión y centrales de riesgo** (aprobado por Mario).
   - Las columnas de la base, por obligación:

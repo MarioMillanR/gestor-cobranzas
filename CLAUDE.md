@@ -274,7 +274,10 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - `pagareDe(o)` en 03: "tiene pagaré" = `centralesDe(o).pagareRecibido` (un solo dato con el bloque 4); el resto,
     `o.pagBase` (prueba, no se guarda) + `o.pagManual` (solo lo que difiere).
   - Pantalla en 08: `grupoPagare`, `abrirPagare`/`guardarPagare` (dirección y coordinador). El historial queda en
-    `o.pagHist`, y el cambio de "pagaré recibido" también en `o.centHist`.
+    `o.pagHist` (incluye el cambio de "pagaré recibido", que también va a `o.centHist`). Con el pagaré en No se
+    conservan sus datos aunque no se muestren.
+  - Supuesto: el custodio físico de prueba es el banco. Para descargar en el formato del cliente, convertir "Físico"
+    a "Fisico", "Sí" a "Si" y los vacíos a "-".
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
   reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el
