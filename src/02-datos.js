@@ -567,30 +567,35 @@ function completarBloque2Demo(){
   return n;
 }
 
-/* BLOQUE 3 (2026-10-21): proceso judicial de prueba. Judicializadas: las de la casa jurídica y una parte de las de
-   saldo alto (como la muestra del cliente, donde todas lo estaban). Generador por obligación ('b3:'+id); se recalcula
-   en cada arranque (no se guarda). Abogados y firmas ficticios; tipo de juzgado por cuantía (supuesto). */
+/* BLOQUE 3 (2026-10-21): proceso judicial de prueba. Judicializadas: una parte de las de saldo alto y unas pocas más
+   (en la muestra del cliente todas lo estaban). Nunca las que tienen estado especial (insolvencia, PQR, fallecido…),
+   que van por su propio trámite. Generador por obligación ('b3:'+id) con TODAS las tomas en orden fijo, para que pagar
+   o reasignar una obligación no cambie su radicado ni su abogado. Como en la base real, la demanda se presenta ANTES
+   del castigo. Se recalcula en cada arranque (no se guarda). Abogados ficticios; juzgado por cuantía (supuesto). */
 const ABOGADOS_DEMO = [['Laura Camila Rincón','Jurídica Orión'],['Andrés Felipe Ocampo','Jurídica Orión'],['María José Salcedo','Salcedo & Asociados'],['Julián David Peña','Peña Abogados']];
 function completarBloque3Demo(){
   const DIA_MS = 864e5, hoy = iso(HOY);
   let n = 0;
   for(const o of S.obligaciones){
     if(o.judBase !== undefined) continue;
-    const g = mulberry32(semilla('b3:' + o.id)), ri = (a,b) => a + Math.floor(g()*(b-a+1));
-    const enJuridica = S.asig[o.id]?.casa === 'ORI', alto = o.capital > 25e6;
-    if(!(enJuridica || (alto && g() < .35) || g() < .04) || o.esp === 'INSOLVENCIA' || o.esp === 'LIQUIDACION'){ o.judBase = null; continue; }   // insolvencia va por su propio proceso
-    const t = tit(o.ced), ab = ABOGADOS_DEMO[ri(0, ABOGADOS_DEMO.length-1)];
-    const fDem = new Date(Math.min(aFecha(o.fMora).getTime() + ri(120, 900)*DIA_MS, HOY.getTime() - 90*DIA_MS));
-    const dias = Math.max(30, Math.round((HOY - fDem)/DIA_MS)), fUlt = new Date(fDem.getTime() + ri(20, dias-10)*DIA_MS);
-    const avance = Math.min(7, Math.floor(dias / 180) + ri(0, 1));        // más antiguo, más avanzado; tope: liquidación aprobada (como la muestra)
+    const g = mulberry32(semilla('b3:' + o.id)), x = Array.from({length:12}, () => g());   // tomas fijas
+    const ri = (k, a, b) => a + Math.floor(x[k]*(b-a+1));
+    const elegida = o.capital > 25e6 ? x[0] < .35 : x[0] < .04;
+    if(!elegida || o.esp){ o.judBase = null; continue; }
+    const t = tit(o.ced), ab = ABOGADOS_DEMO[ri(1, 0, ABOGADOS_DEMO.length-1)];
+    const fCast = aFecha(o.fMora), fDes = aFecha(o.fDesembolso || o.fMora);
+    const fDem = new Date(Math.max(fDes.getTime() + 120*DIA_MS, fCast.getTime() - ri(2, 30, 700)*DIA_MS));   // antes del castigo, después del desembolso
+    const dias = Math.max(30, Math.round((HOY - fDem)/DIA_MS)), fUlt = new Date(Math.min(fDem.getTime() + ri(3, 20, dias-10)*DIA_MS, HOY.getTime()));
+    const avance = Math.min(7, Math.floor(dias / 180) + ri(4, 0, 1));          // más antiguo, más avanzado; tope: liquidación aprobada (como la muestra)
     let etapa = ETAPAS_JUD[Math.max(0, avance)];
-    if(avance === 7 && g() < .12) etapa = 'Remate';
-    if(o.estado === 'PAGADA') etapa = 'Terminado por pago'; else if(g() < .06) etapa = 'Terminado por desistimiento tácito';
+    if(avance === 7 && x[5] < .12) etapa = 'Remate';
+    if(o.estado === 'PAGADA') etapa = 'Terminado por pago';
+    else if(!acuerdoVigente(o.id)){ if(x[6] < .05) etapa = 'Terminado por desistimiento tácito'; else if(x[6] < .07) etapa = 'Terminado'; }
     const slug = ab[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(' ');
     o.judBase = {tipo: /veh/i.test(o.producto) ? 'Ejecutivo con garantía real' : 'Ejecutivo singular', etapa,
-      radicado: `${fDem.getFullYear()}-${String(ri(100, 99999)).padStart(5,'0')}`, juzgadoNum: String(ri(1, 38)).padStart(3,'0'),
-      juzgadoTipo: o.capital <= 50e6 ? TIPOS_JUZGADO[0] : o.capital <= 200e6 ? TIPOS_JUZGADO[1] : TIPOS_JUZGADO[2], juzgadoCiudad: t?.ciudad || 'Bogotá',
-      abogado: ab[0], firma: ab[1], abogadoTel: '3' + String(ri(100000000, 199999999)).slice(0,9), abogadoCorreo: `${slug[0]}.${slug[slug.length-1]}@juridica-demo.co`,
+      radicado: `${fDem.getFullYear()}-${String(ri(7, 100, 99999)).padStart(5,'0')}`, juzgadoNum: String(ri(8, 1, 38)).padStart(3,'0'),
+      juzgadoTipo: o.capital <= 50e6 ? 'Civil Municipal de Pequeñas Causas' : o.capital <= 200e6 ? 'Civil Municipal' : 'Civil del Circuito', juzgadoCiudad: t?.ciudad || 'Bogotá',
+      abogado: ab[0], firma: ab[1], abogadoTel: '3' + String(ri(9, 100000000, 199999999)).slice(0,9), abogadoCorreo: `${slug[0]}.${slug[slug.length-1]}@juridica-demo.co`,
       fDemanda: iso(fDem), fUltAct: iso(fUlt) > hoy ? hoy : iso(fUlt)};
     n++;
   }

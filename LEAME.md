@@ -77,8 +77,21 @@ Una entrada por avance, la más reciente arriba.
     - se recalculan en cada arranque y no gastan espacio; lo que registra el usuario sí se guarda.
   - **Supuestos por confirmar con la directora**: el catálogo de etapas (la muestra solo trae 4, abreviadas) y el tipo
     de juzgado según la cuantía.
-  - Pruebas: las 28 tipificaciones; recorrido de asesor, dirección, coordinador y recaudo sin errores. Verificación
-    independiente en curso.
+  - Pruebas: las 28 tipificaciones; recorrido de asesor, dirección, coordinador y recaudo sin errores.
+  - **Verificación independiente**: no encontró fallas de seguridad, de permisos ni cifras alteradas. Sí 3 medias y
+    varias bajas, todas corregidas:
+    - pagar o reasignar una obligación cambiaba su radicado y su abogado de prueba (ahora las tomas aleatorias van en
+      orden fijo);
+    - una actuación con fecha vieja devolvía la etapa (ahora vale la de fecha más reciente);
+    - un proceso terminado o una obligación pagada se podía "reabrir" (ahora, pagada = terminado por pago, y un
+      proceso terminado no admite actuaciones);
+    - **como en la base real, la demanda ahora es anterior al castigo** (antes la generaba después);
+    - registrar un proceso: solo el tipo y la etapa son obligatorios, porque la base real trae procesos incompletos;
+      lo demás se valida si viene (formato del radicado, número del juzgado, teléfono sin letras, demanda no
+      anterior al desembolso);
+    - no se puede registrar en obligaciones pagadas, especiales o de otra cartera;
+    - se agregó el juzgado "Promiscuo Municipal", que trae la base;
+    - los datos de prueba no ponen procesos en obligaciones especiales, ni desistimiento con acuerdo vigente.
 
 - **2026-10-21** · **Bloque 2 de la base: varios correos y direcciones activos** (aprobado por Mario).
   - Como la base del cliente: hasta 5 correos y 3 direcciones activos por titular.

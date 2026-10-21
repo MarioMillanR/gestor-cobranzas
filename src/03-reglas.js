@@ -603,10 +603,14 @@ const ETAPAS_JUD = ['Demanda presentada','Mandamiento de pago','Notificación al
   'Liquidación del crédito','Aprobación de la liquidación','Post jurídico con liquidación aprobada','Remate','Terminado por pago','Terminado por desistimiento tácito','Terminado'];
 const ETAPAS_JUD_FIN = ['Terminado por pago','Terminado por desistimiento tácito','Terminado'];
 const TIPOS_PROCESO = ['Ejecutivo singular','Ejecutivo con garantía real','Verbal'];
-const TIPOS_JUZGADO = ['Civil Municipal de Pequeñas Causas','Civil Municipal','Civil del Circuito'];
+const TIPOS_JUZGADO = ['Civil Municipal de Pequeñas Causas','Civil Municipal','Civil del Circuito','Promiscuo Municipal'];   // Promiscuo aparece en la base real
 /** Proceso judicial vigente de la obligación (null si no está judicializada): base o manual, con la última actuación encima. */
 function procesoJud(o){
   const b = o.judManual || o.judBase; if(!b) return null;
-  const acts = (o.judAct||[]).slice().sort((x,y)=>x.fecha.localeCompare(y.fecha) || x.ts-y.ts), ult = acts[acts.length-1];
-  return {...b, etapa: ult ? ult.etapa : b.etapa, fUltAct: ult && ult.fecha > (b.fUltAct||'') ? ult.fecha : b.fUltAct, acts, terminado: ETAPAS_JUD_FIN.includes(ult ? ult.etapa : b.etapa)};
+  const acts = (o.judAct||[]).slice().sort((x,y)=>x.fecha.localeCompare(y.fecha) || x.ts-y.ts);
+  /* la etapa vigente es la de la fecha más reciente, entre la del proceso y las actuaciones (una actuación vieja no lo devuelve) */
+  const cand = [{etapa:b.etapa, fecha:b.fUltAct || b.fDemanda || '', ts:0}, ...acts].sort((x,y)=>x.fecha.localeCompare(y.fecha) || x.ts-y.ts), vig = cand[cand.length-1];
+  let etapa = vig.etapa;
+  if(o.estado === 'PAGADA' && !ETAPAS_JUD_FIN.includes(etapa)) etapa = 'Terminado por pago';   // obligación pagada: el proceso se da por terminado
+  return {...b, etapa, fUltAct: vig.fecha || b.fUltAct, acts, terminado: ETAPAS_JUD_FIN.includes(etapa)};
 }
