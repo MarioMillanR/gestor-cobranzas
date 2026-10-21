@@ -707,11 +707,14 @@ details.ant .mini{margin-top:3px}
 .lat-grupo .ante i{width:7px;height:7px;border-radius:50%;background:var(--mod,var(--marca));display:inline-block}
 
 /* detalle de la obligación (bloque 1 de la base, 2026-10-21) */
-.ob-det td{background:var(--sup2);padding:14px 16px!important;max-width:0;white-space:normal}   /* max-width:0: el detalle no ensancha la tabla */
+.ob-det-c{background:var(--sup2);border-top:1px solid var(--linea);padding:14px 20px}
+.ob-det-c .fila-sp{margin-bottom:10px}
+.ob-sel td{background:color-mix(in srgb,var(--mod,var(--marca)) 6%,transparent)}
+.btn-link{display:block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--marca);text-decoration:underline;text-underline-offset:2px}
 .od{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 22px}
 .od-g .ante{margin-bottom:6px;color:var(--mod,var(--marca))}
 .od-f{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:12.5px;padding:3px 0;border-bottom:1px dashed var(--linea-s)}
-.od-f span{color:var(--suave)} .od-f b{color:var(--txt-f);font-weight:600;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
+.od-f>span{color:var(--suave)} .od-f b,.od-f b .dato{color:var(--txt-f)} .od-f b{color:var(--txt-f);font-weight:600;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
 .od-tot{border-bottom:0;border-top:1px solid var(--linea);margin-top:4px;padding-top:6px}
 .od-tot span{color:var(--txt-f);font-weight:600}
 
@@ -1658,7 +1661,12 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 
 /* ---------------------------------------------------------------- estado */
 let S = null;
-const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
+/* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
+   llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
+const B1_OB = new Set(['dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
+function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
+const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
 function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
@@ -2081,8 +2089,7 @@ const PAGADURIAS_DEMO = [['Colpensiones','Pensionados','Colpensiones',34],['Fope
 const DEPTO_DE = {'Bogotá':'Cundinamarca','Medellín':'Antioquia','Cali':'Valle del Cauca','Barranquilla':'Atlántico','Bucaramanga':'Santander','Cartagena':'Bolívar',
   'Pereira':'Risaralda','Manizales':'Caldas','Ibagué':'Tolima','Villavicencio':'Meta','Cúcuta':'Norte de Santander','Neiva':'Huila','Pasto':'Nariño','Santa Marta':'Magdalena'};
 const NOMBRES_F_DEMO = ['Ana','Luisa','Carolina','Diana','Paula','Marcela','Sandra','Natalia','Claudia','Juliana','Andrea','Viviana','Lorena','Adriana','Mónica','Patricia','Gloria','Liliana','Yolanda','Daniela','Camila','Valentina','Esperanza','Rocío','Martha'];
-function completarBloque1Demo(){
-  if(S.demoBloque1) return 0;
+function completarBloque1Demo(){   // corre en cada arranque: estos campos no se guardan (ver guardar)
   const gen = id => { const g = mulberry32(semilla('b1:' + id)); const r = (a,b) => a + g()*(b-a);
     return {g, r, ri:(a,b)=>Math.floor(r(a,b+1)), pickW:(pares,k=1)=>{ const t = pares.reduce((s,p)=>s+p[p.length-1],0); let x = g()*t; for(const p of pares){ if((x -= p[p.length-1]) <= 0) return p; } return pares[0]; }}; };
   const red = (v, m=1) => Math.round(v/m)*m, isoD = d => iso(d), DIA_MS = 864e5;
@@ -2094,7 +2101,7 @@ function completarBloque1Demo(){
     const d = pickW(DUENOS_DEMO)[0]; o.dueno = d === '__empresa__' ? CONFIG.empresa : d;
     o.lote = `${o.banco} ${nPort[o.port] || 1}`;                                   // "Compra" de la base: banco + número del lote
     o.valorCompra = red(o.capital * (p?.precioPct || 8) / 100);                     // precio pagado por esta obligación
-    o.desembolso = red(o.capital * r(.78, 1.12), 100000);
+    o.desembolso = red(o.capital / r(.58, 1.03), 100000);   // como la base real: el saldo es 58 % a 103 % de lo desembolsado
     const fMora = aFecha(o.fMora);
     o.fDesembolso = isoD(new Date(fMora.getTime() - ri(400, 2400) * DIA_MS));
     if(g() < .6) o.fUltPagoBanco = isoD(new Date(fMora.getTime() - ri(30, 200) * DIA_MS));
@@ -2111,11 +2118,10 @@ function completarBloque1Demo(){
     const {g, ri, pickW} = gen(t.ced);
     t.tipoDoc = pickW([['CC',95],['CE',4],['PA',1]])[0];
     t.genero = NOMBRES_F_DEMO.includes(t.nombre.split(' ')[0]) ? 'Femenino' : 'Masculino';
-    const esLib = (IX.obsDe[t.ced]||[]).some(o=>o.producto==='Libranza');
-    t.fNac = iso(new Date(HOY.getFullYear() - (esLib ? ri(52, 82) : ri(24, 70)), ri(0, 11), ri(1, 28)));
+    const libs = (IX.obsDe[t.ced]||[]).filter(o=>o.producto==='Libranza'), pens = libs.some(o=>o.sector==='Pensionados');
+    t.fNac = iso(new Date(HOY.getFullYear() - (pens ? ri(53, 82) : libs.length ? ri(28, 60) : ri(24, 70)), ri(0, 11), ri(1, 28)));
     t.depto = DEPTO_DE[t.ciudad] || '';
   }
-  S.demoBloque1 = true; guardar();
   return n;
 }
 
@@ -2689,7 +2695,9 @@ function guionPara(ced){
 /* ---------------------------------------------------------------- BLOQUE 1 · lectura de la base del cliente (2026-10-21)
    Total de la obligación como lo arma la base: capital + intereses corrientes + intereses de mora + seguros + otros.
    El aplicativo sigue aplicando los pagos a capital (supuesto hasta que la directora defina la regla de intereses). */
-const deudaTotal = o => (o.saldo||0) + (o.intCte||0) + (o.intMora||0) + (o.seguros||0) + (o.otros||0);
+const obPagada = o => o.estado === 'PAGADA' || !(o.saldo > 0);
+const deudaDe = o => obPagada(o) ? {cap:0, intCte:0, intMora:0, seguros:0, otros:0} : {cap:o.saldo, intCte:o.intCte||0, intMora:o.intMora||0, seguros:o.seguros||0, otros:o.otros||0};
+const deudaTotal = o => { const d = deudaDe(o); return d.cap + d.intCte + d.intMora + d.seguros + d.otros; };   // pagada = 0
 const edadDe = t => t?.fNac ? Math.floor((HOY - aFecha(t.fNac)) / (365.25*DIA)) : null;
 /* Franjas del cliente. Confirmadas por la muestra: "9. > 1080 Hasta 1440", "10. > 1440", años "n. > n-1 Hasta n",
    saldo "10. > $50m Hasta $100m" y "11. > $100m". Los cortes de las franjas más bajas son SUPUESTO (la muestra no
@@ -2698,10 +2706,15 @@ const FRANJAS_DIAS_CLIENTE = [[30,'1. Hasta 30'],[60,'2. > 30 Hasta 60'],[90,'3.
   [360,'6. > 180 Hasta 360'],[720,'7. > 360 Hasta 720'],[1080,'8. > 720 Hasta 1080'],[1440,'9. > 1080 Hasta 1440'],[Infinity,'10. > 1440']];
 const FRANJAS_SALDO_CLIENTE = [[1e6,'1. Hasta $1m'],[2e6,'2. > $1m Hasta $2m'],[3e6,'3. > $2m Hasta $3m'],[5e6,'4. > $3m Hasta $5m'],[10e6,'5. > $5m Hasta $10m'],
   [15e6,'6. > $10m Hasta $15m'],[20e6,'7. > $15m Hasta $20m'],[30e6,'8. > $20m Hasta $30m'],[50e6,'9. > $30m Hasta $50m'],[100e6,'10. > $50m Hasta $100m'],[Infinity,'11. > $100m']];
-const franjaDiasCliente = d => FRANJAS_DIAS_CLIENTE.find(([m])=>d <= m)[1];
-const franjaSaldoCliente = v => FRANJAS_SALDO_CLIENTE.find(([m])=>v <= m)[1];
+const franjaDiasCliente = d => Number.isFinite(d) ? FRANJAS_DIAS_CLIENTE.find(([m])=>d <= m)[1] : '—';
+const franjaSaldoCliente = v => !Number.isFinite(v) ? '—' : v <= 0 ? 'Sin saldo' : FRANJAS_SALDO_CLIENTE.find(([m])=>v <= m)[1];
 const aniosMora = d => Math.round(d/365*10)/10;
-const franjaAniosCliente = d => { const a = d/365, n = Math.max(1, Math.ceil(a)); return n === 1 ? '1. Hasta 1' : `${n}. > ${n-1} Hasta ${n}`; };
+const franjaAniosCliente = d => { if(!Number.isFinite(d)) return '—'; const a = d/365, n = Math.max(1, Math.ceil(a)); return n === 1 ? '1. Hasta 1' : `${n}. > ${n-1} Hasta ${n}`; };
+
+/* tipo de documento del titular (bloque 1): en documentos se escribe el que es, no "C.C." fijo */
+const DOC_NOMBRE = {CC:'cédula de ciudadanía', CE:'cédula de extranjería', PA:'pasaporte', TI:'tarjeta de identidad', NIT:'NIT'};
+const docCorto = ced => `${(tit(ced)?.tipoDoc) || 'CC'} ${ced}`;
+const docLargo = ced => `${DOC_NOMBRE[(tit(ced)?.tipoDoc) || 'CC'] || 'documento'} ${ced}`;
 
 /* ===== 04-app.js ===== */
 /* ============================================================================
@@ -3804,7 +3817,7 @@ VISTAS.cliente = function(){
   const promo = obs.map(o=>promoVigente(o.id)).find(Boolean), a = S.asig[obs[0].id];
   const esp = obs.find(o=>o.esp);
   const acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean);
-  head(esc(t.nombre), `C.C. ${ced} · ${esc(t.ciudad)} · ${tipoCartera(ced)}`, `<button class="btn btn-sec btn-sm" onclick="volver()">${svg('atras')} Volver</button>`);
+  head(esc(t.nombre), `${docCorto(ced)} · ${esc(t.ciudad)} · ${tipoCartera(ced)}`, `<button class="btn btn-sec btn-sm" onclick="volver()">${svg('atras')} Volver</button>`);
   const tabs = [['gestionar','Gestionar'],['negociar','Negociar'],['acuerdos',`Acuerdos<span class="cnt">${obs.flatMap(o=>acuerdosDe(o.id)).length}</span>`],['pagos',`Pagos<span class="cnt">${obs.flatMap(o=>IX.pagDe[o.id]||[]).length}</span>`],['historial',`Historial<span class="cnt">${obs.flatMap(o=>gestionesDe(o.id)).length}</span>`],['contacto','Datos de contacto']];
   let cuerpo = '';
   if(tab==='gestionar') cuerpo = formGestion(ced, obs);
@@ -4001,7 +4014,7 @@ function verDocAcuerdo(id, recien){
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">${excepcionDeAcuerdo(a) ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO'}</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
-      <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
+      <p><b>Titular:</b> ${esc(t.nombre)} · ${docCorto(t.ced)}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#F0559E"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
@@ -4052,7 +4065,7 @@ function pdfAcuerdo(id){
   doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(240,85,158); doc.text(exc ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO', W-M, 15, {align:'right'});
   doc.setFont('courier','bold'); doc.setFontSize(10); doc.setTextColor(255,255,255); doc.text(`${a.id} · ${fecha(a.ts)}`, W-M, 22, {align:'right'});
   y = 42;
-  parrafo(`Titular: ${t.nombre} · C.C. ${t.ced}`, 10.5, OSC, 'bold');
+  parrafo(`Titular: ${t.nombre} · ${docCorto(t.ced)}`, 10.5, OSC, 'bold');
   parrafo(`Obligación: ${o.id} (Nro. ${o.numOrig}) adquirida a ${o.banco}`);
   if(exc) parrafo(`Acuerdo por excepción: ${exc}.`, 10, MENTA, 'bold');
   y += 2;
@@ -4071,7 +4084,7 @@ function pdfAcuerdo(id){
   y += 18; salto(20); doc.setDrawColor(...TXT);
   doc.line(M, y, M+70, y); doc.line(W-M-70, y, W-M, y);
   doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...TXT);
-  doc.text(t.nombre, M, y+5); doc.text('C.C. ' + t.ced, M, y+9.5);
+  doc.text(t.nombre, M, y+5); doc.text(docCorto(t.ced), M, y+9.5);
   doc.text(CONFIG.empresa, W-M-70, y+5); doc.text('Gestionó: ' + usr(a.u).nombre, W-M-70, y+9.5);
   // pie en todas las páginas
   const n = doc.getNumberOfPages();
@@ -4141,7 +4154,7 @@ VISTAS.acuerdos = function(){
   </div>
   <div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
-    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">C.C. ${f.ced} · ${f.ob} · ${esc(f.banco)}</div>`},
+    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)} · ${f.ob} · ${esc(f.banco)}</div>`},
     {k:'ced', t:'Cédula', soloXl:1}, {k:'ob', t:'Obligación', soloXl:1}, {k:'banco', t:'Banco', soloXl:1}, {k:'modalidadN', t:'Modalidad'},
     {k:'cuota', t:'Valor de la cuota', num:1, tipo:'money', html:f=>`<b>${money(f.cuota)}</b><div class="mini">${f.total>1?'mensual':'pago único'}</div>`},
     {k:'avanceN', t:'Cuotas pagas', val:f=>f.pagas/(f.total||1), html:f=>`<b>${f.avanceN}</b>${barra(f.pagas/(f.total||1)*100, f.vencidas?'var(--fucsia)':'var(--menta)', 0)}`},
@@ -4181,7 +4194,7 @@ function tarjetaExcepcion(e, i){
   const prom = promesasIncumplidas(e.ced), prev = S.excepciones.filter(x=>x.ced===e.ced && x.id!==e.id);
   const pagos12 = sum((IX.pagDe[o.id]||[]), p=>p.valor), horas = Math.round((ahora()-e.ts)/3600000);
   return `<div class="card" style="animation-delay:${i*.06}s"><div class="card-h"><div><span class="ante">${e.id} · radicada hace ${horas < 48 ? horas+' h' : Math.round(horas/24)+' días'} por ${esc(usr(e.u).nombre)} (${esc(casa(e.casa).nombre)})</span>
-      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">C.C. ${e.ced}</span></h2></div>
+      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">${docCorto(e.ced)}</span></h2></div>
       <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
     <div class="card-b"><div class="dl">
       <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
@@ -4243,7 +4256,7 @@ function aprobadasSinPago(dir){
 function tarjetaAprobadasSinPago(dir){
   const l = aprobadasSinPago(dir); if(!l.length) return '';
   return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - x.a.valor)))} de condonación aprobada sin recaudo`,
-    tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">C.C. ${f.ced}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
+    tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
       l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,
         aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${f.ced}')`, totales:['valor']}), {flush:true});
@@ -4421,7 +4434,7 @@ function verPys(id){
     <div class="modal-b"><div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:26px;font-size:13px;line-height:1.6">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">PAZ Y SALVO</b><div class="dato">${p.id}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
-      <p>${esc(CONFIG.empresa)} certifica que <b>${esc(t.nombre)}</b>, identificado(a) con cédula de ciudadanía ${t.ced}, se encuentra a <b>paz y salvo</b> por concepto de la obligación ${o.numOrig} originada en ${esc(o.banco)} y adquirida por esta compañía, la cual fue cancelada el ${fecha(p.fechaPago)}.</p>
+      <p>${esc(CONFIG.empresa)} certifica que <b>${esc(t.nombre)}</b>, identificado(a) con ${docLargo(t.ced)}, se encuentra a <b>paz y salvo</b> por concepto de la obligación ${o.numOrig} originada en ${esc(o.banco)} y adquirida por esta compañía, la cual fue cancelada el ${fecha(p.fechaPago)}.</p>
       <p style="margin-top:10px">Se solicitará la actualización de la información ante las centrales de riesgo en los términos de ley.</p>
       <p style="margin-top:10px">Validaciones: ${p.validaciones.map(v=>esc(v)).join(' · ')}.</p>
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
@@ -4666,14 +4679,14 @@ function fichaCentro(ced){
     </div></div>
   </div>
 
-  <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th><th></th></tr></thead><tbody>
+  <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
-      return `<tr class="anim" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
+      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar detalle' : 'Ver detalle'}</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
       <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
-      <td><button class="btn btn-sec btn-xs" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar' : 'Detalle'}</button></td></tr>
-      ${R.obDet===o.id ? `<tr class="ob-det"><td colspan="8">${detalleObligacion(o)}</td></tr>` : ''}`; }).join('')}</tbody></table></div></div></div>
+</tr>`; }).join('')}</tbody></table></div>
+    ${obs.some(o=>o.id===R.obDet) ? `<div class="ob-det-c"><div class="fila-sp"><b>Detalle de la obligación ${R.obDet}</b><button class="btn btn-sec btn-xs" onclick="R.obDet=null;render()">${svg('x')} Ocultar</button></div>${detalleObligacion(ob(R.obDet))}</div>` : ''}</div></div>
 
   <div class="tabs">${tabs.map(([k,tt])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${tt}</button>`).join('')}</div>
   ${cuerpo}`;
@@ -4773,7 +4786,7 @@ function contenidoGestion(ced){
   const obligNota = ['NEG','RCL','INS','LIQ'].includes(G.tip);
   const recientes = obs.flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts).slice(0,4);
   const ruta = G.contacto ? `<span class="gest-ruta">${TIPIF[G.contacto].nombre}${G.tip?` ${svg('flecha',12)} ${TIP[G.tip].n}`:''}</span>` : `<span class="mini">Estado → subestado → detalle</span>`;
-  return `<div class="modal-h"><div><h3>Ingresar gestión</h3><p>${esc(t0.nombre)} · C.C. ${ced} · saldo ${money(sum(obs,o=>o.saldo))}</p></div>
+  return `<div class="modal-h"><div><h3>Ingresar gestión</h3><p>${esc(t0.nombre)} · ${docCorto(ced)} · saldo ${money(sum(obs,o=>o.saldo))}</p></div>
       <div class="fila" style="gap:8px">${LLAMADA?.ced===ced ? `<span class="crono"><i></i><span class="crono-v">En llamada 00:00</span></span>` : ''}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
     <div class="modal-b gestm-b">
       <div class="gest-top">
@@ -5158,10 +5171,11 @@ function detalleObligacion(o){
       fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`), o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
     ${grupo('Crédito original', [fila('Producto', esc(o.producto)), o.numTarjeta ? fila('Número de tarjeta', esc(o.numTarjeta)) : '', fila('Número de operación', esc(o.numOrig)),
       fila('Valor desembolsado', `<span class="dato">${money(o.desembolso||0)}</span>`), fila('Fecha de desembolso', o.fDesembolso ? fecha(o.fDesembolso) : '—'),
-      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Fecha de castigo', fecha(o.fMora))])}
-    ${grupo('Deuda', [fila('Saldo de capital', `<span class="dato">${money(o.saldo)}</span>`), fila('Intereses corrientes', `<span class="dato">${money(o.intCte||0)}</span>`),
-      fila('Intereses de mora', `<span class="dato">${money(o.intMora||0)}</span>`), fila('Seguros', `<span class="dato">${money(o.seguros||0)}</span>`),
-      fila('Otros conceptos', `<span class="dato">${money(o.otros||0)}</span>`), `<div class="od-f od-tot"><span>Total de la obligación</span><b class="dato">${money(deudaTotal(o))}</b></div>`])}
+      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Castigo (desde aquí cuenta la mora)', fecha(o.fMora))])}
+    ${(()=>{ const dd = deudaDe(o); return grupo('Deuda', [fila('Saldo de capital', `<span class="dato">${money(dd.cap)}</span>`), fila('Intereses corrientes', `<span class="dato">${money(dd.intCte)}</span>`),
+      fila('Intereses de mora', `<span class="dato">${money(dd.intMora)}</span>`), fila('Seguros', `<span class="dato">${money(dd.seguros)}</span>`),
+      fila('Otros conceptos', `<span class="dato">${money(dd.otros)}</span>`), `<div class="od-f od-tot"><span>Total de la obligación</span><b class="dato">${money(deudaTotal(o))}</b></div>`,
+      obPagada(o) ? '<div class="mini" style="margin-top:4px">Obligación pagada: no queda deuda pendiente.</div>' : '']); })()}
     ${grupo('Mora', [fila('Días de mora', num(d)), fila('Franja de días', esc(franjaDiasCliente(d))), fila('Años de mora', String(aniosMora(d)).replace('.',',')),
       fila('Franja de años', esc(franjaAniosCliente(d))), fila('Franja de saldo', esc(franjaSaldoCliente(o.saldo)))])}
     ${o.pagaduria ? grupo('Pagaduría (libranza)', [fila('Pagaduría', esc(o.pagaduria)), fila('Sector', esc(o.sector||'')), fila('Subsector', esc(o.subsector||''))]) : ''}

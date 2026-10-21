@@ -237,12 +237,14 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
   - la base maestra se carga una vez como semilla y desde ahí el aplicativo lleva las cuentas;
   - la base se descarga con la estructura del cliente;
   - los cargues posteriores son solo de novedades, con reporte de diferencias antes de aplicar.
-  - Campos nuevos (los completa `completarBloque1Demo` en 02, una vez, con un generador por registro):
+  - Campos nuevos (los completa `completarBloque1Demo` en 02 en CADA arranque, con un generador por registro). **No se
+    guardan** (`sinBloque1` en `guardar`), para no llenar el almacenamiento del navegador; salen idénticos siempre:
     - en `o`: `dueno`, `lote`, `valorCompra`, `desembolso`, `fDesembolso`, `fUltPagoBanco`, `intCte`, `intMora`,
       `seguros`, `otros`, `numTarjeta`, y `pagaduria`/`sector`/`subsector` solo en libranzas;
     - en `t`: `tipoDoc`, `genero`, `fNac`, `depto`.
-  - Reglas en 03: `deudaTotal`, `edadDe` y las franjas del cliente. Pantalla: `detalleObligacion(o)` en 08
-    (`R.obDet`).
+  - Reglas en 03: `deudaDe`, `deudaTotal` (una obligación pagada = $ 0), `edadDe`, las franjas del cliente y
+    `docCorto`/`docLargo` (tipo de documento real en documentos y pantallas). Pantalla: `detalleObligacion(o)` en 08,
+    debajo de la tabla de obligaciones (`R.obDet`).
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar y agregar en su sección 6 lo aprendido, sin
   ningún dato.

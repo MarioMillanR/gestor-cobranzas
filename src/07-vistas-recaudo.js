@@ -138,7 +138,7 @@ function verPys(id){
     <div class="modal-b"><div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:26px;font-size:13px;line-height:1.6">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">PAZ Y SALVO</b><div class="dato">${p.id}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
-      <p>${esc(CONFIG.empresa)} certifica que <b>${esc(t.nombre)}</b>, identificado(a) con cédula de ciudadanía ${t.ced}, se encuentra a <b>paz y salvo</b> por concepto de la obligación ${o.numOrig} originada en ${esc(o.banco)} y adquirida por esta compañía, la cual fue cancelada el ${fecha(p.fechaPago)}.</p>
+      <p>${esc(CONFIG.empresa)} certifica que <b>${esc(t.nombre)}</b>, identificado(a) con ${docLargo(t.ced)}, se encuentra a <b>paz y salvo</b> por concepto de la obligación ${o.numOrig} originada en ${esc(o.banco)} y adquirida por esta compañía, la cual fue cancelada el ${fecha(p.fechaPago)}.</p>
       <p style="margin-top:10px">Se solicitará la actualización de la información ante las centrales de riesgo en los términos de ley.</p>
       <p style="margin-top:10px">Validaciones: ${p.validaciones.map(v=>esc(v)).join(' · ')}.</p>
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>

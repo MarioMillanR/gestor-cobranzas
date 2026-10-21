@@ -83,6 +83,22 @@ Una entrada por avance, la más reciente arriba.
     - las fechas son coherentes;
     - los datos salen idénticos al regenerar.
   - Recorrido de botones de los 5 perfiles: 627 clics sin errores.
+  - **Verificación independiente**: encontró 2 fallas altas, 4 medias y 5 bajas, todas corregidas:
+    - los documentos (acuerdo, PDF, paz y salvo) decían "C.C." o "cédula de ciudadanía" aunque el titular tuviera
+      cédula de extranjería o pasaporte; ahora dicen el tipo real;
+    - las obligaciones pagadas mostraban deuda por intereses; ahora su total es $ 0;
+    - los valores del detalle se veían en gris claro;
+    - el detalle se salía de la vista en pantallas medianas y en celular: ahora va debajo de la tabla, con un enlace
+      "Ver detalle" en cada obligación;
+    - el valor desembolsado salía menor que el saldo en el 64 % de los casos; ahora sigue la relación de la base
+      real (el saldo es entre 58 % y 103 % de lo desembolsado);
+    - las franjas no aguantaban un valor vacío;
+    - un saldo en cero ahora dice "Sin saldo";
+    - edades más verosímiles en libranzas de activos y docentes (28 a 60 años).
+    - **Espacio del navegador**: con el bloque 1, los datos guardados pasaban de 3,8 a 4,5 millones de caracteres,
+      cerca del límite de unos 5,2 millones de Chrome y Edge. Ahora esos datos no se guardan: se recalculan
+      idénticos en cada arranque. Lo guardado volvió a 3,8 millones.
+  - Por decidir con Mario: si el valor de compra lo ven todos los perfiles o solo la dirección.
 
 - **2026-10-21** · **Colores del cliente** (pedido de Mario, con la idea de la directora: magenta como principal y un
   color por módulo; es una maqueta para iterar).

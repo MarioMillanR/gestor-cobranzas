@@ -61,7 +61,7 @@ VISTAS.cliente = function(){
   const promo = obs.map(o=>promoVigente(o.id)).find(Boolean), a = S.asig[obs[0].id];
   const esp = obs.find(o=>o.esp);
   const acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean);
-  head(esc(t.nombre), `C.C. ${ced} · ${esc(t.ciudad)} · ${tipoCartera(ced)}`, `<button class="btn btn-sec btn-sm" onclick="volver()">${svg('atras')} Volver</button>`);
+  head(esc(t.nombre), `${docCorto(ced)} · ${esc(t.ciudad)} · ${tipoCartera(ced)}`, `<button class="btn btn-sec btn-sm" onclick="volver()">${svg('atras')} Volver</button>`);
   const tabs = [['gestionar','Gestionar'],['negociar','Negociar'],['acuerdos',`Acuerdos<span class="cnt">${obs.flatMap(o=>acuerdosDe(o.id)).length}</span>`],['pagos',`Pagos<span class="cnt">${obs.flatMap(o=>IX.pagDe[o.id]||[]).length}</span>`],['historial',`Historial<span class="cnt">${obs.flatMap(o=>gestionesDe(o.id)).length}</span>`],['contacto','Datos de contacto']];
   let cuerpo = '';
   if(tab==='gestionar') cuerpo = formGestion(ced, obs);
@@ -258,7 +258,7 @@ function verDocAcuerdo(id, recien){
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">${excepcionDeAcuerdo(a) ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO'}</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
-      <p><b>Titular:</b> ${esc(t.nombre)} · C.C. ${t.ced}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
+      <p><b>Titular:</b> ${esc(t.nombre)} · ${docCorto(t.ced)}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#F0559E"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
@@ -309,7 +309,7 @@ function pdfAcuerdo(id){
   doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(240,85,158); doc.text(exc ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO', W-M, 15, {align:'right'});
   doc.setFont('courier','bold'); doc.setFontSize(10); doc.setTextColor(255,255,255); doc.text(`${a.id} · ${fecha(a.ts)}`, W-M, 22, {align:'right'});
   y = 42;
-  parrafo(`Titular: ${t.nombre} · C.C. ${t.ced}`, 10.5, OSC, 'bold');
+  parrafo(`Titular: ${t.nombre} · ${docCorto(t.ced)}`, 10.5, OSC, 'bold');
   parrafo(`Obligación: ${o.id} (Nro. ${o.numOrig}) adquirida a ${o.banco}`);
   if(exc) parrafo(`Acuerdo por excepción: ${exc}.`, 10, MENTA, 'bold');
   y += 2;
@@ -328,7 +328,7 @@ function pdfAcuerdo(id){
   y += 18; salto(20); doc.setDrawColor(...TXT);
   doc.line(M, y, M+70, y); doc.line(W-M-70, y, W-M, y);
   doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...TXT);
-  doc.text(t.nombre, M, y+5); doc.text('C.C. ' + t.ced, M, y+9.5);
+  doc.text(t.nombre, M, y+5); doc.text(docCorto(t.ced), M, y+9.5);
   doc.text(CONFIG.empresa, W-M-70, y+5); doc.text('Gestionó: ' + usr(a.u).nombre, W-M-70, y+9.5);
   // pie en todas las páginas
   const n = doc.getNumberOfPages();
@@ -398,7 +398,7 @@ VISTAS.acuerdos = function(){
   </div>
   <div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
-    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">C.C. ${f.ced} · ${f.ob} · ${esc(f.banco)}</div>`},
+    {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)} · ${f.ob} · ${esc(f.banco)}</div>`},
     {k:'ced', t:'Cédula', soloXl:1}, {k:'ob', t:'Obligación', soloXl:1}, {k:'banco', t:'Banco', soloXl:1}, {k:'modalidadN', t:'Modalidad'},
     {k:'cuota', t:'Valor de la cuota', num:1, tipo:'money', html:f=>`<b>${money(f.cuota)}</b><div class="mini">${f.total>1?'mensual':'pago único'}</div>`},
     {k:'avanceN', t:'Cuotas pagas', val:f=>f.pagas/(f.total||1), html:f=>`<b>${f.avanceN}</b>${barra(f.pagas/(f.total||1)*100, f.vencidas?'var(--fucsia)':'var(--menta)', 0)}`},
@@ -438,7 +438,7 @@ function tarjetaExcepcion(e, i){
   const prom = promesasIncumplidas(e.ced), prev = S.excepciones.filter(x=>x.ced===e.ced && x.id!==e.id);
   const pagos12 = sum((IX.pagDe[o.id]||[]), p=>p.valor), horas = Math.round((ahora()-e.ts)/3600000);
   return `<div class="card" style="animation-delay:${i*.06}s"><div class="card-h"><div><span class="ante">${e.id} · radicada hace ${horas < 48 ? horas+' h' : Math.round(horas/24)+' días'} por ${esc(usr(e.u).nombre)} (${esc(casa(e.casa).nombre)})</span>
-      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">C.C. ${e.ced}</span></h2></div>
+      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">${docCorto(e.ced)}</span></h2></div>
       <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
     <div class="card-b"><div class="dl">
       <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
@@ -500,7 +500,7 @@ function aprobadasSinPago(dir){
 function tarjetaAprobadasSinPago(dir){
   const l = aprobadasSinPago(dir); if(!l.length) return '';
   return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - x.a.valor)))} de condonación aprobada sin recaudo`,
-    tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">C.C. ${f.ced}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
+    tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
       l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,
         aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${f.ced}')`, totales:['valor']}), {flush:true});

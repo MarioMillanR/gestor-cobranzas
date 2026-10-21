@@ -74,7 +74,12 @@ const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de v
 
 /* ---------------------------------------------------------------- estado */
 let S = null;
-const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
+/* Los campos del bloque 1 de la base son deterministas (se recalculan idénticos al arrancar): no se guardan, para no
+   llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
+const B1_OB = new Set(['dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
+const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
+function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
+const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
 function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
@@ -497,8 +502,7 @@ const PAGADURIAS_DEMO = [['Colpensiones','Pensionados','Colpensiones',34],['Fope
 const DEPTO_DE = {'Bogotá':'Cundinamarca','Medellín':'Antioquia','Cali':'Valle del Cauca','Barranquilla':'Atlántico','Bucaramanga':'Santander','Cartagena':'Bolívar',
   'Pereira':'Risaralda','Manizales':'Caldas','Ibagué':'Tolima','Villavicencio':'Meta','Cúcuta':'Norte de Santander','Neiva':'Huila','Pasto':'Nariño','Santa Marta':'Magdalena'};
 const NOMBRES_F_DEMO = ['Ana','Luisa','Carolina','Diana','Paula','Marcela','Sandra','Natalia','Claudia','Juliana','Andrea','Viviana','Lorena','Adriana','Mónica','Patricia','Gloria','Liliana','Yolanda','Daniela','Camila','Valentina','Esperanza','Rocío','Martha'];
-function completarBloque1Demo(){
-  if(S.demoBloque1) return 0;
+function completarBloque1Demo(){   // corre en cada arranque: estos campos no se guardan (ver guardar)
   const gen = id => { const g = mulberry32(semilla('b1:' + id)); const r = (a,b) => a + g()*(b-a);
     return {g, r, ri:(a,b)=>Math.floor(r(a,b+1)), pickW:(pares,k=1)=>{ const t = pares.reduce((s,p)=>s+p[p.length-1],0); let x = g()*t; for(const p of pares){ if((x -= p[p.length-1]) <= 0) return p; } return pares[0]; }}; };
   const red = (v, m=1) => Math.round(v/m)*m, isoD = d => iso(d), DIA_MS = 864e5;
@@ -510,7 +514,7 @@ function completarBloque1Demo(){
     const d = pickW(DUENOS_DEMO)[0]; o.dueno = d === '__empresa__' ? CONFIG.empresa : d;
     o.lote = `${o.banco} ${nPort[o.port] || 1}`;                                   // "Compra" de la base: banco + número del lote
     o.valorCompra = red(o.capital * (p?.precioPct || 8) / 100);                     // precio pagado por esta obligación
-    o.desembolso = red(o.capital * r(.78, 1.12), 100000);
+    o.desembolso = red(o.capital / r(.58, 1.03), 100000);   // como la base real: el saldo es 58 % a 103 % de lo desembolsado
     const fMora = aFecha(o.fMora);
     o.fDesembolso = isoD(new Date(fMora.getTime() - ri(400, 2400) * DIA_MS));
     if(g() < .6) o.fUltPagoBanco = isoD(new Date(fMora.getTime() - ri(30, 200) * DIA_MS));
@@ -527,10 +531,9 @@ function completarBloque1Demo(){
     const {g, ri, pickW} = gen(t.ced);
     t.tipoDoc = pickW([['CC',95],['CE',4],['PA',1]])[0];
     t.genero = NOMBRES_F_DEMO.includes(t.nombre.split(' ')[0]) ? 'Femenino' : 'Masculino';
-    const esLib = (IX.obsDe[t.ced]||[]).some(o=>o.producto==='Libranza');
-    t.fNac = iso(new Date(HOY.getFullYear() - (esLib ? ri(52, 82) : ri(24, 70)), ri(0, 11), ri(1, 28)));
+    const libs = (IX.obsDe[t.ced]||[]).filter(o=>o.producto==='Libranza'), pens = libs.some(o=>o.sector==='Pensionados');
+    t.fNac = iso(new Date(HOY.getFullYear() - (pens ? ri(53, 82) : libs.length ? ri(28, 60) : ri(24, 70)), ri(0, 11), ri(1, 28)));
     t.depto = DEPTO_DE[t.ciudad] || '';
   }
-  S.demoBloque1 = true; guardar();
   return n;
 }
