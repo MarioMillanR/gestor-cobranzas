@@ -541,8 +541,12 @@ function completarBloque1Demo(){   // corre en cada arranque: estos campos no se
 /* BLOQUE 2 (2026-10-21): correos y direcciones adicionales activos en los datos de prueba, como la base del cliente.
    Generador aparte por titular (semilla 'b2:'+cédula), una sola vez (S.demoBloque2). Sí se guardan: el asesor los
    cambia (baja, principal). Ficticios: dominios terminados en "-demo". */
+function principalesBloque2(){   // si el principal quedó vacío y hay adicionales, sube el primero (estados viejos)
+  for(const t of S.titulares) for(const [c, a] of [['email','emailsAdic'],['direccion','direccionesAdic']])
+    if(!t[c] && t[a]?.length){ const x = t[a].shift(); t[c] = x.v; t[c+'Tipo'] = x.tipo || null; }
+}
 function completarBloque2Demo(){
-  if(S.demoBloque2) return 0;
+  if(S.demoBloque2){ principalesBloque2(); return 0; }
   const DOM = ['correo-demo.co','mail-demo.com','empresa-demo.com.co','net-demo.co'];
   const VIAS = ['Calle','Carrera','Avenida','Transversal','Diagonal'];
   let n = 0;
@@ -559,6 +563,6 @@ function completarBloque2Demo(){
     if(emails.length){ t.emailsAdic = emails; n++; }
     if(dirs.length) t.direccionesAdic = dirs;
   }
-  S.demoBloque2 = true; guardar();
+  principalesBloque2(); S.demoBloque2 = true; guardar();
   return n;
 }

@@ -265,7 +265,7 @@ function verDocAcuerdo(id, recien){
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button><button class="btn" onclick="${t.email ? `toast('ok','Correo reenviado','${esc(t.email)}')` : `toast('err','Sin correo activo','Registra un correo con Localizado → Nuevo correo')`}">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button><button class="btn" onclick="reenviarAcuerdo('${a.ced}')">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
 }
 
 const clausulaVigencia = a => { const n = a.cuotasRompe ?? cfg().acuerdos.cuotasRompe;
@@ -337,6 +337,11 @@ function pdfAcuerdo(id){
   auditar(SES.id, 'PDF del acuerdo', `${a.id} · ${a.ced}`); guardar();
   descargar(`Acuerdo_${a.id}_${a.ced}.pdf`, new Uint8Array(doc.output('arraybuffer')), 'application/pdf');
 }
+
+/* el correo se lee al pulsar (nunca va escrito dentro del onclick: un correo con comilla rompía el atributo) */
+function reenviarAcuerdo(ced){ const e = tit(ced)?.email;
+  if(!e) return toast('err','Sin correo activo','Registra un correo con Localizado → Nuevo correo');
+  toast('ok','Correo reenviado', e); }
 
 /* ---------------------------------------------------------------- pagos y soportes del titular */
 function panelPagos(ced, obs){

@@ -71,7 +71,19 @@ Una entrada por avance, la más reciente arriba.
   - Datos de prueba: 874 titulares con correos adicionales y 763 con direcciones adicionales, ficticios, generados
     una sola vez (`completarBloque2Demo`). Lo guardado pasó de 3,82 a 3,99 millones de caracteres.
   - Pruebas: todos los flujos; las 28 tipificaciones; recorrido de asesor, coordinador, dirección y recaudo sin
-    errores. Verificación independiente en curso.
+    errores.
+  - **Verificación independiente**: encontró 1 falla alta, 3 medias y 5 bajas, todas corregidas.
+    - **Seguridad**: un correo con comilla podía ejecutar código en el botón "Reenviar al correo" del acuerdo (venía
+      de antes). Ahora el correo nunca va dentro del botón y el formato rechaza comillas y etiquetas.
+    - En estados guardados viejos podía quedar un titular con adicionales y sin principal; ahora sube el primero.
+    - Correos largos sacaban los botones de la tarjeta en celular.
+    - La nota de la gestión decía "correo nuevo" aunque el dato ya existía; ahora dice lo que de verdad pasó y queda
+      auditado el cambio de principal.
+    - Un principal que pasaba a adicional perdía su tipo.
+    - Al dar de baja un dato se conservaba su "confirmado".
+    - "Calle 10 # 5-20" y "Calle 10 #5-20" contaban como direcciones distintas.
+    - Textos ("direcciones activas", "Dirección nueva").
+    - Confirmar datos ahora pide permiso de gestión también al abrir.
 
 - **2026-10-21** · **Precio de compra reservado** (decisión de Mario).
   - Solo la dirección y el administrador ven el valor de compra de cada obligación (y su % sobre el capital), el

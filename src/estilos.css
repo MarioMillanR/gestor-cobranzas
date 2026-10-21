@@ -708,3 +708,6 @@ details.ant .mini{margin-top:3px}
 /* varios correos y direcciones activos (bloque 2, 2026-10-21) */
 .dato-adic{opacity:.92}
 .dato-pp{display:inline;margin:0 6px 0 auto;font-size:11px}
+.contacto-f>span{min-width:0;overflow-wrap:anywhere}
+.contacto-f>button,.contacto-f .dato-pp{flex:none}
+.dl .dt-v{overflow-wrap:anywhere}

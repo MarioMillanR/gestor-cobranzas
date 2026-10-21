@@ -349,9 +349,9 @@ function guardarGestionConsola(siguiente){
   if(G.contacto==='TERCERO' && (!(G.tercero||'').trim() || !G.paren)) return toast('err','Faltan los datos del tercero','Nombre y parentesco son obligatorios.');
   if(t.dato && !(G.dato||'').trim()) return toast('err', `Escribe el ${t.dato.toLowerCase()} nuevo`);
   if(t.dato==='Teléfono' && !/^\d{7,10}$/.test(G.dato.replace(/\D/g,''))) return toast('err','Teléfono no válido','Escribe de 7 a 10 dígitos.');
-  if(t.dato==='Correo' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(G.dato.trim())) return toast('err','Correo no válido','Revisa que tenga el formato nombre@dominio.com.');
+  if(t.dato==='Correo' && !/^[^\s@'"<>`]+@[^\s@'"<>`]+\.[^\s@'"<>`]{2,}$/.test(G.dato.trim())) return toast('err','Correo no válido','Revisa el formato nombre@dominio.com (sin comillas ni espacios).');
   if(t.dato==='Correo' || t.dato==='Dirección'){ const cp = t.dato==='Correo' ? 'email' : 'direccion', act = datosActivos(tit(ced), cp);   // validar ANTES de guardar la gestión
-    if(act.length >= MAX_DATO[cp] && !act.some(x=>mismoDato(cp, x.v, G.dato))) return toast('err', `Ya hay ${MAX_DATO[cp]} ${cp==='email'?'correos':'direcciones'} activos`, 'Da de baja uno en la ficha antes de agregar otro.'); }
+    if(act.length >= MAX_DATO[cp] && !act.some(x=>mismoDato(cp, x.v, G.dato))) return toast('err', `Ya hay ${MAX_DATO[cp]} ${cp==='email'?'correos activos':'direcciones activas'}`, 'Da de baja uno en la ficha antes de agregar otro.'); }
   if(G.tip==='PRO' && !(G.valor > 0)) return toast('err','Falta el valor prometido');
   if(t.conf && G.sp && !(G.valor > 0)) return toast('err','Escribe el valor pagado','Recaudo lo necesita para cruzar el soporte con el extracto.');
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
@@ -359,7 +359,7 @@ function guardarGestionConsola(siguiente){
   if(['NEG','RCL','INS','LIQ'].includes(G.tip) && !(G.nota||'').trim()) return toast('err','Escribe la observación','Este resultado necesita el detalle de lo que dijo el titular.');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
     : t.agenda ? `${G.tip==='VLL' ? 'Volver a llamar' : t.n+': volver a llamar'} el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.`
-    : t.dato ? `${t.dato} nuevo: ${G.dato.trim()}.` : t.conf && G.valor ? `Dice haber pagado ${money(G.valor)}.` : '';
+    : t.dato ? `${t.dato==='Dirección' ? 'Dirección nueva' : t.dato+' nuevo'}: ${G.dato.trim()}.` : t.conf && G.valor ? `Dice haber pagado ${money(G.valor)}.` : '';
   const g = {id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced, u:SES.id, ts:ahora(), contacto:G.contacto, tip:G.tip, nota:[auto, (G.nota||'').trim()].filter(Boolean).join(' '),
     canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', duracion: LLAMADA ? Math.round((Date.now()-LLAMADA.t0)/1000) : null, tel: G.tel || null};
   if(G.contacto==='TERCERO'){ g.tercero = G.tercero.trim(); g.parentesco = G.paren; tit(ced).terceros.push({nombre:g.tercero, parentesco:g.parentesco, ts:g.ts}); }
@@ -377,8 +377,12 @@ function guardarGestionConsola(siguiente){
       (ti.telInfo ||= {})[d] = {tipo: TIPOS_TEL.includes(G.telTipo) ? G.telTipo : 'Celular', desde:g.ts, u:SES.id};
       (ti.telsBaja||[]).forEach(b=>{ if(b.v===d && !b.reactivado){ b.reactivado = g.ts; b.uReact = SES.id; } }); }
     else { const campo = t.dato==='Correo' ? 'email' : 'direccion', lista = t.dato==='Correo' ? TIPOS_CORREO : TIPOS_DIR;   // bloque 2: varios activos
-      const rol = G.datoRol==='adicional' ? 'adicional' : 'principal';
-      agregarDato(ti, campo, v, lista.includes(G.datoTipo) ? G.datoTipo : lista[0], rol, g.ts, SES.id); g.datoRol = rol; }
+      const r = agregarDato(ti, campo, v, lista.includes(G.datoTipo) ? G.datoTipo : lista[0], G.datoRol==='adicional' ? 'adicional' : 'principal', g.ts, SES.id);
+      g.datoRol = r.rol;                                                            // lo que de verdad quedó
+      const nom = t.dato==='Correo' ? 'correo' : 'dirección', viejo = `${t.dato==='Dirección' ? 'Dirección nueva' : t.dato+' nuevo'}: ${v}.`;
+      const nuevo = r.res==='promovido' ? `${t.dato} ya registrad${nom==='correo'?'o':'a'}: ${r.v}. Pasa a principal.` : r.res==='ya' ? `${t.dato} ya registrad${nom==='correo'?'o':'a'}: ${r.v} (${r.rol}).` : `${viejo.slice(0,-1)} (${r.rol}).`;
+      g.nota = g.nota.replace(viejo, nuevo);
+      if(r.res==='promovido' || (r.res==='agregado' && r.rol==='principal')) auditar(SES.id, campo==='email' ? 'Correo principal' : 'Dirección principal', `${ced} · ${r.v} · desde la gestión`); }
   }
   if(t.conf && G.sp && G.valor > 0){                       // soporte del pago cargado desde la gestión: recaudo lo cruza
     const a = S.asig[o.id], sp = {id:'SP'+String(S.seq.sop++).padStart(6,'0'), ob:o.id, ced, valor:G.valor, fecha:G.spF||iso(HOY),
@@ -584,20 +588,23 @@ function datosActivos(t, campo){
   (t[ADIC[campo]]||[]).forEach((x,i)=>out.push({...x, principal:false, idx:i}));
   return out;
 }
-const mismoDato = (campo, a, b) => campo==='email' ? a.trim().toLowerCase()===b.trim().toLowerCase() : normTxt(a).replace(/\s+/g,' ')===normTxt(b).replace(/\s+/g,' ');
-/** Registra un dato nuevo como principal (el anterior pasa a adicional, sigue activo) o como adicional. Devuelve '' o el error. */
+const mismoDato = (campo, a, b) => campo==='email' ? a.trim().toLowerCase()===b.trim().toLowerCase() : normTxt(a).replace(/[^a-z0-9]/g,'')===normTxt(b).replace(/[^a-z0-9]/g,'');   // dirección: sin tildes, espacios ni puntuación
+const TIPO_DEF = {email:'Personal', direccion:'Residencia'};
+/** Registra un dato nuevo como principal (el anterior pasa a adicional, sigue activo) o como adicional.
+    Devuelve {res, rol, v}: res = 'agregado' | 'ya' (ya estaba activo) | 'promovido' (ya estaba y pasó a principal) | 'tope'. */
 function agregarDato(t, campo, v, tipo, rol, ts, u){
   const act = datosActivos(t, campo);
   const ya = act.find(x=>mismoDato(campo, x.v, v));
-  if(ya){ if(rol==='principal' && !ya.principal) hacerPrincipalDato(t, campo, ya.idx, ts, u); return ''; }   // ya estaba activo
-  if(act.length >= MAX_DATO[campo]) return `Ya hay ${MAX_DATO[campo]} ${campo==='email' ? 'correos' : 'direcciones'} activos: da de baja uno antes de agregar otro.`;
-  if(rol==='adicional' && t[campo]) (t[ADIC[campo]] ||= []).push({v, tipo, desde:ts, u});
-  else { if(t[campo]) (t[ADIC[campo]] ||= []).unshift({v:t[campo], tipo:t[campo+'Tipo']||null, desde:ts, u}); t[campo] = v; t[campo+'Tipo'] = tipo; }
-  return '';
+  if(ya){ if(rol==='principal' && !ya.principal){ hacerPrincipalDato(t, campo, ya.idx, ts, u); return {res:'promovido', rol:'principal', v:ya.v}; }
+    return {res:'ya', rol: ya.principal ? 'principal' : 'adicional', v:ya.v}; }
+  if(act.length >= MAX_DATO[campo]) return {res:'tope', rol, v};
+  if(rol==='adicional' && t[campo]){ (t[ADIC[campo]] ||= []).push({v, tipo, desde:ts, u}); return {res:'agregado', rol:'adicional', v}; }
+  if(t[campo]) (t[ADIC[campo]] ||= []).unshift({v:t[campo], tipo:t[campo+'Tipo'] || TIPO_DEF[campo], desde:ts, u});
+  t[campo] = v; t[campo+'Tipo'] = tipo; return {res:'agregado', rol:'principal', v};
 }
 function hacerPrincipalDato(t, campo, idx, ts, u){
   const l = t[ADIC[campo]] || [], x = l[idx]; if(!x) return;
-  l.splice(idx, 1); if(t[campo]) l.unshift({v:t[campo], tipo:t[campo+'Tipo']||null, desde:ts, u});
+  l.splice(idx, 1); if(t[campo]) l.unshift({v:t[campo], tipo:t[campo+'Tipo'] || TIPO_DEF[campo], desde:ts, u});
   t[campo] = x.v; t[campo+'Tipo'] = x.tipo || (campo==='email' ? 'Personal' : 'Residencia'); t[ADIC[campo]] = l;
 }
 function hacerPrincipal(ced, campo, idx){
@@ -625,6 +632,7 @@ function darBajaDato(ced, campo, idx=-1){
     if(l.length){ const x = l.shift(); t[campo] = x.v; t[campo+'Tipo'] = x.tipo || null; promovido = x.v; } else { t[campo] = ''; delete t[campo+'Tipo']; } }   // el primer adicional pasa a principal
   else { const l = t[ADIC[campo]] || [], x = l[idx]; if(!x) return cerrarModal(); dato = x.v; tipo = x.tipo || null; l.splice(idx, 1); }
   (t[HIST[campo]] ||= []).unshift({v:dato, tipo, hasta:ts, u:SES.id, motivo, nota});
+  if(t.confirm?.[campo]) delete t.confirm[campo][dato];   // si se vuelve a registrar, hay que confirmarlo de nuevo
   auditar(SES.id, campo==='email' ? 'Correo dado de baja' : 'Dirección dada de baja', `${ced} · ${dato} · ${motivo}${promovido ? ' · nuevo principal: '+promovido : ''}`);
   guardar(); cerrarModal(); render();
   toast('ok', campo==='email' ? 'Correo dado de baja' : 'Dirección dada de baja', promovido ? `Queda en el histórico. Ahora el principal es ${promovido}` : 'Queda en el histórico del titular');
@@ -659,6 +667,7 @@ function confirmadoTxt(t, tipo, v){
   const c = t.confirm?.[tipo]?.[v]; return c ? ` <small class="conf-ok" title="Confirmado por el titular">✓ ${fechaCorta(c.ts)}</small>` : '';
 }
 function abrirConfirmarDatos(ced){
+  if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
   const t = tit(ced), it = [...t.tels.map(x=>['tel',x,`Teléfono ${x}`]), ...datosActivos(t,'email').map(x=>['email',x.v,`Correo ${x.v}`]), ...datosActivos(t,'direccion').map(x=>['direccion',x.v,`Dirección ${x.v}`])];
   if(!it.length) return toast('err','Sin datos activos','Registra primero un dato con Localizado.');
   modal(`<div class="modal-h"><div><h3>Confirmar datos con el cliente</h3><p>${esc(t.nombre)} · marca lo que el titular confirmó en esta llamada</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
