@@ -120,9 +120,9 @@ function carteraAsesor(){
       obs.push({ced, nombre:t.nombre, genero:t.genero || '', ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
         franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
-        acuerdo: !a ? 'Sin acuerdo' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Vigente al día' : 'Vigente con cuota vencida') : a.estado==='CUMPLIDO' ? 'Cumplido' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
-        acuerdoTxt: a ? `${avanceAcuerdo(a).texto} cuotas` : '',
-        promesa: !pr ? 'Sin promesa' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Para hoy' : 'Vigente') : pr.estado==='incumplida' ? 'Incumplida' : pr.estado==='parcial' ? 'Cumplida en parte' : 'Cumplida',
+        acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
+        acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
+        promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : 'Pagó',
         promesaF: pr ? pr.fecha : '',
         estado: o.esp ? (ESPECIALES[o.esp]?.nombre || o.esp) + ' · no se llama' : pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : 'En gestión'});
     });
@@ -161,29 +161,30 @@ const CARA = {
   '':`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13.5" r="5.8" fill="var(--c)" opacity=".75"/><path d="M7.5 30c.8-4.8 4.2-7.4 8.5-7.4s7.7 2.6 8.5 7.4" fill="var(--c)"/></svg>`};
 const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
-const COLOR_ACUERDO = {'Cumplido':'menta', 'Vigente al día':'azul', 'Vigente con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
-const COLOR_PROMESA = {'Cumplida':'menta', 'Cumplida en parte':'azul', 'Para hoy':'marca', 'Vigente':'azul', 'Incumplida':'fucsia'};
+const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
+const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia'};
 function tablaCartera(){
   const d = R._cart; if(!d) return '';
   const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();
   const filas = d.obs.filter(x=>(!f || f[1].has(x.ced)) && (!q || coincideBusqueda(x.ced, q)));
-  const bdg = (txt, c) => c ? `<span class="bdg bdg-${c==='marca' ? 'fucsia' : c}">${esc(txt)}</span>` : `<span class="mini">${esc(txt)}</span>`;
+  const bdg = (txt, c) => c ? `<span class="bdg bdg-${c}">${esc(txt)}</span>` : `<span class="mini">${esc(txt)}</span>`;
   const colSinGes = x => !x.alerta ? 'gris' : x.sinGes===null || x.sinGes > SIN_GESTION_ALERTA ? 'fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'azul' : 'menta';
+  const vac = v => v === '' || v === null || v === undefined ? '<span class="vacio-g">—</span>' : esc(v);   // vacío = guion
   return tablaX('carteraAse', [
-    {k:'nombre', t:'Cliente', html:x=>`<span class="cli">${caraDe(x.genero)}<b>${esc(x.nombre)}</b></span>`},
+    {k:'nombre', t:'Cliente', html:x=>`<span class="cli">${caraDe(x.genero)}<span>${esc(x.nombre)}</span></span>`},
     {k:'ced', t:'Cédula'},
-    {k:'ob', t:'Obligación', html:x=>`<span class="dato mini">${esc(x.ob)}</span>`},
-    {k:'producto', t:'Producto'},
-    {k:'saldo', t:'Saldo capital', num:1, tipo:'money', html:x=>`<b class="dato">${money(x.saldo)}</b>`},
-    {k:'mora', t:'Días de mora', num:1, tipo:'num'},
+    {k:'ob', t:'Obligación'},
+    {k:'producto', t:'Producto', html:x=>vac(x.producto)},
+    {k:'saldo', t:'Saldo capital', num:1, tipo:'money', html:x=>x.saldo > 0 ? money(x.saldo) : '<span class="vacio-g">$ 0</span>'},
+    {k:'mora', t:'Días de mora', num:1, tipo:'num', html:x=>x.mora > 0 ? num(x.mora) : '<span class="vacio-g">—</span>'},
     {k:'franja', t:'Franja de mora', html:x=>`<span class="bdg bdg-${colorFranja(x)}">${esc(x.franja)}</span>`},
     {k:'sinGes', t:'Días sin gestión', num:1, tipo:'num', txt:x=>x.sinGes===null ? 'Nunca' : String(x.sinGes), val:x=>x.sinGes===null ? 99999 : x.sinGes,
       html:x=>`<span class="bdg bdg-${colSinGes(x)}">${x.sinGes===null ? 'Nunca' : num(x.sinGes)}</span>`, xl:x=>x.sinGes===null ? 'Nunca' : x.sinGes},
     {k:'rango', t:'Rango sin gestión'},
-    {k:'ultima', t:'Última gestión'},
-    {k:'fUlt', t:'Fecha última gestión', tipo:'fecha', txt:x=>x.fUlt ? fecha(x.fUlt) : '', val:x=>x.fUlt || 0, xl:x=>x.fUlt ? iso(x.fUlt) : ''},
-    {k:'acuerdo', t:'Acuerdo de pago', html:x=>bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]) + (x.acuerdoTxt ? ` <span class="mini">${esc(x.acuerdoTxt)}</span>` : '')},
-    {k:'promesa', t:'Promesa de pago', html:x=>bdg(x.promesa, COLOR_PROMESA[x.promesa]) + (x.promesaF ? ` <span class="mini">${fechaCorta(x.promesaF)}</span>` : '')},
+    {k:'ultima', t:'Última gestión', html:x=>x.fUlt ? esc(x.ultima) : '<span class="vacio-g">—</span>'},
+    {k:'fUlt', t:'Fecha última gestión', tipo:'fecha', txt:x=>x.fUlt ? fecha(x.fUlt) : '', val:x=>x.fUlt || 0, xl:x=>x.fUlt ? iso(x.fUlt) : '', html:x=>x.fUlt ? fecha(x.fUlt) : '<span class="vacio-g">—</span>'},
+    {k:'acuerdo', t:'Acuerdo (plan de cuotas)', html:x=>x.acuerdo==='No tiene' ? '<span class="vacio-g">No tiene</span>' : bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]) + (x.acuerdoTxt ? ` <span class="sub-g">${esc(x.acuerdoTxt)}</span>` : '')},
+    {k:'promesa', t:'Promesa (fecha de pago)', html:x=>x.promesa==='No tiene' ? '<span class="vacio-g">No tiene</span>' : bdg(x.promesa, COLOR_PROMESA[x.promesa]) + (x.promesaF ? ` <span class="sub-g">${fechaCorta(x.promesaF)}</span>` : '')},
     {k:'estado', t:'Estado', html:x=>`<span class="bdg bdg-${x.estado==='En gestión' ? 'azul' : x.estado==='Pagada' ? 'menta' : 'gris'}">${esc(x.estado)}</span>`},
   ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
 }

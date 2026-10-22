@@ -58,6 +58,18 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Mi cartera, cuarta iteración: la tabla** (pedido de Mario).
+  - Cada fila va en una cajita tenue, separada, con un borde magenta muy suave; al pasar el mouse se resalta y se corre
+    un poco. Sigue siendo tablaX: ordena, filtra y descarga igual.
+  - Un solo tamaño de letra (13 px) en un gris medio; los nombres sin negrita. Columnas alineadas: el texto a la
+    izquierda y las cifras a la derecha.
+  - Un guion "—" donde no hay dato (159 en la demo); "$ 0" y "No tiene" en gris claro.
+  - **Acuerdo y promesa más claros** (Mario no entendía "sin promesa" ni "cumplido"):
+    - **Acuerdo (plan de cuotas):** No tiene · Al día (2 de 6 cuotas) · Con cuota vencida · Pagado completo ·
+      Incumplido.
+    - **Promesa (fecha de pago):** No tiene · Paga hoy · Por pagar (con la fecha) · Pagó · Pagó una parte · No pagó.
+  - Pruebas: filas de 38 px y asesor sin errores (49 clics).
+
 - **2026-10-21** · **Mi cartera, tercera iteración** (pedido de Mario).
   - **Letra de las cifras:** a Mario no le gustó JetBrains Mono (además, sus números anchos sacaban el saldo de la
     tarjeta). Ahora las cifras van en **Barlow** de ancho normal, de la familia de los títulos, con números de igual
