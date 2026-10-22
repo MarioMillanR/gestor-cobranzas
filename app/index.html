@@ -6776,8 +6776,12 @@ function valorCelda(x, tipo){
   if(typeof x === 'string'){ x = x.trim(); if(x === '' || x === '-') return ''; }
   if(tipo === 'fecha'){
     if(typeof x === 'number') return x > 1 && x < 2958466 ? serialIso(x) : {err:`fecha no válida (${x})`};
-    let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x); if(m) return fechaValida(m[3], m[2], m[1]) ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : {err:`fecha no válida (${x})`};
-    m = /^(\d{4})-(\d{2})-(\d{2})/.exec(x); if(m) return fechaValida(m[1], m[2], m[3]) ? m[0] : {err:`fecha no válida (${x})`};
+    /* formatos aceptados (Mario 2026-10-22): dd/mm/aaaa, dd-mm-aaaa, dd/mm/aa, aaaa-mm-dd y aaaa/mm/dd.
+       Con año de dos dígitos: hasta el año en curso es 20aa; si no, 19aa. */
+    let m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4}|\d{2})$/.exec(x);
+    if(m){ const a = m[3].length === 2 ? String((+m[3] <= HOY.getFullYear() % 100 ? 2000 : 1900) + +m[3]) : m[3];
+      return fechaValida(a, m[2], m[1]) ? `${a}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : {err:`fecha no válida (${x})`}; }
+    m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(x); if(m) return fechaValida(m[1], m[2], m[3]) ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : {err:`fecha no válida (${x})`};
     return {err:`fecha no válida (${x})`};
   }
   if(tipo === 'money' || tipo === 'num' || tipo === 'dec'){

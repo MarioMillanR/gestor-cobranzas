@@ -60,6 +60,18 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Más formatos de fecha en los cargues y publicación** (pedido de Mario).
+  - Los cargues de cartera, de novedades y de asignación leen dd/mm/aaaa, **dd-mm-aaaa**, **dd/mm/aa** (hasta el año
+    en curso es 20aa; si no, 19aa), aaaa-mm-dd, **aaaa/mm/dd** y la fecha de Excel.
+  - Siguen rechazando las fechas imposibles, como 31/02 o el mes 13.
+  - Probado con 14 casos y con la base maestra de ida y vuelta: 0 cambios, 0 errores.
+  - **Publicado** en el enlace privado (versión 37). Incluye todo lo de hoy:
+    - Mi dashboard con pantalla completa, Datos y detalle;
+    - promesas con sus estados y gracia;
+    - Excel con Total y tipo de documento;
+    - cargues de cartera y asignación;
+    - cédula del asesor.
+
 - **2026-10-22** · **Cargues de cartera nueva y de asignación, cédula del asesor y promesas con gracia** (aprobado por
   Mario).
   - **Promesas:** quedan incumplidas solo cuando pasan los 2 días hábiles de gracia después de la fecha prometida.
