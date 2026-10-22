@@ -1847,7 +1847,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -2253,6 +2253,53 @@ function completarGestionesDemo(){
     g.canalDemo = true; n++;
   }
   S.demoCanal = true; guardar();
+  return n;
+}
+
+/* ACUERDOS QUE FALTABAN EN LOS DATOS DE PRUEBA (2026-10-22, opción A aprobada por Mario).
+   El generador sembró gestiones "Acuerdo de pago total", "a cuotas" y "Abono" sin crear el acuerdo (404 de 408): la
+   ficha decía "acuerdo" y la pestaña Acuerdos salía vacía. Aquí se crea, una sola vez (S.demoAcuerdos, se guarda),
+   el acuerdo de la última de esas gestiones de prueba por obligación:
+   - modalidad según la gestión; plan desde la fecha de la gestión; descuento y cuotas como el generador original;
+   - los pagos que el cliente ya hizo después de esa fecha se asignan a las cuotas (no se toca ningún saldo ni pago);
+   - el estado sale de esos pagos y de la regla de vigencia de siempre (revisarVigencias).
+   No se crea si la obligación está pagada antes de la gestión, devuelta, en estado especial, o ya tiene un acuerdo
+   desde esa fecha. Solo toca gestiones de prueba (g.canalDemo): las de un usuario ya crean su acuerdo al guardarse. */
+function completarAcuerdosDemo(){
+  if(S.demoAcuerdos) return 0;
+  const MOD = {ACT:'TOTAL', ACC:'CUOTAS', ABO:'ABONO'}, red = (v, m=1000) => Math.round(v/m)*m;
+  const porOb = {};
+  for(const g of S.gestiones){ if(!MOD[g.tip] || !g.canalDemo) continue; if(!porOb[g.ob] || g.ts > porOb[g.ob].ts) porOb[g.ob] = g; }
+  let n = 0;
+  for(const [obId, g] of Object.entries(porOb)){
+    const o = ob(obId); if(!o || o.esp || o.estado==='DEVUELTA') continue;
+    if(acuerdosDe(obId).some(a=>a.ts >= g.ts - 3*DIA || a.estado==='VIGENTE')) continue;
+    const x = mulberry32(semilla('ac:' + obId)), ri = (a,b) => a + Math.floor(x()*(b-a+1)), f0 = iso(g.ts);
+    const pagos = (IX.pagDe[obId]||[]).filter(p=>p.fecha >= f0 && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const aplicados = sum(pagos.filter(p=>p.estado==='APLICADO'), p=>p.valor), pagado = sum(pagos, p=>p.valor);
+    if(obPagada(o) && !pagos.length) continue;                                  // ya estaba pagada antes de la gestión
+    const mod = MOD[g.tip], base = obPagada(o) ? pagado + (o.condonado||0) : o.saldo + aplicados;
+    if(!(base > 0)) continue;
+    let desc = 0, valor, nC = 1;
+    if(mod==='TOTAL'){ desc = ri(20, 45); valor = red(base*(1-desc/100)); }
+    else if(mod==='CUOTAS'){ desc = ri(8, 30); nC = [3,4,6,6,8,10,12][ri(0,6)]; valor = red(base*(1-desc/100)); }
+    else { valor = pagos.length ? pagos[0].valor : red(Math.max(150000, base*(.03 + x()*.07))); }
+    if(obPagada(o)){ valor = pagado; desc = Math.max(0, Math.round((1 - pagado/base)*100)); nC = mod==='CUOTAS' ? Math.max(1, pagos.length) : 1; }
+    else if(mod!=='ABONO') valor = Math.max(valor, pagado + red(base*.05));     // una obligación con saldo no queda con el acuerdo de pago total cumplido
+    const f1 = new Date(aFecha(f0).getTime() + ri(3, 10)*DIA), plan = [];
+    for(let k=0; k<nC; k++) plan.push({n:k+1, fecha:iso(new Date(f1.getTime() + k*30*DIA)), valor: k===nC-1 ? valor - red(valor/nC)*(nC-1) : red(valor/nC), pagado:0});
+    let resto = pagado, pi = 0;                                                 // los pagos ya hechos llenan las cuotas en orden
+    for(const c of plan){ const v = Math.min(resto, c.valor); c.pagado = v; resto -= v; if(v > 0 && pagos[pi]) c.pagoId = pagos[pi].id; if(c.pagado >= c.valor) pi = Math.min(pi+1, pagos.length-1); }
+    const {id, ref} = nuevoIdAcuerdo(), a = S.asig[obId];
+    const ac = {id, ref, ob:obId, ced:o.ced, ts:g.ts, u:g.u, casa:a?.casa, modalidad:mod, saldoBase:base, descPct:desc, valor, cuotas:plan,
+      estado: plan.every(c=>c.pagado >= c.valor) ? 'CUMPLIDO' : 'VIGENTE', origen:'POLITICA', aprobadoPor:g.u, correo:!!tit(o.ced)?.email, cuotasRompe:cfg().acuerdos.cuotasRompe, demo:true};
+    S.acuerdos.push(ac); pagos.forEach(p=>{ if(!p.acuerdo) p.acuerdo = id; });
+    if(ac.estado==='VIGENTE' && o.estado==='ACTIVA') o.estado = 'ACUERDO';
+    n++;
+  }
+  S.demoAcuerdos = true; indexar();
+  if(n) revisarVigencias();                                                    // el estado final antes de los bloques que dependen del acuerdo
+  guardar();
   return n;
 }
 
@@ -3254,7 +3301,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias();
+  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);

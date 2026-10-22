@@ -58,6 +58,26 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Acuerdos que faltaban en los datos de prueba** (opción A aprobada por Mario).
+  - `completarAcuerdosDemo()` en 02 crea una sola vez (`S.demoAcuerdos`) el acuerdo de las gestiones de prueba
+    tipificadas como acuerdo que no lo tenían: **310 acuerdos**, con documento, plan de cuotas y PDF, marcados con
+    `demo:true`. Las demás no aplicaban porque la obligación está en estado especial, devuelta, pagada antes o ya tiene
+    acuerdo.
+    - Modalidad según la gestión: 66 pago total, 132 a cuotas, 112 abono.
+    - Los pagos que el cliente ya hizo desde la fecha de la gestión llenan las cuotas.
+    - No se toca ningún saldo ni pago: el recaudo y la auditoría de saldos quedan iguales.
+  - Ya no queda ninguna gestión de acuerdo sin su acuerdo. Ejemplo: Carolina Ruiz Cárdenas, acuerdo de 3 cuotas, 0
+    pagadas.
+  - **Pruebas:**
+    - planes que suman bien;
+    - ninguna obligación con dos acuerdos vigentes;
+    - estabilidad al recargar (acuerdos, saldos y etapas judiciales iguales);
+    - ida y vuelta de la base en cero;
+    - 5 perfiles sin errores;
+    - almacenamiento de 4,15 millones de caracteres.
+  - **Duda para Mario y la directora:** con la regla actual (se rompe con 2 cuotas vencidas), un acuerdo de una sola
+    cuota (pago total o abono) nunca pasa a incumplido; quedan "vigentes con cuota vencida" (92 de los nuevos).
+
 - **2026-10-22** · **Notas de ayuda en los conceptos y hallazgo en los datos de prueba** (pedido de Mario).
   - Al pasar el mouse (o con el teclado) sobre un estado sale una nota corta que lo explica: `GLOSARIO` y `ayuda()` en
     01. La nota es de posición fija, así que no la recorta la tabla. Por ahora cubre:
