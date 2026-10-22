@@ -117,3 +117,22 @@ Estado: **entendido y registrado; no se ha programado nada.** Falta la propuesta
 - Estructura de los CSV de cada banco (la envía Mario).
 - La IA necesita conexión a un servicio de inteligencia artificial. En la demo, que hoy funciona sin internet, habría
   que simularla o usar la que ofrece el visor. En producción, una API. Decisión de Mario.
+
+## 4. Archivos que se cargan (complemento de Mario, 2026-10-22)
+
+- **Formatos flexibles:** todo cargue debe aceptar varios formatos, generalmente CSV o Excel. Aplica a los extractos de
+  pagos y a los demás archivos.
+- **Cargue de cartera:**
+  - **Primera etapa, sembrar la cartera:** el cliente entrega el archivo de cartera completo, con su estructura, y esos
+    son los datos que se suben y se muestran. Desde ahí, aplicar un pago afecta esos datos.
+  - **Cartera nueva:** llega con la misma estructura y se sube con un cargue normal. Agrega obligaciones y titulares
+    nuevos.
+  - Hoy el cargue de la base maestra (09) solo aplica novedades a obligaciones que ya existen, cruzando por
+    No. Operación. Las que no encuentra solo las reporta, no las crea.
+- **Cargue de asignación:**
+  - Un archivo aparte que dice a quién (casa o asesor) se asigna cada obligación.
+  - Por diseñar cuando se trabajen los módulos de gerente o director y de coordinador.
+  - Hoy existen el reparto a casas con regla y la reasignación masiva en pantalla, pero no por archivo.
+- **Siguiente paso anunciado por Mario:** pasar a los módulos de gerente y coordinador para definir cómo se hacen los
+  cargues de cartera y de asignación.
+

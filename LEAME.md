@@ -69,6 +69,11 @@ Una entrada por avance, la más reciente arriba.
       recaudo.
     - El Excel lleva la fila Total, con la aclaración de que no repite obligaciones.
     - El tipo de documento va en una columna aparte.
+  - **Complemento:**
+    - Los cargues aceptan CSV o Excel.
+    - Se siembra la cartera completa, y la cartera nueva llega con la misma estructura para crearse.
+    - Falta diseñar el cargue de asignación.
+    - Siguiente paso: los módulos de gerente y coordinador.
 
 - **2026-10-22** · **Ajustes de Mario a la pestaña Datos, promesas, observación y Excel.** Lo que se pudo entender de dos
   formas se le preguntó, y estas son sus respuestas.
