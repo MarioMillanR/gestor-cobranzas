@@ -347,7 +347,7 @@ function reenviarAcuerdo(ced){ const e = tit(ced)?.email;
 function panelPagos(ced, obs){
   const ps = obs.flatMap(o=>IX.pagDe[o.id]||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)), sops = S.soportes.filter(s=>s.ced===ced).sort((a,b)=>b.ts-a.ts);
   return `${tarjetaPromesas(ced)}<div class="g-21">${card('Pagos', `${num(ps.length)} pagos · ${money(sum(ps,p=>p.valor))}`, tablaX('pagosTit', [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'}, {k:'tipo', t:'Tipo'},
-      {k:'estado', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${f.estado==='APLICADO'?'Aplicado':({EN_TRANSITO:'En tránsito',RECHAZADO:'No llegó al banco'})[f.estado]||'Identificado'}</span>`}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
+      {k:'estado', t:'Estado', html:f=>{ const et = f.estado==='APLICADO'?'Aplicado':({EN_TRANSITO:'En tránsito',RECHAZADO:'No llegó al banco'})[f.estado]||'Identificado'; return `<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${ayuda(et, et)}</span>`; }}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
     ${card('Cargar soporte de pago', 'Plan B: el titular pagó por fuera de la pasarela', SES.rol==='admin' ? vacio('Tu perfil no carga soportes') : `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="spOb">${obs.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.banco)}</option>`).join('')}</select></div>
       <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>

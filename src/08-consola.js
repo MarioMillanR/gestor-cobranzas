@@ -184,8 +184,8 @@ function tablaCartera(){
     {k:'rango', t:'Rango sin gestión'},
     {k:'ultima', t:'Última gestión', html:x=>x.fUlt ? esc(x.ultima) : '<span class="vacio-g">—</span>'},
     {k:'fUlt', t:'Fecha última gestión', tipo:'fecha', txt:x=>x.fUlt ? fecha(x.fUlt) : '', val:x=>x.fUlt || 0, xl:x=>x.fUlt ? iso(x.fUlt) : '', html:x=>x.fUlt ? fecha(x.fUlt) : '<span class="vacio-g">—</span>'},
-    {k:'acuerdo', t:'Acuerdo (plan de cuotas)', html:x=>x.acuerdo==='No tiene' ? '<span class="vacio-g">No tiene</span>' : bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]) + (x.acuerdoTxt ? ` <span class="sub-g">${esc(x.acuerdoTxt)}</span>` : '')},
-    {k:'promesa', t:'Promesa (fecha de pago)', html:x=>x.promesa==='No tiene' ? '<span class="vacio-g">No tiene</span>' : bdg(x.promesa, COLOR_PROMESA[x.promesa]) + (x.promesaF ? ` <span class="sub-g">${fechaCorta(x.promesaF)}</span>` : '')},
+    {k:'acuerdo', t:'Acuerdo (plan de cuotas)', html:x=>x.acuerdo==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'acuerdo:No tiene') : ayuda(bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]), 'acuerdo:'+x.acuerdo) + (x.acuerdoTxt ? ` <span class="sub-g">${esc(x.acuerdoTxt)}</span>` : '')},
+    {k:'promesa', t:'Promesa (fecha de pago)', html:x=>x.promesa==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'promesa:No tiene') : ayuda(bdg(x.promesa, COLOR_PROMESA[x.promesa]), 'promesa:'+x.promesa) + (x.promesaF ? ` <span class="sub-g">${fechaCorta(x.promesaF)}</span>` : '')},
     {k:'estado', t:'Estado', html:x=>`<span class="bdg bdg-${x.estado==='En gestión' ? 'azul' : x.estado==='Pagada' ? 'menta' : 'gris'}">${esc(x.estado)}</span>`},
   ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
 }

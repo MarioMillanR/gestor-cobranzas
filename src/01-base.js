@@ -146,6 +146,44 @@ function animarCifras(raiz=document){
 }
 const cuenta = (v, fmt='money', extra='') => `<span data-cuenta="${v}" data-fmt="${fmt}" ${extra}>${fmt==='money'?money(v):fmt==='pct'?pct(v):num(v)}</span>`;
 
+/* ---------------------------------------------------------------- AYUDA DE CONCEPTOS (pedido de Mario 2026-10-22)
+   Al pasar el mouse (o tocar) sobre un estado sale una nota corta que lo explica, para que cualquiera entienda el
+   concepto. La nota se pinta afuera de la tabla (posición fija) para que no la recorte el desplazamiento. */
+const GLOSARIO = {
+  'Identificado':'El dinero ya entró a la cuenta de la empresa (se vio en el extracto del banco) y se cruzó con la obligación del cliente, pero todavía no se ha descontado del saldo. Recaudo lo aplica.',
+  'Aplicado':'El pago ya se descontó del saldo de la obligación y de la cuota del acuerdo, si tiene.',
+  'En tránsito':'Pago hecho por la pasarela con la referencia del acuerdo que todavía no aparece en la cuenta del banco. No se aplica hasta verlo en el extracto.',
+  'No llegó al banco':'Pago de la pasarela que nunca apareció en la cuenta del banco: se considera no pagado.',
+  'acuerdo:Al día':'Acuerdo de pago vigente sin cuotas vencidas sin pagar.',
+  'acuerdo:Con cuota vencida':'Acuerdo vigente con al menos una cuota cuya fecha ya pasó y no se pagó completa. Si se acumulan las cuotas que dice su documento, el acuerdo se rompe.',
+  'acuerdo:Pagado completo':'El cliente pagó todo lo acordado: el acuerdo se cumplió.',
+  'acuerdo:Incumplido':'El acuerdo se rompió porque el cliente dejó de pagar las cuotas que dice su documento.',
+  'acuerdo:No tiene':'La obligación no tiene acuerdo de pago (plan formal con documento: pago total, cuotas o abono).',
+  'promesa:Paga hoy':'El cliente prometió pagar hoy.',
+  'promesa:Por pagar':'Promesa con fecha futura: todavía está a tiempo.',
+  'promesa:Pagó':'Entró un pago por el valor prometido entre el día de la promesa y dos días hábiles después de la fecha prometida.',
+  'promesa:Pagó una parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
+  'promesa:No pagó':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
+  'promesa:No tiene':'El cliente no ha dado una promesa de pago (compromiso de palabra con fecha y valor).',
+};
+/** Envuelve un texto con su nota de ayuda, si el concepto está en el glosario. */
+const ayuda = (html, clave) => GLOSARIO[clave] ? `<span class="ayuda" tabindex="0" data-tip="${esc(GLOSARIO[clave])}">${html}</span>` : html;
+(()=>{
+  let tip = null;
+  const mostrar = el => { if(!tip){ tip = document.createElement('div'); tip.id = 'tipAyuda'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip); }
+    tip.textContent = el.dataset.tip; tip.classList.add('on');
+    const r = el.getBoundingClientRect(), w = Math.min(280, innerWidth - 16); tip.style.maxWidth = w + 'px';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(r.left + r.width/2 - tw/2, innerWidth - tw - 8)) + 'px';
+    tip.style.top = (r.top - th - 8 >= 8 ? r.top - th - 8 : r.bottom + 8) + 'px'; };
+  const ocultar = () => tip?.classList.remove('on');
+  document.addEventListener('mouseover', e=>{ const el = e.target.closest?.('[data-tip]'); if(el) mostrar(el); });
+  document.addEventListener('mouseout', e=>{ if(e.target.closest?.('[data-tip]')) ocultar(); });
+  document.addEventListener('focusin', e=>{ const el = e.target.closest?.('[data-tip]'); if(el) mostrar(el); });
+  document.addEventListener('focusout', ocultar);
+  addEventListener('scroll', ocultar, true);
+})();
+
 /* ---------------------------------------------------------------- descargas */
 const XL_TIPO = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 async function descargar(nombre, contenido, tipo){
