@@ -828,3 +828,28 @@ details.ant .mini{margin-top:3px}
 .dash-tit{font-family:var(--f-tit);font-weight:700;font-size:21px;color:var(--tit-gris);line-height:1.1}
 .dash-sel{margin-top:8px;padding:6px 10px;font-size:13px;max-width:220px}
 @media (max-width:760px){.dash-modos{grid-template-columns:1fr}}
+
+/* gráfica en pantalla completa con pestañas Gráfica y Datos, y detalle de cada cifra (pedido de Mario 2026-10-22) */
+.modal-velo:has(.modal.full){padding:14px}
+.modal.full{max-width:none;height:100%;max-height:none}
+.modal.full .modal-h{align-items:center;flex-wrap:wrap}
+.modal.full .modal-b{flex:1;display:flex;flex-direction:column;min-height:0}
+.modal.full .tx{flex:1;display:flex;flex-direction:column;min-height:0}
+.modal.full .tx-wrap{flex:1;max-height:none!important}
+.graf-tabs{margin:0;padding:2px}
+.graf-full{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:1280px;margin:0 auto;min-height:0}
+.graf-full svg.graf{max-height:calc(100vh - 230px)}
+.graf-full svg.graf[style*="max-width"]{max-width:min(440px,100%)!important}
+.graf-full .embudo{max-width:960px;width:100%;margin:0 auto}
+.graf-full .leyenda{justify-content:center;font-size:13.5px}
+.graf [onclick]{cursor:pointer}
+.graf rect[onclick]:hover, .graf .arco[onclick]:hover{opacity:.78}
+.leyenda span.click{cursor:pointer;border-radius:6px;padding:1px 4px;margin:-1px -4px}
+.leyenda span.click:hover{background:var(--sup3);color:var(--txt)}
+.graf-ayuda{display:flex;align-items:center;gap:5px;margin-top:8px;color:var(--suave)}
+.t-ic.t-ic-s{width:26px;height:26px;border-radius:8px}
+@media (max-width:760px){
+  .modal-velo:has(.modal.full){padding:0}
+  .modal.full{border-radius:0}
+  .modal.full .modal-h h3{font-size:21px}
+}

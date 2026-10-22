@@ -60,6 +60,30 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Pantalla completa, versión de datos y clic al detalle en Mi dashboard** (pedido de Mario,
+  diseño aprobado).
+  - **Decisión de Mario:** todos los perfiles tendrán su "Mi dashboard", cada uno con su contenido. Esta forma de ver
+    las gráficas es la general de todo el ecosistema. Se empezó por el del asesor; falta llevarla a los demás perfiles
+    y decidir los nombres del menú de dirección y coordinador.
+  - **Ampliar:** cada gráfica tiene el botón "Ampliar". Se abre en pantalla completa con dos pestañas:
+    - **Gráfica:** la misma gráfica, grande.
+    - **Datos:** la tabla con las cifras que la dibujan, con filtros tipo Excel, totales y descarga a Excel.
+  - **Clic al detalle:** al hacer clic en una tarjeta, una barra, una porción, un punto, la leyenda o una fila de
+    Datos, se abre en pantalla completa la lista de registros que forman ese número. Ejemplos: los pagos de un mes o de
+    un día, los acuerdos de abril, todas las gestiones "no contacto" del histórico, las promesas que no pagaron.
+  - **Navegación del detalle:**
+    - "Volver a la gráfica" regresa a la pestaña donde estaba.
+    - Cada fila abre el cliente; los acuerdos traen el botón "Ver acuerdo".
+  - **Cualquier mes abre su detalle:** antes solo el mes en curso abría las listas.
+  - **Antes del 16/09/2026** no hay gestiones una por una: el detalle lo avisa con el total del resumen mensual.
+  - **Cuadre probado:** cada lista suma igual que su cifra, porque sale de la misma función que dibuja la gráfica.
+    - Octubre: $ 61.380.000, 280 gestiones, 90 directos, 45 efectivos, 17 acuerdos y 19 promesas.
+    - Histórico: $ 495.764.000, 42 acuerdos y 202 "no contacto".
+  - **Pruebas:**
+    - En los cuatro modos (octubre, septiembre, mayo e histórico) se abrieron 269 clics de detalle y todas las
+      gráficas en pantalla completa y en Datos, sin errores.
+    - Auditoría: asesor con 56 clics y dirección con 225, sin errores; celular sin desbordes.
+
 - **2026-10-22** · **Propuesta comercial completa, solo por suscripción** (pedido de Mario: "como la de operaciones",
   con presentación del producto, costos y alternativas para el cliente; el aplicativo no se vende).
   - Carpeta nueva `02_propuesta/` con el mismo formato de `GESTOR OPERACIONES/02_salidas`:

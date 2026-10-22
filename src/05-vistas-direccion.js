@@ -332,9 +332,9 @@ const EST_PRO = [['cumplida','Pagó',COL.menta], ['parcial','Pagó una parte',CO
 /* tarjeta compacta con ícono animado (mismo estilo de Mi cartera) */
 const tileDash = (i, o) => `<div class="tile ${o.clase||''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''}>
   <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span><div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}</div></div>`;
-const leyenda = items => `<div class="leyenda">${items.map(([t, c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+const leyenda = items => `<div class="leyenda">${items.map(([t, c, on])=>`<span ${on?`class="click" role="button" tabindex="0" onclick="${on}"`:''}><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
 function donaConteo(datos, centro, vacio){ const d = datos.filter(x=>x.v > 0);
-  return d.length ? `${grafDona(d, centro, {fmt:v=>num(v)})}${leyenda(d.map(x=>[`${x.l} · ${num(x.v)}`, x.c]))}` : `<div class="vacio" style="padding:30px">${vacio}</div>`; }
+  return d.length ? `${grafDona(d, centro, {fmt:v=>num(v)})}${leyenda(d.map(x=>[`${x.l} · ${num(x.v)}`, x.c, x.onclick]))}` : `<div class="vacio" style="padding:30px">${vacio}</div>`; }
 function vistaMiDashboard(){
   const meses = mesesDashboard(SES.id), modo = R.dashModo === 'hist' ? 'hist' : 'mes';
   const mes = meses.includes(R.dashMes) ? R.dashMes : PER_ACTUAL;
@@ -358,72 +358,169 @@ function vistaMiDashboard(){
 }
 function dashMes(per){
   const u = SES.id, d = datosDashboard(u, per), actual = per === PER_ACTUAL, mt = metaAsesor(u);
-  const clic = (tipo) => actual ? `verIndicador('${tipo}','${u}','mes')` : '';
+  const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;   // cualquier mes abre su detalle (antes solo el mes en curso)
+  const CLIC = 'Clic en una barra o porción para ver el detalle';
   const pCont = d.gest ? d.dir/d.gest*100 : 0, pEf = d.efect !== null && d.dir ? d.efect/d.dir*100 : null, pr = d.proms || [];
   const tiles = `<div class="tiles">
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo de mi cartera', v:cuenta(d.rec), s: d.meta ? `${pct(d.rec/d.meta*100,0)} de la meta de ${money(d.meta)}` : 'Sin meta', click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(d.gest,'num'), s:`meta diaria ${num(mt.gestDia)}`, click:clic('gestiones')})}
-    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('directos')})}
-    ${tileDash(3, {c:'azul', ic:'diana', anim:'gira', tit:'Efectividad', v: pEf === null ? 'Sin dato' : `${pct(pEf)}`, s: pEf === null ? 'necesita el mes completo con detalle' : 'contactos efectivos sobre directos'})}
+    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('gestiones','directo')})}
+    ${tileDash(3, {c:'azul', ic:'diana', anim:'gira', tit:'Efectividad', v: pEf === null ? 'Sin dato' : `${pct(pEf)}`, s: pEf === null ? 'necesita el mes completo con detalle' : 'contactos efectivos sobre directos', click: pEf === null ? '' : clic('gestiones','efectivo')})}
     ${tileDash(4, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(d.acs.length,'num')} <small>${money(sum(d.acs, a=>a.valor))}</small>`, click:clic('acuerdos')})}
-    ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v: d.proms === null ? 'Sin dato' : `${cuenta(pr.length,'num')} <small>${money(sum(pr, p=>p.prometido))}</small>`, s: d.proms === null ? 'sin registro de promesas en este mes' : `${num(pr.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(pr.filter(p=>p.estado==='incumplida').length)} no pagaron`})}
+    ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v: d.proms === null ? 'Sin dato' : `${cuenta(pr.length,'num')} <small>${money(sum(pr, p=>p.prometido))}</small>`, s: d.proms === null ? 'sin registro de promesas en este mes' : `${num(pr.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(pr.filter(p=>p.estado==='incumplida').length)} no pagaron`, click: d.proms === null ? '' : clic('promesas')})}
   </div>`;
   const avisoParcial = d.parcial ? `<div class="alerta al-azul">${svg('info')}<div><b>Detalle parcial en ${mesNombre(per)}</b><p>El registro detallado de gestiones empieza el ${fecha(inicioDetalle())}. El total de gestiones y la contactabilidad salen del resumen mensual; las tipificaciones, las promesas y las gestiones por día cuentan solo desde esa fecha.</p></div></div>` : '';
-  if(!d.det) return tiles + `<div class="alerta al-azul">${svg('info')}<div><b>Sin detalle de gestiones para ${mesNombre(per)}</b><p>El registro detallado de gestiones empieza en septiembre de 2026. Para este mes se ven el recaudo y los acuerdos; las gestiones salen en el histórico como resumen.</p></div></div>` + dashAcuerdosRecaudo(d, per);
+  if(!d.det) return tiles + `<div class="alerta al-azul">${svg('info')}<div><b>Sin detalle de gestiones para ${mesNombre(per)}</b><p>El registro detallado de gestiones empieza en septiembre de 2026. Para este mes se ven el recaudo y los acuerdos; las gestiones salen en el histórico como resumen.</p></div></div>` + dashAcuerdosRecaudo(d, per, u);
   /* tipificaciones de contacto y resultados */
-  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:d.gs.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris}));
-  const res = Object.entries(agrupar(d.gs, g=>g.tip)).map(([k, l])=>({l:TIP[k]?.n || k, v:l.length, c:COL_CONTACTO[TIP[k]?.g] || COL.azul})).sort((a,b)=>b.v-a.v).slice(0, 8);
+  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:d.gs.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris, onclick:clic('gestiones','c:'+k)}));
+  const resT = Object.entries(agrupar(d.gs, g=>g.tip)).map(([k, l])=>({k, l:TIP[k]?.n || k, v:l.length, c:COL_CONTACTO[TIP[k]?.g] || COL.azul, onclick:clic('gestiones','t:'+k)})).sort((a,b)=>b.v-a.v), res = resT.slice(0, 8);
   /* gestiones por día */
   const [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), dias = [];
-  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, g = d.gs.filter(x=>iso(x.ts)===f); if(new Date(y, m-1, k).getDay()!==0) dias.push({l:String(k), v:g.length, v2:g.filter(esContactoDirecto).length}); }
+  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, g = d.gs.filter(x=>iso(x.ts)===f); if(new Date(y, m-1, k).getDay()!==0) dias.push({f, l:String(k), v:g.length, v2:g.filter(esContactoDirecto).length, onclick:clic('gestiones','dia:'+f), onclick2:clic('gestiones','directo|dia:'+f)}); }
   return tiles + avisoParcial + `<div class="grid2">
-    ${card('Tipificaciones de contacto', `Cómo terminaron mis ${num(d.gs.length)} gestiones con detalle`, donaConteo(porCont, `<b style="font-size:24px">${num(d.gs.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones'))}
-    ${card('Resultados más frecuentes', 'Las tipificaciones que más registré', res.length ? grafBarrasH(res, {fmt:v=>num(v)}) : vacio('Sin gestiones'))}
+    ${cardGraf('dm-tipif', 'Tipificaciones de contacto', `Cómo terminaron mis ${num(d.gs.length)} gestiones con detalle`, donaConteo(porCont, `<b style="font-size:24px">${num(d.gs.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones'),
+      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:CLIC, datos:datosConteo(porCont, 'Tipificación', 'Gestiones', d.gs.length, x=>x.onclick)})}
+    ${cardGraf('dm-result', 'Resultados más frecuentes', 'Las tipificaciones que más registré', res.length ? grafBarrasH(res, {fmt:v=>num(v)}) : vacio('Sin gestiones'),
+      {ic:'diana', anim:'gira', c:'menta', ayuda:'Clic en una barra para ver el detalle', datos:datosConteo(resT, 'Resultado', 'Gestiones', d.gs.length, x=>x.onclick)})}
   </div>
-  ${card('Gestiones por día', 'Total y contacto directo', `${grafBarras(dias, {alto:230, fmt:v=>num(v), mi:40})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`)}
-  ${dashAcuerdosRecaudo(d, per)}`;
+  ${cardGraf('dm-dias', 'Gestiones por día', 'Total y contacto directo', `${grafBarras(dias, {alto:230, fmt:v=>num(v), mi:40})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`,
+    {ic:'calendario', anim:'late', c:'azul', ayuda:'Clic en una barra para ver las gestiones de ese día',
+     datos:{cols:[{k:'f', t:'Día', tipo:'fecha'}, {k:'v', t:'Gestiones', num:1, tipo:'num'}, {k:'v2', t:'Contacto directo', num:1, tipo:'num'}, {k:'pc', t:'Contactabilidad', num:1, tipo:'pct'}],
+       filas:dias.map(x=>({...x, pc: x.v ? x.v2/x.v*100 : 0})), totales:['v','v2'], click:x=>x.onclick}})}
+  ${dashAcuerdosRecaudo(d, per, u)}`;
 }
-function dashAcuerdosRecaudo(d, per){
+function dashAcuerdosRecaudo(d, per, u){
   const actual = per === PER_ACTUAL, [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), fin = new Date(y, m, 0).getDate();
-  const porEst = Object.keys(COL_AC_DASH).map(e=>({l:e, v:d.acs.filter(a=>estadoAcDash(a)===e).length, c:COL_AC_DASH[e]}));
-  const porMod = [['TOTAL','Pago total'],['CUOTAS','A cuotas'],['ABONO','Abono']].map(([k, l], i)=>({l, v:d.acs.filter(a=>a.modalidad===k).length, c:SERIES[i], extra:money(sum(d.acs.filter(a=>a.modalidad===k), a=>a.valor))}));
-  const proms = EST_PRO.map(([k, l, c])=>({l, v:(d.proms||[]).filter(p=>p.estado===k).length, c}));
-  const acum = [], etq = []; let s = 0;
-  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`; s += sum(d.pagos.filter(p=>p.fecha===f), p=>p.valor); acum.push(s); etq.push(String(k)); }
+  const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;
+  const porEst = Object.keys(COL_AC_DASH).map(e=>{ const l = d.acs.filter(a=>estadoAcDash(a)===e); return {l:e, v:l.length, valor:sum(l, a=>a.valor), c:COL_AC_DASH[e], onclick:clic('acuerdos','e:'+e)}; });
+  const porMod = [['TOTAL','Pago total'],['CUOTAS','A cuotas'],['ABONO','Abono']].map(([k, l], i)=>{ const x = d.acs.filter(a=>a.modalidad===k); return {l, v:x.length, valor:sum(x, a=>a.valor), c:SERIES[i], extra:money(sum(x, a=>a.valor)), onclick:clic('acuerdos','m:'+k)}; });
+  const proms = EST_PRO.map(([k, l, c])=>{ const x = (d.proms||[]).filter(p=>p.estado===k); return {l, v:x.length, valor:sum(x, p=>p.prometido), c, onclick:clic('promesas','p:'+k)}; });
+  const acum = [], etq = [], filasRec = []; let s = 0;
+  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, dia = sum(d.pagos.filter(p=>p.fecha===f), p=>p.valor); s += dia; acum.push(s); etq.push(String(k));
+    filasRec.push({f, dia, acum:s, ritmo: d.meta ? Math.round(d.meta * k / fin) : null}); }
   const metaL = d.meta ? acum.map((_, i)=>Math.round(d.meta * (i+1) / fin)) : null;
+  const colsConteo = (et, n) => [{k:'l', t:et}, {k:'v', t:n, num:1, tipo:'num'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'pc', t:'Participación', num:1, tipo:'pct'}];
+  const filasConteo = l => { const t = sum(l, x=>x.v); return l.map(x=>({...x, pc: t ? x.v/t*100 : 0})); };
   return `<div class="grid3">
-    ${card('Acuerdos por estado', 'Cómo van hoy los acuerdos que logré en el mes', donaConteo(porEst, `<b style="font-size:24px">${num(d.acs.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos en el mes'))}
-    ${card('Acuerdos por modalidad', 'Cantidad y valor acordado', d.acs.length ? grafBarrasH(porMod, {fmt:v=>num(v)}) : vacio('Sin acuerdos en el mes'))}
-    ${card('Promesas de pago', 'Si el cliente pagó lo que prometió', donaConteo(proms, `<b style="font-size:24px">${num((d.proms||[]).length)}</b><div class="mini">promesas</div>`, d.det ? 'Sin promesas en el mes' : 'Sin registro de promesas en este mes'))}
+    ${cardGraf('dm-acest', 'Acuerdos por estado', 'Cómo van hoy los acuerdos que logré en el mes', donaConteo(porEst, `<b style="font-size:24px">${num(d.acs.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos en el mes'),
+      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:'Clic en una porción para ver los acuerdos', datos:{cols:colsConteo('Estado', 'Acuerdos'), filas:filasConteo(porEst), totales:['v','valor'], click:x=>x.onclick}})}
+    ${cardGraf('dm-acmod', 'Acuerdos por modalidad', 'Cantidad y valor acordado', d.acs.length ? grafBarrasH(porMod, {fmt:v=>num(v)}) : vacio('Sin acuerdos en el mes'),
+      {ic:'documento', anim:'late', c:'azul', ayuda:'Clic en una barra para ver los acuerdos', datos:{cols:colsConteo('Modalidad', 'Acuerdos'), filas:filasConteo(porMod), totales:['v','valor'], click:x=>x.onclick}})}
+    ${cardGraf('dm-prom', 'Promesas de pago', 'Si el cliente pagó lo que prometió', donaConteo(proms, `<b style="font-size:24px">${num((d.proms||[]).length)}</b><div class="mini">promesas</div>`, d.det ? 'Sin promesas en el mes' : 'Sin registro de promesas en este mes'),
+      {ic:'calendario', anim:'late', c:'marca', ayuda:'Clic en una porción para ver las promesas', datos: d.proms === null ? null : {cols:[{k:'l', t:'Estado'}, {k:'v', t:'Promesas', num:1, tipo:'num'}, {k:'valor', t:'Valor prometido', num:1, tipo:'money'}, {k:'pc', t:'Participación', num:1, tipo:'pct'}], filas:filasConteo(proms), totales:['v','valor'], click:x=>x.onclick}})}
   </div>
-  ${card('Recaudo acumulado del mes', d.meta ? `Frente al ritmo que pide la meta de ${money(d.meta)}` : 'Día a día', `${grafLineas([{nombre:'Recaudo', c:COL.menta, pts:acum, area:true, vivo:actual}, ...(metaL ? [{nombre:'Ritmo de la meta', c:COL.gris, pts:metaL, punteada:true}] : [])], etq, {alto:230})}${leyenda([['Recaudo acumulado', COL.menta], ...(metaL ? [['Ritmo de la meta', COL.gris]] : [])])}`)}`;
+  ${cardGraf('dm-recaudo', 'Recaudo acumulado del mes', d.meta ? `Frente al ritmo que pide la meta de ${money(d.meta)}` : 'Día a día', `${grafLineas([{nombre:'Recaudo', c:COL.menta, pts:acum, area:true, vivo:actual}, ...(metaL ? [{nombre:'Ritmo de la meta', c:COL.gris, pts:metaL, punteada:true}] : [])], etq, {alto:230, onclick:i=>clic('recaudo','dia:'+filasRec[i].f)})}${leyenda([['Recaudo acumulado', COL.menta], ...(metaL ? [['Ritmo de la meta', COL.gris]] : [])])}`,
+    {ic:'recaudo', anim:'moneda', c:'marca', ayuda:'Clic en un día para ver los pagos de ese día',
+     datos:{cols:[{k:'f', t:'Día', tipo:'fecha'}, {k:'dia', t:'Recaudo del día', num:1, tipo:'money'}, {k:'acum', t:'Acumulado', num:1, tipo:'money'}, ...(d.meta ? [{k:'ritmo', t:'Ritmo de la meta', num:1, tipo:'money'}] : [])],
+       filas:filasRec, totales:['dia'], click:x=>clic('recaudo','dia:'+x.f)}})}`;
+}
+/** Tabla de datos de una dona o de barras de conteo: categoría, cantidad y participación. */
+function datosConteo(l, et, n, tot, click){
+  return {cols:[{k:'l', t:et}, {k:'v', t:n, num:1, tipo:'num'}, {k:'pc', t:'Participación', num:1, tipo:'pct'}], filas:l.filter(x=>x.v > 0).map(x=>({...x, pc: tot ? x.v/tot*100 : 0})), totales:['v'], click};
+}
+function mesesEntre(desde, hasta){ const out = []; let [y, m] = desde.split('-').map(Number);
+  while(`${y}-${String(m).padStart(2,'0')}` <= hasta){ out.push(`${y}-${String(m).padStart(2,'0')}`); m++; if(m > 12){ m = 1; y++; } } return out; }
+
+/* ---------------------------------------------------------------- DETALLE DE MI DASHBOARD (pedido de Mario 2026-10-22)
+   Clic en una cifra, barra, porción, punto o fila de datos: la lista de los registros que forman ese número, en
+   pantalla completa. Sale de datosDashboard, la misma función que dibuja las gráficas, para que la lista cuadre siempre
+   con la cifra. tipo: recaudo | gestiones | acuerdos | promesas. filtro (varios con "|"): dia:AAAA-MM-DD · c:CONTACTO ·
+   t:TIPIFICACIÓN · directo · efectivo · e:Estado del acuerdo · m:MODALIDAD · cumplido · p:estado de la promesa · pagaron */
+const MOD_TXT = {TOTAL:'Pago total', CUOTAS:'A cuotas', ABONO:'Abono'}, BDG_AC_DASH = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'marca', 'Incumplido':'fucsia'};
+function detDash(tipo, quien, desde, hasta, filtro=''){
+  const ids = idsIndicador(quien), ds = mesesEntre(desde, hasta).flatMap(p=>ids.map(u=>datosDashboard(u, p)));
+  const fs = filtro ? filtro.split('|').map(x=>{ const i = x.indexOf(':'); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i+1)]; }) : [];
+  const f = k => fs.find(x=>x[0]===k)?.[1], tiene = k => fs.some(x=>x[0]===k), dia = f('dia');
+  const titular = {k:'nombre', t:'Titular', html:x=>`<b>${esc(x.nombre)}</b>`};
+  let titulo, ic, anim, c, cols, filas, tot = [], aviso = '', etq = [];
+  if(tipo === 'recaudo'){
+    titulo = 'Pagos que forman el recaudo'; ic = 'recaudo'; anim = 'moneda'; c = 'marca';
+    filas = ds.flatMap(d=>d.pagos).filter(p=>!dia || p.fecha===dia).map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced)?.nombre||'—', ob:p.ob, valor:p.valor, tipo:p.tipo||'—', canal:p.canal||'—',
+      estado: p.estado==='APLICADO' ? 'Aplicado' : 'Identificado', acuerdo:p.acuerdo||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+    cols = [{k:'fecha', t:'Fecha', tipo:'fecha'}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'tipo', t:'Tipo'}, {k:'canal', t:'Canal'},
+      {k:'estado', t:'Estado', html:x=>ayuda(esc(x.estado), x.estado)}, {k:'acuerdo', t:'Acuerdo'}];
+    tot = ['valor'];
+  } else if(tipo === 'gestiones'){
+    titulo = 'Gestiones'; ic = 'telefono'; anim = 'balanceo'; c = 'azul';
+    filas = ds.flatMap(d=>d.gs).filter(g=>(!dia || iso(g.ts)===dia) && (!tiene('c') || g.contacto===f('c')) && (!tiene('t') || g.tip===f('t'))
+        && (!tiene('directo') || esContactoDirecto(g)) && (!tiene('efectivo') || esEfectivo(g)))
+      .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced)?.nombre||'—', ob:g.ob, contacto:TIPIF[g.contacto]?.nombre||'—', res:TIP[g.tip]?.n||g.tip, canal:g.canal||'—', tel:g.tel||'—', nota:g.nota||''}))
+      .sort((a,b)=>b.ts-a.ts);
+    cols = [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'contacto', t:'Contacto'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'nota', t:'Observación'}];
+    if(tiene('c')) etq.push(TIPIF[f('c')]?.nombre); if(tiene('t')) etq.push(TIP[f('t')]?.n); if(tiene('directo')) etq.push('contacto directo'); if(tiene('efectivo')) etq.push('contacto efectivo');
+    const sinLista = ds.filter(d=>d.resumen || d.parcial || !d.det);
+    if(!dia && sinLista.length){ const ini = inicioDetalle();
+      aviso = `<div class="alerta al-azul">${svg('info')}<div><b>Registro una por una desde el ${ini ? fecha(ini) : '—'}</b><p>${sinLista.map(d=>`${mesNombre(d.per)}: ${num(tiene('directo') ? d.dir : d.gest)} ${tiene('directo') ? 'contactos directos' : 'gestiones'} en el resumen mensual`).join(' · ')}. De esos meses aquí se listan solo las gestiones registradas una por una.</p></div></div>`; }
+  } else if(tipo === 'acuerdos'){
+    titulo = 'Acuerdos de pago'; ic = 'acuerdo'; anim = 'flota'; c = 'menta';
+    filas = ds.flatMap(d=>d.acs).filter(a=>(!tiene('e') || estadoAcDash(a)===f('e')) && (!tiene('m') || a.modalidad===f('m')) && (!tiene('cumplido') || a.estado==='CUMPLIDO'))
+      .map(a=>{ const av = avanceAcuerdo(a); return {id:a.id, ts:a.ts, ced:a.ced, nombre:tit(a.ced)?.nombre||'—', ob:a.ob, modalidad:a.modalidad==='CUOTAS' ? `${a.cuotas.length} cuotas` : MOD_TXT[a.modalidad], valor:a.valor, pagado:sum(a.cuotas||[], q=>q.pagado||0), avance:av.texto, estado:estadoAcDash(a)}; })
+      .sort((a,b)=>b.ts-a.ts);
+    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
+      {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado)},
+      {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${x.id}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
+    tot = ['valor','pagado'];
+    if(tiene('e')) etq.push(f('e').toLowerCase()); if(tiene('m')) etq.push(MOD_TXT[f('m')]?.toLowerCase()); if(tiene('cumplido')) etq.push('pagados completos');
+  } else {
+    titulo = 'Promesas de pago'; ic = 'calendario'; anim = 'late'; c = 'marca';
+    const lab = Object.fromEntries(EST_PRO.map(([k, l])=>[k, l]));
+    filas = ds.flatMap(d=>d.proms||[]).filter(p=>(!tiene('p') || p.estado===f('p')) && (!tiene('pagaron') || p.estado==='cumplida' || p.estado==='parcial'))
+      .map(p=>({ts:p.g.ts, ced:p.g.ced, nombre:tit(p.g.ced)?.nombre||'—', ob:p.ob, prometido:p.prometido, fecha:p.fecha, pagado:p.pagado, estado:lab[p.estado]||p.estado})).sort((a,b)=>b.ts-a.ts);
+    cols = [{k:'ts', t:'Registrada', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
+      {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'estado', t:'Estado', html:x=>ayuda(esc(x.estado), 'promesa:'+x.estado)}];
+    tot = ['prometido','pagado'];
+    if(tiene('p')) etq.push(lab[f('p')]?.toLowerCase()); if(tiene('pagaron')) etq.push('que pagaron');
+    if(ds.some(d=>d.proms === null)) aviso = `<div class="alerta al-azul">${svg('info')}<div><b>Sin registro de promesas en parte del período</b><p>Las promesas existen desde el ${fecha(inicioDetalle())}, cuando empezó el registro de gestiones una por una.</p></div></div>`;
+  }
+  const periodo = dia ? fecha(dia) : desde === hasta ? mesNombre(desde) : `${mesNombre(desde)} a ${mesNombre(hasta)}`;
+  const volver = GRAF._abierta ? `<button class="btn btn-sec btn-sm" onclick="verGraf('${GRAF._abierta}','${GRAF[GRAF._abierta]?.pest||'graf'}')">${svg('atras')} Volver a la gráfica</button>` : '';
+  delete TX['det-dash'];
+  modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${anim}" style="--c:var(--${c})">${svg(ic, 22)}</span>
+      <div><h3>${titulo}${etq.filter(Boolean).length ? ' · ' + esc(etq.filter(Boolean).join(' · ')) : ''}</h3><p>${periodo} · ${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el cliente` : 'Sin registros'}</p></div></div>
+    <div class="fila" style="gap:10px;flex-wrap:nowrap">${volver}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
+    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {click:x=>`abrirDesdeIndicador('${x.ced}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
 }
 function dashHistorico(meses){
   const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
   const promsTodas = ds.flatMap(d=>d.proms||[]), acsTodos = ds.flatMap(d=>d.acs), gsTodas = ds.flatMap(d=>d.gs);
   const tot = {rec:sum(ds, d=>d.rec), acs:acsTodos.length, proms:promsTodas.length, gest:sum(ds, d=>d.gest)}, conResumen = ds.some(d=>d.resumen), inicio = inicioDetalle();
   const cumpl = acsTodos.filter(a=>a.estado==='CUMPLIDO').length, incum = acsTodos.filter(a=>a.estado==='INCUMPLIDO').length;
-  const desdeDet = meses.find(conDetalle);
+  const desdeDet = meses.find(conDetalle), de = meses[0], a = meses[meses.length-1];
+  const clic = (tipo, f='', d1=de, d2=a) => `detDash('${tipo}','${u}','${d1}','${d2}','${f}')`;
   const tiles = `<div class="tiles">
-    ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del período', v:cuenta(tot.rec), s:`${meses.length} ${meses.length===1 ? 'mes' : 'meses'} · promedio ${money(tot.rec/Math.max(1, meses.length))}`})}
-    ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(tot.gest,'num'), s: conResumen ? 'meses cerrados: resumen mensual' : 'con detalle'})}
-    ${tileDash(2, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(tot.acs,'num')} <small>${money(sum(acsTodos, a=>a.valor))}</small>`, s:`${num(cumpl)} pagados completos · ${num(incum)} incumplidos`})}
-    ${tileDash(3, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v:cuenta(tot.proms,'num'), s:`${num(promsTodas.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(promsTodas.filter(p=>p.estado==='incumplida').length)} no pagaron`})}
+    ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del período', v:cuenta(tot.rec), s:`${meses.length} ${meses.length===1 ? 'mes' : 'meses'} · promedio ${money(tot.rec/Math.max(1, meses.length))}`, click:clic('recaudo')})}
+    ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(tot.gest,'num'), s: conResumen ? 'meses cerrados: resumen mensual' : 'con detalle', click:clic('gestiones')})}
+    ${tileDash(2, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(tot.acs,'num')} <small>${money(sum(acsTodos, a=>a.valor))}</small>`, s:`${num(cumpl)} pagados completos · ${num(incum)} incumplidos`, click:clic('acuerdos')})}
+    ${tileDash(3, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v:cuenta(tot.proms,'num'), s:`${num(promsTodas.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(promsTodas.filter(p=>p.estado==='incumplida').length)} no pagaron`, click:clic('promesas')})}
   </div>`;
-  const recMes = ds.map((d, i)=>({l:etq[i], v:d.rec, v2:d.meta, tip:`${mesNombre(d.per)}<br><b>${money(d.rec)}</b>`, tip2:`Meta ${mesNombre(d.per)}<br><b>${money(d.meta)}</b>`}));
-  const acMes = ds.map((d, i)=>({l:etq[i], v:d.acs.length, v2:d.acs.filter(a=>a.estado==='CUMPLIDO').length, tip:`${mesNombre(d.per)}<br><b>${num(d.acs.length)}</b> acuerdos logrados`, tip2:`${mesNombre(d.per)}<br><b>${num(d.acs.filter(a=>a.estado==='CUMPLIDO').length)}</b> ya pagados completos`}));
-  const prMes = ds.map((d, i)=>({l:etq[i], v:(d.proms||[]).length, v2:(d.proms||[]).filter(p=>p.estado==='cumplida'||p.estado==='parcial').length}));
-  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:gsTodas.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris}));
-  const estAc = Object.keys(COL_AC_DASH).map(e=>({l:e, v:acsTodos.filter(a=>estadoAcDash(a)===e).length, c:COL_AC_DASH[e]}));
-  return tiles + `${card('Recaudo mensual', 'Lo que entró de mi cartera cada mes, frente a la meta', `${grafBarras(recMes, {alto:240})}${leyenda([['Recaudo', COL.menta], ['Meta', COL.azul]])}`)}
+  const recMes = ds.map((d, i)=>({l:etq[i], v:d.rec, v2:d.meta, tip:`${mesNombre(d.per)}<br><b>${money(d.rec)}</b>`, tip2:`Meta ${mesNombre(d.per)}<br><b>${money(d.meta)}</b>`, onclick:clic('recaudo','',d.per,d.per)}));
+  const acMes = ds.map((d, i)=>({l:etq[i], v:d.acs.length, v2:d.acs.filter(a=>a.estado==='CUMPLIDO').length, tip:`${mesNombre(d.per)}<br><b>${num(d.acs.length)}</b> acuerdos logrados`, tip2:`${mesNombre(d.per)}<br><b>${num(d.acs.filter(a=>a.estado==='CUMPLIDO').length)}</b> ya pagados completos`, onclick:clic('acuerdos','',d.per,d.per), onclick2:clic('acuerdos','cumplido',d.per,d.per)}));
+  const prMes = ds.map((d, i)=>({l:etq[i], v:(d.proms||[]).length, v2:(d.proms||[]).filter(p=>p.estado==='cumplida'||p.estado==='parcial').length, onclick:clic('promesas','',d.per,d.per), onclick2:clic('promesas','pagaron',d.per,d.per)}));
+  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:gsTodas.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris, onclick:clic('gestiones','c:'+k)}));
+  const estAc = Object.keys(COL_AC_DASH).map(e=>({l:e, v:acsTodos.filter(a=>estadoAcDash(a)===e).length, c:COL_AC_DASH[e], onclick:clic('acuerdos','e:'+e)}));
+  const porMes = (cols, filas, tot) => ({cols:[{k:'per', t:'Mes', txt:f=>mesNombre(f.per), val:f=>f.per}, ...cols], filas, totales:tot, click:f=>f.clic});
+  const CLICM = 'Clic en una barra para ver el detalle de ese mes';
+  return tiles + `${cardGraf('dh-recaudo', 'Recaudo mensual', 'Lo que entró de mi cartera cada mes, frente a la meta', `${grafBarras(recMes, {alto:240})}${leyenda([['Recaudo', COL.menta], ['Meta', COL.azul]])}`,
+    {ic:'recaudo', anim:'moneda', c:'marca', ayuda:'Clic en una barra para ver los pagos de ese mes',
+     datos:porMes([{k:'rec', t:'Recaudo', num:1, tipo:'money'}, {k:'meta', t:'Meta', num:1, tipo:'money'}, {k:'cumpl', t:'Cumplimiento', num:1, tipo:'pct'}], ds.map(d=>({per:d.per, rec:d.rec, meta:d.meta, cumpl: d.meta ? d.rec/d.meta*100 : 0, clic:clic('recaudo','',d.per,d.per)})), ['rec','meta'])})}
   <div class="grid2">
-    ${card('Acuerdos por mes', 'Logrados en el mes y cuántos de ellos ya están pagados completos', `${grafBarras(acMes, {alto:220, fmt:v=>num(v), mi:40})}${leyenda([['Acuerdos logrados', COL.menta], ['Pagados completos', COL.azul]])}`)}
-    ${card('Gestiones y contacto directo', conResumen ? 'Por mes · los meses cerrados salen del resumen mensual' : 'Por mes', `${grafLineas([{nombre:'Gestiones', c:COL.menta, pts:ds.map(d=>d.gest), area:true, vivo:true}, {nombre:'Contacto directo', c:COL.azul, pts:ds.map(d=>d.dir)}], etq, {alto:220, fmt:v=>num(v), mi:44})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`)}
+    ${cardGraf('dh-acuerdos', 'Acuerdos por mes', 'Logrados en el mes y cuántos de ellos ya están pagados completos', `${grafBarras(acMes, {alto:220, fmt:v=>num(v), mi:40})}${leyenda([['Acuerdos logrados', COL.menta], ['Pagados completos', COL.azul]])}`,
+      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:CLICM,
+       datos:porMes([{k:'n', t:'Acuerdos logrados', num:1, tipo:'num'}, {k:'cum', t:'Pagados completos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}],
+         ds.map(d=>({per:d.per, n:d.acs.length, cum:d.acs.filter(x=>x.estado==='CUMPLIDO').length, inc:d.acs.filter(x=>x.estado==='INCUMPLIDO').length, valor:sum(d.acs, x=>x.valor), clic:clic('acuerdos','',d.per,d.per)})), ['n','cum','inc','valor'])})}
+    ${cardGraf('dh-gestiones', 'Gestiones y contacto directo', conResumen ? 'Por mes · los meses cerrados salen del resumen mensual' : 'Por mes', `${grafLineas([{nombre:'Gestiones', c:COL.menta, pts:ds.map(d=>d.gest), area:true, vivo:true}, {nombre:'Contacto directo', c:COL.azul, pts:ds.map(d=>d.dir)}], etq, {alto:220, fmt:v=>num(v), mi:44, onclick:i=>clic('gestiones','',meses[i],meses[i])})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`,
+      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:'Clic en un mes para ver sus gestiones',
+       datos:porMes([{k:'gest', t:'Gestiones', num:1, tipo:'num'}, {k:'dir', t:'Contacto directo', num:1, tipo:'num'}, {k:'pc', t:'Contactabilidad', num:1, tipo:'pct'}, {k:'fuente', t:'Fuente'}],
+         ds.map(d=>({per:d.per, gest:d.gest, dir:d.dir, pc: d.gest ? d.dir/d.gest*100 : 0, fuente: d.resumen ? 'Resumen mensual' : 'Detalle', clic:clic('gestiones','',d.per,d.per)})), ['gest','dir'])})}
   </div>
   <div class="grid3">
-    ${card('Promesas por mes', desdeDet ? `Registradas y cuántas pagaron · registro desde el ${fecha(inicio)}` : 'Sin registro de promesas en el período', `${grafBarras(prMes, {alto:200, fmt:v=>num(v), mi:40})}${leyenda([['Promesas', COL.menta], ['Pagaron', COL.azul]])}`)}
-    ${card('Tipificaciones de contacto', desdeDet ? `Gestiones con detalle (registro desde el ${fecha(inicio)})` : 'Sin detalle en el período', donaConteo(porCont, `<b style="font-size:22px">${num(gsTodas.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones con detalle'))}
-    ${card('Acuerdos cumplidos e incumplidos', 'Estado de hoy de los acuerdos del período', donaConteo(estAc, `<b style="font-size:22px">${num(acsTodos.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos'))}
+    ${cardGraf('dh-promesas', 'Promesas por mes', desdeDet ? `Registradas y cuántas pagaron · registro desde el ${fecha(inicio)}` : 'Sin registro de promesas en el período', `${grafBarras(prMes, {alto:200, fmt:v=>num(v), mi:40})}${leyenda([['Promesas', COL.menta], ['Pagaron', COL.azul]])}`,
+      {ic:'calendario', anim:'late', c:'marca', ayuda:CLICM,
+       datos:porMes([{k:'v', t:'Promesas', num:1, tipo:'num'}, {k:'v2', t:'Pagaron', num:1, tipo:'num'}, {k:'reg', t:'Registro'}], ds.map((d, i)=>({per:d.per, v:prMes[i].v, v2:prMes[i].v2, reg: d.proms === null ? 'Sin registro' : d.parcial ? 'Parcial' : 'Completo', clic:clic('promesas','',d.per,d.per)})), ['v','v2'])})}
+    ${cardGraf('dh-tipif', 'Tipificaciones de contacto', desdeDet ? `Gestiones con detalle (registro desde el ${fecha(inicio)})` : 'Sin detalle en el período', donaConteo(porCont, `<b style="font-size:22px">${num(gsTodas.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones con detalle'),
+      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:'Clic en una porción para ver esas gestiones', datos:datosConteo(porCont, 'Tipificación', 'Gestiones', gsTodas.length, x=>x.onclick)})}
+    ${cardGraf('dh-acest', 'Acuerdos cumplidos e incumplidos', 'Estado de hoy de los acuerdos del período', donaConteo(estAc, `<b style="font-size:22px">${num(acsTodos.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos'),
+      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:'Clic en una porción para ver esos acuerdos', datos:datosConteo(estAc, 'Estado', 'Acuerdos', acsTodos.length, x=>x.onclick)})}
   </div>`;
 }
 

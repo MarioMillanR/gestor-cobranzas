@@ -195,6 +195,18 @@ acuerdo y promesa con palabras simples ("No tiene", "Al día · 2 de 6 cuotas", 
 vuelve a la tabla. Umbrales de días sin gestión: `SIN_GESTION_AVISO` 15 y `SIN_GESTION_ALERTA` 30 (supuesto). El
 coordinador sigue como antes.
 
+**Gráficas en pantalla completa, con datos y detalle** (2026-10-22, decisión de Mario: forma GENERAL de todos los
+"Mi dashboard" del ecosistema; cada perfil tendrá el suyo con contenido distinto):
+- Toda gráfica de dashboard se arma con `cardGraf(id, titulo, sub, cuerpo, {ic, anim, c, ayuda, datos:{cols, filas, totales, click}})`
+  (`01-base.js`). Agrega el botón "Ampliar" y el ícono animado del título.
+- `verGraf(id, 'graf'|'datos')` abre la ventana `modal(..., 'full')` con las pestañas Gráfica y Datos (`tablaX` con
+  `sinFull`).
+- Barras, porciones, puntos y leyenda aceptan `onclick`: `d.onclick`/`d.onclick2` en `grafBarras`, `d.onclick` en
+  `grafDona`, `opts.onclick(i)` en `grafLineas`, y el tercer elemento en `leyenda`.
+- El detalle del asesor es `detDash(tipo, quien, desde, hasta, filtro)` en `05-vistas-direccion.js`. Sale de
+  `datosDashboard` para cuadrar siempre con la cifra.
+- "Volver a la gráfica" usa `GRAF._abierta`, que `cerrarModal` limpia.
+
 **Mi dashboard del asesor** (2026-10-22, en `05-vistas-direccion.js`; el menú "Mi productividad" pasó a "Mi dashboard"):
 `vistaMiDashboard` con dos modos, el mes (`dashMes`, `R.dashMes`) y el histórico (`dashHistorico`, `R.dashDesde`/`R.dashHasta`).
 Las cifras salen de `datosDashboard(uId, per)`. Total de gestiones y directos: `S.prodHist` en los meses cerrados (igual

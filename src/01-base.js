@@ -117,7 +117,7 @@ function modal(html, clase=''){
   setTimeout(()=>$('.modal input:not([type=hidden]), .modal select, .modal textarea', v)?.focus(), 60);
   animarCifras(v);
 }
-function cerrarModal(){ const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
+function cerrarModal(){ GRAF._abierta = null; const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
 document.addEventListener('mousedown', e=>{ if(e.target.id==='modal') cerrarModal(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on') && !$('#txPop.on')) cerrarModal(); });
 
@@ -315,7 +315,7 @@ function txCuerpo(id){
   <div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
     <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
     <button class="btn btn-sec btn-xs" onclick="txDescargar('${id}')">${svg('descargar')} Excel</button>
-    <button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button></div></div>
+    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>
   <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
   <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
@@ -424,8 +424,8 @@ function grafBarras(datos, opts={}){
   const guias = [0,.25,.5,.75,1].map(p=>`<line class="guia" x1="${mi}" x2="${W-md}" y1="${y(max*p)}" y2="${y(max*p)}"/><text x="${mi-8}" y="${y(max*p)+3}" text-anchor="end">${fmt(max*p)}</text>`).join('');
   const dos = datos.some(d=>d.v2!==undefined), g = dos ? bw*.62 : bw*.6;
   const barras = datos.map((d,i)=>{ const x = mi + i*bw + (bw-g)/2, w = dos ? g/2 - 2 : g;
-    const b1 = `<rect class="barra-v" style="--i:${i}" x="${x}" y="${y(d.v)}" width="${w}" height="${Math.max(0,ih-(y(d.v)-ms))}" rx="3" fill="${d.c||SERIES[0]}" ${tipAttr(d.tip || `${d.l}<br><b>${fmt(d.v)}</b>`)}/>`;
-    const b2 = dos ? `<rect class="barra-v" style="--i:${i+.5}" x="${x+w+4}" y="${y(d.v2)}" width="${w}" height="${Math.max(0,ih-(y(d.v2)-ms))}" rx="3" fill="${opts.c2||SERIES[1]}" ${tipAttr(d.tip2 || `${d.l}<br><b>${fmt(d.v2)}</b>`)}/>` : '';
+    const b1 = `<rect class="barra-v" style="--i:${i}" x="${x}" y="${y(d.v)}" width="${w}" height="${Math.max(0,ih-(y(d.v)-ms))}" rx="3" fill="${d.c||SERIES[0]}" ${tipAttr(d.tip || `${d.l}<br><b>${fmt(d.v)}</b>`)}${d.onclick?` onclick="${d.onclick}"`:''}/>`;
+    const b2 = dos ? `<rect class="barra-v" style="--i:${i+.5}" x="${x+w+4}" y="${y(d.v2)}" width="${w}" height="${Math.max(0,ih-(y(d.v2)-ms))}" rx="3" fill="${opts.c2||SERIES[1]}" ${tipAttr(d.tip2 || `${d.l}<br><b>${fmt(d.v2)}</b>`)}${d.onclick2||d.onclick?` onclick="${d.onclick2||d.onclick}"`:''}/>` : '';
     return b1 + b2 + `<text class="etq" style="--i:${i}" x="${mi+i*bw+bw/2}" y="${H-10}" text-anchor="middle">${esc(d.l)}</text>`; }).join('');
   return `<svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${barras}</svg>`;
 }
@@ -458,14 +458,14 @@ function grafLineas(series, etiquetas, opts={}){
       + (s.vivo ? `<circle class="pto pto-vivo" style="--d:${k*.3+1.9}s" cx="${ult[0]}" cy="${ult[1]}" r="4" fill="${s.c}"/>` : '');
   }).join('');
   /* zonas invisibles para el tooltip por punto */
-  const zonas = etiquetas.map((e,i)=>`<rect class="hover-zona" x="${x(i)-iw/(2*Math.max(n-1,1))}" y="${ms}" width="${iw/Math.max(n-1,1)}" height="${ih}" ${tipAttr(`<span class="mini">${esc(e)}</span>`+series.filter(s=>s.pts[i]!==null&&s.pts[i]!==undefined).map(s=>`<br><span style="color:${s.c}">●</span> ${esc(s.nombre)}: <b>${fmt(s.pts[i])}</b>`).join(''))}/>`).join('');
+  const zonas = etiquetas.map((e,i)=>`<rect class="hover-zona" x="${x(i)-iw/(2*Math.max(n-1,1))}" y="${ms}" width="${iw/Math.max(n-1,1)}" height="${ih}" ${tipAttr(`<span class="mini">${esc(e)}</span>`+series.filter(s=>s.pts[i]!==null&&s.pts[i]!==undefined).map(s=>`<br><span style="color:${s.c}">●</span> ${esc(s.nombre)}: <b>${fmt(s.pts[i])}</b>`).join(''))}${opts.onclick?` onclick="${opts.onclick(i)}"`:''}/>`).join('');
   return `<svg class="graf" viewBox="0 0 ${W} ${H}">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${lineas}${etq}${zonas}</svg>`;
 }
 
 /** Dona. datos: [{l, v, c}] · centro: html */
 function grafDona(datos, centro='', opts={}){
   const R = 70, C = 2*Math.PI*R, tot = sum(datos, d=>d.v) || 1, grosor = opts.grosor || 20; let acc = 0;
-  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(`${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}/>`; acc += a; return s; }).join('');
+  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(`${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}${d.onclick?` onclick="${d.onclick}"`:''}/>`; acc += a; return s; }).join('');
   return `<svg class="graf" viewBox="0 0 200 200" style="max-width:${opts.max||220}px;margin:0 auto"><circle cx="100" cy="100" r="${R}" fill="none" stroke="${COL.linea}" stroke-width="${grosor}" opacity=".5"/>${arcos}
     <foreignObject x="30" y="62" width="140" height="76"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-family:var(--f-dato);color:var(--txt)">${centro}</div></foreignObject></svg>`;
 }
@@ -503,6 +503,31 @@ function kpi(i, ante, valorHtml, sub='', o={}){
     ${o.ic?`<div class="ic">${svg(o.ic)}</div>`:''}<div class="ante">${ante}</div><div class="v ${o.grande?'grande':''}">${valorHtml}</div>${sub?`<div class="s">${sub}</div>`:''}<div class="barra-k" style="--w:${o.w??100}%"></div></div>`;
 }
 const card = (titulo, sub, cuerpo, o={}) => `<div class="card ${o.clase||''}" ${o.id?`id="${o.id}"`:''}><div class="card-h"><div><h2>${titulo}</h2>${sub?`<p>${sub}</p>`:''}</div>${o.acc?`<div class="fila" style="gap:6px">${o.acc}</div>`:''}</div><div class="card-b ${o.flush?'flush':''}">${cuerpo}</div></div>`;
+/* ---------------------------------------------------------------- GRÁFICA EN PANTALLA COMPLETA (pedido de Mario 2026-10-22)
+   Forma general de TODOS los "Mi dashboard" del ecosistema (cada perfil con su contenido): cada gráfica se abre en
+   pantalla completa con dos pestañas, "Gráfica" y "Datos" (la tabla con las cifras que la dibujan, con filtros y Excel).
+   Clic en una barra, una porción, un punto o una fila de datos abre el detalle de los registros que forman ese número.
+   cardGraf(id, titulo, sub, cuerpo, {ic, anim, c, ayuda, datos:{cols, filas, totales, click}}) */
+const GRAF = {_abierta:null};
+function cardGraf(id, titulo, sub, cuerpo, o={}){
+  GRAF[id] = {titulo, sub, cuerpo, ...o}; delete TX['graf-'+id];               // al repintar, la tabla de datos arranca sin filtros
+  const acc = `<button class="btn btn-sec btn-xs" onclick="verGraf('${id}')" aria-label="Pantalla completa">${svg('ampliar')} Ampliar</button>`;
+  const tit = `<span class="fila" style="gap:8px;flex-wrap:nowrap"><span class="t-ic t-${o.anim||'late'} t-ic-s" style="--c:var(--${o.c||'marca'})">${svg(o.ic||'productividad', 15)}</span>${titulo}</span>`;
+  return card(tit, sub, cuerpo + (o.ayuda ? `<div class="mini graf-ayuda">${svg('info', 12)} ${o.ayuda}</div>` : ''), {...o, acc:(o.acc||'') + acc});
+}
+function verGraf(id, pest){
+  const g = GRAF[id]; if(!g) return;
+  g.pest = pest || 'graf'; GRAF._abierta = id;
+  const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${id}','${k}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
+  const d = g.datos;
+  const cuerpo = g.pest === 'datos'
+    ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, click:d.click, sinFull:1}) : vacio('Sin datos para esta gráfica'))
+    : `<div class="graf-full">${g.cuerpo}</div>`;
+  modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${g.anim||'late'}" style="--c:var(--${g.c||'marca'})">${svg(g.ic||'productividad', 22)}</span>
+      <div><h3>${g.titulo}</h3><p>${g.sub||''}${g.ayuda ? ` · ${g.ayuda}` : ''}</p></div></div>
+    <div class="fila" style="gap:10px;flex-wrap:nowrap">${tabs}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
+    <div class="modal-b">${cuerpo}</div>`, 'full');
+}
 const vacio = (t, s='') => `<div class="vacio">${svg('info',34)}<div><b>${esc(t)}</b></div>${s?`<div class="mini">${esc(s)}</div>`:''}</div>`;
 const barra = (p, c='var(--menta)', d=.2) => `<div class="barra"><i style="--w:${clamp(p,0,100)}%;--c:${c};--d:${d}s"></i></div>`;
 const varPct = (v, invertir=false) => { const bueno = invertir ? v<=0 : v>=0; return `<span class="var ${bueno?'up':'down'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))}</span>`; };
