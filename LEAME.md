@@ -95,6 +95,7 @@ Una entrada por avance, la más reciente arriba.
     - **Filtros:** al buscar se marcan solos los resultados (como en Excel); una búsqueda sin resultados y Aceptar
       deja el filtro como estaba, también en las columnas de fecha.
     - Probado: asesor 49 clics sin errores, celular sin desbordes en mes con detalle, mes sin detalle e histórico.
+  - **Publicado** en el enlace privado (versión 36): acuerdos de prueba, filtro de fechas tipo Excel y Mi dashboard.
 
 - **2026-10-22** · **Filtro de fechas como en Excel en todas las tablas** (pedido de Mario: las fechas filtraban como
   texto y no se podía escoger un día).
