@@ -262,7 +262,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 /* tablas */
 .tbl-wrap{overflow:auto}
 table.t{width:100%;border-collapse:collapse;font-size:13px}
-table.t th{text-align:left;font-family:var(--f-tit);font-weight:500;text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--suave);
+table.t th{text-align:left;font-family:var(--f-tit);font-weight:700;text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;color:var(--tit-gris);background:var(--sup2);
   padding:9px 12px;border-bottom:1px solid var(--linea);position:sticky;top:0;background:var(--sup);z-index:1;white-space:nowrap}
 table.t td{padding:9px 12px;border-bottom:1px solid var(--linea-s);white-space:nowrap;vertical-align:middle}
 table.t tr.click{cursor:pointer}
@@ -329,12 +329,15 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .tl-it p{font-size:12.5px;color:var(--txt2);margin-top:2px}
 
 /* pestañas */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--linea);margin-bottom:18px;overflow-x:auto}
-.tab{padding:10px 14px;font-size:13.5px;color:var(--suave);position:relative;white-space:nowrap}
-.tab:hover{color:var(--txt)}
-.tab.on{color:var(--txt)}
-.tab.on::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;background:var(--marca);border-radius:2px;animation:llenarX .35s var(--curva);transform-origin:left}
-.tab .cnt{font-family:var(--f-dato);font-size:10.5px;margin-left:5px;color:var(--suave)}
+.tabs{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto;padding:2px 2px 6px}   /* pestañas en cajitas (pedido de Mario 2026-10-22) */
+.tab{padding:8px 14px;font-size:14px;font-weight:600;color:var(--tit-gris);position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;
+  background:var(--sup);border:1px solid var(--linea);border-radius:11px;transition:border-color var(--t-rapida),transform var(--t-rapida),box-shadow var(--t-rapida)}
+.tab:hover{border-color:color-mix(in srgb,var(--marca) 35%,var(--linea));transform:translateY(-1px)}
+.tab.on{color:var(--marca);background:var(--marca-bg);border-color:var(--marca);box-shadow:0 3px 10px color-mix(in srgb,var(--marca) 16%,transparent)}
+.tab-ic{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--marca) 10%,transparent);color:var(--marca)}
+.tab.on .tab-ic{background:var(--marca);color:var(--sobre)}
+.tab .cnt{font-family:var(--f-dato);font-size:12px;font-weight:600;background:var(--sup3);color:var(--tit-gris);padding:1px 8px;border-radius:20px}
+.tab.on .cnt{background:var(--marca);color:var(--sobre)}
 
 /* detalle (definiciones) */
 .dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
@@ -4476,7 +4479,8 @@ VISTAS.acuerdos = function(){
     {k:'vencidas', t:'Cuotas vencidas', num:1, tipo:'num', html:f=>f.vencidas?`<b class="neg">${num(f.vencidas)}</b>`:'<span class="mini">0</span>'},
     {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estadoC}">${esc(f.estadoN)}</span>`},
     {k:'origenN', t:'Origen'}, {k:'casaN', t:'Casa'}, {k:'asesorN', t:'Asesor'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
-    {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''}],
+    {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''},
+    {k:'doc', t:'Documento', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${f.id}')">${svg('documento')} Ver acuerdo</button>`}],
     lista.map(a=>{ const pc = proximaCuota(a), av = avanceAcuerdo(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
       ob:a.ob, banco:ob(a.ob)?.banco||'', cuota:(pc || a.cuotas[0]).valor, avanceN:av.texto, pagas:av.pagas, total:av.total, vencidas: a.estado==='CUMPLIDO' ? 0 : av.vencidas, estadoN:estadoAcuerdoTxt(a), estadoC:colEstadoAcuerdo(a), orden:a.estado==='VIGENTE' ? (av.vencidas ? 0 : 1) : a.estado==='INCUMPLIDO' ? 2 : 3,
       origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null}; })
@@ -5132,14 +5136,16 @@ function fichaCentro(ced){
 
   <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
+      const aDoc = ac || acuerdosDe(o.id).slice().sort((x,y)=>y.ts-x.ts)[0];   // el documento del acuerdo vigente o del último
       return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${o.id}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
-      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
+      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}${aDoc ? `<div><button class="btn-link" onclick="verDocAcuerdo('${aDoc.id}')">Ver acuerdo</button></div>` : ''}</td>
 </tr>`; }).join('')}</tbody></table></div>
 </div></div>
 
-  <div class="tabs">${tabs.map(([k,tt])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${tt}</button>`).join('')}</div>
+  <div class="tabs">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
+    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()"><span class="tab-ic t-${ICO_TAB[k]?.[1]||'flota'}">${svg(ICO_TAB[k]?.[0]||'info', 15)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
   ${cuerpo}`;
 }
 
@@ -5664,6 +5670,8 @@ function cierreDe(ced){
   return {guion:g.id, hechos:ok.length, total:g.cierre.length, faltan:g.cierre.filter((x,i)=>!ok.includes(i))};
 }
 
+/* íconos animados de las pestañas de la ficha (2026-10-22) */
+const ICO_TAB = {historial:['reloj','gira'], acuerdos:['acuerdo','flota'], pagos:['recaudo','moneda'], contacto:['comite','late'], docs:['documento','flota']};
 /* ventana emergente con el detalle de una obligación (2026-10-22) */
 const ICO_GRUPO = {'Compra':['cartera','flota','mod-cartera'], 'Crédito original':['banco','late','azul'], 'Deuda':['recaudo','moneda','marca'], 'Mora':['reloj','gira','fucsia'],
   'Proceso judicial':['balanza','balanceo','azul'], 'Cesión y centrales de riesgo':['escudo','late','menta'], 'Pagaré y garantías':['documento','flota','marca'], 'Pagaduría (libranza)':['casa','flota','mod-cartera']};

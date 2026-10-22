@@ -93,6 +93,8 @@ trivial: poner `[trivial]` en su mensaje.
     barra del título.
   - El logo de DATAMARK360 no cambia: es la marca del producto. El nombre y el logo del cliente no se muestran.
 - **Títulos grandes, en negrilla y en gris** (`--tit-gris`, pedido de Mario 2026-10-22) en toda el área clara.
+- **Pestañas en cajitas** (`.tab` con borde y fondo; la activa en magenta; en la ficha con ícono animado `ICO_TAB`) y
+  **títulos de tabla** de 12,5 px en negrilla y en gris sobre una franja suave (2026-10-22).
 - **Tipografía**: Barlow Condensed (títulos), **Poppins (texto)** y **Barlow (cifras, con números de igual ancho)**. Pedidos de
   Mario del 2026-10-21; antes eran Inter y JetBrains Mono, que a Mario no le gustaron. Positivo = verde,
   negativo = rojo. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en la letra del texto (Poppins): las cifras van en Barlow.

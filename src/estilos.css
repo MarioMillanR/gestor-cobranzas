@@ -242,7 +242,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 /* tablas */
 .tbl-wrap{overflow:auto}
 table.t{width:100%;border-collapse:collapse;font-size:13px}
-table.t th{text-align:left;font-family:var(--f-tit);font-weight:500;text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;color:var(--suave);
+table.t th{text-align:left;font-family:var(--f-tit);font-weight:700;text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;color:var(--tit-gris);background:var(--sup2);
   padding:9px 12px;border-bottom:1px solid var(--linea);position:sticky;top:0;background:var(--sup);z-index:1;white-space:nowrap}
 table.t td{padding:9px 12px;border-bottom:1px solid var(--linea-s);white-space:nowrap;vertical-align:middle}
 table.t tr.click{cursor:pointer}
@@ -309,12 +309,15 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .tl-it p{font-size:12.5px;color:var(--txt2);margin-top:2px}
 
 /* pestañas */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--linea);margin-bottom:18px;overflow-x:auto}
-.tab{padding:10px 14px;font-size:13.5px;color:var(--suave);position:relative;white-space:nowrap}
-.tab:hover{color:var(--txt)}
-.tab.on{color:var(--txt)}
-.tab.on::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;background:var(--marca);border-radius:2px;animation:llenarX .35s var(--curva);transform-origin:left}
-.tab .cnt{font-family:var(--f-dato);font-size:10.5px;margin-left:5px;color:var(--suave)}
+.tabs{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto;padding:2px 2px 6px}   /* pestañas en cajitas (pedido de Mario 2026-10-22) */
+.tab{padding:8px 14px;font-size:14px;font-weight:600;color:var(--tit-gris);position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;
+  background:var(--sup);border:1px solid var(--linea);border-radius:11px;transition:border-color var(--t-rapida),transform var(--t-rapida),box-shadow var(--t-rapida)}
+.tab:hover{border-color:color-mix(in srgb,var(--marca) 35%,var(--linea));transform:translateY(-1px)}
+.tab.on{color:var(--marca);background:var(--marca-bg);border-color:var(--marca);box-shadow:0 3px 10px color-mix(in srgb,var(--marca) 16%,transparent)}
+.tab-ic{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--marca) 10%,transparent);color:var(--marca)}
+.tab.on .tab-ic{background:var(--marca);color:var(--sobre)}
+.tab .cnt{font-family:var(--f-dato);font-size:12px;font-weight:600;background:var(--sup3);color:var(--tit-gris);padding:1px 8px;border-radius:20px}
+.tab.on .cnt{background:var(--marca);color:var(--sobre)}
 
 /* detalle (definiciones) */
 .dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}

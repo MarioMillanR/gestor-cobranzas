@@ -58,6 +58,21 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Pestañas en cajitas, títulos de tabla resaltados y documento del acuerdo a la vista** (pedido de
+  Mario).
+  - **Documento del acuerdo.** Ya existía (ficha → pestaña Acuerdos → "Ver acuerdo", con PDF y reenvío), pero Mario no
+    lo encontraba. Ahora también:
+    - la tabla de "Mis acuerdos" tiene una columna "Documento" con el botón "Ver acuerdo";
+    - en la ficha, debajo del estado de la obligación, hay un enlace "Ver acuerdo".
+  - **Pestañas en todo el aplicativo como cajitas:** borde, fondo y título gris en negrilla; la activa en magenta y con
+    sombra suave. En la ficha llevan ícono animado (histórico, acuerdos, pagos, terceros, documentos) y el número en
+    una burbuja.
+  - **Títulos de todas las tablas:** 12,5 px en negrilla y en gris sobre una franja suave (antes eran 10,5 px y claros).
+  - Pruebas:
+    - el documento abre desde la ficha con PDF;
+    - asesor (50 clics) y dirección (276) sin errores;
+    - celular sin desbordes en todas las pantallas de dirección y en la ficha.
+
 - **2026-10-22** · **Detalle de la obligación en ventana emergente y títulos en gris** (pedido de Mario).
   - "Ver detalle" en la tabla de obligaciones de la ficha abre una ventana emergente (`abrirDetalleOb`). Antes se
     desplegaba debajo de la tabla.
