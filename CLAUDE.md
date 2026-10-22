@@ -115,7 +115,7 @@ trivial: poner `[trivial]` en su mensaje.
   **Toda columna de fecha lleva `tipo:'fecha'` o `'fechahora'`**: así ordena como fecha, sale como fecha en el Excel y su filtro es
   el árbol año → mes → día de Excel (`arbolFechas` en 01, 2026-10-22).
   **Toda tabla de titulares lleva la cédula** (pedido de Mario 2026-10-18): `conCedula` en `tablaX` la agrega sola si
-  las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. Siempre como texto. Paz y salvos
+  las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. En el Excel sale como número (pedido de Mario 2026-10-22: todo texto de solo dígitos va como número); un documento con letras o cero inicial sigue como texto. Paz y salvos
   también es `tablaX` (antes era una lista).
 - Cada perfil ve solo lo suyo (`alcance()`); para cambiar de perfil se cierra sesión.
 - **El precio de compra es reservado** (decisión de Mario 2026-10-21): solo la dirección y el administrador lo ven

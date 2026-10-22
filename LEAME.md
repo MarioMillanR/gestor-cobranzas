@@ -83,6 +83,14 @@ Una entrada por avance, la más reciente arriba.
     - El valor de los créditos y las promesas cuadran con un recálculo propio.
     - La observación vacía bloquea el guardado.
     - Auditoría de dirección: 209 clics sin errores.
+  - **Segunda verificación independiente:** sin errores confirmados en el valor de los créditos, las promesas, el
+    Excel ni la observación.
+    - Se ajustó la frase de prueba para que una gestión con contacto nunca reciba una frase de "sin contacto".
+    - En CLAUDE.md, la nota "cédula siempre como texto" se cambió por la regla nueva.
+  - **Acuerdos por modalidad pasa a dona** (Mario: con las barras no se veía): Pago total, A cuotas y Abono, con
+    cantidad y valor acordado.
+  - **Error mío, corregido antes de entregar:** un comentario quedó en medio de una línea de `02-datos.js` y anuló el
+    resto de la línea. Ahora el revisor de llaves detiene el trabajo cuando encuentra algo así.
 
 - **2026-10-22** · **Pantalla completa, versión de datos y clic al detalle en Mi dashboard** (pedido de Mario,
   diseño aprobado).

@@ -493,7 +493,8 @@ function completarNotasDemo(){
   if(S.demoNotas) return 0;
   let n = 0;
   for(const g of S.gestiones){ if((g.nota||'').trim()) continue;
-    const l = NOTAS_SIN_CONTACTO[g.tip] || NOTAS_SIN_CONTACTO._; g.nota = l[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % l.length]; n++; }
+    /* con contacto nunca una frase de "sin contacto" */
+    const l = NOTAS_SIN_CONTACTO[g.tip] || (TIP[g.tip]?.g === 'NO_CONTACTO' ? NOTAS_SIN_CONTACTO._ : NOTAS[g.tip] || ['Gestión registrada.']); g.nota = l[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % l.length]; n++; }
   S.demoNotas = true; if(n) guardar();
   return n;
 }
