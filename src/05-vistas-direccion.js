@@ -22,7 +22,7 @@ const estadoOb = o => ({ACTIVA:'En gestión', ACUERDO:'Con acuerdo vigente', PAG
 const verDatosObs = (titulo, obs) => verDatos(titulo, COLS_OB, obs.map(filaOb), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['capital','saldo']});
 const COLS_PAGO = [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'},
   {k:'tipo', t:'Tipo'}, {k:'casaN', t:'Casa'}, {k:'estado', t:'Estado'}, {k:'valor', t:'Valor', num:1, tipo:'money'}];
-const filaPago = p => ({...p, nombre:tit(p.ced)?.nombre || '—', casaN:casa(p.casa).nombre});
+const filaPago = p => ({...p, nombre:tit(p.ced)?.nombre || '—', casaN:casa(p.casa).nombre, estado:estadoPago(p)});
 const verDatosPagos = (titulo, ps) => verDatos(titulo, COLS_PAGO, ps.map(filaPago).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['valor']});
 
 /* ================================================================ TABLERO */
@@ -112,9 +112,9 @@ VISTAS.tablero = function(){
     ${card('Cartera por franja de mora', 'Saldo de capital en gestión', `${grafDona(porFranja, `<div style="font-size:10px;color:var(--suave)">Saldo</div><div style="font-size:12.5px;font-weight:700">${money(sum(porFranja,x=>x.v))}</div>`)}
       <div class="leyenda" style="justify-content:center">${porFranja.map(f=>`<span><i style="background:${f.c}"></i>${f.l}</span>`).join('')}</div>`,
       {acc:`<button class="btn btn-sec btn-xs" onclick="verDatosObs('Cartera en gestión por franja', S.obligaciones.filter(o=>enMarcador(o) && alcance()(o)))">${svg('ojo')} Ver datos</button>`})}
-    ${card('Identificación del recaudo', cId ? 'Cómo llegó la plata de la casa' : 'Lo que llegó solo vs lo que hay que buscar', `${grafDona([{l:'Pasarela con referencia', v:idPas, c:COL.menta},{l:'Soporte o identificación manual', v:idSop, c:COL.azul},{l:'Sin identificar', v:vSin, c:COL.fucsia}],
-      `<div style="font-size:10px;color:var(--suave)">Identificado</div><div style="font-size:15px;font-weight:700">${pct((idPas+idSop)/Math.max(idPas+idSop+vSin,1)*100)}</div>`)}
-      <div class="leyenda" style="justify-content:center"><span><i style="background:${COL.menta}"></i>Pasarela</span><span><i style="background:${COL.azul}"></i>Soporte</span><span><i style="background:${COL.fucsia}"></i>Sin identificar</span></div>`)}
+    ${card('Identificación del recaudo', cId ? 'Cómo llegó la plata de la casa' : 'Lo que llegó solo vs lo que hay que buscar', `${grafDona([{l:'Pasarela con referencia', v:idPas, c:COL.menta},{l:'Soporte o identificación manual', v:idSop, c:COL.azul},{l:'Plata sin dueño', v:vSin, c:COL.fucsia}],
+      `<div style="font-size:10px;color:var(--suave)">Con dueño</div><div style="font-size:15px;font-weight:700">${pct((idPas+idSop)/Math.max(idPas+idSop+vSin,1)*100)}</div>`)}
+      <div class="leyenda" style="justify-content:center"><span><i style="background:${COL.menta}"></i>Pasarela</span><span><i style="background:${COL.azul}"></i>Soporte</span><span><i style="background:${COL.fucsia}"></i>Plata sin dueño</span></div>`)}
   </div>
   <div class="sep"></div>
   ${card('Lectura automática', 'Hallazgos del día ordenados por impacto', lecturaAutomatica(cId))}`;

@@ -371,7 +371,7 @@ function cargarSoporte(ced){
 function panelHistorial(obs){
   const ev = [
     ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
-    ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${p.estado==='APLICADO'?'aplicado':'identificado'}`, p:''})),
+    ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43200000, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${estadoPago(p).toLowerCase()}`, p:''})),
     ...obs.flatMap(o=>(o.judAct||[]).map(a=>({ts:a.ts, c:'var(--azul)', t:`Actuación judicial: ${a.etapa}`, s:`${usr(a.u).nombre} · ${o.id} · fecha de la actuación ${fecha(a.fecha)}`, p:a.nota}))),
     ...obs.flatMap(o=>(o.pagHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Pagaré: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}${h.origen?` · ${h.origen}`:''}`, p:`${h.antes===true?'Sí':h.antes===false?'No':(h.antes||'—')} → ${h.despues===true?'Sí':h.despues===false?'No':(h.despues||'—')}`}))),
     ...obs.flatMap(o=>(o.judHist||[]).map(h=>({ts:h.ts, c:'var(--azul)', t:`Proceso judicial: ${h.campo}`, s:`${usr(h.u).nombre} · ${o.id}${h.origen?` · ${h.origen}`:''}`, p:`${h.antes||'—'} → ${h.despues||'—'}`}))),
@@ -488,7 +488,7 @@ function tarjetaPromesas(ced){
   const n = k => pr.filter(x=>x.estado===k).length, EST = {cumplida:['Cumplida','bdg-menta'], parcial:['Pago parcial','bdg-azul'], incumplida:['Incumplida','bdg-fucsia'], vigente:['Vigente','bdg-gris'], porconfirmar:['Pendiente de confirmación','bdg-marca']};
   const pl = (k, u, v) => n(k) ? `${n(k)} ${n(k)===1?u:v}` : '';
   const partes = [pl('cumplida','cumplida','cumplidas'), pl('parcial','con pago parcial','con pago parcial'), pl('incumplida','incumplida','incumplidas'), pl('vigente','vigente','vigentes'), pl('porconfirmar','pendiente de confirmación','pendientes de confirmación')].filter(Boolean).join(' · ');
-  return card('Promesas de pago contra pagos', `${pr.length} promesa${pr.length>1?'s':''}: ${partes}. Cumplida = entró un pago entre la promesa y 2 días hábiles después de la fecha prometida. Pendiente de confirmación = el único pago del plazo está en tránsito o no llegó al banco.`,
+  return card('Promesas de pago contra pagos', `${pr.length} promesa${pr.length>1?'s':''}: ${partes}. Cumplida = entró un pago entre la promesa y 2 días hábiles después de la fecha prometida. Pendiente de confirmación = el único pago del plazo está por confirmar o no llegó.`,
     tablaX('promTit', [{k:'reg', t:'Registrada', tipo:'fechahora', txt:f=>fechaHora(f.reg), val:f=>f.reg}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
       {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${EST[f.estado][1]}">${EST[f.estado][0]}</span>`}, {k:'asesor', t:'Registró'}],

@@ -186,15 +186,18 @@ const BDG_PAGO = {'Aplicado':'bdg-menta', 'Por confirmar':'bdg-azul', 'No llegó
 /** Recaudo marca un soporte que nunca apareció en el extracto: deja de esperar y queda "No llegó". */
 function marcarSoporteNoLlego(spId, motivo, uId){
   const s = S.soportes.find(x=>x.id===spId); if(!s || s.estado!=='PENDIENTE') return false;
+  if(uId !== 'SISTEMA' && !['recaudo','direccion','admin'].includes(usr(uId)?.rol)) return false;
   s.estado = 'NO_LLEGO'; s.motivoNoLlego = motivo; s.noLlegoTs = ahora(); s.noLlegoU = uId;
   auditar(uId, 'Soporte no llegó', `${spId} de ${money(s.valor)} (${tit(s.ced)?.nombre || s.ced}) · ${motivo}`); guardar(); return true;
 }
 /** Asignación manual de un movimiento sin identificar a una obligación. */
-function identificarManual(movId, obId, uId){
+function identificarManual(movId, obId, uId, spId){
   const m = S.movimientos.find(x=>x.id===movId), o = ob(obId), a = asigDe(obId); if(!m || !o) return null;
+  if(m.estado !== 'SIN_IDENTIFICAR' && m.estado !== 'PENDIENTE') return null;          // ya tiene dueño: no se aplica dos veces
   const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal:'Consignación', cuenta:m.cuenta,
     origen:'MANUAL', estado: m.cuenta==='PAS' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
   S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
+  const sp = spId && S.soportes.find(s=>s.id===spId && s.estado==='PENDIENTE'); if(sp){ sp.estado = 'CONCILIADO'; sp.mov = m.id; p.origen = 'SOPORTE'; }
   auditar(uId, 'Identificación manual', `${m.id} (${money(m.valor)}) asignado a ${obId} · ${tit(o.ced).nombre}`);
   indexar(); if(p.estado==='IDENTIFICADO') aplicarPago(p, uId);   // plata sin dueño asignada: se aplica de una vez
   indexar(); guardar(); return p;
@@ -220,7 +223,9 @@ function aplicarPago(p, uId){
     for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
     if(ac.cuotas.every(c=>c.pagado >= c.valor)){
       ac.estado = 'CUMPLIDO';
-      o.condonado += Math.max(0, o.saldo - p.valor); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true;
+      /* el abono es un pago parcial sin descuento: cumplirlo no condona el resto de la deuda (verificación 2026-10-22) */
+      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - p.valor); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
+      else if(o.estado === 'ACUERDO' && !acuerdoVigente(o.id)) o.estado = 'ACTIVA';   // abono cumplido: vuelve a gestión con el saldo que queda
     }
   }
   if(!cerrado){ o.saldo = Math.max(0, o.saldo - p.valor); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
@@ -493,7 +498,7 @@ function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
   l.pagos.forEach(p=>{ p.estado = 'IDENTIFICADO'; p.abonoBancoTs = ahora(); });
   indexar(); l.pagos.forEach(p=>aplicarPago(p, uId));                  // confirmado en el banco: se aplica de una vez
   const noLlego = l0.pagos.filter(p=>!l.pagos.includes(p));
-  noLlego.forEach(p=>{ p.estado = 'RECHAZADO'; p.motivoRechazo = 'No llegó al banco: reclamar a la pasarela'; p.rechazoTs = ahora(); });
+  noLlego.forEach(p=>{ p.estado = 'RECHAZADO'; p.motivoRechazo = 'No llegó: reclamar a la pasarela'; p.rechazoTs = ahora(); });
   if(S.cfg.pasarelaDif) delete S.cfg.pasarelaDif[fechaLote];
   auditar(uId, 'Abono de pasarela confirmado', `Lote del ${fecha(fechaLote)}: ${l.pagos.length} pago(s) por ${money(l.total)} confirmados en el banco${noLlego.length ? ` · ${noLlego.length} no llegaron (${money(sum(noLlego,p=>p.valor))}), quedan para reclamar a la pasarela` : ''}`);
   indexar(); guardar(); return {ok:true, n:l.pagos.length, total:l.total, noLlego:noLlego.length};

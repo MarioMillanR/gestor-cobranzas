@@ -86,6 +86,21 @@ Una entrada por avance, la más reciente arriba.
     - Sin saldos negativos ni cuotas sobrepagadas.
     - Base maestra de ida y vuelta: 0 cambios, 0 errores.
     - Clics sin errores: recaudo 206, dirección 237, coordinador 178 y asesor 66.
+  - **Verificación independiente:** confirmó que no hay dobles aplicaciones, que los saldos y las cuotas cuadran y que
+    el recaudo no cambia. Encontró 6 errores, corregidos:
+    1. **Un acuerdo de abono cumplido cerraba la deuda y condonaba el resto** (regla que ya existía). Ahora el abono
+       cumplido baja solo su valor, y la obligación vuelve a "en gestión" si no le queda otro acuerdo vigente. Caso de
+       la demo: queda con saldo $ 2.812.000, sin condonar y sin paz y salvo.
+    2. **Asignar dos veces la misma plata sin dueño la aplicaba dos veces.** Ahora un movimiento con dueño no se
+       vuelve a asignar.
+    3. **Un soporte sugerido al asignar seguía "por confirmar".** Ahora queda aplicado con su movimiento.
+    4. **Historial de la ficha:** decía "identificado"; ahora muestra el estado real.
+    5. **Extracto del mes:** el estado de cada movimiento ahora es el de su pago (por confirmar, aplicado o no llegó).
+    6. **Textos viejos:** se cambiaron en los avisos de conciliación, el cierre, la dona del tablero ("Plata sin
+       dueño"), "Ver datos" del recaudo y las notas de ayuda.
+    - Además, solo recaudo, dirección y admin pueden marcar un soporte como "No llegó".
+  - **Pendiente para Mario:** que la lista de cierre de mes revise los soportes por confirmar.
+  - Tras las correcciones: recaudo con 199 clics sin errores; base maestra de ida y vuelta con 0 cambios y 0 errores.
 
 - **2026-10-22** · **Propuesta comercial v2, aparte de la v1** (pedido de Mario: "no me quites las que ya están";
   a la empresa le están ofreciendo aplicativos por unos $30 M). Detalle en `02_propuesta/v2/LEAME.md`.

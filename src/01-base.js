@@ -150,10 +150,7 @@ const cuenta = (v, fmt='money', extra='') => `<span data-cuenta="${v}" data-fmt=
    Al pasar el mouse (o tocar) sobre un estado sale una nota corta que lo explica, para que cualquiera entienda el
    concepto. La nota se pinta afuera de la tabla (posición fija) para que no la recorte el desplazamiento. */
 const GLOSARIO = {
-  'Identificado':'El dinero ya entró a la cuenta de la empresa (se vio en el extracto del banco) y se cruzó con la obligación del cliente, pero todavía no se ha descontado del saldo. Recaudo lo aplica.',
   'Aplicado':'Se encontró en el extracto del banco, se confirmó que es de este cliente y ya se descontó del saldo y de la cuota del acuerdo: se aplica solo.',
-  'En tránsito':'Pago hecho por la pasarela con la referencia del acuerdo que todavía no aparece en la cuenta del banco. No se aplica hasta verlo en el extracto.',
-  'No llegó al banco':'Pago de la pasarela que nunca apareció en la cuenta del banco: se considera no pagado.',
   'acuerdo:Al día':'Acuerdo de pago vigente sin cuotas vencidas sin pagar.',
   'acuerdo:Con cuota vencida':'Acuerdo vigente con al menos una cuota cuya fecha ya pasó y no se pagó completa. Si se acumulan las cuotas que dice su documento, el acuerdo se rompe.',
   'acuerdo:Pagado completo':'El cliente pagó todo lo acordado: el acuerdo se cumplió.',
@@ -168,7 +165,7 @@ const GLOSARIO = {
   'promesa:Cumplida en parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
   'promesa:Incumplida':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
   'promesa:Pendiente':'La fecha prometida no ha llegado o está dentro de los dos días hábiles de gracia: aún está a tiempo.',
-  'promesa:Pendiente de confirmación':'En el plazo de la promesa hay un pago en tránsito por la pasarela o que no llegó al banco: no cuenta como cumplida ni en el recaudo hasta que se confirme en el extracto.',
+  'promesa:Pendiente de confirmación':'En el plazo de la promesa el único pago está por confirmar o no llegó: no cuenta como cumplida ni en el recaudo hasta que se confirme en el extracto.',
   'Por confirmar':'El pago se reportó (el asesor cargó el comprobante o el cliente pagó por la pasarela), pero todavía no se ve en el extracto del banco. No cuenta en el recaudo ni baja el saldo.',
   'No llegó':'Se revisó y la plata nunca apareció en el banco: hay que revisarlo con el cliente o con la pasarela. No cuenta en el recaudo.',
   'promesa:No tiene':'El cliente no ha dado una promesa de pago (compromiso de palabra con fecha y valor).',
