@@ -736,36 +736,51 @@ details.ant .mini{margin-top:3px}
 .cent-al{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--fucsia)}
 .cent-al svg{vertical-align:-2px}
 
-/* ---------------------------------------------------------------- INICIO DEL ASESOR (Mi cartera, 2026-10-21) */
-.ini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.ik{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);padding:16px 18px;position:relative;overflow:hidden;cursor:pointer;text-align:left;
-  transition:transform var(--t-rapida),border-color var(--t-rapida),box-shadow var(--t-rapida);animation:subir .5s var(--curva) backwards;animation-delay:calc(var(--i,0)*.06s)}
-.ik:hover{transform:translateY(-2px);border-color:var(--linea-f);box-shadow:var(--sombra-s)}
-.ik.on{border-color:var(--marca);box-shadow:0 0 0 2px var(--marca-bg)}
-.ik .ante{display:flex;align-items:center;gap:6px;font-size:10.5px}
-.ik-v{font-family:var(--f-dato);font-weight:700;font-size:24px;margin-top:8px;line-height:1.1;color:var(--txt-f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ik-v small{font-family:var(--f-txt);font-weight:500;font-size:12.5px;color:var(--suave)}
-.ik-s{font-size:12px;color:var(--suave);margin-top:6px}
-.ik-hero{grid-column:span 2;grid-row:span 2;background:linear-gradient(135deg,var(--marca),color-mix(in srgb,var(--marca) 70%,#000));border:none;color:var(--sobre);display:flex;flex-direction:column;justify-content:center}
-.ik-hero .ante,.ik-hero .ik-s{color:color-mix(in srgb,var(--sobre) 82%,transparent)}
-.ik-hero .ik-v{font-size:clamp(34px,4.2vw,52px);color:var(--sobre)}
-.ik-hero .barra{margin-top:14px}
-.ik-alerta .ik-v{color:var(--fucsia)}
-.ik-doble{grid-column:span 2}
-.ik-hoy{cursor:default}
-.ik-hoy .ik-sub{flex-basis:100%}
-.ik-hoy:hover{transform:none}
-.ik-subs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.ik-sub{flex:1 1 90px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--sup2);cursor:pointer;
-  border-left:3px solid var(--c);transition:background var(--t-rapida),transform var(--t-rapida);font:inherit;color:inherit;text-align:left}
-.ik-sub:hover{background:color-mix(in srgb,var(--c) 8%,transparent);transform:translateY(-1px)}
-.ik-sub.on{background:color-mix(in srgb,var(--c) 14%,transparent);border-color:var(--c)}
-.ik-sub b{font-family:var(--f-dato);font-size:19px;color:var(--c)}
-.ik-sub span{font-size:11.5px;color:var(--suave)}
+/* ---------------------------------------------------------------- INICIO DEL ASESOR (Mi cartera, 2026-10-21, segunda versión)
+   Tarjetas compactas con ícono animado y título legible (Mario rechazó las tarjetas grandes de la primera versión). */
+.tiles{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.tile{flex:1 1 230px;display:flex;gap:12px;align-items:flex-start;background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);padding:13px 15px;
+  min-width:0;cursor:pointer;position:relative;animation:subir .45s var(--curva) backwards;animation-delay:calc(var(--i,0)*.05s);
+  transition:transform var(--t-rapida),border-color var(--t-rapida),box-shadow var(--t-rapida)}
+.tile:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,var(--linea));box-shadow:var(--sombra-s)}
+.tile:not([role]){cursor:default}
+.tile.on{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 18%,transparent)}
+.tile-ancho{flex:1.6 1 330px}
+.t-ic{flex:0 0 42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.t-cuerpo{flex:1}
+.t-tit{font-size:14px;font-weight:600;color:var(--txt-f);line-height:1.25}
+.t-v{font-family:var(--f-dato);font-weight:700;font-size:21px;color:var(--txt-f);line-height:1.2;margin-top:3px;white-space:nowrap;min-width:max-content}   /* una cifra nunca se corta: si no cabe, la tarjeta baja de fila */
+.t-v small{font-family:var(--f-txt);font-weight:500;font-size:12.5px;color:var(--suave)}
+.t-s{font-size:12px;color:var(--suave);margin-top:2px}
+.t-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.t-chip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--txt2);background:var(--sup2);border:1px solid var(--linea);
+  border-radius:20px;padding:3px 11px;cursor:pointer;transition:background var(--t-rapida),border-color var(--t-rapida)}
+.t-chip b{font-family:var(--f-dato);color:var(--c)}
+.t-chip:hover{border-color:var(--c)}
+.t-chip.on{background:color-mix(in srgb,var(--c) 13%,transparent);border-color:var(--c)}
+/* el recaudo se destaca por color y un halo que respira, no por tamaño */
+.tile-destacado{border-color:color-mix(in srgb,var(--marca) 40%,var(--linea));background:linear-gradient(135deg,color-mix(in srgb,var(--marca) 7%,var(--sup)),var(--sup) 70%);
+  animation:subir .45s var(--curva) backwards, halo 3.2s ease-in-out 1s infinite}
+.tile-destacado .t-v{color:var(--marca)}
+.tile-destacado .t-ic{background:var(--marca);color:var(--sobre)}
+.tile-alerta .t-v{color:var(--fucsia)}
+@keyframes halo{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--marca) 0%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--marca) 14%,transparent)}}
+/* íconos animados (suaves y continuos; más vivos al pasar el mouse) */
+.t-ic svg{transform-origin:50% 50%}
+.t-moneda svg{animation:icMoneda 3.6s ease-in-out infinite}
+.t-flota svg{animation:icFlota 2.8s ease-in-out infinite}
+.t-late svg{animation:icLate 2.4s ease-in-out infinite}
+.t-balanceo svg{animation:icBalanceo 2.6s ease-in-out infinite;transform-origin:50% 15%}
+.t-gira svg{animation:icGira 6s linear infinite}
+.tile:hover .t-ic svg{animation-duration:1.1s}
+@keyframes icMoneda{0%,70%,100%{transform:rotateY(0)}85%{transform:rotateY(180deg)}}
+@keyframes icFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes icLate{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+@keyframes icBalanceo{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-12deg)}80%{transform:rotate(10deg)}90%{transform:rotate(-5deg)}}
+@keyframes icGira{to{transform:rotate(360deg)}}
 #cartTabla .card-h{flex-wrap:wrap;gap:10px}
 .cola-volver{flex:0 0 auto}
-@media (max-width:1180px){.ini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-hero{grid-row:auto}}
-@media (max-width:640px){.ini-grid{grid-template-columns:1fr}.ik-hero,.ik-doble{grid-column:auto}}
+@media (prefers-reduced-motion:reduce){.t-ic svg,.tile-destacado{animation:none!important}}
 
 </style>
 </head>
@@ -4834,8 +4849,11 @@ function selTitular(ced){
    Antes la consola abría de una vez un cliente. Ahora el asesor entra a "Mi cartera":
    - arriba, sus indicadores: cartera asignada, saldo, recaudo del mes (destacado), acuerdos y promesas del mes con
      cumplidos e incumplidos, promesas de hoy y clientes sin gestión. Cada uno se puede pulsar y filtra la tabla;
-   - abajo, una tabla con toda su cartera, un cliente por fila: se busca, se filtra y se ordena desde cada encabezado,
-     y al pulsar un cliente se abre su ficha para gestionarlo ("Mi cartera" vuelve a la tabla).
+   - abajo, una tabla con toda su cartera, UNA FILA POR OBLIGACIÓN y cada dato en su columna (cliente, cédula,
+     obligación, saldo, mora y franja, días sin gestión y su rango, última gestión, acuerdo, promesa, estado), para
+     ordenar y filtrar por cualquiera de esas situaciones; al pulsar una fila se abre la ficha del cliente.
+   Segunda versión (2026-10-21): Mario rechazó las tarjetas grandes; ahora son compactas, con ícono animado y título
+   legible, y el recaudo se destaca por color y un halo animado, no por tamaño.
    Supuestos (por confirmar): acuerdos del mes = creados en el mes o con cuotas que vencen en el mes; promesas del mes =
    registradas en el mes por el asesor; todo sobre la cartera del asesor;
    días sin gestión = desde la última gestión de cualquier usuario sobre el cliente; alerta a los 30 días. */
@@ -4843,24 +4861,34 @@ const SIN_GESTION_ALERTA = 30, SIN_GESTION_AVISO = 15;
 const diasEntre = (a, b) => Math.round((aFecha(iso(b)) - aFecha(iso(a))) / DIA);
 function carteraAsesor(){
   const mias = S.obligaciones.filter(o=>S.asig[o.id]?.asesor===SES.id), porTit = agrupar(mias, o=>o.ced);
-  const cola = new Map((colaConsola()||[]).map(x=>[x.o.ced, x])), hoy = iso(HOY), per = PER_ACTUAL;
+  const hoy = iso(HOY), per = PER_ACTUAL, obs = [];
   const filas = Object.entries(porTit).map(([ced, os])=>{
     const t = tit(ced), ges = (IX.obsDe[ced]||os).flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts), ug = ges[0];   // el cliente completo, aunque otra obligación la gestione otro asesor
     const activas = os.filter(o=>!obPagada(o) && o.estado!=='DEVUELTA'), esp = os.find(o=>o.esp);
     const proms = promesasDe(ced).filter(p=>os.some(o=>o.id===p.ob)), acs = os.flatMap(o=>acuerdosDe(o.id));
     const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO');
-    const sinGes = ug ? diasEntre(ug.ts, HOY) : null, x = cola.get(ced);
-    const situ = esp ? ESPECIALES[esp.esp].nombre + ' · no se llama' : !activas.length ? 'Sin saldo' : acs.some(a=>a.estado==='VIGENTE') ? 'Acuerdo vigente'
-      : proms.some(p=>p.estado==='vigente' && p.fecha===hoy) ? 'Promesa para hoy' : proms.some(p=>p.estado==='incumplida') ? 'Promesa incumplida' : x?.razon || 'Sin novedad';
-    return {ced, nombre:t.nombre, n:os.length, saldo:sum(os, o=>o.saldo), mora:activas.length ? Math.max(...activas.map(diasMora)) : 0,
-      ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0, sinGes, situ, hoy:gestionadoHoy(ced), esp:!!esp,
-      proms, acs, recMes:sum(pagosMes, p=>p.valor)};
+    const sinGes = ug ? diasEntre(ug.ts, HOY) : null;
+    const rango = sinGes===null ? 'Nunca gestionado' : sinGes <= 7 ? 'Al día (0 a 7 días)' : sinGes <= SIN_GESTION_AVISO ? '8 a 15 días' : sinGes <= SIN_GESTION_ALERTA ? '16 a 30 días' : 'Más de 30 días';
+    /* una fila por obligación, cada dato en su columna */
+    os.forEach(o=>{
+      const a = acuerdosDe(o.id).slice().sort((x,y)=>x.ts-y.ts).pop(), pr = proms.filter(p=>p.ob===o.id).sort((x,y)=>x.g.ts-y.g.ts).pop();
+      const pagada = obPagada(o), mora = pagada || o.estado==='DEVUELTA' ? 0 : diasMora(o);
+      obs.push({ced, nombre:t.nombre, ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
+        franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
+        ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
+        acuerdo: !a ? 'Sin acuerdo' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Vigente al día' : 'Vigente con cuota vencida') : a.estado==='CUMPLIDO' ? 'Cumplido' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
+        acuerdoTxt: a ? `${avanceAcuerdo(a).texto} cuotas` : '',
+        promesa: !pr ? 'Sin promesa' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Para hoy' : 'Vigente') : pr.estado==='incumplida' ? 'Incumplida' : pr.estado==='parcial' ? 'Cumplida en parte' : 'Cumplida',
+        promesaF: pr ? pr.fecha : '',
+        estado: o.esp ? (ESPECIALES[o.esp]?.nombre || o.esp) + ' · no se llama' : pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : 'En gestión'});
+    });
+    return {ced, nombre:t.nombre, n:os.length, saldo:sum(os, o=>o.saldo), sinGes, esp:!!esp, activa:activas.length > 0, proms, acs, recMes:sum(pagosMes, p=>p.valor)};
   });
   /* indicadores: acuerdos que se trabajan en el mes (creados en el mes o con cuotas que vencen en el mes) y promesas
      registradas en el mes, sobre la cartera del asesor */
   const acsMes = filas.flatMap(f=>f.acs.filter(a=>iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per))).map(a=>({a, ced:f.ced})));
   const promsMes = filas.flatMap(f=>f.proms.filter(p=>p.g.u===SES.id && iso(p.g.ts).startsWith(per)).map(p=>({p, ced:f.ced})));
-  return {filas, acsMes, promsMes, rec:recaudoPeriodo(per, p=>p.asesor===SES.id), meta:metaAsesor(SES.id).recaudo};
+  return {filas, obs, acsMes, promsMes, rec:recaudoPeriodo(per, p=>p.asesor===SES.id), meta:metaAsesor(SES.id).recaudo};
 }
 /* filtros que aplican los indicadores sobre la tabla: [clave, nombre, cédulas] */
 function filtrosCartera(d){
@@ -4882,54 +4910,59 @@ function filtrosCartera(d){
 }
 function filtrarCartera(k){ R.cartF = R.cartF===k ? null : k; render(); requestAnimationFrame(()=>$('#cartTabla')?.scrollIntoView({behavior:'smooth', block:'start'})); }
 function buscarCartera(v){ R.cartQ = v; const el = $('#cartTablaCuerpo'); if(el) el.innerHTML = tablaCartera(); }
+const COLOR_ACUERDO = {'Cumplido':'menta', 'Vigente al día':'azul', 'Vigente con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
+const COLOR_PROMESA = {'Cumplida':'menta', 'Cumplida en parte':'azul', 'Para hoy':'marca', 'Vigente':'azul', 'Incumplida':'fucsia'};
 function tablaCartera(){
   const d = R._cart; if(!d) return '';
   const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();
-  const filas = d.filas.filter(x=>(!f || f[1].has(x.ced)) && (!q || coincideBusqueda(x.ced, q)));
-  const badge = x => x.esp || !(x.saldo > 0) ? `<span class="bdg bdg-gris">${x.sinGes===null ? 'Nunca' : num(x.sinGes)+' días'}</span>`   // sin saldo o fuera del marcador: sin alerta
-    : x.sinGes===null ? `<span class="bdg bdg-fucsia">Nunca</span>` : `<span class="bdg ${x.sinGes > SIN_GESTION_ALERTA ? 'bdg-fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'bdg-azul' : 'bdg-menta'}">${num(x.sinGes)} ${x.sinGes===1?'día':'días'}</span>`;
+  const filas = d.obs.filter(x=>(!f || f[1].has(x.ced)) && (!q || coincideBusqueda(x.ced, q)));
+  const bdg = (txt, c) => c ? `<span class="bdg bdg-${c==='marca' ? 'fucsia' : c}">${esc(txt)}</span>` : `<span class="mini">${esc(txt)}</span>`;
+  const colSinGes = x => !x.alerta ? 'gris' : x.sinGes===null || x.sinGes > SIN_GESTION_ALERTA ? 'fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'azul' : 'menta';
   return tablaX('carteraAse', [
-    {k:'nombre', t:'Cliente', html:x=>`<b>${esc(x.nombre)}</b>${x.hoy ? ' <span class="bdg bdg-menta">Gestionado hoy</span>' : ''}<div class="mini">${esc(x.ced)}</div>`},
-    {k:'n', t:'Obligaciones', num:1, tipo:'num'},
-    {k:'saldo', t:'Saldo total', num:1, tipo:'money'},
+    {k:'nombre', t:'Cliente', html:x=>`<b>${esc(x.nombre)}</b>`},
+    {k:'ced', t:'Cédula'},
+    {k:'ob', t:'Obligación'},
+    {k:'producto', t:'Producto'},
+    {k:'saldo', t:'Saldo capital', num:1, tipo:'money'},
     {k:'mora', t:'Días de mora', num:1, tipo:'num'},
-    {k:'ultima', t:'Última gestión', html:x=>`${esc(x.ultima)}${x.fUlt ? `<div class="mini">${fechaCorta(x.fUlt)}</div>` : ''}`},
-    {k:'sinGes', t:'Sin gestión', num:1, tipo:'num', txt:x=>x.sinGes===null ? 'Nunca' : `${x.sinGes} días`, val:x=>x.sinGes===null ? 99999 : x.sinGes, html:badge, xl:x=>x.sinGes===null ? 'Nunca' : x.sinGes},
-    {k:'situ', t:'Situación'},
-  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:620, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
+    {k:'franja', t:'Franja de mora'},
+    {k:'sinGes', t:'Días sin gestión', num:1, tipo:'num', txt:x=>x.sinGes===null ? 'Nunca' : String(x.sinGes), val:x=>x.sinGes===null ? 99999 : x.sinGes,
+      html:x=>`<span class="bdg bdg-${colSinGes(x)}">${x.sinGes===null ? 'Nunca' : num(x.sinGes)}</span>`, xl:x=>x.sinGes===null ? 'Nunca' : x.sinGes},
+    {k:'rango', t:'Rango sin gestión'},
+    {k:'ultima', t:'Última gestión'},
+    {k:'fUlt', t:'Fecha última gestión', tipo:'fecha', txt:x=>x.fUlt ? fecha(x.fUlt) : '', val:x=>x.fUlt || 0, xl:x=>x.fUlt ? iso(x.fUlt) : ''},
+    {k:'acuerdo', t:'Acuerdo de pago', html:x=>bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]) + (x.acuerdoTxt ? `<div class="mini">${esc(x.acuerdoTxt)}</div>` : '')},
+    {k:'promesa', t:'Promesa de pago', html:x=>bdg(x.promesa, COLOR_PROMESA[x.promesa]) + (x.promesaF ? `<div class="mini">${fechaCorta(x.promesaF)}</div>` : '')},
+    {k:'estado', t:'Estado'},
+  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
 }
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
-  const F = filtrosCartera(d), nObs = sum(d.filas, f=>f.n), saldo = sum(d.filas, f=>f.saldo);
+  const F = filtrosCartera(d), saldo = sum(d.filas, f=>f.saldo);
   const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length;
   const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
-  const sub = (k, et, n, c) => `<button class="ik-sub${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b><span>${et}</span></button>`;
-  head('Mi cartera', 'Tus indicadores del mes y toda tu asignación. Pulsa un indicador para filtrar la tabla y un cliente para gestionarlo');
+  const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
+  /* tarjeta compacta: ícono animado + título legible + cifra + detalle */
+  const tile = (i, o) => `<div class="tile ${o.clase||''}${o.k!==undefined ? on(o.k) : ''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''} ${o.title ? `title="${o.title}"` : ''}>
+      <span class="t-ic t-${o.anim}">${svg(o.ic, 21)}</span>
+      <div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}${o.chips ? `<div class="t-chips">${o.chips}</div>` : ''}</div></div>`;
+  head('Mi cartera', 'Tus indicadores del mes y toda tu asignación. Pulsa un indicador para filtrar la tabla y una fila para gestionar al cliente');
   setTimeout(revisarAlertas, 400);
   return `${avisoAlertas()}
-  <div class="ini-grid">
-    <div class="ik ik-hero${on('pagoMes')}" style="--i:0" role="button" tabindex="0" onclick="filtrarCartera('pagoMes')" title="Ver los clientes que pagaron este mes">
-      <div class="ante">${svg('recaudo',13)} Recaudo del mes</div><div class="ik-v">${cuenta(d.rec)}</div>
-      <div class="ik-s">${d.meta ? `${pct(d.rec/d.meta*100,0)} de tu meta de ${money(d.meta)}` : 'Sin meta de recaudo'} · ${num(F.pagoMes[1].size)} clientes con pago</div>
-      ${d.meta ? barra(d.rec/d.meta*100, 'var(--sobre)', .25) : ''}</div>
-    <div class="ik${on(null)}" style="--i:1" role="button" tabindex="0" onclick="R.cartF=null;R.cartQ='';render()">
-      <div class="ante">${svg('cartera',13)} Cartera asignada</div><div class="ik-v">${cuenta(d.filas.length,'num')} <small>clientes</small></div><div class="ik-s">${num(nObs)} obligaciones</div></div>
-    <div class="ik" style="--i:2" role="button" tabindex="0" onclick="R.cartF=null;TX.carteraAse=Object.assign(TX.carteraAse||{filtros:{}},{orden:{k:'saldo',dir:-1}});render()" title="Ordenar la tabla de mayor a menor saldo">
-      <div class="ante">${svg('banco',13)} Saldo total de capital</div><div class="ik-v">${cuenta(saldo)}</div><div class="ik-s">Pulsa para ordenar de mayor a menor</div></div>
-    <div class="ik ik-alerta${on('sinGestion')}" style="--i:3" role="button" tabindex="0" onclick="filtrarCartera('sinGestion')">
-      <div class="ante">${svg('alerta',13)} Sin gestión</div><div class="ik-v">${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small></div><div class="ik-s">Más de ${SIN_GESTION_ALERTA} días sin gestión o nunca gestionados</div></div>
-    <div class="ik ik-hoy" style="--i:4">
-      <div class="ante">${svg('reloj',13)} Hoy</div>
-      <div class="ik-subs">${sub('proHoy','promesas para hoy',F.proHoy[1].size,'marca')}${sub('proHechaHoy','promesas hechas hoy',F.proHechaHoy[1].size,'menta')}</div></div>
-    <div class="ik ik-doble${on('acTodos')}" style="--i:5" role="button" tabindex="0" onclick="filtrarCartera('acTodos')">
-      <div class="ante">${svg('acuerdo',13)} Acuerdos de pago del mes</div><div class="ik-v">${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small></div>
-      <div class="ik-subs">${sub('acCumplido','cumplidos',cum,'menta')}${sub('acIncumplido','incumplidos',inc,'fucsia')}${sub('acVigente','vigentes',vig,'azul')}</div></div>
-    <div class="ik ik-doble${on('proTodas')}" style="--i:6" role="button" tabindex="0" onclick="filtrarCartera('proTodas')">
-      <div class="ante">${svg('calendario',13)} Promesas de pago del mes</div><div class="ik-v">${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small></div>
-      <div class="ik-subs">${sub('proCumplida','cumplidas',pc,'menta')}${sub('proIncumplida','incumplidas',pi,'fucsia')}${sub('proVigente','por vencer',pv,'azul')}</div></div>
+  <div class="tiles">
+    ${tile(0, {clase:'tile-destacado', k:'pagoMes', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del mes', v:cuenta(d.rec), click:"filtrarCartera('pagoMes')", title:'Ver los clientes que pagaron este mes',
+      s:`${d.meta ? pct(d.rec/d.meta*100,0)+' de tu meta' : 'Sin meta'} · ${num(F.pagoMes[1].size)} clientes con pago`})}
+    ${tile(1, {k:null, c:'azul', ic:'cartera', anim:'flota', tit:'Cartera asignada', v:`${cuenta(d.filas.length,'num')} <small>clientes</small>`, s:`${num(d.obs.length)} obligaciones`, click:"R.cartF=null;R.cartQ='';render()"})}
+    ${tile(2, {c:'azul', ic:'banco', anim:'late', tit:'Saldo de capital', v:cuenta(saldo), s:'Pulsa para ordenar de mayor a menor', click:"R.cartF=null;TX.carteraAse=Object.assign(TX.carteraAse||{filtros:{}},{orden:{k:'saldo',dir:-1}});render()"})}
+    ${tile(3, {clase:'tile-alerta', k:'sinGestion', c:'fucsia', ic:'alerta', anim:'balanceo', tit:'Sin gestión', v:`${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small>`, s:`Más de ${SIN_GESTION_ALERTA} días o nunca gestionados`, click:"filtrarCartera('sinGestion')"})}
+    ${tile(4, {c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoy[1].size,'num')} <small>para hoy</small>`, chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
+    ${tile(5, {clase:'tile-ancho', k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small>`, click:"filtrarCartera('acTodos')",
+      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul')})}
+    ${tile(6, {clase:'tile-ancho', k:'proTodas', c:'azul', ic:'calendario', anim:'late', tit:'Promesas de pago del mes', v:`${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small>`, click:"filtrarCartera('proTodas')",
+      chips:chip('proCumplida', pc, 'cumplidas', 'menta') + chip('proIncumplida', pi, 'incumplidas', 'fucsia') + chip('proVigente', pv, 'por vencer', 'azul')})}
   </div>
-  <div class="card" id="cartTabla"><div class="card-h"><div><h2>Toda mi cartera</h2><p>${R.cartF ? `Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} ${F[R.cartF]?.[1].size===1 ? 'cliente' : 'clientes'}) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button>` : 'Un cliente por fila. Ordena y filtra desde cada encabezado; pulsa un cliente para gestionarlo'}</p></div>
+  <div class="card" id="cartTabla"><div class="card-h"><div><h2>Toda mi cartera</h2><p>${R.cartF ? `Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} ${F[R.cartF]?.[1].size===1 ? 'cliente' : 'clientes'}) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button>` : 'Una fila por obligación. Ordena y filtra desde cada encabezado; pulsa una fila para gestionar al cliente'}</p></div>
     <div class="buscador" style="min-width:min(340px,100%)"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por nombre, cédula u obligación" value="${esc(R.cartQ||'')}" oninput="buscarCartera(this.value)"></div></div>
     <div class="card-b flush" id="cartTablaCuerpo">${tablaCartera()}</div></div>`;
 }

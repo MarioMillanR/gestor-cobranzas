@@ -58,6 +58,29 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Mi cartera, segunda versión** (Mario rechazó la primera: "reguero de tarjetas gigantescas",
+  títulos chiquitos, recaudo exagerado, cliente y cédula juntos en la tabla, sin franjas de mora).
+  - **Indicadores** en tarjetas compactas (dos filas), cada una con:
+    - un ícono animado y suave (moneda que gira, maletín que flota, banco que late, alerta que se balancea, reloj que
+      gira, calendario que late);
+    - un título legible de 14 px;
+    - la cifra y el detalle.
+    El recaudo del mes se destaca por color, ícono magenta y un halo que respira, no por tamaño. Los acuerdos y las
+    promesas del mes llevan botones pequeños (cumplidos, incumplidos, vigentes o por vencer) que filtran la tabla. Una
+    cifra nunca se corta: si no cabe, la tarjeta baja de fila.
+  - **Tabla: una fila por obligación** y cada dato en su columna, para ordenar y filtrar por lo que piensa un asesor al
+    escoger a quién llamar:
+    - cliente, cédula, obligación, producto;
+    - saldo capital, días de mora, franja de mora (las del cliente);
+    - días sin gestión y su rango (al día, 8 a 15, 16 a 30, más de 30, nunca);
+    - última gestión y su fecha;
+    - acuerdo de pago (sin acuerdo, vigente al día, vigente con cuota vencida, cumplido, incumplido);
+    - promesa (sin promesa, para hoy, vigente, incumplida, cumplida);
+    - estado.
+  - Las cifras no cambiaron (son las que ya verificó el agente independiente).
+  - **Pruebas:** tarjetas y botones, orden por saldo, filtro "Sin acuerdo" (68), fila → ficha → volver, asesor sin
+    errores (49 clics), celular sin desbordes.
+
 - **2026-10-21** · **Visual, primera iteración** (pedido de Mario: "muéstrame cómo quedaría y vamos iterando").
   - **Letra Poppins en el texto.** Está incrustada (licencia OFL en `src/fuentes/Poppins-OFL.txt`), así que funciona sin
     internet. Los títulos siguen en Barlow Condensed y las cifras en JetBrains Mono (por ejemplo, el saldo total del

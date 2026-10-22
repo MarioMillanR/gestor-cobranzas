@@ -719,33 +719,48 @@ details.ant .mini{margin-top:3px}
 .cent-al{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--fucsia)}
 .cent-al svg{vertical-align:-2px}
 
-/* ---------------------------------------------------------------- INICIO DEL ASESOR (Mi cartera, 2026-10-21) */
-.ini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.ik{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);padding:16px 18px;position:relative;overflow:hidden;cursor:pointer;text-align:left;
-  transition:transform var(--t-rapida),border-color var(--t-rapida),box-shadow var(--t-rapida);animation:subir .5s var(--curva) backwards;animation-delay:calc(var(--i,0)*.06s)}
-.ik:hover{transform:translateY(-2px);border-color:var(--linea-f);box-shadow:var(--sombra-s)}
-.ik.on{border-color:var(--marca);box-shadow:0 0 0 2px var(--marca-bg)}
-.ik .ante{display:flex;align-items:center;gap:6px;font-size:10.5px}
-.ik-v{font-family:var(--f-dato);font-weight:700;font-size:24px;margin-top:8px;line-height:1.1;color:var(--txt-f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ik-v small{font-family:var(--f-txt);font-weight:500;font-size:12.5px;color:var(--suave)}
-.ik-s{font-size:12px;color:var(--suave);margin-top:6px}
-.ik-hero{grid-column:span 2;grid-row:span 2;background:linear-gradient(135deg,var(--marca),color-mix(in srgb,var(--marca) 70%,#000));border:none;color:var(--sobre);display:flex;flex-direction:column;justify-content:center}
-.ik-hero .ante,.ik-hero .ik-s{color:color-mix(in srgb,var(--sobre) 82%,transparent)}
-.ik-hero .ik-v{font-size:clamp(34px,4.2vw,52px);color:var(--sobre)}
-.ik-hero .barra{margin-top:14px}
-.ik-alerta .ik-v{color:var(--fucsia)}
-.ik-doble{grid-column:span 2}
-.ik-hoy{cursor:default}
-.ik-hoy .ik-sub{flex-basis:100%}
-.ik-hoy:hover{transform:none}
-.ik-subs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.ik-sub{flex:1 1 90px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--sup2);cursor:pointer;
-  border-left:3px solid var(--c);transition:background var(--t-rapida),transform var(--t-rapida);font:inherit;color:inherit;text-align:left}
-.ik-sub:hover{background:color-mix(in srgb,var(--c) 8%,transparent);transform:translateY(-1px)}
-.ik-sub.on{background:color-mix(in srgb,var(--c) 14%,transparent);border-color:var(--c)}
-.ik-sub b{font-family:var(--f-dato);font-size:19px;color:var(--c)}
-.ik-sub span{font-size:11.5px;color:var(--suave)}
+/* ---------------------------------------------------------------- INICIO DEL ASESOR (Mi cartera, 2026-10-21, segunda versión)
+   Tarjetas compactas con ícono animado y título legible (Mario rechazó las tarjetas grandes de la primera versión). */
+.tiles{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.tile{flex:1 1 230px;display:flex;gap:12px;align-items:flex-start;background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);padding:13px 15px;
+  min-width:0;cursor:pointer;position:relative;animation:subir .45s var(--curva) backwards;animation-delay:calc(var(--i,0)*.05s);
+  transition:transform var(--t-rapida),border-color var(--t-rapida),box-shadow var(--t-rapida)}
+.tile:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,var(--linea));box-shadow:var(--sombra-s)}
+.tile:not([role]){cursor:default}
+.tile.on{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 18%,transparent)}
+.tile-ancho{flex:1.6 1 330px}
+.t-ic{flex:0 0 42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.t-cuerpo{flex:1}
+.t-tit{font-size:14px;font-weight:600;color:var(--txt-f);line-height:1.25}
+.t-v{font-family:var(--f-dato);font-weight:700;font-size:21px;color:var(--txt-f);line-height:1.2;margin-top:3px;white-space:nowrap;min-width:max-content}   /* una cifra nunca se corta: si no cabe, la tarjeta baja de fila */
+.t-v small{font-family:var(--f-txt);font-weight:500;font-size:12.5px;color:var(--suave)}
+.t-s{font-size:12px;color:var(--suave);margin-top:2px}
+.t-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.t-chip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;color:var(--txt2);background:var(--sup2);border:1px solid var(--linea);
+  border-radius:20px;padding:3px 11px;cursor:pointer;transition:background var(--t-rapida),border-color var(--t-rapida)}
+.t-chip b{font-family:var(--f-dato);color:var(--c)}
+.t-chip:hover{border-color:var(--c)}
+.t-chip.on{background:color-mix(in srgb,var(--c) 13%,transparent);border-color:var(--c)}
+/* el recaudo se destaca por color y un halo que respira, no por tamaño */
+.tile-destacado{border-color:color-mix(in srgb,var(--marca) 40%,var(--linea));background:linear-gradient(135deg,color-mix(in srgb,var(--marca) 7%,var(--sup)),var(--sup) 70%);
+  animation:subir .45s var(--curva) backwards, halo 3.2s ease-in-out 1s infinite}
+.tile-destacado .t-v{color:var(--marca)}
+.tile-destacado .t-ic{background:var(--marca);color:var(--sobre)}
+.tile-alerta .t-v{color:var(--fucsia)}
+@keyframes halo{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--marca) 0%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--marca) 14%,transparent)}}
+/* íconos animados (suaves y continuos; más vivos al pasar el mouse) */
+.t-ic svg{transform-origin:50% 50%}
+.t-moneda svg{animation:icMoneda 3.6s ease-in-out infinite}
+.t-flota svg{animation:icFlota 2.8s ease-in-out infinite}
+.t-late svg{animation:icLate 2.4s ease-in-out infinite}
+.t-balanceo svg{animation:icBalanceo 2.6s ease-in-out infinite;transform-origin:50% 15%}
+.t-gira svg{animation:icGira 6s linear infinite}
+.tile:hover .t-ic svg{animation-duration:1.1s}
+@keyframes icMoneda{0%,70%,100%{transform:rotateY(0)}85%{transform:rotateY(180deg)}}
+@keyframes icFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes icLate{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+@keyframes icBalanceo{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-12deg)}80%{transform:rotate(10deg)}90%{transform:rotate(-5deg)}}
+@keyframes icGira{to{transform:rotate(360deg)}}
 #cartTabla .card-h{flex-wrap:wrap;gap:10px}
 .cola-volver{flex:0 0 auto}
-@media (max-width:1180px){.ini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-hero{grid-row:auto}}
-@media (max-width:640px){.ini-grid{grid-template-columns:1fr}.ik-hero,.ik-doble{grid-column:auto}}
+@media (prefers-reduced-motion:reduce){.t-ic svg,.tile-destacado{animation:none!important}}

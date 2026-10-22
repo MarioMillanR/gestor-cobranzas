@@ -172,7 +172,10 @@ Una sola pantalla (`VISTAS.gestion`, `08-consola.js`).
 **Inicio del asesor = "Mi cartera"** (pedido de Mario 2026-10-21, en iteración). La consola ya no abre un cliente sola
 para el asesor (salvo el bloqueo por alertas): `inicioAsesor` muestra indicadores que se pueden pulsar
 (`carteraAsesor`, `filtrosCartera`, `filtrarCartera`; cada uno filtra la tabla) y la tabla "Toda mi cartera"
-(`tablaCartera`, tablaX `carteraAse`; un clic abre la ficha con `selTitular`). El botón "Mi cartera" (`.cola-volver`)
+(`tablaCartera`, tablaX `carteraAse`, UNA FILA POR OBLIGACIÓN con cada dato en su columna: cliente, cédula, obligación, saldo,
+mora y franja, días y rango sin gestión, última gestión, acuerdo, promesa y estado; un clic abre la ficha con `selTitular`).
+Segunda versión: tarjetas compactas `.tile` con ícono animado (`.t-ic .t-moneda/flota/late/balanceo/gira`) y título legible;
+el recaudo se destaca con `.tile-destacado` (color y halo), no por tamaño. Mario no quiere tarjetas grandes ni sin íconos. El botón "Mi cartera" (`.cola-volver`)
 vuelve a la tabla. Umbrales de días sin gestión: `SIN_GESTION_AVISO` 15 y `SIN_GESTION_ALERTA` 30 (supuesto). El
 coordinador sigue como antes.
 
