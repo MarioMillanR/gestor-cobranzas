@@ -875,6 +875,9 @@ details.ant .mini{margin-top:3px}
 }
 .graf .pto-clic{cursor:pointer;stroke:var(--sup);stroke-width:2;transition:r .15s}
 .graf .pto-clic:hover{r:8}
+/* tabla de la pestaña Datos: angosta y centrada (Mario 2026-10-22: con pocas columnas quedaba un vacío en la mitad) */
+.tx.tx-compacta{width:100%;max-width:940px;margin:0 auto}
+.tx.tx-compacta tfoot td{font-family:var(--f-dato);font-weight:700}
 
 </style>
 </head>
@@ -1450,6 +1453,10 @@ const GLOSARIO = {
   'promesa:Pagó':'Entró un pago por el valor prometido entre el día de la promesa y dos días hábiles después de la fecha prometida.',
   'promesa:Pagó una parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
   'promesa:No pagó':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
+  'promesa:Cumplida':'Entró un pago por el valor prometido entre el día de la promesa y dos días hábiles después de la fecha prometida.',
+  'promesa:Cumplida en parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
+  'promesa:Incumplida':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
+  'promesa:Pendiente':'La fecha prometida todavía no llega (más dos días hábiles de gracia): aún está a tiempo.',
   'promesa:No tiene':'El cliente no ha dado una promesa de pago (compromiso de palabra con fecha y valor).',
 };
 /** Envuelve un texto con su nota de ayuda, si el concepto está en el glosario. */
@@ -1511,7 +1518,7 @@ function zipSimple(archivos){
 }
 const xmlEsc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
 const colLetra = i => { let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
-const XL_EST = {txt:0, num:2, money:3, fecha:4, fechahora:5, pct:6, dec:7};
+const XL_EST = {txt:0, num:2, money:3, fecha:4, fechahora:5, pct:6, dec:7, ent:8};
 const serialExcel = t => { const d = aFecha(t); return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()) - Date.UTC(1899,11,30)) / DIA; };
 /** hojas: [{nombre, cols:[{t,tipo}], filas:[[v]]}] · tipo: txt num dec money pct fecha fechahora */
 function archivosExcel(hojas){
@@ -1522,6 +1529,9 @@ function archivosExcel(hojas){
     if(v===null || v===undefined || v==='' || (typeof v==='number' && !isFinite(v))) return '';
     if((tipo==='fecha'||tipo==='fechahora') && (typeof v==='number' || /^\d{4}-\d{2}-\d{2}/.test(v))) return `<c r="${ref}" s="${XL_EST[tipo]}"><v>${serialExcel(v)}</v></c>`;
     if(typeof v==='number') return `<c r="${ref}" s="${tipo==='num'||!XL_EST[tipo] ? (Number.isInteger(v)?2:7) : XL_EST[tipo]}"><v>${v}</v></c>`;
+    /* un texto de solo dígitos (celular, cédula, número de obligación) va como número, sin separador de miles
+       (pedido de Mario 2026-10-22, igual que las fechas). Con cero a la izquierda o más de 15 dígitos sigue como texto. */
+    if(typeof v==='string' && /^[1-9]\d{0,14}$/.test(v)) return `<c r="${ref}" s="${XL_EST.ent}"><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
   const hojaXML = (h,k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
@@ -1531,7 +1541,7 @@ function archivosExcel(hojas){
     {nombre:'_rels/.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
     {nombre:'xl/workbook.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map((h,k)=>`<sheet name="${xmlEsc(h.nombre)}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets><definedNames>${hojas.map((h,k)=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${k}" hidden="1">'${xmlEsc(h.nombre.replace(/'/g,"''"))}'!$A$1:$${colLetra(h.cols.length-1)}$${h.filas.length+1}</definedName>`).join('')}</definedNames></workbook>`},
     {nombre:'xl/_rels/workbook.xml.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
-    {nombre:'xl/styles.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="167" formatCode="0.0\\ &quot;%&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFF0559E"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0E15"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    {nombre:'xl/styles.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="167" formatCode="0.0\\ &quot;%&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFF0559E"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0E15"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
     ...hojas.map((h,k)=>({nombre:`xl/worksheets/sheet${k+1}.xml`, texto:hojaXML(h,k)}))
   ];
 }
@@ -1583,7 +1593,7 @@ function tablaX(id, cols, filas, opts={}){
   const st = TX[id] ||= {orden:null, filtros:{}};
   if(st.vista !== R.vista){ st.full = false; st.vista = R.vista; }
   Object.assign(st, {cols, filas, opts});
-  return `<div class="tx${st.full?' tx-full':''}" id="tx-${id}">${txCuerpo(id)}</div>`;
+  return `<div class="tx${st.full?' tx-full':''}${opts.compacta?' tx-compacta':''}" id="tx-${id}">${txCuerpo(id)}</div>`;
 }
 function txVisibles(id){
   const st = TX[id];
@@ -1596,7 +1606,7 @@ function txVisibles(id){
 function txCuerpo(id){
   const st = TX[id], vis = st.cols.filter(c=>!c.soloXl), fs = txVisibles(id), nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
   const flecha = k => st.orden?.k===k ? (st.orden.dir>0?' ▲':' ▼') : '';
-  const totales = st.opts.totales ? `<tfoot><tr>${vis.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (c.tipo==='money'?money(sum(fs,f=>f[c.k])):num(sum(fs,f=>f[c.k]))) : ''}</td>`).join('')}</tr></tfoot>` : '';
+  const totales = st.opts.totales ? `<tfoot><tr>${vis.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? txTotal(st, c, fs) : ''}</td>`).join('')}</tr></tfoot>` : '';
   return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
   <div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
     <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
@@ -1606,6 +1616,8 @@ function txCuerpo(id){
   <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
 }
+function txTotal(st, c, fs){ const v = st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k]);
+  return c.tipo==='money' ? money(v) : c.tipo==='pct' ? pct(v) : num(v); }
 function txPintar(id){ const el = $('#tx-'+id); if(el){ el.classList.toggle('tx-full', !!TX[id].full); el.innerHTML = txCuerpo(id); } }
 function txLimpiar(id){ TX[id].filtros = {}; TX[id].orden = null; txPintar(id); }
 function txAmpliar(id){ const st = TX[id]; if(!st.opts.titulo) st.opts.titulo = $('#tx-'+id)?.closest('.card')?.querySelector('.card-h h2')?.textContent?.trim() || 'Tabla'; st.full = !st.full; txCerrar(); txPintar(id); }
@@ -1753,7 +1765,7 @@ function grafLineas(series, etiquetas, opts={}){
 /** Dona. datos: [{l, v, c}] · centro: html */
 function grafDona(datos, centro='', opts={}){
   const R = 70, C = 2*Math.PI*R, tot = sum(datos, d=>d.v) || 1, grosor = opts.grosor || 20; let acc = 0;
-  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(`${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}${d.onclick?` onclick="${d.onclick}"`:''}/>`; acc += a; return s; }).join('');
+  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(d.tip || `${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}${d.onclick?` onclick="${d.onclick}"`:''}/>`; acc += a; return s; }).join('');
   return `<svg class="graf" viewBox="0 0 200 200" style="max-width:${opts.max||220}px;margin:0 auto"><circle cx="100" cy="100" r="${R}" fill="none" stroke="${COL.linea}" stroke-width="${grosor}" opacity=".5"/>${arcos}
     <foreignObject x="30" y="62" width="140" height="76"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-family:var(--f-dato);color:var(--txt)">${centro}</div></foreignObject></svg>`;
 }
@@ -1809,7 +1821,7 @@ function verGraf(id, pest){
   const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${id}','${k}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
   const d = g.datos;
   const cuerpo = g.pest === 'datos'
-    ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, click:d.click, sinFull:1}) : vacio('Sin datos para esta gráfica'))
+    ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, totFn:d.totFn, click:d.click, sinFull:1, compacta:1}) : vacio('Sin datos para esta gráfica'))
     : `<div class="graf-full">${g.cuerpo}</div>`;
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${g.anim||'late'}" style="--c:var(--${g.c||'marca'})">${svg(g.ic||'productividad', 22)}</span>
       <div><h3>${g.titulo}</h3><p>${g.sub||''}${g.ayuda ? ` · ${g.ayuda}` : ''}</p></div></div>
@@ -1964,7 +1976,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -2251,7 +2263,7 @@ function construirEstado(){
           : g==='TERCERO' ? pickW([['MST',70],['INF',30]])
           : pickW([['PRO',24],['VLL',22],['NEG',18],['ACC',9],['ACT',4],['ABO',7],['EXC',4],['CPC',8],['CPA',3],['CPT',1]]);
         const ts = new Date(f.getFullYear(), f.getMonth(), f.getDate(), ri(8,17), ri(0,59)).getTime();
-        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:TIP[tip].g, tip, nota: g==='NO_CONTACTO' ? '' : pick(NOTAS[tip]||['Gestión registrada.'])};
+        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:TIP[tip].g, tip, nota: g==='NO_CONTACTO' ? pick(NOTAS_SIN_CONTACTO[tip] || NOTAS_SIN_CONTACTO._) : pick(NOTAS[tip]||['Gestión registrada.'])};
         if(g==='TERCERO'){ ge.tercero = nombre(); ge.parentesco = pick(PARENTESCOS); }
         if(g==='DIRECTO' && o.mnp) ge.mnp = o.mnp;
         if(TIP[tip]?.agenda) ge.agenda = iso(new Date(ts + ri(1,6)*DIA));
@@ -2359,6 +2371,24 @@ function completarPromesasDemo(){
    vacías porque esos campos existen desde la fase 1). Sin tocar el generador: "Mensaje por WhatsApp o SMS" va por
    WhatsApp y el resto es llamada saliente a uno de los teléfonos del titular (elegido por el número de la gestión,
    siempre el mismo). Solo toca gestiones sin canal y las marca. */
+/* OBSERVACIÓN OBLIGATORIA (Mario 2026-10-22): las gestiones de prueba sin contacto quedaron sin observación. Se llenan
+   una sola vez con una observación según el resultado (la misma siempre para la misma gestión). */
+const NOTAS_SIN_CONTACTO = {
+  NCT:['Timbra y no contesta.', 'No contesta; se intenta en otra franja.', 'Llamada sin respuesta.'],
+  APA:['Teléfono apagado.', 'Fuera de servicio.'],
+  ERR:['Número errado: contesta otra persona que no conoce al titular.'],
+  NEX:['El operador indica que el número no existe.'],
+  BUZ:['Entra a buzón de voz; se deja mensaje.'],
+  LOC:['Se ubica un número nuevo para volver a llamar.'],
+  _:['Gestión sin contacto.']};
+function completarNotasDemo(){
+  if(S.demoNotas) return 0;
+  let n = 0;
+  for(const g of S.gestiones){ if((g.nota||'').trim()) continue;
+    const l = NOTAS_SIN_CONTACTO[g.tip] || NOTAS_SIN_CONTACTO._; g.nota = l[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % l.length]; n++; }
+  S.demoNotas = true; if(n) guardar();
+  return n;
+}
 function completarGestionesDemo(){
   if(S.demoCanal) return 0;   // una sola vez: las gestiones nuevas guardan su propio canal
   let n = 0;
@@ -3433,7 +3463,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias();
+  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);
@@ -3773,13 +3803,18 @@ function datosDashboard(uId, per){
 }
 const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
 const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia};
-const EST_PRO = [['cumplida','Pagó',COL.menta], ['parcial','Pagó una parte',COL.azul], ['vigente','Por pagar',COL.gris], ['incumplida','No pagó',COL.fucsia]];
+/* estados de la promesa en el dashboard (Mario 2026-10-22): cumplida, cumplida en parte (estado aparte), incumplida y pendiente */
+const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris]];
+const resumenProm = l => { const n = (k, s, p) => { const c = l.filter(x=>x.estado===k).length; return `${num(c)} ${c===1 ? s : p}`; };
+  return `${n('cumplida','cumplida','cumplidas')} · ${n('parcial','en parte','en parte')} · ${n('incumplida','incumplida','incumplidas')} · ${n('vigente','pendiente','pendientes')}`; };
+/* valor de los créditos (Mario 2026-10-22): saldo actual de cada obligación gestionada, contada una sola vez */
+const saldoObs = gs => sum(unico(gs.map(g=>g.ob)), id=>ob(id)?.saldo || 0);
 /* tarjeta compacta con ícono animado (mismo estilo de Mi cartera) */
 const tileDash = (i, o) => `<div class="tile ${o.clase||''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''}>
   <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span><div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}</div></div>`;
 const leyenda = items => `<div class="leyenda">${items.map(([t, c, on])=>`<span ${on?`class="click" role="button" tabindex="0" onclick="${on}"`:''}><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
 function donaConteo(datos, centro, vacio){ const d = datos.filter(x=>x.v > 0);
-  return d.length ? `${grafDona(d, centro, {fmt:v=>num(v)})}${leyenda(d.map(x=>[`${x.l} · ${num(x.v)}`, x.c, x.onclick]))}` : `<div class="vacio" style="padding:30px">${vacio}</div>`; }
+  return d.length ? `${grafDona(d, centro, {fmt:v=>num(v)})}${leyenda(d.map(x=>[`${x.l} · ${num(x.v)}${x.valorCred !== undefined ? ` · ${money(x.valorCred)}` : ''}`, x.c, x.onclick]))}` : `<div class="vacio" style="padding:30px">${vacio}</div>`; }
 function vistaMiDashboard(){
   const meses = mesesDashboard(SES.id), modo = R.dashModo === 'hist' ? 'hist' : 'mes';
   const mes = meses.includes(R.dashMes) ? R.dashMes : PER_ACTUAL;
@@ -3812,21 +3847,21 @@ function dashMes(per){
     ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('gestiones','directo')})}
     ${tileDash(3, {c:'azul', ic:'diana', anim:'gira', tit:'Efectividad', v: pEf === null ? 'Sin dato' : `${pct(pEf)}`, s: pEf === null ? 'necesita el mes completo con detalle' : 'contactos efectivos sobre directos', click: pEf === null ? '' : clic('gestiones','efectivo')})}
     ${tileDash(4, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(d.acs.length,'num')} <small>${money(sum(d.acs, a=>a.valor))}</small>`, click:clic('acuerdos')})}
-    ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v: d.proms === null ? 'Sin dato' : `${cuenta(pr.length,'num')} <small>${money(sum(pr, p=>p.prometido))}</small>`, s: d.proms === null ? 'sin registro de promesas en este mes' : `${num(pr.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(pr.filter(p=>p.estado==='incumplida').length)} no pagaron`, click: d.proms === null ? '' : clic('promesas')})}
+    ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v: d.proms === null ? 'Sin dato' : `${cuenta(pr.length,'num')} <small>${money(sum(pr, p=>p.prometido))}</small>`, s: d.proms === null ? 'sin registro de promesas en este mes' : resumenProm(pr), click: d.proms === null ? '' : clic('promesas')})}
   </div>`;
   const avisoParcial = d.parcial ? `<div class="alerta al-azul">${svg('info')}<div><b>Detalle parcial en ${mesNombre(per)}</b><p>El registro detallado de gestiones empieza el ${fecha(inicioDetalle())}. El total de gestiones y la contactabilidad salen del resumen mensual; las tipificaciones, las promesas y las gestiones por día cuentan solo desde esa fecha.</p></div></div>` : '';
   if(!d.det) return tiles + `<div class="alerta al-azul">${svg('info')}<div><b>Sin detalle de gestiones para ${mesNombre(per)}</b><p>El registro detallado de gestiones empieza en septiembre de 2026. Para este mes se ven el recaudo y los acuerdos; las gestiones salen en el histórico como resumen.</p></div></div>` + dashAcuerdosRecaudo(d, per, u);
   /* tipificaciones de contacto y resultados */
-  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:d.gs.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris, onclick:clic('gestiones','c:'+k)}));
-  const resT = Object.entries(agrupar(d.gs, g=>g.tip)).map(([k, l])=>({k, l:TIP[k]?.n || k, v:l.length, c:COL_CONTACTO[TIP[k]?.g] || COL.azul, onclick:clic('gestiones','t:'+k)})).sort((a,b)=>b.v-a.v), res = resT.slice(0, 8);
+  const porCont = conValorCred(Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, gs:d.gs.filter(g=>g.contacto===k), c:COL_CONTACTO[k]||COL.gris, onclick:clic('gestiones','c:'+k)})));
+  const resT = conValorCred(Object.entries(agrupar(d.gs, g=>g.tip)).map(([k, l])=>({k, l:TIP[k]?.n || k, gs:l, c:COL_CONTACTO[TIP[k]?.g] || COL.azul, onclick:clic('gestiones','t:'+k)}))).sort((a,b)=>b.v-a.v), res = resT.slice(0, 8);
   /* gestiones por día */
   const [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), dias = [];
   for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, g = d.gs.filter(x=>iso(x.ts)===f); if(new Date(y, m-1, k).getDay()!==0 || g.length) dias.push({f, l:String(k), v:g.length, v2:g.filter(esContactoDirecto).length, onclick:clic('gestiones','dia:'+f), onclick2:clic('gestiones','directo|dia:'+f)}); }
   return tiles + avisoParcial + `<div class="grid2">
     ${cardGraf('dm-tipif', 'Tipificaciones de contacto', `Cómo terminaron mis ${num(d.gs.length)} gestiones con detalle`, donaConteo(porCont, `<b style="font-size:24px">${num(d.gs.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones'),
-      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:CLIC, datos:datosConteo(porCont, 'Tipificación', 'Gestiones', d.gs.length, x=>x.onclick)})}
-    ${cardGraf('dm-result', 'Resultados más frecuentes', 'Las tipificaciones que más registré', res.length ? grafBarrasH(res, {fmt:v=>num(v)}) : vacio('Sin gestiones'),
-      {ic:'diana', anim:'gira', c:'menta', ayuda:'Clic en una barra para ver el detalle', datos:datosConteo(resT, 'Resultado', 'Gestiones', d.gs.length, x=>x.onclick)})}
+      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:CLIC, datos:datosConteo(porCont, 'Tipificación', 'Gestiones', d.gs.length, x=>x.onclick, d.gs)})}
+    ${cardGraf('dm-result', 'Resultados más frecuentes', 'Las tipificaciones que más registré', res.length ? grafBarrasH(res.map(x=>({...x, extra:money(x.valorCred)})), {fmt:v=>num(v)}) : vacio('Sin gestiones'),
+      {ic:'diana', anim:'gira', c:'menta', ayuda:'Clic en una barra para ver el detalle · la gráfica muestra los 8 más frecuentes y Datos todos', datos:datosConteo(resT, 'Resultado', 'Gestiones', d.gs.length, x=>x.onclick, d.gs)})}
   </div>
   ${cardGraf('dm-dias', 'Gestiones por día', 'Total y contacto directo', `${grafBarras(dias, {alto:230, fmt:v=>num(v), mi:40})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`,
     {ic:'calendario', anim:'late', c:'azul', ayuda:'Clic en una barra para ver las gestiones de ese día',
@@ -3849,11 +3884,11 @@ function dashAcuerdosRecaudo(d, per, u){
   const filasConteo = l => { const t = sum(l, x=>x.v); return l.map(x=>({...x, pc: t ? x.v/t*100 : 0})); };
   return `<div class="grid3">
     ${cardGraf('dm-acest', 'Acuerdos por estado', 'Cómo van hoy los acuerdos que logré en el mes', donaConteo(porEst, `<b style="font-size:24px">${num(d.acs.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos en el mes'),
-      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:'Clic en una porción para ver los acuerdos', datos:{cols:colsConteo('Estado', 'Acuerdos'), filas:filasConteo(porEst), totales:['v','valor'], click:x=>x.onclick}})}
+      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:'Clic en una porción para ver los acuerdos', datos:{cols:colsConteo('Estado', 'Acuerdos'), filas:filasConteo(porEst), totales:['v','valor','pc'], click:x=>x.onclick}})}
     ${cardGraf('dm-acmod', 'Acuerdos por modalidad', 'Cantidad y valor acordado', d.acs.length ? grafBarrasH(porMod, {fmt:v=>num(v)}) : vacio('Sin acuerdos en el mes'),
-      {ic:'documento', anim:'late', c:'azul', ayuda:'Clic en una barra para ver los acuerdos', datos:{cols:colsConteo('Modalidad', 'Acuerdos'), filas:filasConteo(porMod), totales:['v','valor'], click:x=>x.onclick}})}
-    ${cardGraf('dm-prom', 'Promesas de pago', 'Si el cliente pagó lo que prometió', donaConteo(proms, `<b style="font-size:24px">${num((d.proms||[]).length)}</b><div class="mini">promesas</div>`, d.det ? 'Sin promesas en el mes' : 'Sin registro de promesas en este mes'),
-      {ic:'calendario', anim:'late', c:'marca', ayuda:'Clic en una porción para ver las promesas', datos: d.proms === null ? null : {cols:[{k:'l', t:'Estado'}, {k:'v', t:'Promesas', num:1, tipo:'num'}, {k:'valor', t:'Valor prometido', num:1, tipo:'money'}, {k:'pc', t:'Participación', num:1, tipo:'pct'}], filas:filasConteo(proms), totales:['v','valor'], click:x=>x.onclick}})}
+      {ic:'documento', anim:'late', c:'azul', ayuda:'Clic en una barra para ver los acuerdos', datos:{cols:colsConteo('Modalidad', 'Acuerdos'), filas:filasConteo(porMod), totales:['v','valor','pc'], click:x=>x.onclick}})}
+    ${cardGraf('dm-prom', 'Promesas de pago', 'Cuántas hay y su estado hoy: cumplidas, en parte, incumplidas y pendientes', donaConteo(proms, `<b style="font-size:24px">${num((d.proms||[]).length)}</b><div class="mini">promesas</div>`, d.det ? 'Sin promesas en el mes' : 'Sin registro de promesas en este mes'),
+      {ic:'calendario', anim:'late', c:'marca', ayuda:'Clic en una porción para ver las promesas', datos: d.proms === null ? null : {cols:[{k:'l', t:'Estado'}, {k:'v', t:'Promesas', num:1, tipo:'num'}, {k:'valor', t:'Valor prometido', num:1, tipo:'money'}, {k:'pc', t:'Participación', num:1, tipo:'pct'}], filas:filasConteo(proms), totales:['v','valor','pc'], click:x=>x.onclick}})}
   </div>
   ${cardGraf('dm-recaudo', 'Recaudo acumulado del mes', d.meta ? `Frente al ritmo que pide la meta de ${money(d.meta)}` : 'Día a día', `${grafLineas([{nombre:'Recaudo', c:COL.menta, pts:acum, area:true, vivo:actual}, ...(metaL ? [{nombre:'Ritmo de la meta', c:COL.gris, pts:metaL, punteada:true}] : [])], etq, {alto:230, onclick:i=>clic('recaudo','dia:'+filasRec[i].f)})}${leyenda([['Recaudo acumulado', COL.menta], ...(metaL ? [['Ritmo de la meta', COL.gris]] : [])])}`,
     {ic:'recaudo', anim:'moneda', c:'marca', ayuda:'Clic en un día para ver los pagos de ese día',
@@ -3861,9 +3896,15 @@ function dashAcuerdosRecaudo(d, per, u){
        filas:filasRec, totales:['dia'], click:x=>clic('recaudo','dia:'+x.f)}})}`;
 }
 /** Tabla de datos de una dona o de barras de conteo: categoría, cantidad y participación. */
-function datosConteo(l, et, n, tot, click){
-  return {cols:[{k:'l', t:et}, {k:'v', t:n, num:1, tipo:'num'}, {k:'pc', t:'Participación', num:1, tipo:'pct'}], filas:l.filter(x=>x.v > 0).map(x=>({...x, pc: tot ? x.v/tot*100 : 0})), totales:['v'], click};
+function datosConteo(l, et, n, tot, click, gsTodas){
+  const cred = gsTodas ? [{k:'valorCred', t:'Valor de los créditos', num:1, tipo:'money'}] : [];
+  return {cols:[{k:'l', t:et}, {k:'v', t:n, num:1, tipo:'num'}, ...cred, {k:'pc', t:'Participación', num:1, tipo:'pct'}], filas:l.filter(x=>x.v > 0).map(x=>({...x, pc: tot ? x.v/tot*100 : 0})),
+    totales:['v', ...(gsTodas ? ['valorCred'] : []), 'pc'], click,
+    /* una obligación gestionada en dos tipificaciones cuenta en las dos filas, pero una sola vez en el total */
+    totFn: gsTodas ? {valorCred: fs=>saldoObs(fs.flatMap(x=>x.gs||[]))} : null};
 }
+/** Agrega a cada categoría su conteo de gestiones y el valor de los créditos (saldo actual, una vez por obligación). */
+const conValorCred = l => l.map(x=>({...x, v:x.gs.length, valorCred:saldoObs(x.gs), tip:`${esc(x.l)}<br><b>${num(x.gs.length)}</b> gestiones<br>Valor de los créditos: <b>${money(saldoObs(x.gs))}</b>`}));
 function mesesEntre(desde, hasta){ const out = []; let [y, m] = desde.split('-').map(Number);
   while(`${y}-${String(m).padStart(2,'0')}` <= hasta){ out.push(`${y}-${String(m).padStart(2,'0')}`); m++; if(m > 12){ m = 1; y++; } } return out; }
 
@@ -3915,7 +3956,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
     cols = [{k:'ts', t:'Registrada', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
       {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'estado', t:'Estado', html:x=>ayuda(esc(x.estado), 'promesa:'+x.estado)}];
     tot = ['prometido','pagado'];
-    if(tiene('p')) etq.push(lab[f('p')]?.toLowerCase()); if(tiene('pagaron')) etq.push('que pagaron');
+    if(tiene('p')) etq.push(lab[f('p')]?.toLowerCase()); if(tiene('pagaron')) etq.push('cumplidas, total o en parte');
     if(ds.some(d=>d.proms === null)) aviso = `<div class="alerta al-azul">${svg('info')}<div><b>Sin registro de promesas en parte del período</b><p>Las promesas existen desde el ${fecha(inicioDetalle())}, cuando empezó el registro de gestiones una por una.</p></div></div>`;
   }
   const periodo = dia ? fecha(dia) : desde === hasta ? mesNombre(desde) : `${mesNombre(desde)} a ${mesNombre(hasta)}`;
@@ -3937,12 +3978,12 @@ function dashHistorico(meses){
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del período', v:cuenta(tot.rec), s:`${meses.length} ${meses.length===1 ? 'mes' : 'meses'} · promedio ${money(tot.rec/Math.max(1, meses.length))}`, click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(tot.gest,'num'), s: conResumen ? 'meses cerrados: resumen mensual' : 'con detalle', click:clic('gestiones')})}
     ${tileDash(2, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(tot.acs,'num')} <small>${money(sum(acsTodos, a=>a.valor))}</small>`, s:`${num(cumpl)} pagados completos · ${num(incum)} incumplidos`, click:clic('acuerdos')})}
-    ${tileDash(3, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v:cuenta(tot.proms,'num'), s:`${num(promsTodas.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(promsTodas.filter(p=>p.estado==='incumplida').length)} no pagaron`, click:clic('promesas')})}
+    ${tileDash(3, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v:cuenta(tot.proms,'num'), s:resumenProm(promsTodas), click:clic('promesas')})}
   </div>`;
   const recMes = ds.map((d, i)=>({l:etq[i], v:d.rec, v2:d.meta, tip:`${mesNombre(d.per)}<br><b>${money(d.rec)}</b>`, tip2:`Meta ${mesNombre(d.per)}<br><b>${money(d.meta)}</b>`, onclick:clic('recaudo','',d.per,d.per)}));
   const acMes = ds.map((d, i)=>({l:etq[i], v:d.acs.length, v2:d.acs.filter(a=>a.estado==='CUMPLIDO').length, tip:`${mesNombre(d.per)}<br><b>${num(d.acs.length)}</b> acuerdos logrados`, tip2:`${mesNombre(d.per)}<br><b>${num(d.acs.filter(a=>a.estado==='CUMPLIDO').length)}</b> ya pagados completos`, onclick:clic('acuerdos','',d.per,d.per), onclick2:clic('acuerdos','cumplido',d.per,d.per)}));
   const prMes = ds.map((d, i)=>({l:etq[i], v:(d.proms||[]).length, v2:(d.proms||[]).filter(p=>p.estado==='cumplida'||p.estado==='parcial').length, onclick:clic('promesas','',d.per,d.per), onclick2:clic('promesas','pagaron',d.per,d.per)}));
-  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:gsTodas.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris, onclick:clic('gestiones','c:'+k)}));
+  const porCont = conValorCred(Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, gs:gsTodas.filter(g=>g.contacto===k), c:COL_CONTACTO[k]||COL.gris, onclick:clic('gestiones','c:'+k)})));
   const estAc = Object.keys(COL_AC_DASH).map(e=>({l:e, v:acsTodos.filter(a=>estadoAcDash(a)===e).length, c:COL_AC_DASH[e], onclick:clic('acuerdos','e:'+e)}));
   const porMes = (cols, filas, tot) => ({cols:[{k:'per', t:'Mes', txt:f=>mesNombre(f.per), val:f=>f.per}, ...cols], filas, totales:tot, click:f=>f.clic});
   const CLICM = 'Clic en una barra para ver el detalle de ese mes';
@@ -3960,13 +4001,13 @@ function dashHistorico(meses){
          ds.map(d=>({per:d.per, gest:d.gest, dir:d.dir, pc: d.gest ? d.dir/d.gest*100 : 0, fuente: d.resumen ? 'Resumen mensual' : 'Detalle', clic:clic('gestiones','',d.per,d.per)})), ['gest','dir'])})}
   </div>
   <div class="grid3">
-    ${cardGraf('dh-promesas', 'Promesas por mes', desdeDet ? `Registradas y cuántas pagaron · registro desde el ${fecha(inicio)}` : 'Sin registro de promesas en el período', `${grafBarras(prMes, {alto:200, fmt:v=>num(v), mi:40})}${leyenda([['Promesas', COL.menta], ['Pagaron', COL.azul]])}`,
+    ${cardGraf('dh-promesas', 'Promesas por mes', desdeDet ? `Registradas y cuántas se cumplieron (total o en parte) · registro desde el ${fecha(inicio)}` : 'Sin registro de promesas en el período', `${grafBarras(prMes, {alto:200, fmt:v=>num(v), mi:40})}${leyenda([['Promesas', COL.menta], ['Cumplidas, total o en parte', COL.azul]])}`,
       {ic:'calendario', anim:'late', c:'marca', ayuda:CLICM,
-       datos:porMes([{k:'v', t:'Promesas', num:1, tipo:'num'}, {k:'v2', t:'Pagaron', num:1, tipo:'num'}, {k:'reg', t:'Registro'}], ds.map((d, i)=>({per:d.per, v:prMes[i].v, v2:prMes[i].v2, reg: d.proms === null ? 'Sin registro' : d.parcial ? 'Parcial' : 'Completo', clic:clic('promesas','',d.per,d.per)})), ['v','v2'])})}
+       datos:porMes([{k:'v', t:'Promesas', num:1, tipo:'num'}, ...EST_PRO.map(([k, l])=>({k, t:l, num:1, tipo:'num'})), {k:'reg', t:'Registro'}], ds.map((d, i)=>({per:d.per, v:prMes[i].v, ...Object.fromEntries(EST_PRO.map(([k])=>[k, (d.proms||[]).filter(p=>p.estado===k).length])), reg: d.proms === null ? 'Sin registro' : d.parcial ? 'Parcial' : 'Completo', clic:clic('promesas','',d.per,d.per)})), ['v', ...EST_PRO.map(([k])=>k)])})}
     ${cardGraf('dh-tipif', 'Tipificaciones de contacto', desdeDet ? `Gestiones con detalle (registro desde el ${fecha(inicio)})` : 'Sin detalle en el período', donaConteo(porCont, `<b style="font-size:22px">${num(gsTodas.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones con detalle'),
-      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:'Clic en una porción para ver esas gestiones', datos:datosConteo(porCont, 'Tipificación', 'Gestiones', gsTodas.length, x=>x.onclick)})}
+      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:'Clic en una porción para ver esas gestiones', datos:datosConteo(porCont, 'Tipificación', 'Gestiones', gsTodas.length, x=>x.onclick, gsTodas)})}
     ${cardGraf('dh-acest', 'Acuerdos cumplidos e incumplidos', 'Estado de hoy de los acuerdos del período', donaConteo(estAc, `<b style="font-size:22px">${num(acsTodos.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos'),
-      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:'Clic en una porción para ver esos acuerdos', datos:datosConteo(estAc, 'Estado', 'Acuerdos', acsTodos.length, x=>x.onclick)})}
+      {ic:'acuerdo', anim:'flota', c:'menta', ayuda:'Clic en una porción para ver esos acuerdos', datos:{...datosConteo(estAc, 'Estado', 'Acuerdos', acsTodos.length, x=>x.onclick), totales:['v','pc']}})}
   </div>`;
 }
 
@@ -5687,7 +5728,7 @@ function contenidoGestion(ced){
     if(neg) d.push(`<div class="alerta al-menta" style="margin:0">${svg('acuerdo')}<div><b>${G.tip==='EXC'?'Trámite de excepción':'Negociación'}</b><p>El simulador calcula el valor con la política del mes y te dice si lo apruebas tú o va a comité.${promo?` SMS promo vigente: ${money(promo.valor)}.`:''}</p></div></div>`);
     col3 = d.length ? `<div style="display:flex;flex-direction:column;gap:11px">${d.join('')}</div>` : `<div class="arbol-vacio" style="color:var(--menta)">${svg('check',18)}<span>Sin datos adicionales. Escribe la observación y guarda.</span></div>`;
   }
-  const obligNota = ['NEG','RCL','INS','LIQ'].includes(G.tip);
+  const obligNota = true;   // observación obligatoria en toda gestión (Mario 2026-10-22; antes solo en NEG, RCL, INS y LIQ)
   const recientes = obs.flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts).slice(0,4);
   const ruta = G.contacto ? `<span class="gest-ruta">${TIPIF[G.contacto].nombre}${G.tip?` ${svg('flecha',12)} ${TIP[G.tip].n}`:''}</span>` : `<span class="mini">Estado → subestado → detalle</span>`;
   return `<div class="modal-h"><div><h3>Ingresar gestión</h3><p>${esc(t0.nombre)} · ${docCorto(ced)} · saldo ${money(sum(obs,o=>o.saldo))}</p></div>
@@ -5739,7 +5780,7 @@ function guardarGestionConsola(siguiente){
   if(t.conf && G.sp && !(G.valor > 0)) return toast('err','Escribe el valor pagado','Recaudo lo necesita para cruzar el soporte con el extracto.');
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
   if(t.conf && G.sp && adjInvalido(G.spFile)) return toast('err','Comprobante no válido', adjInvalido(G.spFile));
-  if(['NEG','RCL','INS','LIQ'].includes(G.tip) && !(G.nota||'').trim()) return toast('err','Escribe la observación','Este resultado necesita el detalle de lo que dijo el titular.');
+  if(!(G.nota||'').trim()) return toast('err','Escribe la observación','Toda gestión lleva el detalle de lo que pasó (qué dijo, compromisos o por qué no hubo contacto).');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
     : t.agenda ? `${G.tip==='VLL' ? 'Volver a llamar' : t.n+': volver a llamar'} el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.`
     : t.dato ? `${t.dato==='Dirección' ? 'Dirección nueva' : t.dato+' nuevo'}: ${G.dato.trim()}.` : t.conf && G.valor ? `Dice haber pagado ${money(G.valor)}.` : '';

@@ -855,3 +855,6 @@ details.ant .mini{margin-top:3px}
 }
 .graf .pto-clic{cursor:pointer;stroke:var(--sup);stroke-width:2;transition:r .15s}
 .graf .pto-clic:hover{r:8}
+/* tabla de la pestaña Datos: angosta y centrada (Mario 2026-10-22: con pocas columnas quedaba un vacío en la mitad) */
+.tx.tx-compacta{width:100%;max-width:940px;margin:0 auto}
+.tx.tx-compacta tfoot td{font-family:var(--f-dato);font-weight:700}

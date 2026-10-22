@@ -164,6 +164,10 @@ const GLOSARIO = {
   'promesa:Pagó':'Entró un pago por el valor prometido entre el día de la promesa y dos días hábiles después de la fecha prometida.',
   'promesa:Pagó una parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
   'promesa:No pagó':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
+  'promesa:Cumplida':'Entró un pago por el valor prometido entre el día de la promesa y dos días hábiles después de la fecha prometida.',
+  'promesa:Cumplida en parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
+  'promesa:Incumplida':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
+  'promesa:Pendiente':'La fecha prometida todavía no llega (más dos días hábiles de gracia): aún está a tiempo.',
   'promesa:No tiene':'El cliente no ha dado una promesa de pago (compromiso de palabra con fecha y valor).',
 };
 /** Envuelve un texto con su nota de ayuda, si el concepto está en el glosario. */
@@ -225,7 +229,7 @@ function zipSimple(archivos){
 }
 const xmlEsc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
 const colLetra = i => { let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
-const XL_EST = {txt:0, num:2, money:3, fecha:4, fechahora:5, pct:6, dec:7};
+const XL_EST = {txt:0, num:2, money:3, fecha:4, fechahora:5, pct:6, dec:7, ent:8};
 const serialExcel = t => { const d = aFecha(t); return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes()) - Date.UTC(1899,11,30)) / DIA; };
 /** hojas: [{nombre, cols:[{t,tipo}], filas:[[v]]}] · tipo: txt num dec money pct fecha fechahora */
 function archivosExcel(hojas){
@@ -236,6 +240,9 @@ function archivosExcel(hojas){
     if(v===null || v===undefined || v==='' || (typeof v==='number' && !isFinite(v))) return '';
     if((tipo==='fecha'||tipo==='fechahora') && (typeof v==='number' || /^\d{4}-\d{2}-\d{2}/.test(v))) return `<c r="${ref}" s="${XL_EST[tipo]}"><v>${serialExcel(v)}</v></c>`;
     if(typeof v==='number') return `<c r="${ref}" s="${tipo==='num'||!XL_EST[tipo] ? (Number.isInteger(v)?2:7) : XL_EST[tipo]}"><v>${v}</v></c>`;
+    /* un texto de solo dígitos (celular, cédula, número de obligación) va como número, sin separador de miles
+       (pedido de Mario 2026-10-22, igual que las fechas). Con cero a la izquierda o más de 15 dígitos sigue como texto. */
+    if(typeof v==='string' && /^[1-9]\d{0,14}$/.test(v)) return `<c r="${ref}" s="${XL_EST.ent}"><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
   const hojaXML = (h,k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
@@ -245,7 +252,7 @@ function archivosExcel(hojas){
     {nombre:'_rels/.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
     {nombre:'xl/workbook.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${hojas.map((h,k)=>`<sheet name="${xmlEsc(h.nombre)}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join('')}</sheets><definedNames>${hojas.map((h,k)=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${k}" hidden="1">'${xmlEsc(h.nombre.replace(/'/g,"''"))}'!$A$1:$${colLetra(h.cols.length-1)}$${h.filas.length+1}</definedName>`).join('')}</definedNames></workbook>`},
     {nombre:'xl/_rels/workbook.xml.rels', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
-    {nombre:'xl/styles.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="167" formatCode="0.0\\ &quot;%&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFF0559E"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0E15"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    {nombre:'xl/styles.xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="167" formatCode="0.0\\ &quot;%&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFF0559E"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0E15"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
     ...hojas.map((h,k)=>({nombre:`xl/worksheets/sheet${k+1}.xml`, texto:hojaXML(h,k)}))
   ];
 }
@@ -297,7 +304,7 @@ function tablaX(id, cols, filas, opts={}){
   const st = TX[id] ||= {orden:null, filtros:{}};
   if(st.vista !== R.vista){ st.full = false; st.vista = R.vista; }
   Object.assign(st, {cols, filas, opts});
-  return `<div class="tx${st.full?' tx-full':''}" id="tx-${id}">${txCuerpo(id)}</div>`;
+  return `<div class="tx${st.full?' tx-full':''}${opts.compacta?' tx-compacta':''}" id="tx-${id}">${txCuerpo(id)}</div>`;
 }
 function txVisibles(id){
   const st = TX[id];
@@ -310,7 +317,7 @@ function txVisibles(id){
 function txCuerpo(id){
   const st = TX[id], vis = st.cols.filter(c=>!c.soloXl), fs = txVisibles(id), nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
   const flecha = k => st.orden?.k===k ? (st.orden.dir>0?' ▲':' ▼') : '';
-  const totales = st.opts.totales ? `<tfoot><tr>${vis.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (c.tipo==='money'?money(sum(fs,f=>f[c.k])):num(sum(fs,f=>f[c.k]))) : ''}</td>`).join('')}</tr></tfoot>` : '';
+  const totales = st.opts.totales ? `<tfoot><tr>${vis.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? txTotal(st, c, fs) : ''}</td>`).join('')}</tr></tfoot>` : '';
   return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
   <div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
     <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
@@ -320,6 +327,8 @@ function txCuerpo(id){
   <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
 }
+function txTotal(st, c, fs){ const v = st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k]);
+  return c.tipo==='money' ? money(v) : c.tipo==='pct' ? pct(v) : num(v); }
 function txPintar(id){ const el = $('#tx-'+id); if(el){ el.classList.toggle('tx-full', !!TX[id].full); el.innerHTML = txCuerpo(id); } }
 function txLimpiar(id){ TX[id].filtros = {}; TX[id].orden = null; txPintar(id); }
 function txAmpliar(id){ const st = TX[id]; if(!st.opts.titulo) st.opts.titulo = $('#tx-'+id)?.closest('.card')?.querySelector('.card-h h2')?.textContent?.trim() || 'Tabla'; st.full = !st.full; txCerrar(); txPintar(id); }
@@ -467,7 +476,7 @@ function grafLineas(series, etiquetas, opts={}){
 /** Dona. datos: [{l, v, c}] · centro: html */
 function grafDona(datos, centro='', opts={}){
   const R = 70, C = 2*Math.PI*R, tot = sum(datos, d=>d.v) || 1, grosor = opts.grosor || 20; let acc = 0;
-  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(`${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}${d.onclick?` onclick="${d.onclick}"`:''}/>`; acc += a; return s; }).join('');
+  const arcos = datos.map((d,i)=>{ const a = d.v/tot*C, s = `<circle class="arco" style="--i:${i};--a:${Math.max(0,a-1.5)}" cx="100" cy="100" r="${R}" stroke="${d.c}" stroke-width="${grosor}" transform="rotate(${acc/C*360-90} 100 100)" ${tipAttr(d.tip || `${esc(d.l)}<br><b>${(opts.fmt||money)(d.v)}</b> · ${pct(d.v/tot*100)}`)}${d.onclick?` onclick="${d.onclick}"`:''}/>`; acc += a; return s; }).join('');
   return `<svg class="graf" viewBox="0 0 200 200" style="max-width:${opts.max||220}px;margin:0 auto"><circle cx="100" cy="100" r="${R}" fill="none" stroke="${COL.linea}" stroke-width="${grosor}" opacity=".5"/>${arcos}
     <foreignObject x="30" y="62" width="140" height="76"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-family:var(--f-dato);color:var(--txt)">${centro}</div></foreignObject></svg>`;
 }
@@ -523,7 +532,7 @@ function verGraf(id, pest){
   const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${id}','${k}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
   const d = g.datos;
   const cuerpo = g.pest === 'datos'
-    ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, click:d.click, sinFull:1}) : vacio('Sin datos para esta gráfica'))
+    ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, totFn:d.totFn, click:d.click, sinFull:1, compacta:1}) : vacio('Sin datos para esta gráfica'))
     : `<div class="graf-full">${g.cuerpo}</div>`;
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${g.anim||'late'}" style="--c:var(--${g.c||'marca'})">${svg(g.ic||'productividad', 22)}</span>
       <div><h3>${g.titulo}</h3><p>${g.sub||''}${g.ayuda ? ` · ${g.ayuda}` : ''}</p></div></div>

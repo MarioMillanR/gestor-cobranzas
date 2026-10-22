@@ -84,7 +84,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -371,7 +371,7 @@ function construirEstado(){
           : g==='TERCERO' ? pickW([['MST',70],['INF',30]])
           : pickW([['PRO',24],['VLL',22],['NEG',18],['ACC',9],['ACT',4],['ABO',7],['EXC',4],['CPC',8],['CPA',3],['CPT',1]]);
         const ts = new Date(f.getFullYear(), f.getMonth(), f.getDate(), ri(8,17), ri(0,59)).getTime();
-        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:TIP[tip].g, tip, nota: g==='NO_CONTACTO' ? '' : pick(NOTAS[tip]||['Gestión registrada.'])};
+        const ge = {id:'G'+String(nG++).padStart(6,'0'), ob:obId, ced:o.ced, u:u.id, ts, contacto:TIP[tip].g, tip, nota: g==='NO_CONTACTO' ? pick(NOTAS_SIN_CONTACTO[tip] || NOTAS_SIN_CONTACTO._) : pick(NOTAS[tip]||['Gestión registrada.'])};
         if(g==='TERCERO'){ ge.tercero = nombre(); ge.parentesco = pick(PARENTESCOS); }
         if(g==='DIRECTO' && o.mnp) ge.mnp = o.mnp;
         if(TIP[tip]?.agenda) ge.agenda = iso(new Date(ts + ri(1,6)*DIA));
@@ -479,6 +479,24 @@ function completarPromesasDemo(){
    vacías porque esos campos existen desde la fase 1). Sin tocar el generador: "Mensaje por WhatsApp o SMS" va por
    WhatsApp y el resto es llamada saliente a uno de los teléfonos del titular (elegido por el número de la gestión,
    siempre el mismo). Solo toca gestiones sin canal y las marca. */
+/* OBSERVACIÓN OBLIGATORIA (Mario 2026-10-22): las gestiones de prueba sin contacto quedaron sin observación. Se llenan
+   una sola vez con una observación según el resultado (la misma siempre para la misma gestión). */
+const NOTAS_SIN_CONTACTO = {
+  NCT:['Timbra y no contesta.', 'No contesta; se intenta en otra franja.', 'Llamada sin respuesta.'],
+  APA:['Teléfono apagado.', 'Fuera de servicio.'],
+  ERR:['Número errado: contesta otra persona que no conoce al titular.'],
+  NEX:['El operador indica que el número no existe.'],
+  BUZ:['Entra a buzón de voz; se deja mensaje.'],
+  LOC:['Se ubica un número nuevo para volver a llamar.'],
+  _:['Gestión sin contacto.']};
+function completarNotasDemo(){
+  if(S.demoNotas) return 0;
+  let n = 0;
+  for(const g of S.gestiones){ if((g.nota||'').trim()) continue;
+    const l = NOTAS_SIN_CONTACTO[g.tip] || NOTAS_SIN_CONTACTO._; g.nota = l[(parseInt(String(g.id).replace(/\D/g,''),10) || 0) % l.length]; n++; }
+  S.demoNotas = true; if(n) guardar();
+  return n;
+}
 function completarGestionesDemo(){
   if(S.demoCanal) return 0;   // una sola vez: las gestiones nuevas guardan su propio canal
   let n = 0;

@@ -442,7 +442,7 @@ function contenidoGestion(ced){
     if(neg) d.push(`<div class="alerta al-menta" style="margin:0">${svg('acuerdo')}<div><b>${G.tip==='EXC'?'Trámite de excepción':'Negociación'}</b><p>El simulador calcula el valor con la política del mes y te dice si lo apruebas tú o va a comité.${promo?` SMS promo vigente: ${money(promo.valor)}.`:''}</p></div></div>`);
     col3 = d.length ? `<div style="display:flex;flex-direction:column;gap:11px">${d.join('')}</div>` : `<div class="arbol-vacio" style="color:var(--menta)">${svg('check',18)}<span>Sin datos adicionales. Escribe la observación y guarda.</span></div>`;
   }
-  const obligNota = ['NEG','RCL','INS','LIQ'].includes(G.tip);
+  const obligNota = true;   // observación obligatoria en toda gestión (Mario 2026-10-22; antes solo en NEG, RCL, INS y LIQ)
   const recientes = obs.flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts).slice(0,4);
   const ruta = G.contacto ? `<span class="gest-ruta">${TIPIF[G.contacto].nombre}${G.tip?` ${svg('flecha',12)} ${TIP[G.tip].n}`:''}</span>` : `<span class="mini">Estado → subestado → detalle</span>`;
   return `<div class="modal-h"><div><h3>Ingresar gestión</h3><p>${esc(t0.nombre)} · ${docCorto(ced)} · saldo ${money(sum(obs,o=>o.saldo))}</p></div>
@@ -494,7 +494,7 @@ function guardarGestionConsola(siguiente){
   if(t.conf && G.sp && !(G.valor > 0)) return toast('err','Escribe el valor pagado','Recaudo lo necesita para cruzar el soporte con el extracto.');
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
   if(t.conf && G.sp && adjInvalido(G.spFile)) return toast('err','Comprobante no válido', adjInvalido(G.spFile));
-  if(['NEG','RCL','INS','LIQ'].includes(G.tip) && !(G.nota||'').trim()) return toast('err','Escribe la observación','Este resultado necesita el detalle de lo que dijo el titular.');
+  if(!(G.nota||'').trim()) return toast('err','Escribe la observación','Toda gestión lleva el detalle de lo que pasó (qué dijo, compromisos o por qué no hubo contacto).');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
     : t.agenda ? `${G.tip==='VLL' ? 'Volver a llamar' : t.n+': volver a llamar'} el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.`
     : t.dato ? `${t.dato==='Dirección' ? 'Dirección nueva' : t.dato+' nuevo'}: ${G.dato.trim()}.` : t.conf && G.valor ? `Dice haber pagado ${money(G.valor)}.` : '';

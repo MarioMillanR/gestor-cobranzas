@@ -60,6 +60,30 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Ajustes de Mario a la pestaña Datos, promesas, observación y Excel.** Lo que se pudo entender de dos
+  formas se le preguntó, y estas son sus respuestas.
+  - **Tabla de la pestaña Datos** angosta y centrada. Antes, con pocas columnas, quedaba un vacío en la mitad. La fila
+    Total muestra la participación en 100 %.
+  - **Valor de los créditos en las tipificaciones** (gráfica, leyenda, globo y Datos). Decisión de Mario: es el
+    **saldo actual** de cada obligación gestionada, contada **una sola vez**.
+    - Una obligación gestionada en dos tipificaciones cuenta en las dos filas, pero una sola vez en el total.
+    - Por eso el total es menor que la suma de las filas: octubre suma $ 3.023.833.000 en 280 gestiones.
+  - **Promesas** con cantidad y estado actual: Cumplida, **Cumplida en parte** (estado aparte, decisión de Mario),
+    Incumplida y Pendiente.
+    - Reemplaza "Pagó / Pagó una parte / Por pagar / No pagó" en Mi dashboard.
+    - La regla no cambió: dos días hábiles de gracia después de la fecha prometida.
+  - **Observación obligatoria en toda gestión.** Antes solo en negociación, reclamo, insolvencia y liquidación.
+    - Las gestiones de prueba sin observación (las de no contacto) se llenaron con una observación según el resultado
+      (decisión de Mario, `completarNotasDemo`).
+  - **Excel:** los textos de solo dígitos (celular, cédula, número de obligación) salen como número, sin separador de
+    miles.
+    - Con cero a la izquierda o letras siguen como texto.
+    - La base maestra baja y vuelve a subir sin diferencias falsas: 2.320 de 2.320 encontradas, 0 cambios, 0 errores.
+  - **Pruebas:**
+    - El valor de los créditos y las promesas cuadran con un recálculo propio.
+    - La observación vacía bloquea el guardado.
+    - Auditoría de dirección: 209 clics sin errores.
+
 - **2026-10-22** · **Pantalla completa, versión de datos y clic al detalle en Mi dashboard** (pedido de Mario,
   diseño aprobado).
   - **Decisión de Mario:** todos los perfiles tendrán su "Mi dashboard", cada uno con su contenido. Esta forma de ver

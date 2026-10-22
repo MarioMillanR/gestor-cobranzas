@@ -206,6 +206,11 @@ coordinador sigue como antes.
 - El detalle del asesor es `detDash(tipo, quien, desde, hasta, filtro)` en `05-vistas-direccion.js`. Sale de
   `datosDashboard` para cuadrar siempre con la cifra.
 - "Volver a la gráfica" usa `GRAF._abierta`, que `cerrarModal` limpia.
+- La tabla Datos va angosta (`tablaX` con `compacta`). Los totales aceptan `pct` y un total propio (`opts.totFn`).
+- **Valor de los créditos** (decisión de Mario): `saldoObs(gs)` es el saldo actual, una vez por obligación.
+- **Promesas en el dashboard** (`EST_PRO`): Cumplida, Cumplida en parte, Incumplida y Pendiente.
+- **Observación obligatoria en toda gestión** (`guardarGestionConsola`).
+- **Excel:** un texto de solo dígitos sin cero inicial sale como número con formato "0" (`archivosExcel`).
 
 **Mi dashboard del asesor** (2026-10-22, en `05-vistas-direccion.js`; el menú "Mi productividad" pasó a "Mi dashboard"):
 `vistaMiDashboard` con dos modos, el mes (`dashMes`, `R.dashMes`) y el histórico (`dashHistorico`, `R.dashDesde`/`R.dashHasta`).
