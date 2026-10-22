@@ -107,6 +107,8 @@ trivial: poner `[trivial]` en su mensaje.
   **Ninguna animación que quede puesta (`forwards`/`both`) con `transform` en un contenedor de tablas**: atrapa la
   pantalla completa (`position:fixed`) dentro de la tarjeta. Usar `backwards`.
   Todo tablero tiene "Ver datos" descargable. Toda cantidad va con su valor en pesos.
+  **Toda columna de fecha lleva `tipo:'fecha'` o `'fechahora'`**: así ordena como fecha, sale como fecha en el Excel y su filtro es
+  el árbol año → mes → día de Excel (`arbolFechas` en 01, 2026-10-22).
   **Toda tabla de titulares lleva la cédula** (pedido de Mario 2026-10-18): `conCedula` en `tablaX` la agrega sola si
   las filas traen `ced`; si el nombre ya la muestra debajo, solo sale en el Excel. Siempre como texto. Paz y salvos
   también es `tablaX` (antes era una lista).

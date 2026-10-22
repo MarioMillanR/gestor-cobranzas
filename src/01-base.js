@@ -330,21 +330,63 @@ function txAbrir(ev, id, k){
   const valores = Object.keys(conteo).sort((a,b)=>{ const x = txVal(c,primero[a]), y = txVal(c,primero[b]); return typeof x==='number'&&typeof y==='number' ? x-y : a.localeCompare(b,'es',{numeric:true}); });
   const sel = st.filtros[k], esNum = st.filas.some(f=>typeof txVal(c,f)==='number');
   let pop = $('#txPop'); if(!pop){ pop = document.createElement('div'); pop.id = 'txPop'; document.body.appendChild(pop); }
+  const esFecha = c.tipo==='fecha' || c.tipo==='fechahora'; pop.dataset.modo = esFecha ? 'fecha' : '';
   pop.innerHTML = `<button class="tx-op" onclick="txOrdenar('${id}','${k}',1)">${svg('productividad',14)} ${esNum?'De menor a mayor':'De A a Z'}</button>
     <button class="tx-op" onclick="txOrdenar('${id}','${k}',-1)">${svg('productividad',14)} ${esNum?'De mayor a menor':'De Z a A'}</button><div class="tx-sep"></div>
     <input class="inp" style="padding:6px 9px;font-size:12.5px" placeholder="Buscar" oninput="txBuscar(this.value)">
     <label class="tx-chk"><input type="checkbox" ${!sel?'checked':''} onchange="txTodos(this.checked)"> <b>Seleccionar todo</b></label>
-    <div class="tx-lista">${valores.slice(0,800).map(v=>`<label class="tx-chk" data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${!sel||sel.has(v)?'checked':''}> <span>${esc(v||'(vacío)')}</span><em>${conteo[v]}</em></label>`).join('')}</div>
+    ${esFecha ? arbolFechas(st, c, sel) : `<div class="tx-lista">${valores.slice(0,800).map(v=>`<label class="tx-chk" data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${!sel||sel.has(v)?'checked':''}> <span>${esc(v||'(vacío)')}</span><em>${conteo[v]}</em></label>`).join('')}</div>`}
     <div class="tx-pie"><button class="btn btn-sec btn-xs" onclick="txCerrar()">Cancelar</button><button class="btn btn-xs" onclick="txAplicar('${id}','${k}')">Aceptar</button></div>`;
-  pop.classList.add('on');
+  pop.classList.add('on'); if(esFecha) txPadres();
   const r = ev.currentTarget.getBoundingClientRect(), w = Math.min(280, innerWidth-16);
   pop.style.width = w+'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth-w-8))+'px';
   pop.style.top = Math.max(8, Math.min(r.bottom+6, innerHeight-pop.offsetHeight-8))+'px';
 }
+/* Filtro de fechas como en Excel (pedido de Mario 2026-10-22): árbol año → mes → día con casillas. Cada día guarda los
+   textos de la columna que le corresponden (en una columna con hora, varios por día), y el filtro sigue siendo el mismo
+   conjunto de textos que usa la tabla: no cambia nada más. */
+const MESES_LARGOS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function arbolFechas(st, c, sel){
+  const dias = {}, vacios = new Set();
+  st.filas.forEach(f=>{ const raw = f[c.k], t = txTxt(c, f);
+    if(raw === '' || raw === null || raw === undefined || raw === 0){ vacios.add(t); return; }
+    const d = aFecha(raw); if(isNaN(d)){ vacios.add(t); return; }
+    const k = iso(d); (dias[k] ||= {txts:new Set(), n:0}).txts.add(t); dias[k].n++; });
+  TX._arbol = {dias, vacios:[...vacios]};
+  const marcado = txts => !sel || [...txts].every(x=>sel.has(x));
+  const porAnio = {};
+  Object.keys(dias).sort().forEach(k=>{ const [y, m] = k.split('-'), ma = porAnio[y] ||= new Map(); if(!ma.has(m)) ma.set(m, []); ma.get(m).push(k); });   // Map: conserva el orden enero → diciembre
+  const n = arr => sum(arr, k=>dias[k].n);
+  const html = Object.entries(porAnio).map(([y, meses])=>`<div class="tx-nodo"><label class="tx-chk tx-padre"><button type="button" class="tx-exp" onclick="txExpandir(event,this)" aria-label="Abrir">+</button><input type="checkbox" data-nivel="anio" onchange="txArbol(this)"> <b>${y}</b><em>${n([...meses.values()].flat())}</em></label>
+      <div class="tx-hijos" hidden>${[...meses.entries()].map(([m, ds])=>`<div class="tx-nodo"><label class="tx-chk tx-padre"><button type="button" class="tx-exp" onclick="txExpandir(event,this)" aria-label="Abrir">+</button><input type="checkbox" data-nivel="mes" onchange="txArbol(this)"> <span>${MESES_LARGOS[+m-1]}</span><em>${n(ds)}</em></label>
+        <div class="tx-hijos" hidden>${ds.map(k=>`<label class="tx-chk tx-dia" data-v="${fecha(k)}"><input type="checkbox" value="${k}" data-nivel="dia" ${marcado(dias[k].txts)?'checked':''} onchange="txArbol(this)"> <span>${+k.slice(8)} · ${fecha(k)}</span><em>${dias[k].n}</em></label>`).join('')}</div></div>`).join('')}</div></div>`).join('');
+  return `<div class="tx-lista tx-arbol">${html}${vacios.size ? `<label class="tx-chk" data-v="vacío"><input type="checkbox" value="__vacio__" data-nivel="dia" ${marcado(vacios)?'checked':''}> <span>(vacío)</span></label>` : ''}</div>`;
+}
+/* marcar un año o un mes marca todo lo de adentro; los padres quedan marcados, sin marcar o a medias */
+function txArbol(inp){
+  const nodo = inp.closest('.tx-nodo');
+  if(inp.dataset.nivel !== 'dia' && nodo) $$('.tx-hijos input', nodo).forEach(x=>{ x.checked = inp.checked; x.indeterminate = false; });
+  txPadres();
+}
+function txPadres(){
+  [...$$('#txPop .tx-arbol .tx-nodo')].reverse().forEach(nodo=>{ const p = $('input', nodo), hs = $$(':scope > .tx-hijos > .tx-nodo > label > input, :scope > .tx-hijos > label > input', nodo);
+    if(!hs.length) return; const on = hs.filter(h=>h.checked).length, medio = hs.some(h=>h.indeterminate);
+    p.checked = on === hs.length && !medio; p.indeterminate = !p.checked && (on > 0 || medio); });
+}
+function txExpandir(ev, b){ ev.preventDefault(); ev.stopPropagation(); const h = b.closest('.tx-nodo').querySelector(':scope > .tx-hijos'); h.hidden = !h.hidden; b.textContent = h.hidden ? '+' : '−'; }
 function txCerrar(){ $('#txPop')?.classList.remove('on'); }
-function txBuscar(q){ q = q.toLowerCase().trim(); $$('#txPop .tx-lista .tx-chk').forEach(l=>l.style.display = !q||l.dataset.v.includes(q) ? '' : 'none'); }
-function txTodos(on){ $$('#txPop .tx-lista .tx-chk').forEach(l=>{ if(l.style.display!=='none') $('input',l).checked = on; }); }
-function txAplicar(id, k){ const ins = $$('#txPop .tx-lista input'), m = ins.filter(i=>i.checked).map(i=>i.value);
+function txBuscar(q){ q = q.toLowerCase().trim();
+  if($('#txPop')?.dataset.modo === 'fecha'){ $$('#txPop .tx-dia, #txPop .tx-arbol > label').forEach(l=>{ const ok = !q || (l.dataset.v||'').includes(q); l.style.display = ok ? '' : 'none'; if(ok && q) l.closest('.tx-hijos')?.parentElement?.closest('.tx-hijos')?.removeAttribute('hidden'), l.closest('.tx-hijos')?.removeAttribute('hidden'); }); return; }
+  $$('#txPop .tx-lista .tx-chk').forEach(l=>l.style.display = !q||l.dataset.v.includes(q) ? '' : 'none'); }
+function txTodos(on){ const fe = $('#txPop')?.dataset.modo === 'fecha';
+  $$('#txPop .tx-lista .tx-chk').forEach(l=>{ const i = $('input',l); if(l.style.display!=='none' && (!fe || i.dataset.nivel==='dia')){ i.checked = on; i.indeterminate = false; } });
+  if(fe) txPadres(); }
+function txAplicar(id, k){
+  if($('#txPop')?.dataset.modo === 'fecha'){ const ds = $$('#txPop .tx-lista input[data-nivel="dia"]'), on = ds.filter(i=>i.checked), A = TX._arbol || {dias:{}, vacios:[]};
+    if(on.length === ds.length) delete TX[id].filtros[k];
+    else TX[id].filtros[k] = new Set(on.flatMap(i=>i.value==='__vacio__' ? A.vacios : [...(A.dias[i.value]?.txts||[])]));
+    txCerrar(); txPintar(id); return; }
+  const ins = $$('#txPop .tx-lista input'), m = ins.filter(i=>i.checked).map(i=>i.value);
   if(m.length===ins.length) delete TX[id].filtros[k]; else TX[id].filtros[k] = new Set(m); txCerrar(); txPintar(id); }
 function txOrdenar(id, k, dir){ TX[id].orden = {k,dir}; txCerrar(); txPintar(id); }
 function txDescargar(id){

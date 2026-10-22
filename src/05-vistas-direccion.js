@@ -515,7 +515,7 @@ function repartirCasa(){
 }
 VISTAS.auditoria = function(){
   head('Auditoría', 'Toda acción queda registrada con usuario, fecha y detalle');
-  return card('Registro de acciones', `${num(S.audit.length)} eventos`, tablaX('audit', [{k:'ts', t:'Fecha y hora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'usuario', t:'Usuario'}, {k:'accion', t:'Acción'}, {k:'det', t:'Detalle'}],
+  return card('Registro de acciones', `${num(S.audit.length)} eventos`, tablaX('audit', [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'usuario', t:'Usuario'}, {k:'accion', t:'Acción'}, {k:'det', t:'Detalle'}],
     S.audit.slice().reverse().map(a=>({...a, usuario:usr(a.u).nombre}))), {flush:true});
 };
 

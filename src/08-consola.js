@@ -570,19 +570,19 @@ function verIndicador(tipo, quien, rango){
     filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && (tipo==='gestiones' || esContactoDirecto(g)))
       .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, res:`${TIPIF[g.contacto]?.nombre||''} → ${TIP[g.tip]?.n||g.tip}`, canal:g.canal||'—', tel:g.tel||'—', asesor:usr(g.u).nombre, nota:g.nota||''}))
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'ts', t:'Fecha y hora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'nota', t:'Observación'}];
+    cols = [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'nota', t:'Observación'}];
   } else if(tipo==='promesas'){
     titulo = 'Promesas de pago';
     filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && g.tip==='PRO')
       .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, valor:g.valor||0, fecha:g.agenda||'', asesor:usr(g.u).nombre})).sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'ts', t:'Registrada', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor prometido', num:1, tipo:'money'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'}, {k:'asesor', t:'Asesor'}];
+    cols = [{k:'ts', t:'Registrada', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor prometido', num:1, tipo:'money'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'}, {k:'asesor', t:'Asesor'}];
     tot = ['valor'];
   } else if(tipo==='acuerdos'){
     titulo = 'Acuerdos';
     filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts))).map(a=>{ const av = avanceAcuerdo(a);
       return {ts:a.ts, id:a.id, ced:a.ced, nombre:tit(a.ced).nombre, ob:a.ob, modalidad:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad], valor:a.valor, avance:av.texto, estado:estadoAcuerdoTxt(a), asesor:usr(a.u).nombre}; })
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
+    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
     tot = ['valor'];
   } else if(tipo==='recaudo'){
     titulo = 'Recaudo';

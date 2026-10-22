@@ -811,3 +811,9 @@ details.ant .mini{margin-top:3px}
 #tipAyuda{position:fixed;z-index:9999;pointer-events:none;background:#1F2630;color:#fff;font:12.5px/1.45 var(--f-txt);padding:9px 11px;border-radius:9px;
   box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;white-space:normal}
 #tipAyuda.on{opacity:1;transform:none}
+
+/* filtro de fechas como en Excel: árbol año → mes → día (2026-10-22) */
+.tx-arbol .tx-hijos{padding-left:16px}
+.tx-arbol .tx-padre{font-weight:500}
+.tx-exp{width:18px;height:18px;border-radius:5px;border:1px solid var(--linea);background:var(--sup2);font:600 12px/1 var(--f-txt);color:var(--tit-gris);display:grid;place-items:center;flex:0 0 18px;cursor:pointer}
+.tx-exp:hover{border-color:var(--marca);color:var(--marca)}

@@ -58,6 +58,25 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Filtro de fechas como en Excel en todas las tablas** (pedido de Mario: las fechas filtraban como
+  texto y no se podía escoger un día).
+  - En toda columna de fecha, el filtro del encabezado es un árbol **año → mes → día** con casillas.
+    - Se puede marcar un año, un mes o días sueltos.
+    - Los padres quedan a medias si solo hay algunos marcados.
+    - "Seleccionar todo" y búsqueda por día (por ejemplo "14/10") abren su mes.
+    - En las columnas con hora, un día agrupa todas sus horas; las fechas vacías van aparte como "(vacío)".
+  - Se marcaron como fecha seis columnas que no lo estaban: fecha y hora de la auditoría y de las gestiones,
+    "Registrada", "Próxima cuota". Ahora ordenan como fecha y salen como fecha en el Excel.
+  - Pruebas:
+    - un día deja exactamente sus filas (17 de 872);
+    - un mes, las suyas (221);
+    - el mes queda a medias al marcar un día;
+    - el orden de los meses es de marzo a octubre;
+    - funciona en una columna con hora (auditoría);
+    - dirección y asesor sin errores.
+  - El guion de revisión de botones se volvió a escribir: vivía en el almacenamiento del navegador anterior y se perdió
+    al reiniciar la sesión.
+
 - **2026-10-22** · **Acuerdos que faltaban en los datos de prueba** (opción A aprobada por Mario).
   - `completarAcuerdosDemo()` en 02 crea una sola vez (`S.demoAcuerdos`) el acuerdo de las gestiones de prueba
     tipificadas como acuerdo que no lo tenían: **310 acuerdos**, con documento, plan de cuotas y PDF, marcados con
