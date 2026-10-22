@@ -552,6 +552,8 @@ function verGraf(id, pest){
     <div class="fila" style="gap:10px;flex-wrap:nowrap">${tabs}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
     <div class="modal-b">${cuerpo}</div>`, 'full');
 }
+/** Texto dentro de un onclick con comillas simples: escapa para JavaScript y luego para HTML (esc solo no basta: el navegador devuelve la comilla antes de ejecutar). */
+const jsq = s => esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 const vacio = (t, s='') => `<div class="vacio">${svg('info',34)}<div><b>${esc(t)}</b></div>${s?`<div class="mini">${esc(s)}</div>`:''}</div>`;
 const barra = (p, c='var(--menta)', d=.2) => `<div class="barra"><i style="--w:${clamp(p,0,100)}%;--c:${c};--d:${d}s"></i></div>`;
 const varPct = (v, invertir=false) => { const bueno = invertir ? v<=0 : v>=0; return `<span class="var ${bueno?'up':'down'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))}</span>`; };

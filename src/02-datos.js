@@ -621,7 +621,8 @@ function completarBloque1Demo(){   // corre en cada arranque: estos campos no se
     const {g, ri, pickW} = gen(t.ced);
     t.tipoDoc = pickW([['CC',95],['CE',4],['PA',1]])[0];
     t.genero = NOMBRES_F_DEMO.includes(t.nombre.split(' ')[0]) ? 'Femenino' : 'Masculino';
-    const libs = (IX.obsDe[t.ced]||[]).filter(o=>o.producto==='Libranza'), pens = libs.some(o=>o.sector==='Pensionados');
+    const libs = (IX.obsDe[t.ced]||[]).filter(o=>o.producto==='Libranza' && !o.deCargue),   // lo cargado por archivo no cambia los datos de prueba del titular
+          pens = libs.some(o=>o.sector==='Pensionados');
     t.fNac = iso(new Date(HOY.getFullYear() - (pens ? ri(53, 82) : libs.length ? ri(28, 60) : ri(24, 70)), ri(0, 11), ri(1, 28)));
     t.depto = DEPTO_DE[t.ciudad] || '';
   }

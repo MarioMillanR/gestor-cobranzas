@@ -93,6 +93,22 @@ Una entrada por avance, la más reciente arriba.
       limitado a su casa.
     - Base maestra de ida y vuelta: 2.323 de 2.323, 0 cambios, 0 errores.
     - Clics sin errores: dirección 246, coordinador 179 y asesor 66.
+  - **Verificación independiente:** encontró 9 errores, todos corregidos y probados de nuevo.
+    1. Una fila sin casa ni asesor rompía todo el análisis de asignación. Ahora es un error de esa fila.
+    2. Teléfonos y correos inválidos entraban y rompían la prueba de la base maestra. Ahora no se cargan y el
+       reporte lo avisa.
+    3. Montos con centavos dejaban obligaciones que nunca llegaban a cero. Ahora se llevan en pesos enteros.
+    4. Se podían reasignar obligaciones pagadas o devueltas por No. Operación. Ahora se rechazan.
+    5. Si el almacenamiento estaba lleno, el usuario no se enteraba. Ahora hay un aviso claro (`guardadoOk`).
+    6. Un cargue grande congelaba la pantalla. 600 filas pasaron de 16 a 24 segundos a 0,8 segundos.
+    7. Un cargue cambiaba la fecha de nacimiento de prueba de un cliente existente. Además, se avisa que los datos de
+       un cliente existente no se cambian por este cargue.
+    8. Un banco con apóstrofo ("D'Occidente") rompía botones. Se agregó `jsq` para el texto dentro de los botones.
+    9. Los consecutivos de cargue se repetían desde el cargue 11. Ahora son únicos, con el mismo formato.
+  - **Límite de la demo:** el almacenamiento del navegador llega a su tope con unas 900 obligaciones más. En
+    producción va en base de datos.
+  - Tras las correcciones: base maestra de ida y vuelta con 0 cambios y 0 errores, y clics de dirección (238) sin
+    errores.
 
 - **2026-10-22** · **Propuesta de cargues de cartera y de asignación** en
   `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md`.

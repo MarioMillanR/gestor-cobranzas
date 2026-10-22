@@ -387,6 +387,10 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     - El coordinador solo asigna dentro de su casa.
     - Casa sin asesor → el asesor con menos carga de esa casa.
     - El historial queda con `origen:'Cargue de asignación'`.
+  - Montos en pesos enteros. Teléfonos de 7 a 10 dígitos y `RX_CORREO`: lo inválido no se carga y se avisa.
+  - `guardadoOk()` confirma el guardado; `idCargue()` y `S.seqCargue` dan consecutivos únicos.
+  - Los generadores de la demo ignoran las obligaciones `deCargue`.
+  - **Regla:** todo texto libre dentro de un `onclick` va con `jsq()`, no con `esc()`.
   - **`sinAsignar()`:** cartera viva sin asignación. Alerta en el tablero de dirección y bandeja en Reparto.
   - Promesas: incumplida solo tras los 2 días hábiles de gracia (`promesasDe`, `promesasIncumplidas`).
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de

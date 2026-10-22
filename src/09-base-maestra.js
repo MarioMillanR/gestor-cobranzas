@@ -558,12 +558,12 @@ function aplicarCargue(){
     else if(p.tipo === 'dato'){ const t = tit(p.ced), res = agregarDato(t, p.campo, p.v, p.tipoDato, 'adicional', ts, u);
       if(res.res === 'agregado') reg.push([p.ced, p.campo === 'email' ? 'Correo' : 'Dirección', '', p.v]); }
   }
-  const resumen = {id:'CG-' + String((S.cargues||[]).length + 1).padStart(4,'0'), ts, u, archivo:cg.archivo, leidas:r.leidas, encontradas:r.encontradas, noEnc:r.noEnc.length,
+  const resumen = {id:idCargue(), ts, u, archivo:cg.archivo, leidas:r.leidas, encontradas:r.encontradas, noEnc:r.noEnc.length,
     aplicados:reg.length, obs:r.obsPlan, info:r.info, errores:r.errores, cambios:reg.slice(0, 100).map(([ref, campo, a, z])=>({ref, campo, antes:a === true ? 'Sí' : a === false ? 'No' : String(a ?? ''), despues:z === true ? 'Sí' : z === false ? 'No' : String(z ?? '')}))};
-  (S.cargues ||= []).unshift(resumen); S.cargues.length = Math.min(S.cargues.length, 10);   // se guardan los 10 últimos (el detalle completo queda en el historial de cada obligación)
+  S.seqCargue = +resumen.id.replace(/\D/g,''); (S.cargues ||= []).unshift(resumen); S.cargues.length = Math.min(S.cargues.length, 10);   // se guardan los 10 últimos (el detalle completo queda en el historial de cada obligación)
   auditar(u, 'Cargue de novedades', `${cg.archivo} · ${reg.length} cambios en ${r.obsPlan} registros · ${r.info} diferencias informativas · ${r.errores} errores`);
   indexar(); guardar();
-  let guardado = false; try{ guardado = localStorage.getItem(CONFIG.LS_KEY)?.length === JSON.stringify(S, sinBloque1).length; }catch(e){}
+  const guardado = guardadoOk();
   R.cargue = {aplicado:resumen}; R.cargueConf = false; render();
   if(!guardado) return toast('err','No se pudo guardar', `Se aplicaron ${num(reg.length)} cambios, pero el almacenamiento de este navegador está lleno: se pierden al recargar la página.`);
   toast('ok','Novedades aplicadas', `${num(reg.length)} cambios en ${num(r.obsPlan)} registros`);
@@ -637,6 +637,10 @@ function reporteCargue(cg){
    existe se rechaza (decisión de Mario: sus cambios van por el cargue de novedades). Las nuevas quedan sin asignar,
    para el cargue de asignación o el reparto. Los datos que en la demo se generan en cada arranque (bloque 1) aquí
    vienen del archivo y se guardan: la obligación y el titular llevan deCargue. */
+/** ¿Quedó guardado de verdad? (con el almacenamiento lleno guardar() solo avisa una vez por sesión) */
+function guardadoOk(){ try{ return localStorage.getItem(CONFIG.LS_KEY)?.length === JSON.stringify(S, sinBloque1).length; }catch(e){ return false; } }
+/** Consecutivo de cargue: sigue al mayor guardado (la lista se recorta a 10 y el largo no sirve). */
+const idCargue = () => 'CG-' + String(Math.max(0, ...(S.cargues || []).map(c=>+String(c.id).replace(/\D/g,'') || 0), S.seqCargue || 0) + 1).padStart(4,'0');
 const OBLIG_CARTERA = [['No. Operación','numOrig'], ['','ced'], ['Nombre Cliente','nombre'], ['Cartera','banco'], ['Tipo Producto','producto'], ['Saldo Capital','capital'], ['Fecha Castigo','fMora']];
 function analizarCartera(filas){
   const iCab = filas.findIndex(f=>f.c.some(x=>String(x ?? '').trim() !== ''));
@@ -647,7 +651,7 @@ function analizarCartera(filas){
   if(faltan.length) return {err:`Faltan columnas obligatorias: ${faltan.join(', ')}.`, ignoradas};
   const existe = new Set(S.obligaciones.map(o=>normTxt(o.numOrig)));
   const tipoDe = h => COLS_BASE.find(c=>c.h === h)?.tipo || 'txt';
-  const nuevas = [], errores = [], vistos = new Map(); let leidas = 0;
+  const nuevas = [], errores = [], vistos = new Map(), nuevasPorCed = new Map(); let leidas = 0;
   for(const f of filas.slice(iCab + 1)){
     if(!f.c.some(x=>String(x ?? '').trim() !== '')) continue;
     leidas++;
@@ -663,6 +667,11 @@ function analizarCartera(filas){
       fijos:Array.from({length:SLOTS.fij}, (_, i)=>txt(`Telefono ${i+1}`).replace(/\D/g,'')).filter(Boolean),
       emails:Array.from({length:SLOTS.email}, (_, i)=>txt(`Email ${i+1}`)).filter(Boolean)};
     const err = m => errores.push({fila:f.n, op:r.numOrig || '—', ced:r.ced || '—', nombre:r.nombre || '—', motivo:m});
+    /* los montos se llevan en pesos enteros (con centavos una obligación nunca llegaría a cero) */
+    ['capital','desembolso','intCte','intMora','seguros','otros','valorCompra'].forEach(k=>{ if(typeof r[k] === 'number') r[k] = Math.round(r[k]); });
+    /* teléfonos y correos: las mismas reglas de la ficha; los que no las cumplen no se cargan y se avisa */
+    const omitidos = [...r.cels, ...r.fijos].filter(v=>!/^\d{7,10}$/.test(v)).concat(r.emails.filter(v=>!RX_CORREO.test(v)));
+    r.cels = r.cels.filter(v=>/^\d{7,10}$/.test(v)); r.fijos = r.fijos.filter(v=>/^\d{7,10}$/.test(v)); r.emails = r.emails.filter(v=>RX_CORREO.test(v));
     if(!r.numOrig){ err('La fila no trae No. Operación.'); continue; }
     if(existe.has(normTxt(r.numOrig))){ err('La obligación ya existe en el aplicativo: sus cambios van por el cargue de novedades.'); continue; }
     if(vistos.has(normTxt(r.numOrig))){ err(`El No. Operación ya viene en la fila ${vistos.get(normTxt(r.numOrig))}.`); continue; }
@@ -672,10 +681,13 @@ function analizarCartera(filas){
     if(!r.banco || !r.producto){ err('Faltan la cartera (banco) o el tipo de producto.'); continue; }
     if(!(r.capital > 0)){ err('El saldo de capital falta o no es mayor que cero.'); continue; }
     if(!r.fMora || r.fMora > iso(HOY)){ err('La fecha de castigo falta o es posterior a hoy.'); continue; }
-    const tPrev = tit(r.ced) || nuevas.find(x=>x.ced === r.ced);
-    if(tPrev && normTxt(tPrev.nombre) !== normTxt(r.nombre)) r.aviso = `El documento ya existe con el nombre "${tPrev.nombre}": se usa ese titular.`;
+    const tPrev = tit(r.ced) || nuevasPorCed.get(r.ced), avisos = [];
+    if(tPrev && normTxt(tPrev.nombre) !== normTxt(r.nombre)) avisos.push(`El documento ya existe con el nombre "${tPrev.nombre}": se usa ese titular.`);
     r.titExiste = !!tit(r.ced);
-    vistos.set(normTxt(r.numOrig), f.n); nuevas.push(r);
+    if(r.titExiste && (r.cels.length || r.fijos.length || r.emails.length || r.dirs.length || r.fNac || r.genero)) avisos.push('El cliente ya existe: sus datos personales y de contacto no se cambian aquí (van por el cargue de novedades).');
+    if(omitidos.length) avisos.push(`No se cargan datos de contacto inválidos: ${omitidos.slice(0, 3).join(', ')}.`);
+    if(avisos.length) r.aviso = avisos.join(' ');
+    vistos.set(normTxt(r.numOrig), f.n); nuevas.push(r); if(!nuevasPorCed.has(r.ced)) nuevasPorCed.set(r.ced, r);
   }
   return {leidas, nuevas, errores, ignoradas, saldo:sum(nuevas, r=>r.capital), titNuevos:unico(nuevas.filter(r=>!r.titExiste).map(r=>r.ced)).length};
 }
@@ -728,7 +740,7 @@ function aplicarCartera(){
       S.titulares.push({ced:x.ced, nombre:x.nombre, ciudad:x.ciudad || '', tels, telInfo, email:e1 || '', direccion:d1?.v || '', direccionTipo:d1?.tipo || null, terceros:[],
         emailsAdic:eRest.map(v=>({v, tipo:'Personal', desde:hoy, u:SES.id})), direccionesAdic:dRest.map(d=>({v:d.v, tipo:d.tipo, desde:hoy, u:SES.id})),
         tipoDoc:x.tipoDoc, genero:x.genero || '', fNac:x.fNac || '', depto:x.depto || '', deCargue:true});
-      titCreados.add(x.ced); indexar();
+      titCreados.add(x.ced);
     }
     S.obligaciones.push({id:'OB'+String(++nOb).padStart(5,'0'), port:portDe[x.banco], ced:x.ced, banco:x.banco, producto:x.producto, numOrig:x.numOrig, capital:x.capital, pagadoAntes:0,
       fMora:x.fMora, saldo:x.capital, condonado:0, estado:'ACTIVA', mnp:null, saldoADA:x.capital, dueno:x.dueno || CONFIG.empresa, lote:x.lote || `${x.banco} ${hoy}`,
@@ -736,13 +748,15 @@ function aplicarCartera(){
       seguros:x.seguros || 0, otros:x.otros || 0, numTarjeta:x.numTarjeta || '', ...(x.pagaduria ? {pagaduria:x.pagaduria, sector:x.sector, subsector:x.subsector} : {}),
       judBase:null, centBase:null, pagBase:null, deCargue:true, cargadaTs:ahora()});
   }
-  const id = 'CG'+String((S.cargues?.length || 0) + 1).padStart(4,'0');
+  const id = idCargue(); S.seqCargue = +id.replace(/\D/g,'');
   (S.cargues ||= []).unshift({id, ts:ahora(), u:SES.id, archivo:cg.archivo, tipo:'Cartera nueva', leidas:r.leidas, aplicados:r.nuevas.length, info:0, errores:r.errores.length, noEnc:0});
   S.cargues = S.cargues.slice(0, 10);
   auditar(SES.id, 'Cargue de cartera nueva', `${cg.archivo}: ${num(r.nuevas.length)} obligaciones (${money(r.saldo)}), ${num(titCreados.size)} titulares nuevos, ${num(r.errores.length)} filas con error`);
-  indexar(); guardar(); R.cargueConf = false;
+  indexar(); guardar(); const ok = guardadoOk(); R.cargueConf = false;
   R.cargue = {aplicadoCartera:{archivo:cg.archivo, n:r.nuevas.length, saldo:r.saldo, tit:titCreados.size, err:r.errores.length}};
-  render(); toast('ok','Cartera cargada', `${num(r.nuevas.length)} obligaciones nuevas quedan sin asignar`);
+  render();
+  if(!ok) return toast('err','No se pudo guardar', `Se crearon ${num(r.nuevas.length)} obligaciones, pero el almacenamiento de este navegador está lleno: se pierden al recargar la página.`);
+  toast('ok','Cartera cargada', `${num(r.nuevas.length)} obligaciones nuevas quedan sin asignar`);
 }
 function descargarPlantillaCartera(){
   const cols = COLS_BASE.filter(c=>c.cat !== 'nocub').map(c=>({t:encabezadoBase(c), tipo:c.tipo || 'txt'}));
@@ -776,7 +790,7 @@ function analizarAsignacion(filas){
     const op = celda(f, 0), cedC = celda(f, 1).replace(/[.\s-]/g,''), casaTxt = celda(f, 2), docA = celda(f, 3).replace(/[.\s-]/g,''), motivo = celda(f, 4) || 'Cargue de asignación';
     const err = m => errores.push({fila:f.n, op:op || '—', ced:cedC || '—', motivo:m});
     let obs;
-    if(op){ const o = porOp.get(normTxt(op)); if(!o){ err('No existe una obligación con ese No. Operación.'); continue; } if(cedC && o.ced !== cedC){ err('La cédula del cliente no coincide con la de la obligación.'); continue; } obs = [o]; }
+    if(op){ const o = porOp.get(normTxt(op)); if(!o){ err('No existe una obligación con ese No. Operación.'); continue; } if(!obVivaAsig(o)){ err('La obligación está pagada o devuelta: no se asigna.'); continue; } if(cedC && o.ced !== cedC){ err('La cédula del cliente no coincide con la de la obligación.'); continue; } obs = [o]; }
     else { obs = (IX.obsDe[cedC] || []).filter(obVivaAsig); if(!obs.length){ err('El cliente no existe o no tiene obligaciones vivas.'); continue; } }
     let c = casaTxt ? casaDe(casaTxt) : null;
     if(casaTxt && !c){ err(`La casa "${casaTxt}" no existe.`); continue; }
@@ -791,6 +805,7 @@ function analizarAsignacion(filas){
       c = casa(SES.casa);
       const ajena = obs.find(o=>asigDe(o.id)?.casa !== SES.casa); if(ajena){ err(`La obligación ${ajena.numOrig} no está asignada a tu casa.`); continue; }
     }
+    if(!c){ err('La fila no trae casa ni cédula del asesor.'); continue; }
     if(!ase){ const ases = asesoresDe(c.id); if(!ases.length){ err(`${c.nombre} no tiene asesores activos.`); continue; } ase = ases.reduce((m, u)=>carga[u.id] < carga[m.id] ? u : m, ases[0]); }
     const rep = obs.find(o=>visto.has(o.id)); if(rep){ err(`La obligación ${rep.numOrig} ya viene en la fila ${visto.get(rep.id)}.`); continue; }
     for(const o of obs){ visto.set(o.id, f.n); const act = asigDe(o.id);
@@ -844,7 +859,9 @@ function aplicarAsignacion(){
     S.asigHist.push({ob:x.ob, casa:x.aCasa, asesor:x.aAsesor, desde:hoy, hasta:null, motivo:x.motivo, por:SES.id, origen:'Cargue de asignación'}); n++;
   });
   auditar(SES.id, 'Cargue de asignación', `${cg.archivo}: ${num(n)} obligaciones asignadas, ${num(r.errores.length)} filas con error`);
-  guardar(); cerrarModal(); R.cargueAsig = null; render(); toast('ok','Asignación aplicada', `${num(n)} obligaciones cambiaron de casa o de asesor`);
+  guardar(); const ok = guardadoOk(); cerrarModal(); R.cargueAsig = null; render();
+  if(!ok) return toast('err','No se pudo guardar', `Se asignaron ${num(n)} obligaciones, pero el almacenamiento de este navegador está lleno: se pierden al recargar la página.`);
+  toast('ok','Asignación aplicada', `${num(n)} obligaciones cambiaron de casa o de asesor`);
 }
 function descargarPlantillaAsignacion(){
   const coord = SES.rol === 'coordinador', filas = sinAsignar().filter(()=>!coord).slice(0, 2000).map(o=>[o.numOrig, o.ced, '', '', '']);
