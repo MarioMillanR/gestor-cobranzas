@@ -58,6 +58,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Notas de ayuda en los conceptos y hallazgo en los datos de prueba** (pedido de Mario).
+  - Al pasar el mouse (o con el teclado) sobre un estado sale una nota corta que lo explica: `GLOSARIO` y `ayuda()` en
+    01. La nota es de posición fija, así que no la recorta la tabla. Por ahora cubre:
+    - estados de pago (identificado, aplicado, en tránsito, no llegó al banco), en la pestaña Pagos;
+    - estados del acuerdo y de la promesa, en "Mi cartera".
+  - **Hallazgo (sin corregir, por decidir con Mario):** 404 de las 408 gestiones de prueba tipificadas como acuerdo
+    (pago total, a cuotas o abono) no tienen el acuerdo creado. Por ejemplo, Carolina Ruiz Cárdenas dice "Acuerdo de
+    pago a cuotas" y su pestaña Acuerdos está vacía. Cuando un asesor registra un acuerdo de verdad, el aplicativo sí
+    lo crea; el error es solo del generador de datos de prueba. Hay 562 acuerdos reales en la demo, con su documento.
+
 - **2026-10-22** · **Pestañas en cajitas, títulos de tabla resaltados y documento del acuerdo a la vista** (pedido de
   Mario).
   - **Documento del acuerdo.** Ya existía (ficha → pestaña Acuerdos → "Ver acuerdo", con PDF y reenvío), pero Mario no
