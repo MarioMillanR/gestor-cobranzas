@@ -60,6 +60,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Requerimiento de acuerdos de pago y aplicación de pagos** (Mario, por voz y con cinco fotos de
+  pantallas de otro sistema). Queda registrado en `docs/acuerdos-y-pagos-requerimiento-2026-10-22.md`, solo con la
+  estructura: las fotos traen datos reales y no se copian. **Todavía no se programa nada**: falta la propuesta y la
+  aprobación de Mario.
+  - **Decisiones de Mario sobre las dudas de la verificación:**
+    - Un pago en tránsito o que no llegó al banco deja la promesa como "Pendiente de confirmación" y no cuenta en el
+      recaudo.
+    - El Excel lleva la fila Total, con la aclaración de que no repite obligaciones.
+    - El tipo de documento va en una columna aparte.
+
 - **2026-10-22** · **Ajustes de Mario a la pestaña Datos, promesas, observación y Excel.** Lo que se pudo entender de dos
   formas se le preguntó, y estas son sus respuestas.
   - **Tabla de la pestaña Datos** angosta y centrada. Antes, con pocas columnas, quedaba un vacío en la mitad. La fila

@@ -67,6 +67,11 @@ trivial: poner `[trivial]` en su mensaje.
   de personas, que nunca se copian. La carpeta `Videos Insumo Retroalimentacion/` y los `.xlsx` están en `.gitignore`.
 - `docs/base-maestra-descarga-y-cargue-2026-10-21.md` — descarga de la base en el formato del cliente y cargue de
   novedades: qué hace el aplicativo con cada una de las 159 columnas, reglas, supuestos y pruebas.
+- `docs/acuerdos-y-pagos-requerimiento-2026-10-22.md` — requerimiento de Mario sobre acuerdos de pago (descuento por
+  componente, multicartera, aprobaciones con alertas al aprobador y al asesor, envío del acuerdo aprobado) y aplicación
+  de pagos (CSV de extractos bancarios, cruce con IA del comprobante, aplicación automática, avisos de pagos sin cruzar).
+  También trae sus decisiones sobre promesas "Pendiente de confirmación", la fila Total en el Excel y el tipo de documento
+  aparte. Solo estructura: las fotos del insumo traen datos reales.
 - `docs/competencia-moonflow-2026-10-18.md` — competencia (Moonflow): qué ofrece, precios, huecos frente al
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
