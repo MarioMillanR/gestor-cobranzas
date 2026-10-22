@@ -813,6 +813,10 @@ details.ant .mini{margin-top:3px}
 #tx-carteraAse tbody tr:hover .cara{transform:scale(1.15) rotate(-6deg)}
 @media (prefers-reduced-motion:reduce){.cara{animation:none!important}}
 
+/* buscador dentro del panel Mi cartera (2026-10-22) */
+.cola-busca{margin-top:10px}
+.cola-busca .inp{padding-top:8px;padding-bottom:8px}
+
 </style>
 </head>
 <body>
@@ -4848,6 +4852,7 @@ function resultadosBusqueda(q){
 }
 function buscarCola(v){
   R.colaQ = v; const cola = colaConsola(), lista = cola ? filtrarCola(cola) : resultadosBusqueda(v.trim());
+  for(const id of ['colaQ','colaQ2']){ const el = $('#'+id); if(el && el !== document.activeElement) el.value = v; }
   $('#colaL').innerHTML = itemsCola(lista);
   const h = $('#colaTit'); if(h) h.textContent = textoBusqueda(v, lista, !!cola);
   $$('.cola-f button').forEach(b=>b.classList.toggle('on', !v.trim() && b.dataset.k===(R.colaF||'prioridad')));
@@ -5032,6 +5037,7 @@ VISTAS.gestion = function(){
     <aside class="cola ${abierta?'on':''}" aria-label="${nomC}">
       <div class="cola-h"><h3>${nomC} <span>${cola ? num(cola.length)+' titulares' : ''}</span><button class="btn-ic" onclick="abrirCola(false)" aria-label="Cerrar">${svg('x')}</button></h3>
         ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
+        <div class="buscador cola-busca"><span>${svg('buscar')}</span><input class="inp" id="colaQ2" placeholder="Nombre, cédula u obligación" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" aria-label="Buscar en ${nomC.toLowerCase()}"></div>
         <div class="mini" id="colaTit">${esc(textoBusqueda(R.colaQ||'', lista, !!cola))}</div></div>
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
     </aside>`; })()}

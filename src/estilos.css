@@ -792,3 +792,7 @@ details.ant .mini{margin-top:3px}
 .cara-n{--c:var(--suave);background:var(--sup3)}
 #tx-carteraAse tbody tr:hover .cara{transform:scale(1.15) rotate(-6deg)}
 @media (prefers-reduced-motion:reduce){.cara{animation:none!important}}
+
+/* buscador dentro del panel Mi cartera (2026-10-22) */
+.cola-busca{margin-top:10px}
+.cola-busca .inp{padding-top:8px;padding-bottom:8px}

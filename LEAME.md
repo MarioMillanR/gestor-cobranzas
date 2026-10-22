@@ -58,6 +58,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Buscador dentro del panel "Mi cartera"** (pedido de Mario).
+  - Busca en toda la cartera por nombre (sin tildes), cédula (con o sin puntos), obligación o número original, como la
+    tabla.
+  - Queda sincronizado con el buscador de la barra de arriba; al elegir un resultado se abre su ficha.
+  - Probado con los 4 tipos de búsqueda; coordinador sin errores (215 clics).
+
 - **2026-10-21** · **Mi cartera, cuarta iteración: la tabla** (pedido de Mario).
   - Cada fila va en una cajita tenue, separada, con un borde magenta muy suave; al pasar el mouse se resalta y se corre
     un poco. Sigue siendo tablaX: ordena, filtra y descarga igual.

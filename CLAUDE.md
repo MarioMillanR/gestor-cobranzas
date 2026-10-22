@@ -186,6 +186,7 @@ coordinador sigue como antes.
 - Arriba va una barra con el botón "Mi cartera (N)" y un buscador siempre visible.
 - La lista (filtros Prioridad, Agenda y promesas, SMS promo, Todos) se superpone a la ficha y se cierra al elegir un
   titular, con la X, con Escape o con clic afuera (`abrirCola`, `R.colaAbierta`).
+- Dentro del panel hay también un buscador (`#colaQ2`, 2026-10-22), sincronizado con el de la barra.
 - El buscador busca en toda la cartera, sin importar el filtro marcado: por nombre (sin tildes), por cédula (con o sin
   puntos) o por obligación (`coincideBusqueda`).
 
