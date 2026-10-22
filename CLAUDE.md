@@ -92,6 +92,7 @@ trivial: poner `[trivial]` en su mensaje.
     recaudo verde, configuración morado `#562D7E`. Sale en el punto del grupo del menú, en el ítem activo y en la
     barra del título.
   - El logo de DATAMARK360 no cambia: es la marca del producto. El nombre y el logo del cliente no se muestran.
+- **Títulos grandes, en negrilla y en gris** (`--tit-gris`, pedido de Mario 2026-10-22) en toda el área clara.
 - **Tipografía**: Barlow Condensed (títulos), **Poppins (texto)** y **Barlow (cifras, con números de igual ancho)**. Pedidos de
   Mario del 2026-10-21; antes eran Inter y JetBrains Mono, que a Mario no le gustaron. Positivo = verde,
   negativo = rojo. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en la letra del texto (Poppins): las cifras van en Barlow.
@@ -266,6 +267,8 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     - en `o`: `dueno`, `lote`, `valorCompra`, `desembolso`, `fDesembolso`, `fUltPagoBanco`, `intCte`, `intMora`,
       `seguros`, `otros`, `numTarjeta`, y `pagaduria`/`sector`/`subsector` solo en libranzas;
     - en `t`: `tipoDoc`, `genero`, `fNac`, `depto`.
+  - "Ver detalle" abre `detalleObligacion` en una ventana emergente (`abrirDetalleOb`, 2026-10-22). Los títulos de los grupos
+    llevan ícono animado (`ICO_GRUPO`).
   - Reglas en 03: `deudaDe`, `deudaTotal` (una obligación pagada = $ 0), `edadDe`, las franjas del cliente y
     `docCorto`/`docLargo` (tipo de documento real en documentos y pantallas). Pantalla: `detalleObligacion(o)` en 08,
     debajo de la tabla de obligaciones (`R.obDet`).

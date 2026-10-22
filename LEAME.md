@@ -58,6 +58,19 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Detalle de la obligación en ventana emergente y títulos en gris** (pedido de Mario).
+  - "Ver detalle" en la tabla de obligaciones de la ficha abre una ventana emergente (`abrirDetalleOb`). Antes se
+    desplegaba debajo de la tabla.
+  - En esa ventana, cada grupo va en un recuadro con su título grande, en negrilla y en gris, y un ícono animado:
+    compra (maletín que flota), crédito original (banco que late), deuda (moneda que gira), mora (reloj que gira),
+    proceso judicial (balanza que se balancea), cesión y centrales (escudo que late), pagaré (documento que flota) y
+    pagaduría (casa).
+  - **En todo el aplicativo** los títulos van grandes, en negrilla y en gris (`--tit-gris` `#575F6C`): el de cada
+    pantalla, los de las tarjetas, los de las ventanas, el nombre del cliente en la ficha y el de pantalla completa. El
+    menú y la portada, que son oscuros, no cambian.
+  - Pruebas: los botones de la ventana (registrar actuación, centrales, pagaré, cerrar) sin errores; dirección sin
+    errores (273 clics).
+
 - **2026-10-22** · **Buscador dentro del panel "Mi cartera"** (pedido de Mario).
   - Busca en toda la cartera por nombre (sin tildes), cédula (con o sin puntos), obligación o número original, como la
     tabla.

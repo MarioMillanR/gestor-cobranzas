@@ -336,12 +336,12 @@ function fichaCentro(ced){
 
   <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
-      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar detalle' : 'Ver detalle'}</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
+      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${o.id}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
       <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
 </tr>`; }).join('')}</tbody></table></div>
-    ${obs.some(o=>o.id===R.obDet) ? `<div class="ob-det-c"><div class="fila-sp"><b>Detalle de la obligación ${R.obDet}</b><button class="btn btn-sec btn-xs" onclick="R.obDet=null;render()">${svg('x')} Ocultar</button></div>${detalleObligacion(ob(R.obDet))}</div>` : ''}</div></div>
+</div></div>
 
   <div class="tabs">${tabs.map(([k,tt])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${tt}</button>`).join('')}</div>
   ${cuerpo}`;
@@ -868,12 +868,23 @@ function cierreDe(ced){
   return {guion:g.id, hechos:ok.length, total:g.cierre.length, faltan:g.cierre.filter((x,i)=>!ok.includes(i))};
 }
 
+/* ventana emergente con el detalle de una obligación (2026-10-22) */
+const ICO_GRUPO = {'Compra':['cartera','flota','mod-cartera'], 'Crédito original':['banco','late','azul'], 'Deuda':['recaudo','moneda','marca'], 'Mora':['reloj','gira','fucsia'],
+  'Proceso judicial':['balanza','balanceo','azul'], 'Cesión y centrales de riesgo':['escudo','late','menta'], 'Pagaré y garantías':['documento','flota','marca'], 'Pagaduría (libranza)':['casa','flota','mod-cartera']};
+function abrirDetalleOb(obId){
+  const o = ob(obId); if(!o || !alcance()(o)) return toast('err','Sin acceso','La obligación no está en tu cartera.');
+  modal(`<div class="modal-h"><div><h3>Detalle de la obligación ${esc(o.id)}</h3><p>${esc(tit(o.ced)?.nombre||'')} · ${esc(o.banco)} · ${esc(o.producto)} · Nro. ${esc(o.numOrig)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">${detalleObligacion(o)}</div>
+    <div class="modal-f"><button class="btn" onclick="cerrarModal()">Cerrar</button></div>`, 'xl');
+}
+
 /* ---------------------------------------------------------------- DETALLE DE LA OBLIGACIÓN (bloque 1 de la base, 2026-10-21)
    Lo que el cliente mira de cada obligación: compra, crédito original, desglose de la deuda, mora con sus franjas y,
    solo en libranzas, la pagaduría. */
 function detalleObligacion(o){
   const d = diasMora(o), fila = (et, v) => `<div class="od-f"><span>${et}</span><b>${v}</b></div>`;
-  const grupo = (tit, filas) => `<div class="od-g"><div class="ante">${tit}</div>${filas.filter(Boolean).join('')}</div>`;
+  const grupo = (tit, filas) => { const [ic, anim, c] = ICO_GRUPO[tit] || ['info','late','azul'];
+    return `<div class="od-g" style="--c:var(--${c})"><div class="od-tit"><span class="t-ic t-${anim}">${svg(ic, 17)}</span>${tit}</div>${filas.filter(Boolean).join('')}</div>`; };
   return `<div class="od">
     ${grupo('Compra', [fila('Dueño de la cartera', esc(o.dueno||CONFIG.empresa)), fila('Banco de origen', esc(o.banco)), fila('Lote de compra', esc(o.lote||'—')),
       veCompra() ? fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`) : '', veCompra() && o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }

@@ -39,6 +39,7 @@
   --menta-bg:color-mix(in srgb,var(--menta) 11%,transparent); --azul-bg:color-mix(in srgb,var(--azul) 10%,transparent);
   --fucsia-bg:color-mix(in srgb,var(--fucsia) 10%,transparent); --gris-bg:rgba(121,130,143,.12);
   --sobre:#FFFFFF; --hover:rgba(31,38,48,.035); --velo:rgba(20,26,36,.45);
+  --tit-gris:#575F6C;                   /* títulos: grandes, negrilla y gris (pedido de Mario 2026-10-22) */
   --f-tit:'Barlow Condensed','Arial Narrow',sans-serif;
   --f-txt:'Poppins','Inter','Century Gothic',sans-serif;   /* texto en Poppins (pedido de Mario 2026-10-21); títulos y cifras siguen con su letra */
   --f-dato:'Barlow','JetBrains Mono',sans-serif;   /* cifras en Barlow (2026-10-21; antes JetBrains Mono, que a Mario no le gustó) */
@@ -144,7 +145,7 @@ a{color:var(--azul)}
 .principal{min-width:0;display:flex;flex-direction:column}
 .superior{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--base) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--linea);
   display:flex;align-items:center;gap:14px;padding:14px 28px}
-.superior h1{font-family:var(--f-tit);font-size:27px;font-weight:700;line-height:1;color:var(--txt-f)}
+.superior h1{font-family:var(--f-tit);font-size:30px;font-weight:700;line-height:1;color:var(--tit-gris)}
 .superior .sub{font-size:12.5px;color:var(--suave);margin-top:3px}
 .sup-acc{margin-left:auto;display:flex;align-items:center;gap:8px}
 .chip-fecha{font-family:var(--f-dato);font-size:11.5px;color:var(--suave);border:1px solid var(--linea);padding:6px 10px;border-radius:8px}
@@ -160,7 +161,7 @@ a{color:var(--azul)}
 /* ================================================================ COMPONENTES */
 .card{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);margin-bottom:18px;position:relative;overflow:hidden}
 .card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px 0}
-.card-h h2{font-family:var(--f-tit);font-size:20px;font-weight:700;line-height:1.1}
+.card-h h2{font-family:var(--f-tit);font-size:23px;font-weight:700;line-height:1.1;color:var(--tit-gris)}
 .card-h p{font-size:12.5px;color:var(--suave);margin-top:2px}
 .card-b{padding:16px 20px 20px}
 .card-b.flush{padding:12px 0 0}
@@ -285,7 +286,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 /* seguridad: la tarjeta que contiene una tabla en pantalla completa no puede tener transform (ver .contenido>*) */
 .contenido>*:has(.tx-full), .card:has(.tx-full){animation:none!important;transform:none!important}
 .tx-full-h{padding:0 20px 10px;display:flex;align-items:baseline;gap:12px}
-.tx-full-h b{font-family:var(--f-tit);font-size:21px}
+.tx-full-h b{font-family:var(--f-tit);font-size:22px;color:var(--tit-gris)}
 #txPop{position:fixed;z-index:120;background:var(--sup2);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--sombra);padding:8px;display:none}
 #txPop.on{display:block;animation:aparecer .18s var(--curva)}
 .tx-op{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border-radius:7px;font-size:12.5px;text-align:left}
@@ -345,7 +346,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 /* ficha del cliente */
 .ficha-h{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .ficha-av{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--sup2);border:1px solid var(--linea);font-family:var(--f-tit);font-weight:700;font-size:24px;color:var(--menta)}
-.ficha-h h2{font-family:var(--f-tit);font-size:28px;font-weight:700;line-height:1}
+.ficha-h h2{font-family:var(--f-tit);font-size:28px;font-weight:700;line-height:1;color:var(--tit-gris)}
 
 /* simulador */
 .sim-res{background:var(--base);border:1px solid var(--linea);border-radius:14px;padding:18px}
@@ -362,8 +363,9 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .modal.ancho{max-width:860px}
 .modal.xl{max-width:1180px}
 .modal.lg{max-width:760px}
+.modal.xl{max-width:1040px}
 .modal-h{display:flex;justify-content:space-between;gap:12px;padding:20px 22px 12px}
-.modal-h h3{font-family:var(--f-tit);font-size:24px;font-weight:700;line-height:1.05}
+.modal-h h3{font-family:var(--f-tit);font-size:26px;font-weight:700;line-height:1.05;color:var(--tit-gris)}
 .modal-h p{font-size:12.5px;color:var(--suave);margin-top:3px}
 .modal-b{padding:6px 22px 18px;overflow:auto}
 .modal-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--linea)}
@@ -561,7 +563,7 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 .btn-grande svg{width:18px;height:18px}
 .fcli-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .fcli-top .ficha-av{width:56px;height:56px;font-size:22px;background:var(--marca-bg);border-color:transparent;color:var(--marca)}
-.fcli-top h2{font-family:var(--f-tit);font-size:32px;line-height:1;color:var(--txt-f)}
+.fcli-top h2{font-family:var(--f-tit);font-size:32px;font-weight:700;line-height:1;color:var(--tit-gris)}
 .fbloques{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--linea)}
 .fb{display:flex;flex-direction:column;gap:3px;min-width:0}
 .fb-l{font-family:var(--f-tit);font-weight:500;text-transform:uppercase;letter-spacing:.14em;font-size:10.5px;color:var(--suave)}
@@ -722,7 +724,10 @@ details.ant .mini{margin-top:3px}
 .ob-sel td{background:color-mix(in srgb,var(--mod,var(--marca)) 6%,transparent)}
 .btn-link{display:block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--marca);text-decoration:underline;text-underline-offset:2px}
 .od{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 22px}
+.od-g{background:var(--sup2);border:1px solid var(--linea);border-radius:12px;padding:10px 13px}
 .od-g .ante{margin-bottom:6px;color:var(--mod,var(--marca))}
+.od-tit{display:flex;align-items:center;gap:9px;font-family:var(--f-tit);font-weight:700;font-size:18px;color:var(--tit-gris);margin-bottom:8px;line-height:1.1}
+.od-tit .t-ic{flex:0 0 30px;height:30px;border-radius:9px}
 .od-f{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font-size:12.5px;padding:3px 0;border-bottom:1px dashed var(--linea-s)}
 .od-f>span{color:var(--suave)} .od-f b,.od-f b .dato{color:var(--txt-f)} .od-f b{color:var(--txt-f);font-weight:600;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
 .od-tot{border-bottom:0;border-top:1px solid var(--linea);margin-top:4px;padding-top:6px}
@@ -5127,12 +5132,12 @@ function fichaCentro(ced){
 
   <div class="card"><div class="card-h"><div><h2>Obligaciones del cliente</h2><p>${obs.length > 1 ? `Tiene ${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th><th class="num">Capital comprado</th><th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
-      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="R.obDet = R.obDet==='${o.id}' ? null : '${o.id}'; render()" aria-expanded="${R.obDet===o.id}">${R.obDet===o.id ? 'Ocultar detalle' : 'Ver detalle'}</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
+      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${o.id}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td><td class="num">${money(o.capital)}</td>
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
       <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}</td>
 </tr>`; }).join('')}</tbody></table></div>
-    ${obs.some(o=>o.id===R.obDet) ? `<div class="ob-det-c"><div class="fila-sp"><b>Detalle de la obligación ${R.obDet}</b><button class="btn btn-sec btn-xs" onclick="R.obDet=null;render()">${svg('x')} Ocultar</button></div>${detalleObligacion(ob(R.obDet))}</div>` : ''}</div></div>
+</div></div>
 
   <div class="tabs">${tabs.map(([k,tt])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${tt}</button>`).join('')}</div>
   ${cuerpo}`;
@@ -5659,12 +5664,23 @@ function cierreDe(ced){
   return {guion:g.id, hechos:ok.length, total:g.cierre.length, faltan:g.cierre.filter((x,i)=>!ok.includes(i))};
 }
 
+/* ventana emergente con el detalle de una obligación (2026-10-22) */
+const ICO_GRUPO = {'Compra':['cartera','flota','mod-cartera'], 'Crédito original':['banco','late','azul'], 'Deuda':['recaudo','moneda','marca'], 'Mora':['reloj','gira','fucsia'],
+  'Proceso judicial':['balanza','balanceo','azul'], 'Cesión y centrales de riesgo':['escudo','late','menta'], 'Pagaré y garantías':['documento','flota','marca'], 'Pagaduría (libranza)':['casa','flota','mod-cartera']};
+function abrirDetalleOb(obId){
+  const o = ob(obId); if(!o || !alcance()(o)) return toast('err','Sin acceso','La obligación no está en tu cartera.');
+  modal(`<div class="modal-h"><div><h3>Detalle de la obligación ${esc(o.id)}</h3><p>${esc(tit(o.ced)?.nombre||'')} · ${esc(o.banco)} · ${esc(o.producto)} · Nro. ${esc(o.numOrig)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">${detalleObligacion(o)}</div>
+    <div class="modal-f"><button class="btn" onclick="cerrarModal()">Cerrar</button></div>`, 'xl');
+}
+
 /* ---------------------------------------------------------------- DETALLE DE LA OBLIGACIÓN (bloque 1 de la base, 2026-10-21)
    Lo que el cliente mira de cada obligación: compra, crédito original, desglose de la deuda, mora con sus franjas y,
    solo en libranzas, la pagaduría. */
 function detalleObligacion(o){
   const d = diasMora(o), fila = (et, v) => `<div class="od-f"><span>${et}</span><b>${v}</b></div>`;
-  const grupo = (tit, filas) => `<div class="od-g"><div class="ante">${tit}</div>${filas.filter(Boolean).join('')}</div>`;
+  const grupo = (tit, filas) => { const [ic, anim, c] = ICO_GRUPO[tit] || ['info','late','azul'];
+    return `<div class="od-g" style="--c:var(--${c})"><div class="od-tit"><span class="t-ic t-${anim}">${svg(ic, 17)}</span>${tit}</div>${filas.filter(Boolean).join('')}</div>`; };
   return `<div class="od">
     ${grupo('Compra', [fila('Dueño de la cartera', esc(o.dueno||CONFIG.empresa)), fila('Banco de origen', esc(o.banco)), fila('Lote de compra', esc(o.lote||'—')),
       veCompra() ? fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`) : '', veCompra() && o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
