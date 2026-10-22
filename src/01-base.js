@@ -167,19 +167,19 @@ const GLOSARIO = {
   'promesa:No tiene':'El cliente no ha dado una promesa de pago (compromiso de palabra con fecha y valor).',
 };
 /** Envuelve un texto con su nota de ayuda, si el concepto está en el glosario. */
-const ayuda = (html, clave) => GLOSARIO[clave] ? `<span class="ayuda" tabindex="0" data-tip="${esc(GLOSARIO[clave])}">${html}</span>` : html;
+const ayuda = (html, clave) => GLOSARIO[clave] ? `<span class="ayuda" tabindex="0" data-ayuda="${esc(GLOSARIO[clave])}">${html}</span>` : html;   // data-ayuda: data-tip es de los globos de las gráficas
 (()=>{
   let tip = null;
   const mostrar = el => { if(!tip){ tip = document.createElement('div'); tip.id = 'tipAyuda'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip); }
-    tip.textContent = el.dataset.tip; tip.classList.add('on');
+    tip.textContent = el.dataset.ayuda; tip.classList.add('on');
     const r = el.getBoundingClientRect(), w = Math.min(280, innerWidth - 16); tip.style.maxWidth = w + 'px';
     const tw = tip.offsetWidth, th = tip.offsetHeight;
     tip.style.left = Math.max(8, Math.min(r.left + r.width/2 - tw/2, innerWidth - tw - 8)) + 'px';
     tip.style.top = (r.top - th - 8 >= 8 ? r.top - th - 8 : r.bottom + 8) + 'px'; };
   const ocultar = () => tip?.classList.remove('on');
-  document.addEventListener('mouseover', e=>{ const el = e.target.closest?.('[data-tip]'); if(el) mostrar(el); });
-  document.addEventListener('mouseout', e=>{ if(e.target.closest?.('[data-tip]')) ocultar(); });
-  document.addEventListener('focusin', e=>{ const el = e.target.closest?.('[data-tip]'); if(el) mostrar(el); });
+  document.addEventListener('mouseover', e=>{ const el = e.target.closest?.('[data-ayuda]'); if(el) mostrar(el); });
+  document.addEventListener('mouseout', e=>{ if(e.target.closest?.('[data-ayuda]')) ocultar(); });
+  document.addEventListener('focusin', e=>{ const el = e.target.closest?.('[data-ayuda]'); if(el) mostrar(el); });
   document.addEventListener('focusout', ocultar);
   addEventListener('scroll', ocultar, true);
 })();
@@ -382,11 +382,13 @@ function txTodos(on){ const fe = $('#txPop')?.dataset.modo === 'fecha';
   $$('#txPop .tx-lista .tx-chk').forEach(l=>{ const i = $('input',l); if(l.style.display!=='none' && (!fe || i.dataset.nivel==='dia')){ i.checked = on; i.indeterminate = false; } });
   if(fe) txPadres(); }
 function txAplicar(id, k){
-  if($('#txPop')?.dataset.modo === 'fecha'){ const ds = $$('#txPop .tx-lista input[data-nivel="dia"]'), on = ds.filter(i=>i.checked), A = TX._arbol || {dias:{}, vacios:[]};
+  /* como en Excel: si hay una búsqueda escrita, Aceptar deja solo lo que se ve marcado (lo oculto queda fuera) */
+  const q = ($('#txPop input.inp')?.value || '').trim(), visible = i => !q || i.closest('label').style.display !== 'none';
+  if($('#txPop')?.dataset.modo === 'fecha'){ const ds = $$('#txPop .tx-lista input[data-nivel="dia"]'), on = ds.filter(i=>i.checked && visible(i)), A = TX._arbol || {dias:{}, vacios:[]};
     if(on.length === ds.length) delete TX[id].filtros[k];
     else TX[id].filtros[k] = new Set(on.flatMap(i=>i.value==='__vacio__' ? A.vacios : [...(A.dias[i.value]?.txts||[])]));
     txCerrar(); txPintar(id); return; }
-  const ins = $$('#txPop .tx-lista input'), m = ins.filter(i=>i.checked).map(i=>i.value);
+  const ins = $$('#txPop .tx-lista input'), m = ins.filter(i=>i.checked && visible(i)).map(i=>i.value);
   if(m.length===ins.length) delete TX[id].filtros[k]; else TX[id].filtros[k] = new Set(m); txCerrar(); txPintar(id); }
 function txOrdenar(id, k, dir){ TX[id].orden = {k,dir}; txCerrar(); txPintar(id); }
 function txDescargar(id){

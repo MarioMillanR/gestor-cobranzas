@@ -503,6 +503,17 @@ function completarGestionesDemo(){
    No se crea si la obligación está pagada antes de la gestión, devuelta, en estado especial, o ya tiene un acuerdo
    desde esa fecha. Solo toca gestiones de prueba (g.canalDemo): las de un usuario ya crean su acuerdo al guardarse. */
 function completarAcuerdosDemo(){
+  /* Versión 2 (verificación independiente 2026-10-22): la primera contaba en las cuotas pagos identificados que aún no
+     se aplican (al aplicarlos se contaban dos veces), dejaba un abono mayor que el saldo y cuotas por debajo de la
+     mínima. Si un navegador ya tiene los de la primera versión, se quitan y se vuelven a crear (no se toca ningún
+     saldo ni pago: solo se suelta el enlace p.acuerdo que puso la primera versión, que antes estaba vacío). */
+  if(S.demoAcuerdos && !S.demoAcuerdosV2){
+    const ids = new Set(S.acuerdos.filter(a=>a.demo).map(a=>a.id));
+    S.pagos.forEach(p=>{ if(ids.has(p.acuerdo)) p.acuerdo = null; });
+    S.acuerdos = S.acuerdos.filter(a=>!a.demo);
+    S.obligaciones.forEach(o=>{ if(o.estado==='ACUERDO' && !S.acuerdos.some(a=>a.ob===o.id && a.estado==='VIGENTE')) o.estado = 'ACTIVA'; });
+    delete S.demoAcuerdos; indexar();
+  }
   if(S.demoAcuerdos) return 0;
   const MOD = {ACT:'TOTAL', ACC:'CUOTAS', ABO:'ABONO'}, red = (v, m=1000) => Math.round(v/m)*m;
   const porOb = {};
@@ -513,20 +524,24 @@ function completarAcuerdosDemo(){
     if(acuerdosDe(obId).some(a=>a.ts >= g.ts - 3*DIA || a.estado==='VIGENTE')) continue;
     const x = mulberry32(semilla('ac:' + obId)), ri = (a,b) => a + Math.floor(x()*(b-a+1)), f0 = iso(g.ts);
     const pagos = (IX.pagDe[obId]||[]).filter(p=>p.fecha >= f0 && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO').sort((a,b)=>a.fecha.localeCompare(b.fecha));
-    const aplicados = sum(pagos.filter(p=>p.estado==='APLICADO'), p=>p.valor), pagado = sum(pagos, p=>p.valor);
-    if(obPagada(o) && !pagos.length) continue;                                  // ya estaba pagada antes de la gestión
-    const mod = MOD[g.tip], base = obPagada(o) ? pagado + (o.condonado||0) : o.saldo + aplicados;
+    /* solo los pagos APLICADOS llenan las cuotas: los identificados se suman a la cuota cuando recaudo los aplique
+       (aplicarPago), y mientras tanto cuotasQueRompen los cuenta como plata en camino */
+    const apl = pagos.filter(p=>p.estado==='APLICADO'), aplicados = sum(apl, p=>p.valor);
+    if(obPagada(o) && !apl.length) continue;                                    // ya estaba pagada antes de la gestión
+    const mod = MOD[g.tip], base = obPagada(o) ? aplicados + (o.condonado||0) : o.saldo + aplicados;
     if(!(base > 0)) continue;
+    const cuotaMin = S.politica?.cuotaMin || 150000;
     let desc = 0, valor, nC = 1;
     if(mod==='TOTAL'){ desc = ri(20, 45); valor = red(base*(1-desc/100)); }
     else if(mod==='CUOTAS'){ desc = ri(8, 30); nC = [3,4,6,6,8,10,12][ri(0,6)]; valor = red(base*(1-desc/100)); }
-    else { valor = pagos.length ? pagos[0].valor : red(Math.max(150000, base*(.03 + x()*.07))); }
-    if(obPagada(o)){ valor = pagado; desc = Math.max(0, Math.round((1 - pagado/base)*100)); nC = mod==='CUOTAS' ? Math.max(1, pagos.length) : 1; }
-    else if(mod!=='ABONO') valor = Math.max(valor, pagado + red(base*.05));     // una obligación con saldo no queda con el acuerdo de pago total cumplido
+    else { valor = Math.min(base, apl.length ? apl[0].valor : red(Math.max(cuotaMin, base*(.03 + x()*.07)))); }   // un abono nunca supera el saldo
+    if(obPagada(o)){ valor = aplicados; desc = Math.max(0, Math.round((1 - aplicados/base)*100)); nC = mod==='CUOTAS' ? Math.max(1, apl.length) : 1; }
+    else if(mod!=='ABONO'){ valor = Math.min(Math.max(valor, aplicados + red(base*.05)), base);   // con saldo pendiente no queda cumplido; nunca más que el saldo
+      if(mod==='CUOTAS') nC = Math.max(1, Math.min(nC, Math.floor(valor / cuotaMin))); }        // ninguna cuota por debajo de la mínima de la política
     const f1 = new Date(aFecha(f0).getTime() + ri(3, 10)*DIA), plan = [];
     for(let k=0; k<nC; k++) plan.push({n:k+1, fecha:iso(new Date(f1.getTime() + k*30*DIA)), valor: k===nC-1 ? valor - red(valor/nC)*(nC-1) : red(valor/nC), pagado:0});
-    let resto = pagado, pi = 0;                                                 // los pagos ya hechos llenan las cuotas en orden
-    for(const c of plan){ const v = Math.min(resto, c.valor); c.pagado = v; resto -= v; if(v > 0 && pagos[pi]) c.pagoId = pagos[pi].id; if(c.pagado >= c.valor) pi = Math.min(pi+1, pagos.length-1); }
+    const restos = apl.map(p=>({id:p.id, v:p.valor}));                         // los pagos aplicados llenan las cuotas en orden
+    for(const c of plan){ while(c.pagado < c.valor && restos.length){ const r0 = restos[0], v = Math.min(r0.v, c.valor - c.pagado); c.pagado += v; c.pagoId = r0.id; r0.v -= v; if(r0.v <= 0) restos.shift(); } }
     const {id, ref} = nuevoIdAcuerdo(), a = S.asig[obId];
     const ac = {id, ref, ob:obId, ced:o.ced, ts:g.ts, u:g.u, casa:a?.casa, modalidad:mod, saldoBase:base, descPct:desc, valor, cuotas:plan,
       estado: plan.every(c=>c.pagado >= c.valor) ? 'CUMPLIDO' : 'VIGENTE', origen:'POLITICA', aprobadoPor:g.u, correo:!!tit(o.ced)?.email, cuotasRompe:cfg().acuerdos.cuotasRompe, demo:true};
@@ -534,7 +549,7 @@ function completarAcuerdosDemo(){
     if(ac.estado==='VIGENTE' && o.estado==='ACTIVA') o.estado = 'ACUERDO';
     n++;
   }
-  S.demoAcuerdos = true; indexar();
+  S.demoAcuerdos = true; S.demoAcuerdosV2 = true; indexar();
   if(n) revisarVigencias();                                                    // el estado final antes de los bloques que dependen del acuerdo
   guardar();
   return n;

@@ -190,6 +190,12 @@ acuerdo y promesa con palabras simples ("No tiene", "Al día · 2 de 6 cuotas", 
 vuelve a la tabla. Umbrales de días sin gestión: `SIN_GESTION_AVISO` 15 y `SIN_GESTION_ALERTA` 30 (supuesto). El
 coordinador sigue como antes.
 
+**Mi dashboard del asesor** (2026-10-22, en `05-vistas-direccion.js`; el menú "Mi productividad" pasó a "Mi dashboard"):
+`vistaMiDashboard` con dos modos, el mes (`dashMes`, `R.dashMes`) y el histórico (`dashHistorico`, `R.dashDesde`/`R.dashHasta`).
+Las cifras salen de `datosDashboard(uId, per)`: gestiones con detalle desde septiembre de 2026 y, antes, `S.prodHist`;
+acuerdos con `a.u`; promesas con `promesasDe`; recaudo con `p.asesor`. El coordinador y la dirección siguen con su
+Productividad.
+
 **Mi cartera es un panel que se abre y se cierra** (opción B, decisión de Mario 2026-10-18).
 - Antes era una columna fija de 280 px que apretaba la ficha.
 - Arriba va una barra con el botón "Mi cartera (N)" y un buscador siempre visible.

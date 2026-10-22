@@ -289,25 +289,138 @@ function reasignar(){
   toast('ok','Cartera reasignada', `${num(ids.length)} obligaciones pasaron a ${ua.nombre}`);
 }
 
+/* ================================================================ MI DASHBOARD DEL ASESOR (pedido de Mario 2026-10-22)
+   Dos tarjetas principales: "Mi dashboard del mes" (se escoge cualquier mes) y "Mi dashboard histórico" (todos los meses,
+   con rango desde–hasta). Gráficas: tipificaciones de contacto, resultados más frecuentes, gestiones, acuerdos creados,
+   cumplidos e incumplidos, promesas y sus resultados, y recaudo.
+   Fuentes: gestiones con detalle desde septiembre de 2026 (antes, el resumen mensual S.prodHist, sin tipificaciones);
+   acuerdos que logró el asesor (a.u); recaudo de su cartera (p.asesor, como en Productividad). */
+const COL_CONTACTO = {DIRECTO:COL.menta, TERCERO:COL.azul, LOCALIZADO:COL.marca, BUZON:COL.gris, NO_CONTACTO:COL.fucsia};
+function mesesDashboard(){
+  const desde = [...S.pagos.map(p=>p.fecha), ...S.acuerdos.map(a=>iso(a.ts))].filter(Boolean).sort()[0]?.slice(0,7) || PER_ACTUAL;
+  const out = []; let [y, m] = desde.split('-').map(Number);
+  while(`${y}-${String(m).padStart(2,'0')}` <= PER_ACTUAL){ out.push(`${y}-${String(m).padStart(2,'0')}`); m++; if(m > 12){ m = 1; y++; } }
+  return out;
+}
+const conDetalle = per => S.gestiones.some(g=>iso(g.ts).startsWith(per));
+function metaRecaudoMes(uId, per){
+  if(per === PER_ACTUAL) return metaAsesor(uId).recaudo;
+  const u = usr(uId); return Math.round(metaDe(per, u.casa) / Math.max(1, asesoresDe(u.casa).length) / 1000) * 1000;
+}
+/** Todo lo de un asesor en un mes: gestiones, contacto, acuerdos, promesas y recaudo. */
+function datosDashboard(uId, per){
+  const gs = S.gestiones.filter(g=>g.u===uId && iso(g.ts).startsWith(per)), det = conDetalle(per), h = S.prodHist?.[per]?.[uId] || {};
+  const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per));
+  const ceds = unico(gs.filter(g=>g.tip==='PRO').map(g=>g.ced));
+  const proms = ceds.flatMap(c=>promesasDe(c)).filter(p=>p.g.u===uId && iso(p.g.ts).startsWith(per));
+  const pagos = pagosPeriodo(per, p=>p.asesor===uId);
+  const gest = det ? gs.length : (h.gestiones||0), dir = det ? gs.filter(esContactoDirecto).length : (h.directos||0);
+  return {per, det, gs, gest, dir, efect: gs.filter(esEfectivo).length, acs, proms, pagos, rec:sum(pagos, p=>p.valor), meta:metaRecaudoMes(uId, per),
+    acHist: det ? acs.length : Math.max(acs.length, h.acuerdos||0)};
+}
+const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
+const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia};
+const EST_PRO = [['cumplida','Pagó',COL.menta], ['parcial','Pagó una parte',COL.azul], ['vigente','Por pagar',COL.gris], ['incumplida','No pagó',COL.fucsia]];
+/* tarjeta compacta con ícono animado (mismo estilo de Mi cartera) */
+const tileDash = (i, o) => `<div class="tile ${o.clase||''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''}>
+  <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span><div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}</div></div>`;
+const leyenda = items => `<div class="leyenda">${items.map(([t, c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+function donaConteo(datos, centro, vacio){ const d = datos.filter(x=>x.v > 0);
+  return d.length ? `${grafDona(d, centro, {fmt:v=>num(v)})}${leyenda(d.map(x=>[`${x.l} · ${num(x.v)}`, x.c]))}` : `<div class="vacio" style="padding:30px">${vacio}</div>`; }
+function vistaMiDashboard(){
+  const meses = mesesDashboard(), modo = R.dashModo === 'hist' ? 'hist' : 'mes';
+  const mes = meses.includes(R.dashMes) ? R.dashMes : PER_ACTUAL;
+  head('Mi dashboard', modo === 'mes' ? `${mesNombre(mes)} · mis gestiones, acuerdos, promesas y recaudo` : 'Mi comportamiento histórico, mes a mes');
+  const opMes = meses.slice().reverse().map(p=>`<option value="${p}" ${p===mes?'selected':''}>${mesNombre(p)}</option>`).join('');
+  const desde = meses.includes(R.dashDesde) ? R.dashDesde : meses[0], hasta = meses.includes(R.dashHasta) && R.dashHasta >= desde ? R.dashHasta : meses[meses.length-1];
+  const opRango = (sel) => meses.map(p=>`<option value="${p}" ${p===sel?'selected':''}>${mesNombre(p)}</option>`).join('');
+  const modos = `<div class="dash-modos">
+    <div class="dash-modo ${modo==='mes'?'on':''}" role="button" tabindex="0" onclick="R.dashModo='mes';render()">
+      <span class="t-ic t-late" style="--c:var(--marca)">${svg('calendario', 22)}</span>
+      <div><div class="dash-tit">Mi dashboard del mes</div><div class="t-s">Escoge el mes que quieres revisar</div>
+        <select class="inp dash-sel" onclick="event.stopPropagation()" onchange="R.dashModo='mes';R.dashMes=this.value;render()" aria-label="Mes">${opMes}</select></div></div>
+    <div class="dash-modo ${modo==='hist'?'on':''}" role="button" tabindex="0" onclick="R.dashModo='hist';render()">
+      <span class="t-ic t-flota" style="--c:var(--azul)">${svg('productividad', 22)}</span>
+      <div><div class="dash-tit">Mi dashboard histórico</div><div class="t-s">Toda mi producción, mes a mes</div>
+        <div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><select class="inp dash-sel" onchange="R.dashModo='hist';R.dashDesde=this.value;render()" aria-label="Desde">${opRango(desde)}</select>
+          <span class="mini">a</span><select class="inp dash-sel" onchange="R.dashModo='hist';R.dashHasta=this.value;render()" aria-label="Hasta">${opRango(hasta)}</select></div></div></div>
+  </div>`;
+  return modos + (modo === 'mes' ? dashMes(mes) : dashHistorico(meses.filter(p=>p >= desde && p <= hasta)));
+}
+function dashMes(per){
+  const u = SES.id, d = datosDashboard(u, per), actual = per === PER_ACTUAL, mt = metaAsesor(u);
+  const clic = (tipo) => actual ? `verIndicador('${tipo}','${u}','mes')` : '';
+  const pCont = d.gest ? d.dir/d.gest*100 : 0, pEf = d.dir ? d.efect/d.dir*100 : 0;
+  const tiles = `<div class="tiles">
+    ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo de mi cartera', v:cuenta(d.rec), s: d.meta ? `${pct(d.rec/d.meta*100,0)} de la meta de ${money(d.meta)}` : 'Sin meta', click:clic('recaudo')})}
+    ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(d.gest,'num'), s:`meta diaria ${num(mt.gestDia)}`, click:clic('gestiones')})}
+    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('directos')})}
+    ${tileDash(3, {c:'azul', ic:'diana', anim:'gira', tit:'Efectividad', v:`${pct(pEf)}`, s:'contactos efectivos sobre directos'})}
+    ${tileDash(4, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(d.acs.length,'num')} <small>${money(sum(d.acs, a=>a.valor))}</small>`, click:clic('acuerdos')})}
+    ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v:`${cuenta(d.proms.length,'num')} <small>${money(sum(d.proms, p=>p.prometido))}</small>`, s:`${num(d.proms.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(d.proms.filter(p=>p.estado==='incumplida').length)} no pagaron`})}
+  </div>`;
+  if(!d.det) return tiles + `<div class="alerta al-azul">${svg('info')}<div><b>Sin detalle de gestiones para ${mesNombre(per)}</b><p>El registro detallado de gestiones empieza en septiembre de 2026. Para este mes se ven el recaudo y los acuerdos; las gestiones salen en el histórico como resumen.</p></div></div>` + dashAcuerdosRecaudo(d, per);
+  /* tipificaciones de contacto y resultados */
+  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:d.gs.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris}));
+  const res = Object.entries(agrupar(d.gs, g=>g.tip)).map(([k, l])=>({l:TIP[k]?.n || k, v:l.length, c:COL_CONTACTO[TIP[k]?.g] || COL.azul})).sort((a,b)=>b.v-a.v).slice(0, 8);
+  /* gestiones por día */
+  const [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), dias = [];
+  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, g = d.gs.filter(x=>iso(x.ts)===f); if(new Date(y, m-1, k).getDay()!==0) dias.push({l:String(k), v:g.length, v2:g.filter(esContactoDirecto).length}); }
+  return tiles + `<div class="grid2">
+    ${card('Tipificaciones de contacto', `Cómo terminaron mis ${num(d.gest)} gestiones`, donaConteo(porCont, `<b style="font-size:24px">${num(d.gest)}</b><div class="mini">gestiones</div>`, 'Sin gestiones'))}
+    ${card('Resultados más frecuentes', 'Las tipificaciones que más registré', res.length ? grafBarrasH(res, {fmt:v=>num(v)}) : vacio('Sin gestiones'))}
+  </div>
+  ${card('Gestiones por día', 'Total y contacto directo', `${grafBarras(dias, {alto:230, fmt:v=>num(v), mi:40})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`)}
+  ${dashAcuerdosRecaudo(d, per)}`;
+}
+function dashAcuerdosRecaudo(d, per){
+  const actual = per === PER_ACTUAL, [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), fin = new Date(y, m, 0).getDate();
+  const porEst = Object.keys(COL_AC_DASH).map(e=>({l:e, v:d.acs.filter(a=>estadoAcDash(a)===e).length, c:COL_AC_DASH[e]}));
+  const porMod = [['TOTAL','Pago total'],['CUOTAS','A cuotas'],['ABONO','Abono']].map(([k, l], i)=>({l, v:d.acs.filter(a=>a.modalidad===k).length, c:SERIES[i], extra:money(sum(d.acs.filter(a=>a.modalidad===k), a=>a.valor))}));
+  const proms = EST_PRO.map(([k, l, c])=>({l, v:d.proms.filter(p=>p.estado===k).length, c}));
+  const acum = [], etq = []; let s = 0;
+  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`; s += sum(d.pagos.filter(p=>p.fecha===f), p=>p.valor); acum.push(s); etq.push(String(k)); }
+  const metaL = d.meta ? acum.map((_, i)=>Math.round(d.meta * (i+1) / fin)) : null;
+  return `<div class="grid3">
+    ${card('Acuerdos por estado', 'Cómo van hoy los acuerdos que logré en el mes', donaConteo(porEst, `<b style="font-size:24px">${num(d.acs.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos en el mes'))}
+    ${card('Acuerdos por modalidad', 'Cantidad y valor acordado', d.acs.length ? grafBarrasH(porMod, {fmt:v=>num(v)}) : vacio('Sin acuerdos en el mes'))}
+    ${card('Promesas de pago', 'Si el cliente pagó lo que prometió', donaConteo(proms, `<b style="font-size:24px">${num(d.proms.length)}</b><div class="mini">promesas</div>`, d.det ? 'Sin promesas en el mes' : 'Sin registro de promesas en este mes'))}
+  </div>
+  ${card('Recaudo acumulado del mes', d.meta ? `Frente al ritmo que pide la meta de ${money(d.meta)}` : 'Día a día', `${grafLineas([{nombre:'Recaudo', c:COL.menta, pts:acum, area:true, vivo:actual}, ...(metaL ? [{nombre:'Ritmo de la meta', c:COL.gris, pts:metaL, punteada:true}] : [])], etq, {alto:230})}${leyenda([['Recaudo acumulado', COL.menta], ...(metaL ? [['Ritmo de la meta', COL.gris]] : [])])}`)}`;
+}
+function dashHistorico(meses){
+  const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
+  const tot = {rec:sum(ds, d=>d.rec), acs:sum(ds, d=>d.acs.length), proms:sum(ds, d=>d.proms.length), gest:sum(ds, d=>d.gest)};
+  const acsTodos = ds.flatMap(d=>d.acs), promsTodas = ds.flatMap(d=>d.proms), gsTodas = ds.flatMap(d=>d.gs);
+  const cumpl = acsTodos.filter(a=>a.estado==='CUMPLIDO').length, incum = acsTodos.filter(a=>a.estado==='INCUMPLIDO').length;
+  const desdeDet = meses.find(conDetalle);
+  const tiles = `<div class="tiles">
+    ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del período', v:cuenta(tot.rec), s:`${meses.length} meses · promedio ${money(tot.rec/Math.max(1, meses.length))}`})}
+    ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(tot.gest,'num'), s:'antes de septiembre, resumen mensual'})}
+    ${tileDash(2, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(tot.acs,'num')} <small>${money(sum(acsTodos, a=>a.valor))}</small>`, s:`${num(cumpl)} pagados completos · ${num(incum)} incumplidos`})}
+    ${tileDash(3, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v:cuenta(tot.proms,'num'), s:`${num(promsTodas.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length)} pagaron · ${num(promsTodas.filter(p=>p.estado==='incumplida').length)} no pagaron`})}
+  </div>`;
+  const recMes = ds.map((d, i)=>({l:etq[i], v:d.rec, v2:d.meta, tip:`${mesNombre(d.per)}<br><b>${money(d.rec)}</b>`, tip2:`Meta ${mesNombre(d.per)}<br><b>${money(d.meta)}</b>`}));
+  const acMes = ds.map((d, i)=>({l:etq[i], v:d.acs.length, v2:d.acs.filter(a=>a.estado==='CUMPLIDO').length, tip:`${mesNombre(d.per)}<br><b>${num(d.acs.length)}</b> acuerdos logrados`, tip2:`${mesNombre(d.per)}<br><b>${num(d.acs.filter(a=>a.estado==='CUMPLIDO').length)}</b> ya pagados completos`}));
+  const prMes = ds.map((d, i)=>({l:etq[i], v:d.proms.length, v2:d.proms.filter(p=>p.estado==='cumplida'||p.estado==='parcial').length}));
+  const porCont = Object.entries(TIPIF).map(([k, o])=>({l:o.nombre, v:gsTodas.filter(g=>g.contacto===k).length, c:COL_CONTACTO[k]||COL.gris}));
+  const estAc = Object.keys(COL_AC_DASH).map(e=>({l:e, v:acsTodos.filter(a=>estadoAcDash(a)===e).length, c:COL_AC_DASH[e]}));
+  return tiles + `${card('Recaudo mensual', 'Lo que entró de mi cartera cada mes, frente a la meta', `${grafBarras(recMes, {alto:240})}${leyenda([['Recaudo', COL.menta], ['Meta', COL.azul]])}`)}
+  <div class="grid2">
+    ${card('Acuerdos por mes', 'Logrados en el mes y cuántos de ellos ya están pagados completos', `${grafBarras(acMes, {alto:220, fmt:v=>num(v), mi:40})}${leyenda([['Acuerdos logrados', COL.menta], ['Pagados completos', COL.azul]])}`)}
+    ${card('Gestiones y contacto directo', 'Por mes · antes de septiembre, resumen mensual', `${grafLineas([{nombre:'Gestiones', c:COL.menta, pts:ds.map(d=>d.gest), area:true, vivo:true}, {nombre:'Contacto directo', c:COL.azul, pts:ds.map(d=>d.dir)}], etq, {alto:220, fmt:v=>num(v), mi:44})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`)}
+  </div>
+  <div class="grid3">
+    ${card('Promesas por mes', desdeDet ? `Registradas y cuántas pagaron · desde ${mesNombre(desdeDet)}` : 'Sin registro de promesas en el período', `${grafBarras(prMes, {alto:200, fmt:v=>num(v), mi:40})}${leyenda([['Promesas', COL.menta], ['Pagaron', COL.azul]])}`)}
+    ${card('Tipificaciones de contacto', desdeDet ? `Del período con detalle (desde ${mesNombre(desdeDet)})` : 'Sin detalle en el período', donaConteo(porCont, `<b style="font-size:22px">${num(gsTodas.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones con detalle'))}
+    ${card('Acuerdos cumplidos e incumplidos', 'Estado de hoy de los acuerdos del período', donaConteo(estAc, `<b style="font-size:22px">${num(acsTodos.length)}</b><div class="mini">acuerdos</div>`, 'Sin acuerdos'))}
+  </div>`;
+}
+
 /* ================================================================ PRODUCTIVIDAD */
 VISTAS.productividad = function(){
   const per = PER_ACTUAL, prevP = periodosAnteriores(1)[0];
-  if(SES.rol==='asesor'){
-    const p = productividad(SES.id), eq = S.usuarios.filter(u=>u.rol==='asesor' && u.casa===SES.casa && u.id!==SES.id).map(u=>productividad(u.id)), mt = metaAsesor(SES.id);
-    const prom = k => eq.length ? sum(eq,x=>x[k])/eq.length : 0;
-    const dias = []; for(let d=1; d<=HOY.getDate(); d++){ const f = iso(new Date(2026,9,d)); const gs = S.gestiones.filter(g=>g.u===SES.id && iso(g.ts)===f); if(new Date(2026,9,d).getDay()!==0) dias.push({l:String(d), v:gs.length, v2:gs.filter(esContactoDirecto).length, tip:`${d} oct<br><b>${gs.length}</b> gestiones`, tip2:`${d} oct<br><b>${gs.filter(esContactoDirecto).length}</b> contactos directos`}); }
-    const hist = [...periodosAnteriores(6).map(pp=>({l:mesCorto(pp), v:S.prodHist[pp]?.[SES.id]?.gestiones||0})), {l:mesCorto(per), v:p.gestiones}];
-    head('Mi productividad', `${mesNombre(per)} · comparado con el promedio de mi casa`);
-    return `<div class="kpis k5">
-      ${kpi(0,'Gestiones del mes', cuenta(p.gestiones,'num'), `meta diaria ${num(mt.gestDia)} · casa ${num(prom('gestiones'))}`, {ic:'telefono', click:`verIndicador('gestiones','${SES.id}','mes')`})}
-      ${kpi(1,'Contactabilidad', `<span data-cuenta="${p.contactabilidad}" data-fmt="pct">${pct(p.contactabilidad)}</span>`, `casa ${pct(prom('contactabilidad'))}`, {ic:'persona', c:'var(--azul)', w:p.contactabilidad, click:`verIndicador('directos','${SES.id}','mes')`})}
-      ${kpi(2,'Efectividad', `<span data-cuenta="${p.efectividad}" data-fmt="pct">${pct(p.efectividad)}</span>`, 'contactos efectivos sobre directos', {ic:'diana', w:p.efectividad})}
-      ${kpi(3,'Acuerdos logrados', cuenta(p.acuerdos,'num'), money(p.valorAcuerdos), {ic:'acuerdo', click:`verIndicador('acuerdos','${SES.id}','mes')`})}
-      ${kpi(4,'Recaudo de mi cartera', cuenta(p.recaudo), mt.recaudo ? `${pct(p.recaudo/mt.recaudo*100,0)} de mi meta de ${money(mt.recaudo)}` : 'sin meta de recaudo', {ic:'recaudo', w:mt.recaudo?Math.min(100,p.recaudo/mt.recaudo*100):100, click:`verIndicador('recaudo','${SES.id}','mes')`})}
-    </div>
-    <div class="g-21">${card('Gestiones por día', 'Total y contacto directo', `${grafBarras(dias, {alto:240, fmt:v=>num(v), mi:40})}<div class="leyenda"><span><i style="background:${COL.menta}"></i>Gestiones</span><span><i style="background:${COL.azul}"></i>Contacto directo</span></div>`)}
-      ${card('Tendencia de gestiones', 'Últimos meses', grafLineas([{nombre:'Gestiones', c:COL.menta, pts:hist.map(h=>h.v), area:true, vivo:true}], hist.map(h=>h.l), {alto:240, fmt:v=>num(v), mi:44}))}</div>`;
-  }
+  if(SES.rol==='asesor') return vistaMiDashboard();                      // Mi dashboard del asesor (mes e histórico, 2026-10-22)
   const cId = SES.rol==='coordinador' ? SES.casa : null;
   const ases = S.usuarios.filter(u=>u.rol==='asesor' && (!cId || u.casa===cId));
   const filas = ases.map(u=>{ const p = productividad(u.id), ant = S.prodHist[prevP]?.[u.id], mt = metaAsesor(u.id);

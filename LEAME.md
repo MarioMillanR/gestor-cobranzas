@@ -58,6 +58,31 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **"Mi dashboard" del asesor y correcciones de la verificación** (pedido de Mario).
+  - "Mi productividad" pasa a llamarse **"Mi dashboard"**. Tiene **dos tarjetas principales**:
+    - **Mi dashboard del mes:** se escoge cualquier mes desde marzo de 2026. Tiene:
+      - indicadores con ícono animado: recaudo frente a la meta, gestiones, contactabilidad, efectividad, acuerdos y
+        promesas;
+      - gráficas: tipificaciones de contacto (dona), resultados más frecuentes, gestiones por día, acuerdos por estado
+        y por modalidad, promesas (pagó, pagó una parte, por pagar, no pagó) y recaudo acumulado frente al ritmo de la
+        meta.
+    - **Mi dashboard histórico:** con rango desde–hasta. Tiene recaudo mensual frente a la meta, acuerdos logrados y
+      pagados completos por mes, gestiones y contacto directo, promesas por mes, tipificaciones y acuerdos cumplidos e
+      incumplidos.
+  - **Fuentes:** gestiones con detalle desde septiembre de 2026; antes, el resumen mensual, sin tipificaciones, y la
+    pantalla lo avisa. Acuerdos logrados por el asesor. Recaudo de su cartera.
+  - **Cuadre** con Productividad en octubre: 280 gestiones, 17 acuerdos y $ 61.380.000.
+  - **Correcciones de la verificación independiente** de los acuerdos de prueba y del filtro de fechas:
+    - **Pagos sin aplicar:** en 2 acuerdos se contaban en las cuotas, y al aplicarlos sumaban dos veces. Ahora solo
+      cuentan los pagos aplicados.
+    - Un abono mayor que el saldo, y 6 planes con cuotas por debajo de la mínima: corregidos.
+    - **Navegadores con la versión anterior:** los acuerdos se rehacen solos (`S.demoAcuerdosV2`), sin tocar saldos ni
+      pagos.
+    - **Filtro con búsqueda:** al escribir y dar Aceptar, queda solo lo que se ve (como en Excel). Probado con "14/10",
+      26 filas, y con "abono", 112.
+    - Las notas de ayuda usan su propia marca (`data-ayuda`): se cruzaban con los globos de las gráficas.
+  - **Pruebas:** asesor sin errores y celular sin desbordes en los dos modos.
+
 - **2026-10-22** · **Filtro de fechas como en Excel en todas las tablas** (pedido de Mario: las fechas filtraban como
   texto y no se podía escoger un día).
   - En toda columna de fecha, el filtro del encabezado es un árbol **año → mes → día** con casillas.
