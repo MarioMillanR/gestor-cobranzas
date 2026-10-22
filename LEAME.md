@@ -58,6 +58,37 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Visual, primera iteración** (pedido de Mario: "muéstrame cómo quedaría y vamos iterando").
+  - **Letra Poppins en el texto.** Está incrustada (licencia OFL en `src/fuentes/Poppins-OFL.txt`), así que funciona sin
+    internet. Los títulos siguen en Barlow Condensed y las cifras en JetBrains Mono (por ejemplo, el saldo total del
+    cliente). Inter sigue incrustada como respaldo mientras Mario aprueba.
+  - **Inicio del asesor: "Mi cartera".** Antes la consola abría de una vez un cliente. Ahora muestra:
+    - **Indicadores que se pueden pulsar:**
+      - recaudo del mes, destacado y grande, con el porcentaje de la meta;
+      - cartera asignada (clientes y obligaciones);
+      - saldo total de capital (al pulsarlo ordena la tabla de mayor a menor);
+      - clientes sin gestión hace más de 30 días;
+      - promesas para hoy y promesas hechas hoy;
+      - acuerdos de pago del mes, con cumplidos, incumplidos y vigentes;
+      - promesas del mes, con cumplidas, incumplidas y por vencer.
+      Cada uno filtra la tabla.
+    - **Tabla "Toda mi cartera"**, un cliente por fila:
+      - columnas: saldo total, obligaciones, días de mora, última gestión, días sin gestión (verde hasta 15, petróleo
+        de 16 a 30, rojo más de 30 o nunca) y situación;
+      - buscador por nombre, cédula u obligación; se ordena y filtra desde cada encabezado; Excel y pantalla completa;
+      - al pulsar un cliente se abre su ficha, y el botón "Mi cartera" vuelve a la tabla.
+  - **Supuestos:**
+    - acuerdos del mes = creados en el mes o con cuotas que vencen en el mes;
+    - promesas del mes = registradas en el mes por el asesor;
+    - días sin gestión = desde la última gestión de cualquier usuario;
+    - alerta a los 30 días.
+  - Solo cambia el asesor; coordinador y dirección siguen igual.
+  - **Pruebas:**
+    - cifras cruzadas con un cálculo directo (84 clientes, saldo y recaudo iguales);
+    - filtros, buscador, ficha y regreso;
+    - botones del asesor (inicio y ficha) y del coordinador sin errores;
+    - celular sin desbordes en todas las pantallas de dirección y del asesor.
+
 - **2026-10-21** · Datos de prueba del bloque 5: los correos de los codeudores salían con tilde en el nombre (por
   ejemplo "iván.castro…"), que no es un correo válido. Corregido con autorización de Mario: 0 de 339 correos inválidos,
   los mismos codeudores, ida y vuelta de la base en cero y botones de la dirección sin errores.

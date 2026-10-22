@@ -92,7 +92,8 @@ trivial: poner `[trivial]` en su mensaje.
     recaudo verde, configuración morado `#562D7E`. Sale en el punto del grupo del menú, en el ítem activo y en la
     barra del título.
   - El logo de DATAMARK360 no cambia: es la marca del producto. El nombre y el logo del cliente no se muestran.
-- **Tipografía DATAMARK360**: Barlow Condensed (títulos), Inter (texto), JetBrains Mono (cifras). Positivo = verde,
+- **Tipografía**: Barlow Condensed (títulos), **Poppins (texto, pedido de Mario 2026-10-21; antes Inter)**, JetBrains Mono
+  (cifras). Positivo = verde,
   negativo = rojo. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en Inter.
 - **Animado** (pedido de Mario): entradas escalonadas, cifras que cuentan, barras que crecen, líneas que se trazan,
   arcos que giran, cruce de recaudo animado. Todo cubierto por `prefers-reduced-motion`.
@@ -167,6 +168,13 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 ## Consola de gestión de cobro (centro del aplicativo)
 
 Una sola pantalla (`VISTAS.gestion`, `08-consola.js`).
+
+**Inicio del asesor = "Mi cartera"** (pedido de Mario 2026-10-21, en iteración). La consola ya no abre un cliente sola
+para el asesor (salvo el bloqueo por alertas): `inicioAsesor` muestra indicadores que se pueden pulsar
+(`carteraAsesor`, `filtrosCartera`, `filtrarCartera`; cada uno filtra la tabla) y la tabla "Toda mi cartera"
+(`tablaCartera`, tablaX `carteraAse`; un clic abre la ficha con `selTitular`). El botón "Mi cartera" (`.cola-volver`)
+vuelve a la tabla. Umbrales de días sin gestión: `SIN_GESTION_AVISO` 15 y `SIN_GESTION_ALERTA` 30 (supuesto). El
+coordinador sigue como antes.
 
 **Mi cartera es un panel que se abre y se cierra** (opción B, decisión de Mario 2026-10-18).
 - Antes era una columna fija de 280 px que apretaba la ficha.

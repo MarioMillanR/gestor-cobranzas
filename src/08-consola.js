@@ -89,11 +89,116 @@ function selTitular(ced){
   render(); scrollTo({top:0, behavior:'instant'});
 }
 
+/* ---------------------------------------------------------------- INICIO DEL ASESOR (pedido de Mario 2026-10-21)
+   Antes la consola abría de una vez un cliente. Ahora el asesor entra a "Mi cartera":
+   - arriba, sus indicadores: cartera asignada, saldo, recaudo del mes (destacado), acuerdos y promesas del mes con
+     cumplidos e incumplidos, promesas de hoy y clientes sin gestión. Cada uno se puede pulsar y filtra la tabla;
+   - abajo, una tabla con toda su cartera, un cliente por fila: se busca, se filtra y se ordena desde cada encabezado,
+     y al pulsar un cliente se abre su ficha para gestionarlo ("Mi cartera" vuelve a la tabla).
+   Supuestos (por confirmar): acuerdos del mes = creados en el mes o con cuotas que vencen en el mes; promesas del mes =
+   registradas en el mes por el asesor; todo sobre la cartera del asesor;
+   días sin gestión = desde la última gestión de cualquier usuario sobre el cliente; alerta a los 30 días. */
+const SIN_GESTION_ALERTA = 30, SIN_GESTION_AVISO = 15;
+const diasEntre = (a, b) => Math.round((aFecha(iso(b)) - aFecha(iso(a))) / DIA);
+function carteraAsesor(){
+  const mias = S.obligaciones.filter(o=>S.asig[o.id]?.asesor===SES.id), porTit = agrupar(mias, o=>o.ced);
+  const cola = new Map((colaConsola()||[]).map(x=>[x.o.ced, x])), hoy = iso(HOY), per = PER_ACTUAL;
+  const filas = Object.entries(porTit).map(([ced, os])=>{
+    const t = tit(ced), ges = os.flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts), ug = ges[0];
+    const activas = os.filter(o=>!obPagada(o) && o.estado!=='DEVUELTA'), esp = os.find(o=>o.esp);
+    const proms = promesasDe(ced).filter(p=>os.some(o=>o.id===p.ob)), acs = os.flatMap(o=>acuerdosDe(o.id));
+    const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO');
+    const sinGes = ug ? diasEntre(ug.ts, HOY) : null, x = cola.get(ced);
+    const situ = esp ? ESPECIALES[esp.esp].nombre + ' · no se llama' : !activas.length ? 'Sin saldo' : acs.some(a=>a.estado==='VIGENTE') ? 'Acuerdo vigente'
+      : proms.some(p=>p.estado==='vigente' && p.fecha===hoy) ? 'Promesa para hoy' : proms.some(p=>p.estado==='incumplida') ? 'Promesa incumplida' : x?.razon || 'Sin novedad';
+    return {ced, nombre:t.nombre, n:os.length, saldo:sum(os, o=>o.saldo), mora:activas.length ? Math.max(...activas.map(diasMora)) : 0,
+      ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0, sinGes, situ, hoy:gestionadoHoy(ced), esp:!!esp,
+      proms, acs, recMes:sum(pagosMes, p=>p.valor)};
+  });
+  /* indicadores: acuerdos que se trabajan en el mes (creados en el mes o con cuotas que vencen en el mes) y promesas
+     registradas en el mes, sobre la cartera del asesor */
+  const acsMes = filas.flatMap(f=>f.acs.filter(a=>iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per))).map(a=>({a, ced:f.ced})));
+  const promsMes = filas.flatMap(f=>f.proms.filter(p=>p.g.u===SES.id && iso(p.g.ts).startsWith(per)).map(p=>({p, ced:f.ced})));
+  return {filas, acsMes, promsMes, rec:recaudoPeriodo(per, p=>p.asesor===SES.id), meta:metaAsesor(SES.id).recaudo};
+}
+/* filtros que aplican los indicadores sobre la tabla: [clave, nombre, cédulas] */
+function filtrosCartera(d){
+  const ceds = l => new Set(l.map(x=>x.ced)), hoy = iso(HOY);
+  return {
+    pagoMes:['Con pagos este mes', new Set(d.filas.filter(f=>f.recMes > 0).map(f=>f.ced))],
+    acTodos:['Acuerdos del mes', ceds(d.acsMes)],
+    acCumplido:['Acuerdos cumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='CUMPLIDO'))],
+    acIncumplido:['Acuerdos incumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='INCUMPLIDO'))],
+    acVigente:['Acuerdos vigentes', ceds(d.acsMes.filter(x=>x.a.estado==='VIGENTE'))],
+    proTodas:['Promesas del mes', ceds(d.promsMes)],
+    proCumplida:['Promesas cumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='cumplida' || x.p.estado==='parcial'))],
+    proIncumplida:['Promesas incumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='incumplida'))],
+    proVigente:['Promesas por vencer', ceds(d.promsMes.filter(x=>x.p.estado==='vigente'))],
+    proHoy:['Promesas para hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.fecha===hoy && p.estado==='vigente')).map(f=>f.ced))],
+    proHechaHoy:['Promesas hechas hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.g.u===SES.id && iso(p.g.ts)===hoy)).map(f=>f.ced))],
+    sinGestion:[`Sin gestión hace más de ${SIN_GESTION_ALERTA} días`, new Set(d.filas.filter(f=>!f.esp && f.saldo > 0 && (f.sinGes===null || f.sinGes > SIN_GESTION_ALERTA)).map(f=>f.ced))],
+  };
+}
+function filtrarCartera(k){ R.cartF = R.cartF===k ? null : k; render(); requestAnimationFrame(()=>$('#cartTabla')?.scrollIntoView({behavior:'smooth', block:'start'})); }
+function buscarCartera(v){ R.cartQ = v; const el = $('#cartTablaCuerpo'); if(el) el.innerHTML = tablaCartera(); }
+function tablaCartera(){
+  const d = R._cart; if(!d) return '';
+  const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();
+  const filas = d.filas.filter(x=>(!f || f[1].has(x.ced)) && (!q || coincideBusqueda(x.ced, q)));
+  const badge = x => x.esp || !(x.saldo > 0) ? `<span class="bdg bdg-gris">${x.sinGes===null ? 'Nunca' : num(x.sinGes)+' días'}</span>`   // sin saldo o fuera del marcador: sin alerta
+    : x.sinGes===null ? `<span class="bdg bdg-fucsia">Nunca</span>` : `<span class="bdg ${x.sinGes > SIN_GESTION_ALERTA ? 'bdg-fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'bdg-azul' : 'bdg-menta'}">${num(x.sinGes)} ${x.sinGes===1?'día':'días'}</span>`;
+  return tablaX('carteraAse', [
+    {k:'nombre', t:'Cliente', html:x=>`<b>${esc(x.nombre)}</b>${x.hoy ? ' <span class="bdg bdg-menta">Gestionado hoy</span>' : ''}<div class="mini">${esc(x.ced)}</div>`},
+    {k:'n', t:'Obligaciones', num:1, tipo:'num'},
+    {k:'saldo', t:'Saldo total', num:1, tipo:'money'},
+    {k:'mora', t:'Días de mora', num:1, tipo:'num'},
+    {k:'ultima', t:'Última gestión', html:x=>`${esc(x.ultima)}${x.fUlt ? `<div class="mini">${fechaCorta(x.fUlt)}</div>` : ''}`},
+    {k:'sinGes', t:'Sin gestión', num:1, tipo:'num', txt:x=>x.sinGes===null ? 'Nunca' : `${x.sinGes} días`, val:x=>x.sinGes===null ? 99999 : x.sinGes, html:badge, xl:x=>x.sinGes===null ? 'Nunca' : x.sinGes},
+    {k:'situ', t:'Situación'},
+  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:620, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
+}
+function inicioAsesor(){
+  const d = carteraAsesor(); R._cart = d;
+  const F = filtrosCartera(d), nObs = sum(d.filas, f=>f.n), saldo = sum(d.filas, f=>f.saldo);
+  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
+  const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length;
+  const on = k => R.cartF===k ? ' on' : '';
+  const sub = (k, et, n, c) => `<button class="ik-sub${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b><span>${et}</span></button>`;
+  head('Mi cartera', 'Tus indicadores del mes y toda tu asignación. Pulsa un indicador para filtrar la tabla y un cliente para gestionarlo');
+  setTimeout(revisarAlertas, 400);
+  return `${avisoAlertas()}
+  <div class="ini-grid">
+    <div class="ik ik-hero" style="--i:0" role="button" tabindex="0" onclick="filtrarCartera('pagoMes')" title="Ver los clientes que pagaron este mes">
+      <div class="ante">${svg('recaudo',13)} Recaudo del mes</div><div class="ik-v">${cuenta(d.rec)}</div>
+      <div class="ik-s">${d.meta ? `${pct(d.rec/d.meta*100,0)} de tu meta de ${money(d.meta)}` : 'Sin meta de recaudo'} · ${num(F.pagoMes[1].size)} clientes con pago</div>
+      ${d.meta ? barra(d.rec/d.meta*100, 'var(--sobre)', .25) : ''}</div>
+    <div class="ik${on(null)}" style="--i:1" role="button" tabindex="0" onclick="R.cartF=null;R.cartQ='';render()">
+      <div class="ante">${svg('cartera',13)} Cartera asignada</div><div class="ik-v">${cuenta(d.filas.length,'num')} <small>clientes</small></div><div class="ik-s">${num(nObs)} obligaciones</div></div>
+    <div class="ik" style="--i:2" role="button" tabindex="0" onclick="R.cartF=null;TX.carteraAse=Object.assign(TX.carteraAse||{filtros:{}},{orden:{k:'saldo',dir:-1}});render()" title="Ordenar la tabla de mayor a menor saldo">
+      <div class="ante">${svg('banco',13)} Saldo total de capital</div><div class="ik-v">${cuenta(saldo)}</div><div class="ik-s">Pulsa para ordenar de mayor a menor</div></div>
+    <div class="ik ik-alerta${on('sinGestion')}" style="--i:3" role="button" tabindex="0" onclick="filtrarCartera('sinGestion')">
+      <div class="ante">${svg('alerta',13)} Sin gestión</div><div class="ik-v">${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small></div><div class="ik-s">Más de ${SIN_GESTION_ALERTA} días sin gestión o nunca gestionados</div></div>
+    <div class="ik ik-hoy" style="--i:4">
+      <div class="ante">${svg('reloj',13)} Hoy</div>
+      <div class="ik-subs">${sub('proHoy','promesas para hoy',F.proHoy[1].size,'marca')}${sub('proHechaHoy','promesas hechas hoy',F.proHechaHoy[1].size,'menta')}</div></div>
+    <div class="ik ik-doble${on('acTodos')}" style="--i:5" role="button" tabindex="0" onclick="filtrarCartera('acTodos')">
+      <div class="ante">${svg('acuerdo',13)} Acuerdos de pago del mes</div><div class="ik-v">${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small></div>
+      <div class="ik-subs">${sub('acCumplido','cumplidos',cum,'menta')}${sub('acIncumplido','incumplidos',inc,'fucsia')}${sub('acVigente','vigentes',vig,'azul')}</div></div>
+    <div class="ik ik-doble${on('proTodas')}" style="--i:6" role="button" tabindex="0" onclick="filtrarCartera('proTodas')">
+      <div class="ante">${svg('calendario',13)} Promesas de pago del mes</div><div class="ik-v">${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small></div>
+      <div class="ik-subs">${sub('proCumplida','cumplidas',pc,'menta')}${sub('proIncumplida','incumplidas',pi,'fucsia')}${sub('proVigente','por vencer',pv,'azul')}</div></div>
+  </div>
+  <div class="card" id="cartTabla"><div class="card-h"><div><h2>Toda mi cartera</h2><p>${R.cartF ? `Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} clientes) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button>` : 'Un cliente por fila. Ordena y filtra desde cada encabezado; pulsa un cliente para gestionarlo'}</p></div>
+    <div class="buscador" style="min-width:min(340px,100%)"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por nombre, cédula u obligación" value="${esc(R.cartQ||'')}" oninput="buscarCartera(this.value)"></div></div>
+    <div class="card-b flush" id="cartTablaCuerpo">${tablaCartera()}</div></div>`;
+}
+
 /* ---------------------------------------------------------------- pantalla */
 VISTAS.gestion = function(){
   const cola = colaConsola(), q = (R.colaQ||'').toLowerCase().trim();
   const lista = cola ? filtrarCola(cola) : resultadosBusqueda(q);
-  if(!R.sel && lista.length){ const venc = SES.rol==='asesor' && cfg().alertas.bloqueo ? alertasDelDia(SES.id) : []; R.sel = venc.length ? venc[0].ced : lista[0].o.ced; }
+  if(!R.sel && SES.rol==='asesor'){ const venc = cfg().alertas.bloqueo ? alertasDelDia(SES.id) : []; if(venc.length) R.sel = venc[0].ced; else return inicioAsesor(); }
+  if(!R.sel && lista.length) R.sel = lista[0].o.ced;
   if(G.ced !== R.sel) G = {ced:R.sel};
   if(R.sel) R.recientes = unico([R.sel, ...(R.recientes||[])]).slice(0, 8);
   const titulo = SES.rol==='asesor' ? 'Gestión de cobro' : SES.rol==='coordinador' ? 'Gestión de cobro · '+esc(casa(SES.casa).nombre) : 'Consultar titular';
@@ -103,6 +208,7 @@ VISTAS.gestion = function(){
   ${(()=>{ const nomC = cola ? (SES.rol==='asesor' ? 'Mi cartera' : 'Cartera de la casa') : 'Titulares', abierta = !!R.colaAbierta;
     const resumen = cola ? FILTROS_COLA.slice(0,3).map(([k,t,f])=>`${t.toLowerCase()} ${cola.filter(f).length}`).join(' · ') : 'consultados recientemente';
     return `<div class="cola-barra">
+      ${SES.rol==='asesor' ? `<button class="btn cola-volver" onclick="R.sel=null;G={};detenerLlamada();render();scrollTo({top:0,behavior:'instant'})">${svg('atras')} Mi cartera</button>` : ''}
       <button class="btn btn-sec cola-btn" onclick="abrirCola(!R.colaAbierta)" aria-expanded="${abierta}">${svg('menu')} <b>${nomC}</b>${cola ? `<em>${num(cola.length)}</em>` : ''}<span class="mini">${resumen}</span></button>
       <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="colaQ" placeholder="${cola ? 'Buscar en '+nomC.toLowerCase()+' por nombre, cédula u obligación' : 'Cédula, nombre u obligación'}" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" onfocus="if(this.value.trim()) abrirCola(true)"></div>
     </div>

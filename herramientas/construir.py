@@ -18,6 +18,11 @@ FUENTES = [  # (familia, peso, archivo)
     ("Barlow Condensed", 500, "BarlowCond500.ttf"),
     ("Barlow Condensed", 700, "BarlowCond700.ttf"),
     ("Inter", "100 900", "Inter.ttf"),
+    # Poppins: letra del texto desde 2026-10-21 (pedido de Mario; licencia OFL en fuentes/Poppins-OFL.txt)
+    ("Poppins", 400, "Poppins400.ttf"),
+    ("Poppins", 500, "Poppins500.ttf"),
+    ("Poppins", 600, "Poppins600.ttf"),
+    ("Poppins", 700, "Poppins700.ttf"),
     ("JetBrains Mono", 400, "JetBrainsMono400.ttf"),
     ("JetBrains Mono", 700, "JetBrainsMono700.ttf"),
 ]

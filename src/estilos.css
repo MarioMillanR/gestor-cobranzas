@@ -20,7 +20,7 @@
   --fucsia-bg:color-mix(in srgb,var(--fucsia) 10%,transparent); --gris-bg:rgba(121,130,143,.12);
   --sobre:#FFFFFF; --hover:rgba(31,38,48,.035); --velo:rgba(20,26,36,.45);
   --f-tit:'Barlow Condensed','Arial Narrow',sans-serif;
-  --f-txt:'Inter','Century Gothic',sans-serif;
+  --f-txt:'Poppins','Inter','Century Gothic',sans-serif;   /* texto en Poppins (pedido de Mario 2026-10-21); títulos y cifras siguen con su letra */
   --f-dato:'JetBrains Mono','Consolas',monospace;
   --radio:14px; --radio-s:9px;
   --sombra:0 8px 24px rgba(31,38,48,.10); --sombra-s:0 1px 2px rgba(31,38,48,.06);
@@ -718,3 +718,34 @@ details.ant .mini{margin-top:3px}
 /* cesión y centrales (bloque 4, 2026-10-21) */
 .cent-al{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--fucsia)}
 .cent-al svg{vertical-align:-2px}
+
+/* ---------------------------------------------------------------- INICIO DEL ASESOR (Mi cartera, 2026-10-21) */
+.ini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.ik{background:var(--sup);border:1px solid var(--linea);border-radius:var(--radio);padding:16px 18px;position:relative;overflow:hidden;cursor:pointer;text-align:left;
+  transition:transform var(--t-rapida),border-color var(--t-rapida),box-shadow var(--t-rapida);animation:subir .5s var(--curva) backwards;animation-delay:calc(var(--i,0)*.06s)}
+.ik:hover{transform:translateY(-2px);border-color:var(--linea-f);box-shadow:var(--sombra-s)}
+.ik.on{border-color:var(--marca);box-shadow:0 0 0 2px var(--marca-bg)}
+.ik .ante{display:flex;align-items:center;gap:6px;font-size:10.5px}
+.ik-v{font-family:var(--f-dato);font-weight:700;font-size:24px;margin-top:8px;line-height:1.1;color:var(--txt-f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ik-v small{font-family:var(--f-txt);font-weight:500;font-size:12.5px;color:var(--suave)}
+.ik-s{font-size:12px;color:var(--suave);margin-top:6px}
+.ik-hero{grid-column:span 2;grid-row:span 2;background:linear-gradient(135deg,var(--marca),color-mix(in srgb,var(--marca) 70%,#000));border:none;color:var(--sobre);display:flex;flex-direction:column;justify-content:center}
+.ik-hero .ante,.ik-hero .ik-s{color:color-mix(in srgb,var(--sobre) 82%,transparent)}
+.ik-hero .ik-v{font-size:clamp(34px,4.2vw,52px);color:var(--sobre)}
+.ik-hero .barra{margin-top:14px}
+.ik-alerta .ik-v{color:var(--fucsia)}
+.ik-doble{grid-column:span 2}
+.ik-hoy{cursor:default}
+.ik-hoy .ik-sub{flex-basis:100%}
+.ik-hoy:hover{transform:none}
+.ik-subs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ik-sub{flex:1 1 90px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--sup2);cursor:pointer;
+  border-left:3px solid var(--c);transition:background var(--t-rapida),transform var(--t-rapida);font:inherit;color:inherit;text-align:left}
+.ik-sub:hover{background:color-mix(in srgb,var(--c) 8%,transparent);transform:translateY(-1px)}
+.ik-sub.on{background:color-mix(in srgb,var(--c) 14%,transparent);border-color:var(--c)}
+.ik-sub b{font-family:var(--f-dato);font-size:19px;color:var(--c)}
+.ik-sub span{font-size:11.5px;color:var(--suave)}
+#cartTabla .card-h{flex-wrap:wrap;gap:10px}
+.cola-volver{flex:0 0 auto}
+@media (max-width:1180px){.ini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ik-hero{grid-row:auto}}
+@media (max-width:640px){.ini-grid{grid-template-columns:1fr}.ik-hero,.ik-doble{grid-column:auto}}
