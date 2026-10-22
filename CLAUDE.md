@@ -213,7 +213,8 @@ coordinador sigue como antes.
 - "Volver a la gráfica" usa `GRAF._abierta`, que `cerrarModal` limpia.
 - La tabla Datos va angosta (`tablaX` con `compacta`). Los totales aceptan `pct` y un total propio (`opts.totFn`).
 - **Valor de los créditos** (decisión de Mario): `saldoObs(gs)` es el saldo actual, una vez por obligación.
-- **Promesas en el dashboard** (`EST_PRO`): Cumplida, Cumplida en parte, Incumplida y Pendiente.
+- **Promesas** (`promesasDe`, `EST_PRO`): Cumplida, Cumplida en parte, Incumplida, Pendiente y **Pendiente de confirmación** (`porconfirmar`: en la ventana solo hay pagos en tránsito o que no llegaron al banco; decisión de Mario 2026-10-22). Todo consumidor de estados de promesa debe manejar `porconfirmar`.
+- **Excel de tablaX:** lleva la fila TOTAL fuera del autofiltro (`pie` en `archivosExcel`) y una nota si un total no es suma. La columna "Tipo de documento" va junto a la cédula, por ahora solo en el Excel (`tipoDocTxt`).
 - **Observación obligatoria en toda gestión** (`guardarGestionConsola`).
 - **Excel:** un texto de solo dígitos sin cero inicial sale como número con formato "0" (`archivosExcel`).
 

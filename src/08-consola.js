@@ -123,7 +123,7 @@ function carteraAsesor(){
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
         acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
         acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
-        promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : 'Pagó',
+        promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : pr.estado==='porconfirmar' ? 'Pendiente de confirmación' : 'Pagó',
         promesaF: pr ? pr.fecha : '',
         estado: o.esp ? (ESPECIALES[o.esp]?.nombre || o.esp) + ' · no se llama' : pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : 'En gestión'});
     });
@@ -163,7 +163,7 @@ const CARA = {
 const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
 const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
-const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia'};
+const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
 function tablaCartera(){
   const d = R._cart; if(!d) return '';
   const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();

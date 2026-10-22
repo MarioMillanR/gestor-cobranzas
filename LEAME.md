@@ -60,6 +60,27 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Las tres decisiones de Mario, programadas.**
+  - **Promesa "Pendiente de confirmación":** si en el plazo de la promesa solo hay pagos en tránsito o que no
+    llegaron al banco, la promesa queda en ese estado. No cuenta como cumplida ni en el recaudo, y tampoco como
+    incumplida ni vencida.
+    - Se ve en Mi dashboard (tarjeta, dona, Datos y detalle), en Mi cartera, en la ficha y en el informe de promesas.
+    - El informe de promesas tiene una columna nueva para ese estado.
+  - **Fila Total en el Excel** de toda tabla que la tiene en pantalla: va después de una fila en blanco y fuera del
+    filtro del Excel.
+    - Cuando un total no es una suma, como el valor de los créditos sin repetir obligaciones, va una nota que lo
+      aclara.
+  - **Tipo de documento en columna aparte**, junto a la cédula. Por ahora solo en el Excel. Sacarlo también en
+    pantalla agregaría una columna a todas las tablas, y se le pregunta a Mario.
+  - **Pruebas:**
+    - Pago en tránsito simulado en memoria: la promesa pasa a "Pendiente de confirmación" en todas las pantallas, y
+      al quitarlo vuelve a "Pendiente".
+    - Excel revisado por dentro.
+    - Clics de asesor (99) y dirección (213) sin errores.
+    - Base maestra de ida y vuelta: 0 cambios, 0 errores.
+  - **Auditoría de clics reescrita:** hace clics reales, no guarda datos y vive en un archivo fuera del navegador.
+    La anterior se perdió cuando se reinició el navegador.
+
 - **2026-10-22** · **Requerimiento de acuerdos de pago y aplicación de pagos** (Mario, por voz y con cinco fotos de
   pantallas de otro sistema). Queda registrado en `docs/acuerdos-y-pagos-requerimiento-2026-10-22.md`, solo con la
   estructura: las fotos traen datos reales y no se copian. **Todavía no se programa nada**: falta la propuesta y la

@@ -1457,6 +1457,7 @@ const GLOSARIO = {
   'promesa:Cumplida en parte':'Entró un pago en el plazo de la promesa, pero por menos de lo prometido.',
   'promesa:Incumplida':'Pasó la fecha prometida (más dos días hábiles de gracia) y no entró ningún pago.',
   'promesa:Pendiente':'La fecha prometida todavía no llega (más dos días hábiles de gracia): aún está a tiempo.',
+  'promesa:Pendiente de confirmación':'En el plazo de la promesa hay un pago en tránsito por la pasarela o que no llegó al banco: no cuenta como cumplida ni en el recaudo hasta que se confirme en el extracto.',
   'promesa:No tiene':'El cliente no ha dado una promesa de pago (compromiso de palabra con fecha y valor).',
 };
 /** Envuelve un texto con su nota de ayuda, si el concepto está en el glosario. */
@@ -1534,7 +1535,8 @@ function archivosExcel(hojas){
     if(typeof v==='string' && /^[1-9]\d{0,14}$/.test(v)) return `<c r="${ref}" s="${XL_EST.ent}"><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
   const hojaXML = (h,k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${k===0?' tabSelected="1"':''}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${h.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${ancho(h,i)}" customWidth="1"/>`).join('')}</cols><sheetData><row r="1">${h.cols.map((c,i)=>`<c r="${colLetra(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xmlEsc(c.t)}</t></is></c>`).join('')}</row>${h.filas.map((f,j)=>`<row r="${j+2}">${h.cols.map((c,i)=>celda(f[i], colLetra(i)+(j+2), c.tipo)).join('')}</row>`).join('')}${(h.pie||[]).map((f,j)=>{ const r = h.filas.length + 3 + j;   // una fila en blanco y después el pie
+    return `<row r="${r}">${f.map((v,i)=>celda(v, colLetra(i)+r, i===0 || f.length===1 ? 'txt' : h.cols[i]?.tipo)).join('')}</row>`; }).join('')}</sheetData><autoFilter ref="A1:${colLetra(h.cols.length-1)}${h.filas.length+1}"/></worksheet>`;
   const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
   return [
     {nombre:'[Content_Types].xml', texto:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/>${hojas.map((h,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')}</Types>`},
@@ -1580,12 +1582,19 @@ const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f
 /* Cédula en toda tabla de titulares (corrección 2026-10-18, pedido de Mario): los asesores la necesitan para buscar
    al titular en los aplicativos de la entidad. Si las filas traen cédula y la tabla no tiene esa columna, se agrega
    después del nombre; si el nombre ya la muestra debajo, la columna solo sale en el Excel (sin repetirla en pantalla). */
+const tipoDocTxt = ced => { const n = DOC_NOMBRE[tit(ced)?.tipoDoc || 'CC'] || ''; return n ? n[0].toUpperCase() + n.slice(1) : '—'; };
 function conCedula(cols, filas){
-  const m = filas.find(f=>f && f.ced); if(!m || cols.some(c=>c.k==='ced')) return cols;
+  const m = filas.find(f=>f && f.ced); if(!m) return cols;
+  if(cols.some(c=>c.k==='ced')){   // la tabla ya trae la cédula: se le agrega el tipo de documento al lado
+    if(cols.some(c=>c.k==='tipoDoc')) return cols;
+    const j = cols.findIndex(c=>c.k==='ced'), out = [...cols];
+    out.splice(j+1, 0, {k:'tipoDoc', t:'Tipo de documento', txt:f=>tipoDocTxt(f.ced), soloXl:1}); return out; }
   const i = cols.findIndex(c=>c.k==='nombre' || c.k==='titular');
   const unSoloTitular = filas.every(f=>!f?.ced || f.ced===m.ced);   // dentro de la ficha: ya está arriba
   const yaSeVe = unSoloTitular || (i >= 0 && typeof cols[i].html === 'function' && String(cols[i].html(m)).includes(m.ced));
-  const out = [...cols]; out.splice(i >= 0 ? i+1 : Math.min(1, out.length), 0, {k:'ced', t:'Cédula', ...(yaSeVe ? {soloXl:1} : {})});
+  /* el tipo de documento va en su propia columna, nunca dentro del número (decisión de Mario 2026-10-22) */
+  const out = [...cols]; out.splice(i >= 0 ? i+1 : Math.min(1, out.length), 0, {k:'ced', t:'Cédula', ...(yaSeVe ? {soloXl:1} : {})},
+    {k:'tipoDoc', t:'Tipo de documento', txt:f=>tipoDocTxt(f.ced), soloXl:1});   // por ahora solo en el Excel
   return out;
 }
 function tablaX(id, cols, filas, opts={}){
@@ -1697,7 +1706,11 @@ function txDescargar(id){
   const nombre = (st.opts.archivo || titulo).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
   const tipoDe = c => c.tipo || (fs.every(f=>typeof f[c.k]==='number') ? 'num' : 'txt');
   descargar(`${nombre}.xlsx`, libroExcel([{nombre:titulo, cols:cs.map(c=>({t:c.t, tipo:tipoDe(c)})),
-    filas:fs.map(f=>cs.map(c=>{ const tp = tipoDe(c); if(c.xl) return c.xl(f); if(tp==='txt') return txTxt(c,f); return f[c.k]; }))}]), XL_TIPO);
+    filas:fs.map(f=>cs.map(c=>{ const tp = tipoDe(c); if(c.xl) return c.xl(f); if(tp==='txt') return txTxt(c,f); return f[c.k]; })),
+    /* la misma fila TOTAL de la pantalla (pedido de Mario 2026-10-22), fuera del filtro del Excel; si algún total no es
+       una suma (opts.totFn, p. ej. el valor de los créditos sin repetir obligaciones), una nota lo aclara */
+    pie: st.opts.totales ? [cs.map((c, i)=>i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k])) : ''),
+      ...(st.opts.totFn ? [[`Nota: el total de ${cs.filter(c=>st.opts.totFn[c.k]).map(c=>c.t.toLowerCase()).join(' y ')} no repite obligaciones: una obligación que aparece en varias filas cuenta una sola vez.`]] : [])] : null}]), XL_TIPO);
 }
 document.addEventListener('click', e=>{ const p = $('#txPop'); if(p?.classList.contains('on') && !p.contains(e.target)) txCerrar(); });
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('#txPop.on')) return txCerrar();
@@ -2919,13 +2932,16 @@ function metaAsesor(uId){
 }
 
 /* ---------------------------------------------------------------- promesas contra pagos (fase 2)
-   Misma regla que promesasIncumplidas: cumplida si entró un pago entre la promesa y 2 días hábiles después de la
+   Misma regla que promesasIncumplidas (que tampoco cuenta como incumplida la que espera confirmación): cumplida si entró un pago entre la promesa y 2 días hábiles después de la
    fecha prometida; incumplida si la fecha ya pasó sin pago; vigente si la fecha aún no llega. */
 function promesasDe(ced){
   const hoy = iso(HOY);
   return (IX.obsDe[ced]||[]).flatMap(o=>gestionesDe(o.id).filter(g=>g.tip==='PRO' && g.agenda).map(g=>{
-    const pagos = (IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2)), pagado = sum(pagos, p=>p.valor);
-    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : g.agenda < hoy ? 'incumplida' : 'vigente';
+    /* Decisión de Mario (2026-10-22): un pago en tránsito o que no llegó al banco no cumple la promesa ni cuenta en
+       el recaudo; si es el único pago de la ventana, la promesa queda "pendiente de confirmación" (porconfirmar). */
+    const enVentana = (IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2));
+    const pagos = enVentana.filter(p=>p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO'), pagado = sum(pagos, p=>p.valor);
+    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : enVentana.length ? 'porconfirmar' : g.agenda < hoy ? 'incumplida' : 'vigente';
     return {g, ob:o.id, fecha:g.agenda, prometido:g.valor||0, pagado, estado, pagos};
   })).sort((a,b)=>b.g.ts-a.g.ts);
 }
@@ -3805,9 +3821,9 @@ function datosDashboard(uId, per){
 const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
 const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia};
 /* estados de la promesa en el dashboard (Mario 2026-10-22): cumplida, cumplida en parte (estado aparte), incumplida y pendiente */
-const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris]];
+const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris], ['porconfirmar','Pendiente de confirmación',COL.marca]];
 const resumenProm = l => { const n = (k, s, p) => { const c = l.filter(x=>x.estado===k).length; return `${num(c)} ${c===1 ? s : p}`; };
-  return `${n('cumplida','cumplida','cumplidas')} · ${n('parcial','en parte','en parte')} · ${n('incumplida','incumplida','incumplidas')} · ${n('vigente','pendiente','pendientes')}`; };
+  return `${n('cumplida','cumplida','cumplidas')} · ${n('parcial','en parte','en parte')} · ${n('incumplida','incumplida','incumplidas')} · ${n('vigente','pendiente','pendientes')}${l.some(x=>x.estado==='porconfirmar') ? ` · ${n('porconfirmar','por confirmar','por confirmar')}` : ''}`; };
 /* valor de los créditos (Mario 2026-10-22): saldo actual de cada obligación gestionada, contada una sola vez */
 const saldoObs = gs => sum(unico(gs.map(g=>g.ob)), id=>ob(id)?.saldo || 0);
 /* tarjeta compacta con ícono animado (mismo estilo de Mi cartera) */
@@ -4504,11 +4520,11 @@ function informesDatos(){
   const proms = unico(S.gestiones.filter(g=>g.tip==='PRO' && enMes(g.ts)).map(g=>g.ced)).flatMap(c=>promesasDe(c)).filter(x=>enMes(x.g.ts));
   R.push({id:'pro', titulo:'Promesas de pago', desc:'Promesas registradas en el mes y si se cumplieron', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
-    {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'},
+    {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'conf', t:'Pendientes de confirmación', num:1, tipo:'num'},
     {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
-    filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente');
-      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
-    totales:['n','prom','cum','par','inc','vig','pag']});
+    filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente') - c('porconfirmar');   // la que espera confirmación no está vencida
+      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), conf:c('porconfirmar'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
+    totales:['n','prom','cum','par','inc','vig','conf','pag']});
   // 6 · excepciones del mes
   const casasV = S.casas.filter(c=>!cId || c.id===cId), exs = S.excepciones.filter(e=>enMes(e.ts) && (!cId || e.casa===cId));
   R.push({id:'exc', titulo:'Excepciones por casa', desc:'Radicadas en el mes y su decisión', cols:[
@@ -5036,9 +5052,9 @@ function decidirExcepcion(id, estado){
 /* ---------------------------------------------------------------- promesas contra pagos (fase 2, 2026-10-17) */
 function tarjetaPromesas(ced){
   const pr = promesasDe(ced); if(!pr.length) return '';
-  const n = k => pr.filter(x=>x.estado===k).length, EST = {cumplida:['Cumplida','bdg-menta'], parcial:['Pago parcial','bdg-azul'], incumplida:['Incumplida','bdg-fucsia'], vigente:['Vigente','bdg-gris']};
+  const n = k => pr.filter(x=>x.estado===k).length, EST = {cumplida:['Cumplida','bdg-menta'], parcial:['Pago parcial','bdg-azul'], incumplida:['Incumplida','bdg-fucsia'], vigente:['Vigente','bdg-gris'], porconfirmar:['Pendiente de confirmación','bdg-marca']};
   const pl = (k, u, v) => n(k) ? `${n(k)} ${n(k)===1?u:v}` : '';
-  const partes = [pl('cumplida','cumplida','cumplidas'), pl('parcial','con pago parcial','con pago parcial'), pl('incumplida','incumplida','incumplidas'), pl('vigente','vigente','vigentes')].filter(Boolean).join(' · ');
+  const partes = [pl('cumplida','cumplida','cumplidas'), pl('parcial','con pago parcial','con pago parcial'), pl('incumplida','incumplida','incumplidas'), pl('vigente','vigente','vigentes'), pl('porconfirmar','pendiente de confirmación','pendientes de confirmación')].filter(Boolean).join(' · ');
   return card('Promesas de pago contra pagos', `${pr.length} promesa${pr.length>1?'s':''}: ${partes}. Cumplida = entró un pago entre la promesa y 2 días hábiles después de la fecha prometida.`,
     tablaX('promTit', [{k:'reg', t:'Registrada', tipo:'fechahora', txt:f=>fechaHora(f.reg), val:f=>f.reg}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
       {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
@@ -5410,7 +5426,7 @@ function carteraAsesor(){
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
         acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
         acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
-        promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : 'Pagó',
+        promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : pr.estado==='porconfirmar' ? 'Pendiente de confirmación' : 'Pagó',
         promesaF: pr ? pr.fecha : '',
         estado: o.esp ? (ESPECIALES[o.esp]?.nombre || o.esp) + ' · no se llama' : pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : 'En gestión'});
     });
@@ -5450,7 +5466,7 @@ const CARA = {
 const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
 const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
-const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia'};
+const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
 function tablaCartera(){
   const d = R._cart; if(!d) return '';
   const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();

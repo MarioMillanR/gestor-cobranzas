@@ -297,13 +297,16 @@ function metaAsesor(uId){
 }
 
 /* ---------------------------------------------------------------- promesas contra pagos (fase 2)
-   Misma regla que promesasIncumplidas: cumplida si entró un pago entre la promesa y 2 días hábiles después de la
+   Misma regla que promesasIncumplidas (que tampoco cuenta como incumplida la que espera confirmación): cumplida si entró un pago entre la promesa y 2 días hábiles después de la
    fecha prometida; incumplida si la fecha ya pasó sin pago; vigente si la fecha aún no llega. */
 function promesasDe(ced){
   const hoy = iso(HOY);
   return (IX.obsDe[ced]||[]).flatMap(o=>gestionesDe(o.id).filter(g=>g.tip==='PRO' && g.agenda).map(g=>{
-    const pagos = (IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2)), pagado = sum(pagos, p=>p.valor);
-    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : g.agenda < hoy ? 'incumplida' : 'vigente';
+    /* Decisión de Mario (2026-10-22): un pago en tránsito o que no llegó al banco no cumple la promesa ni cuenta en
+       el recaudo; si es el único pago de la ventana, la promesa queda "pendiente de confirmación" (porconfirmar). */
+    const enVentana = (IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2));
+    const pagos = enVentana.filter(p=>p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO'), pagado = sum(pagos, p=>p.valor);
+    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : enVentana.length ? 'porconfirmar' : g.agenda < hoy ? 'incumplida' : 'vigente';
     return {g, ob:o.id, fecha:g.agenda, prometido:g.valor||0, pagado, estado, pagos};
   })).sort((a,b)=>b.g.ts-a.g.ts);
 }

@@ -329,9 +329,9 @@ function datosDashboard(uId, per){
 const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
 const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia};
 /* estados de la promesa en el dashboard (Mario 2026-10-22): cumplida, cumplida en parte (estado aparte), incumplida y pendiente */
-const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris]];
+const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris], ['porconfirmar','Pendiente de confirmación',COL.marca]];
 const resumenProm = l => { const n = (k, s, p) => { const c = l.filter(x=>x.estado===k).length; return `${num(c)} ${c===1 ? s : p}`; };
-  return `${n('cumplida','cumplida','cumplidas')} · ${n('parcial','en parte','en parte')} · ${n('incumplida','incumplida','incumplidas')} · ${n('vigente','pendiente','pendientes')}`; };
+  return `${n('cumplida','cumplida','cumplidas')} · ${n('parcial','en parte','en parte')} · ${n('incumplida','incumplida','incumplidas')} · ${n('vigente','pendiente','pendientes')}${l.some(x=>x.estado==='porconfirmar') ? ` · ${n('porconfirmar','por confirmar','por confirmar')}` : ''}`; };
 /* valor de los créditos (Mario 2026-10-22): saldo actual de cada obligación gestionada, contada una sola vez */
 const saldoObs = gs => sum(unico(gs.map(g=>g.ob)), id=>ob(id)?.saldo || 0);
 /* tarjeta compacta con ícono animado (mismo estilo de Mi cartera) */
@@ -1028,11 +1028,11 @@ function informesDatos(){
   const proms = unico(S.gestiones.filter(g=>g.tip==='PRO' && enMes(g.ts)).map(g=>g.ced)).flatMap(c=>promesasDe(c)).filter(x=>enMes(x.g.ts));
   R.push({id:'pro', titulo:'Promesas de pago', desc:'Promesas registradas en el mes y si se cumplieron', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
-    {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'},
+    {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'conf', t:'Pendientes de confirmación', num:1, tipo:'num'},
     {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
-    filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente');
-      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
-    totales:['n','prom','cum','par','inc','vig','pag']});
+    filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente') - c('porconfirmar');   // la que espera confirmación no está vencida
+      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), conf:c('porconfirmar'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
+    totales:['n','prom','cum','par','inc','vig','conf','pag']});
   // 6 · excepciones del mes
   const casasV = S.casas.filter(c=>!cId || c.id===cId), exs = S.excepciones.filter(e=>enMes(e.ts) && (!cId || e.casa===cId));
   R.push({id:'exc', titulo:'Excepciones por casa', desc:'Radicadas en el mes y su decisión', cols:[
