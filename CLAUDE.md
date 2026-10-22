@@ -71,6 +71,11 @@ trivial: poner `[trivial]` en su mensaje.
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
   una fase sin aprobación de Mario).
+- `02_propuesta/` — **propuesta comercial** (2026-10-22), con el formato de la de Operaciones. **Solo suscripción**
+  (decisión de Mario: el aplicativo no se vende). Incluye la presentación (láminas en `presentacion_fuente/`,
+  versión en línea https://claude.ai/artifact/1tu6pvpLV6YfzvRb6xa1Dd), la propuesta (`.md`, PDF y Word) y
+  `INTERNO-costeo-y-supuestos.md`, que **nunca va al cliente**. Se regenera con
+  `python 02_propuesta/herramientas/generar_salidas.py`. Los precios están pendientes de aprobación de Mario.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
   Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar
   **siempre** `publicar/gestor-cobranzas.html` (mismo archivo = mismo enlace). El visor no muestra `confirm()`,

@@ -46,6 +46,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
+- ⏳ Propuesta comercial por suscripción (2026-10-22) en `02_propuesta/`: presentación de 20 láminas, propuesta en PDF
+  y Word y nota interna de costeo. **Pendiente de revisión y aprobación de precios por Mario.**
 - ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
 - ✅ Fase 3 (2026-10-18): adjuntos reales, PDF del acuerdo, sugerencia de oferta (supuesto), guiones de llamada e
   informes de un clic. Ver bitácora.
@@ -57,6 +59,24 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-22** · **Propuesta comercial completa, solo por suscripción** (pedido de Mario: "como la de operaciones",
+  con presentación del producto, costos y alternativas para el cliente; el aplicativo no se vende).
+  - Carpeta nueva `02_propuesta/` con el mismo formato de `GESTOR OPERACIONES/02_salidas`:
+    - presentación de 20 láminas, publicada en línea (https://claude.ai/artifact/1tu6pvpLV6YfzvRb6xa1Dd) y en PDF;
+    - propuesta en `.md`, PDF y Word;
+    - `INTERNO-costeo-y-supuestos.md`, que no va al cliente.
+  - Precios propuestos por Claude, **pendientes de aprobación de Mario**:
+    - planes Gestión $2.900.000, Gestión y Recaudo $3.700.000 e Integral $4.400.000 al mes, hasta 50 usuarios y
+      deudores ilimitados;
+    - implementación A: $12.000.000 (referencia $16.000.000), con 12 meses de permanencia;
+    - implementación B: sin pago inicial, +$600.000 al mes por 24 meses, con 24 meses de permanencia.
+  - Base del costeo: infraestructura segura en Azure ≈ $860.000 al mes (precios oficiales,
+    `Documentos/COSTEO-INFRAESTRUCTURA.md`). La IA solo LEE los comprobantes; el cruce contra el extracto es una
+    regla propia, exacta y auditable.
+  - Las 12 capturas se sacaron con Edge sin interfaz sobre copias del `app/index.html`, con el movimiento reducido
+    para que los contadores no salgan a mitad de la animación. El prototipo no se tocó.
+  - El software genérico de la competencia aparece sin nombre ni cifras.
 
 - **2026-10-22** · **"Mi dashboard" del asesor y correcciones de la verificación** (pedido de Mario).
   - "Mi productividad" pasa a llamarse **"Mi dashboard"**. Tiene **dos tarjetas principales**:
