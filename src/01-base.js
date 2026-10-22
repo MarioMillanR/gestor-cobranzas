@@ -376,14 +376,16 @@ function txPadres(){
 function txExpandir(ev, b){ ev.preventDefault(); ev.stopPropagation(); const h = b.closest('.tx-nodo').querySelector(':scope > .tx-hijos'); h.hidden = !h.hidden; b.textContent = h.hidden ? '+' : '−'; }
 function txCerrar(){ $('#txPop')?.classList.remove('on'); }
 function txBuscar(q){ q = q.toLowerCase().trim();
-  if($('#txPop')?.dataset.modo === 'fecha'){ $$('#txPop .tx-dia, #txPop .tx-arbol > label').forEach(l=>{ const ok = !q || (l.dataset.v||'').includes(q); l.style.display = ok ? '' : 'none'; if(ok && q) l.closest('.tx-hijos')?.parentElement?.closest('.tx-hijos')?.removeAttribute('hidden'), l.closest('.tx-hijos')?.removeAttribute('hidden'); }); return; }
-  $$('#txPop .tx-lista .tx-chk').forEach(l=>l.style.display = !q||l.dataset.v.includes(q) ? '' : 'none'); }
+  if($('#txPop')?.dataset.modo === 'fecha'){ $$('#txPop .tx-dia, #txPop .tx-arbol > label').forEach(l=>{ const ok = !q || (l.dataset.v||'').includes(q); l.style.display = ok ? '' : 'none'; if(ok && q){ l.closest('.tx-hijos')?.parentElement?.closest('.tx-hijos')?.removeAttribute('hidden'); l.closest('.tx-hijos')?.removeAttribute('hidden'); const i = $('input', l); i.checked = true; i.indeterminate = false; } }); txPadres(); return; }
+  $$('#txPop .tx-lista .tx-chk').forEach(l=>{ const ok = !q||l.dataset.v.includes(q); l.style.display = ok ? '' : 'none'; if(q && ok) $('input',l).checked = true; }); }
 function txTodos(on){ const fe = $('#txPop')?.dataset.modo === 'fecha';
   $$('#txPop .tx-lista .tx-chk').forEach(l=>{ const i = $('input',l); if(l.style.display!=='none' && (!fe || i.dataset.nivel==='dia')){ i.checked = on; i.indeterminate = false; } });
   if(fe) txPadres(); }
 function txAplicar(id, k){
   /* como en Excel: si hay una búsqueda escrita, Aceptar deja solo lo que se ve marcado (lo oculto queda fuera) */
   const q = ($('#txPop input.inp')?.value || '').trim(), visible = i => !q || i.closest('label').style.display !== 'none';
+  const items = $('#txPop')?.dataset.modo === 'fecha' ? '#txPop .tx-dia, #txPop .tx-arbol > label' : '#txPop .tx-lista .tx-chk';
+  if(q && !$$(items).some(l=>l.style.display !== 'none')) return txCerrar();   // búsqueda sin resultados: no cambia el filtro
   if($('#txPop')?.dataset.modo === 'fecha'){ const ds = $$('#txPop .tx-lista input[data-nivel="dia"]'), on = ds.filter(i=>i.checked && visible(i)), A = TX._arbol || {dias:{}, vacios:[]};
     if(on.length === ds.length) delete TX[id].filtros[k];
     else TX[id].filtros[k] = new Set(on.flatMap(i=>i.value==='__vacio__' ? A.vacios : [...(A.dias[i.value]?.txts||[])]));

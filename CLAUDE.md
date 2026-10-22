@@ -192,8 +192,12 @@ coordinador sigue como antes.
 
 **Mi dashboard del asesor** (2026-10-22, en `05-vistas-direccion.js`; el menú "Mi productividad" pasó a "Mi dashboard"):
 `vistaMiDashboard` con dos modos, el mes (`dashMes`, `R.dashMes`) y el histórico (`dashHistorico`, `R.dashDesde`/`R.dashHasta`).
-Las cifras salen de `datosDashboard(uId, per)`: gestiones con detalle desde septiembre de 2026 y, antes, `S.prodHist`;
-acuerdos con `a.u`; promesas con `promesasDe`; recaudo con `p.asesor`. El coordinador y la dirección siguen con su
+Las cifras salen de `datosDashboard(uId, per)`. Total de gestiones y directos: `S.prodHist` en los meses cerrados (igual
+que Productividad) y el detalle en el mes en curso. Tipificaciones, promesas y gestiones por día: solo el detalle, que
+empieza a mitad de septiembre (`inicioDetalle`, `detalleParcial`: ese mes lleva aviso). Efectividad y promesas sin
+detalle completo se muestran "Sin dato", nunca 0. Acuerdos siempre de `S.acuerdos` (`a.u`); recaudo con `p.asesor`.
+`mesesDashboard(uId)` arranca en el primer mes con datos de ese asesor. Filtros de tabla: buscar marca los resultados;
+buscar sin resultados y Aceptar no cambia el filtro. El coordinador y la dirección siguen con su
 Productividad.
 
 **Mi cartera es un panel que se abre y se cierra** (opción B, decisión de Mario 2026-10-18).

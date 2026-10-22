@@ -60,7 +60,7 @@ Una entrada por avance, la más reciente arriba.
 
 - **2026-10-22** · **"Mi dashboard" del asesor y correcciones de la verificación** (pedido de Mario).
   - "Mi productividad" pasa a llamarse **"Mi dashboard"**. Tiene **dos tarjetas principales**:
-    - **Mi dashboard del mes:** se escoge cualquier mes desde marzo de 2026. Tiene:
+    - **Mi dashboard del mes:** se escoge cualquier mes desde el primero con datos del asesor. Tiene:
       - indicadores con ícono animado: recaudo frente a la meta, gestiones, contactabilidad, efectividad, acuerdos y
         promesas;
       - gráficas: tipificaciones de contacto (dona), resultados más frecuentes, gestiones por día, acuerdos por estado
@@ -82,6 +82,19 @@ Una entrada por avance, la más reciente arriba.
       26 filas, y con "abono", 112.
     - Las notas de ayuda usan su propia marca (`data-ayuda`): se cruzaban con los globos de las gráficas.
   - **Pruebas:** asesor sin errores y celular sin desbordes en los dos modos.
+  - **Segunda verificación independiente de Mi dashboard, hallazgos corregidos:**
+    - **Una sola fuente por mes:** los meses cerrados toman el total de gestiones y de contacto directo del resumen
+      mensual (lo mismo que Productividad); el mes en curso, del detalle. Septiembre ya no sale distinto (507).
+    - **Septiembre tiene detalle parcial** (el registro empieza el 16/09/2026): la pantalla lo avisa y las
+      tipificaciones dicen "gestiones con detalle".
+    - **"Sin dato"** en efectividad y promesas cuando el mes no tiene el detalle completo (antes decía 0).
+    - **Los meses empiezan en el primero con datos de ese asesor:** antes salía marzo por acuerdos de otros y bajaba
+      el promedio.
+    - Se quitó un cálculo de acuerdos que no se usaba; los acuerdos salen siempre de los acuerdos registrados.
+    - "1 mes" en singular; el aviso de resumen mensual solo si el rango lo incluye; un rango al revés se voltea.
+    - **Filtros:** al buscar se marcan solos los resultados (como en Excel); una búsqueda sin resultados y Aceptar
+      deja el filtro como estaba, también en las columnas de fecha.
+    - Probado: asesor 49 clics sin errores, celular sin desbordes en mes con detalle, mes sin detalle e histórico.
 
 - **2026-10-22** · **Filtro de fechas como en Excel en todas las tablas** (pedido de Mario: las fechas filtraban como
   texto y no se podía escoger un día).
