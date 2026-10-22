@@ -60,6 +60,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Propuesta de cargues de cartera y de asignación** en
+  `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md`.
+  - Está por aprobar.
+  - Lleva cinco preguntas para Mario, entre ellas si el gerente es el perfil de dirección.
+
 - **2026-10-22** · **Las tres decisiones de Mario, programadas.**
   - **Promesa "Pendiente de confirmación":** si en el plazo de la promesa solo hay pagos en tránsito o que no
     llegaron al banco, la promesa queda en ese estado. No cuenta como cumplida ni en el recaudo, y tampoco como

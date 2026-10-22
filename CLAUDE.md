@@ -72,6 +72,8 @@ trivial: poner `[trivial]` en su mensaje.
   de pagos (CSV de extractos bancarios, cruce con IA del comprobante, aplicación automática, avisos de pagos sin cruzar).
   También trae sus decisiones sobre promesas "Pendiente de confirmación", la fila Total en el Excel y el tipo de documento
   aparte. Solo estructura: las fotos del insumo traen datos reales.
+- `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md` — propuesta (por aprobar) del cargue de cartera nueva y del
+  cargue de asignación por archivo, para dirección y coordinador, con preguntas para Mario.
 - `docs/competencia-moonflow-2026-10-18.md` — competencia (Moonflow): qué ofrece, precios, huecos frente al
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
