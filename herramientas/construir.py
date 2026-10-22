@@ -23,6 +23,10 @@ FUENTES = [  # (familia, peso, archivo)
     ("Poppins", 500, "Poppins500.ttf"),
     ("Poppins", 600, "Poppins600.ttf"),
     ("Poppins", 700, "Poppins700.ttf"),
+    # Barlow (ancho normal): letra de las cifras desde 2026-10-21 (a Mario no le gustó JetBrains Mono; licencia OFL)
+    ("Barlow", "400 500", "Barlow500.ttf"),
+    ("Barlow", 600, "Barlow600.ttf"),
+    ("Barlow", 700, "Barlow700.ttf"),
     ("JetBrains Mono", 400, "JetBrainsMono400.ttf"),
     ("JetBrains Mono", 700, "JetBrainsMono700.ttf"),
 ]

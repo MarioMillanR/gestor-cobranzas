@@ -92,9 +92,9 @@ trivial: poner `[trivial]` en su mensaje.
     recaudo verde, configuración morado `#562D7E`. Sale en el punto del grupo del menú, en el ítem activo y en la
     barra del título.
   - El logo de DATAMARK360 no cambia: es la marca del producto. El nombre y el logo del cliente no se muestran.
-- **Tipografía**: Barlow Condensed (títulos), **Poppins (texto, pedido de Mario 2026-10-21; antes Inter)**, JetBrains Mono
-  (cifras). Positivo = verde,
-  negativo = rojo. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en la letra del texto (Poppins): las cifras van en JetBrains Mono.
+- **Tipografía**: Barlow Condensed (títulos), **Poppins (texto)** y **Barlow (cifras, con números de igual ancho)**. Pedidos de
+  Mario del 2026-10-21; antes eran Inter y JetBrains Mono, que a Mario no le gustaron. Positivo = verde,
+  negativo = rojo. Máximo 3 series por gráfica. El degradado solo dentro del logo. Nunca un número grande en la letra del texto (Poppins): las cifras van en Barlow.
 - **Animado** (pedido de Mario): entradas escalonadas, cifras que cuentan, barras que crecen, líneas que se trazan,
   arcos que giran, cruce de recaudo animado. Todo cubierto por `prefers-reduced-motion`.
 - Cifras de dinero **siempre completas** (`$ 30.200.000`), nunca abreviadas.

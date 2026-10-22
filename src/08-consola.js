@@ -117,7 +117,7 @@ function carteraAsesor(){
     os.forEach(o=>{
       const a = acuerdosDe(o.id).slice().sort((x,y)=>x.ts-y.ts).pop(), pr = proms.filter(p=>p.ob===o.id).sort((x,y)=>x.g.ts-y.g.ts).pop();
       const pagada = obPagada(o), mora = pagada || o.estado==='DEVUELTA' ? 0 : diasMora(o);
-      obs.push({ced, nombre:t.nombre, ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
+      obs.push({ced, nombre:t.nombre, genero:t.genero || '', ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
         franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
         acuerdo: !a ? 'Sin acuerdo' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Vigente al día' : 'Vigente con cuota vencida') : a.estado==='CUMPLIDO' ? 'Cumplido' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
@@ -154,6 +154,13 @@ function filtrosCartera(d){
 }
 function filtrarCartera(k){ R.cartF = R.cartF===k ? null : k; render(); requestAnimationFrame(()=>$('#cartTabla')?.scrollIntoView({behavior:'smooth', block:'start'})); }
 function buscarCartera(v){ R.cartQ = v; const el = $('#cartTablaCuerpo'); if(el) el.innerHTML = tablaCartera(); }
+/* carita del cliente según el género que trae la base (mujer u hombre; sin dato, neutra) */
+const CARA = {
+  Femenino:`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7.5 26V15.5C7.5 9.8 11.2 6 16 6s8.5 3.8 8.5 9.5V26z" fill="var(--c)" opacity=".9"/><circle cx="16" cy="15" r="5.6" fill="#F3D2BD"/><path d="M10.4 14.2c1.6-.2 4.6-1.4 6.2-4 .9 2.2 2.7 3.6 5 4" fill="none" stroke="var(--c)" stroke-width="2.2" stroke-linecap="round"/><path d="M8 30c.8-4.6 4-7 8-7s7.2 2.4 8 7" fill="var(--c)"/></svg>`,
+  Masculino:`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14.5" r="5.8" fill="#EBC6AE"/><path d="M10 13.6c0-4.4 2.6-6.8 6-6.8s6 2.4 6 6.8c-1.6-1.2-3.4-2.6-4.4-4-1.6 2.2-4.4 3.6-7.6 4z" fill="var(--c)"/><path d="M7.5 30c.8-4.8 4.2-7.4 8.5-7.4s7.7 2.6 8.5 7.4" fill="var(--c)"/></svg>`,
+  '':`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13.5" r="5.8" fill="var(--c)" opacity=".75"/><path d="M7.5 30c.8-4.8 4.2-7.4 8.5-7.4s7.7 2.6 8.5 7.4" fill="var(--c)"/></svg>`};
+const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
+const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
 const COLOR_ACUERDO = {'Cumplido':'menta', 'Vigente al día':'azul', 'Vigente con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
 const COLOR_PROMESA = {'Cumplida':'menta', 'Cumplida en parte':'azul', 'Para hoy':'marca', 'Vigente':'azul', 'Incumplida':'fucsia'};
 function tablaCartera(){
@@ -163,21 +170,21 @@ function tablaCartera(){
   const bdg = (txt, c) => c ? `<span class="bdg bdg-${c==='marca' ? 'fucsia' : c}">${esc(txt)}</span>` : `<span class="mini">${esc(txt)}</span>`;
   const colSinGes = x => !x.alerta ? 'gris' : x.sinGes===null || x.sinGes > SIN_GESTION_ALERTA ? 'fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'azul' : 'menta';
   return tablaX('carteraAse', [
-    {k:'nombre', t:'Cliente', html:x=>`<b>${esc(x.nombre)}</b>`},
+    {k:'nombre', t:'Cliente', html:x=>`<span class="cli">${caraDe(x.genero)}<b>${esc(x.nombre)}</b></span>`},
     {k:'ced', t:'Cédula'},
-    {k:'ob', t:'Obligación'},
+    {k:'ob', t:'Obligación', html:x=>`<span class="dato mini">${esc(x.ob)}</span>`},
     {k:'producto', t:'Producto'},
-    {k:'saldo', t:'Saldo capital', num:1, tipo:'money'},
+    {k:'saldo', t:'Saldo capital', num:1, tipo:'money', html:x=>`<b class="dato">${money(x.saldo)}</b>`},
     {k:'mora', t:'Días de mora', num:1, tipo:'num'},
-    {k:'franja', t:'Franja de mora'},
+    {k:'franja', t:'Franja de mora', html:x=>`<span class="bdg bdg-${colorFranja(x)}">${esc(x.franja)}</span>`},
     {k:'sinGes', t:'Días sin gestión', num:1, tipo:'num', txt:x=>x.sinGes===null ? 'Nunca' : String(x.sinGes), val:x=>x.sinGes===null ? 99999 : x.sinGes,
       html:x=>`<span class="bdg bdg-${colSinGes(x)}">${x.sinGes===null ? 'Nunca' : num(x.sinGes)}</span>`, xl:x=>x.sinGes===null ? 'Nunca' : x.sinGes},
     {k:'rango', t:'Rango sin gestión'},
     {k:'ultima', t:'Última gestión'},
     {k:'fUlt', t:'Fecha última gestión', tipo:'fecha', txt:x=>x.fUlt ? fecha(x.fUlt) : '', val:x=>x.fUlt || 0, xl:x=>x.fUlt ? iso(x.fUlt) : ''},
-    {k:'acuerdo', t:'Acuerdo de pago', html:x=>bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]) + (x.acuerdoTxt ? `<div class="mini">${esc(x.acuerdoTxt)}</div>` : '')},
-    {k:'promesa', t:'Promesa de pago', html:x=>bdg(x.promesa, COLOR_PROMESA[x.promesa]) + (x.promesaF ? `<div class="mini">${fechaCorta(x.promesaF)}</div>` : '')},
-    {k:'estado', t:'Estado'},
+    {k:'acuerdo', t:'Acuerdo de pago', html:x=>bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]) + (x.acuerdoTxt ? ` <span class="mini">${esc(x.acuerdoTxt)}</span>` : '')},
+    {k:'promesa', t:'Promesa de pago', html:x=>bdg(x.promesa, COLOR_PROMESA[x.promesa]) + (x.promesaF ? ` <span class="mini">${fechaCorta(x.promesaF)}</span>` : '')},
+    {k:'estado', t:'Estado', html:x=>`<span class="bdg bdg-${x.estado==='En gestión' ? 'azul' : x.estado==='Pagada' ? 'menta' : 'gris'}">${esc(x.estado)}</span>`},
   ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
 }
 function inicioAsesor(){
@@ -189,7 +196,7 @@ function inicioAsesor(){
   const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
   /* tarjeta compacta: ícono animado + título legible + cifra + detalle */
   const tile = (i, o) => `<div class="tile ${o.clase||''}${o.k!==undefined ? on(o.k) : ''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''} ${o.title ? `title="${o.title}"` : ''}>
-      <span class="t-ic t-${o.anim}">${svg(o.ic, 21)}</span>
+      <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span>
       <div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}${o.chips ? `<div class="t-chips">${o.chips}</div>` : ''}</div></div>`;
   head('Mi cartera', 'Tus indicadores del mes y toda tu asignación. Pulsa un indicador para filtrar la tabla y una fila para gestionar al cliente');
   setTimeout(revisarAlertas, 400);

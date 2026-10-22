@@ -58,6 +58,24 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-21** · **Mi cartera, tercera iteración** (pedido de Mario).
+  - **Letra de las cifras:** a Mario no le gustó JetBrains Mono (además, sus números anchos sacaban el saldo de la
+    tarjeta). Ahora las cifras van en **Barlow** de ancho normal, de la familia de los títulos, con números de igual
+    ancho para alinear columnas (licencia OFL en `src/fuentes/Barlow-OFL.txt`). JetBrains Mono e Inter siguen
+    incrustadas como respaldo hasta que Mario apruebe.
+  - **Tarjetas más compactas:** relleno de 10 × 13 px, ícono de 36 px. Ninguna cifra sale de su tarjeta (corregido el
+    desborde del saldo).
+  - **Tabla:**
+    - filas de 35 px (antes 48);
+    - carita del cliente según el género de la base (mujer magenta, hombre petróleo, neutra sin dato), que aparece con
+      animación y se mueve al pasar el mouse;
+    - la fila se resalta con una línea magenta;
+    - colores en la franja de mora (más de 1.440 días rojo, más de 720 petróleo, pagada verde) y en el estado;
+    - saldo en negrita;
+    - acuerdo y promesa en una sola línea.
+  - **Pruebas:** dirección sin cifras cortadas ni desbordes en escritorio y en celular; asesor con filas de 35 px y
+    tarjetas sin desborde.
+
 - **2026-10-21** · **Mi cartera, segunda versión** (Mario rechazó la primera: "reguero de tarjetas gigantescas",
   títulos chiquitos, recaudo exagerado, cliente y cédula juntos en la tabla, sin franjas de mora).
   - **Indicadores** en tarjetas compactas (dos filas), cada una con:
