@@ -488,7 +488,7 @@ function tarjetaPromesas(ced){
   const n = k => pr.filter(x=>x.estado===k).length, EST = {cumplida:['Cumplida','bdg-menta'], parcial:['Pago parcial','bdg-azul'], incumplida:['Incumplida','bdg-fucsia'], vigente:['Vigente','bdg-gris'], porconfirmar:['Pendiente de confirmación','bdg-marca']};
   const pl = (k, u, v) => n(k) ? `${n(k)} ${n(k)===1?u:v}` : '';
   const partes = [pl('cumplida','cumplida','cumplidas'), pl('parcial','con pago parcial','con pago parcial'), pl('incumplida','incumplida','incumplidas'), pl('vigente','vigente','vigentes'), pl('porconfirmar','pendiente de confirmación','pendientes de confirmación')].filter(Boolean).join(' · ');
-  return card('Promesas de pago contra pagos', `${pr.length} promesa${pr.length>1?'s':''}: ${partes}. Cumplida = entró un pago entre la promesa y 2 días hábiles después de la fecha prometida.`,
+  return card('Promesas de pago contra pagos', `${pr.length} promesa${pr.length>1?'s':''}: ${partes}. Cumplida = entró un pago entre la promesa y 2 días hábiles después de la fecha prometida. Pendiente de confirmación = el único pago del plazo está en tránsito o no llegó al banco.`,
     tablaX('promTit', [{k:'reg', t:'Registrada', tipo:'fechahora', txt:f=>fechaHora(f.reg), val:f=>f.reg}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha prometida', tipo:'fecha'},
       {k:'prometido', t:'Valor prometido', num:1, tipo:'money'}, {k:'pagado', t:'Pagado', num:1, tipo:'money'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${EST[f.estado][1]}">${EST[f.estado][0]}</span>`}, {k:'asesor', t:'Registró'}],

@@ -83,6 +83,13 @@ Una entrada por avance, la más reciente arriba.
     - Excel revisado por dentro.
     - Clics de asesor (99) y dirección (213) sin errores.
     - Base maestra de ida y vuelta: 0 cambios, 0 errores.
+  - **Verificación independiente:** encontró tres errores, ya corregidos.
+    - **Mi cartera:** las promesas pendientes de confirmación no tenían filtro propio y los filtros no sumaban el total.
+      Ahora tienen el filtro "por confirmar", que sale solo cuando hay alguna (17 = 2 + 11 + 2 + 2).
+    - **Tipo de documento:** salía "Cédula de ciudadanía" en filas sin cédula. Ahora queda vacío.
+    - **Informes de un clic:** los Excel de la tarjeta y el informe completo no traían la fila Total ni el tipo de
+      documento. Ya los traen.
+    - Después de las correcciones: clics de asesor (66) y dirección (213) sin errores.
   - **Auditoría de clics reescrita:** hace clics reales, no guarda datos y vive en un archivo fuera del navegador.
     La anterior se perdió cuando se reinició el navegador.
 

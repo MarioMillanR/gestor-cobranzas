@@ -1061,7 +1061,9 @@ function verInforme(id){
     <div class="modal-b">${tablaX('inf_'+id, r.cols, r.filas, {totales:r.totales, archivo:'informe_'+id+'_'+PER_ACTUAL, titulo:r.titulo})}</div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${id}')">${svg('descargar')} Excel</button></div>`, 'xl');
 }
-const hojaInforme = r => ({nombre:r.titulo, cols:r.cols.map(c=>({t:c.t, tipo:c.tipo||'txt'})), filas:r.filas.map(f=>r.cols.map(c=>f[c.k]))});
+const hojaInforme = r => { const cols = conCedula(r.cols, r.filas).filter(c=>c.t);   // mismas columnas que el Excel de la tabla (con el tipo de documento)
+  return {nombre:r.titulo, cols:cols.map(c=>({t:c.t, tipo:c.tipo||'txt'})), filas:r.filas.map(f=>cols.map(c=>c.k==='tipoDoc' ? c.txt(f) : f[c.k])),
+    pie: r.totales ? [cols.map((c, i)=>i===0 ? 'TOTAL' : r.totales.includes(c.k) ? sum(r.filas, f=>f[c.k]) : '')] : null}; };
 function bajarInforme(id){
   const r = informesDatos().find(x=>x.id===id); if(!r) return;
   auditar(SES.id, 'Informe', `${r.titulo} · ${PER_ACTUAL}`); guardar();

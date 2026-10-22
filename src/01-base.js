@@ -293,7 +293,7 @@ const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f
 /* Cédula en toda tabla de titulares (corrección 2026-10-18, pedido de Mario): los asesores la necesitan para buscar
    al titular en los aplicativos de la entidad. Si las filas traen cédula y la tabla no tiene esa columna, se agrega
    después del nombre; si el nombre ya la muestra debajo, la columna solo sale en el Excel (sin repetirla en pantalla). */
-const tipoDocTxt = ced => { const n = DOC_NOMBRE[tit(ced)?.tipoDoc || 'CC'] || ''; return n ? n[0].toUpperCase() + n.slice(1) : '—'; };
+const tipoDocTxt = ced => { const t = ced ? tit(ced) : null; if(!t) return ''; const n = DOC_NOMBRE[t.tipoDoc || 'CC'] || ''; return n ? n[0].toUpperCase() + n.slice(1) : ''; };
 function conCedula(cols, filas){
   const m = filas.find(f=>f && f.ced); if(!m) return cols;
   if(cols.some(c=>c.k==='ced')){   // la tabla ya trae la cédula: se le agrega el tipo de documento al lado
