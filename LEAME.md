@@ -49,6 +49,9 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ⏳ Propuesta comercial (2026-10-22) en `02_propuesta/`: presentación de 22 láminas, propuesta en PDF y Word y nota
   interna de costeo. Suscripción por paquetes de usuarios y opción de compra. **Precios pendientes de aprobación de
   Mario.**
+- ⏳ **Propuesta v2** (2026-10-22) en `02_propuesta/v2/`: 20 láminas, modelo de Libranzas (compra con código fuente por
+  $32 M, suscripción desde $1,8 M con opción de compra en el mes 12) y precios más competitivos. Mario compara la v1
+  y la v2.
 - ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
 - ✅ Fase 3 (2026-10-18): adjuntos reales, PDF del acuerdo, sugerencia de oferta (supuesto), guiones de llamada e
   informes de un clic. Ver bitácora.
@@ -60,6 +63,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-22** · **Propuesta comercial v2, aparte de la v1** (pedido de Mario: "no me quites las que ya están";
+  a la empresa le están ofreciendo aplicativos por unos $30 M). Detalle en `02_propuesta/v2/LEAME.md`.
+  - 20 láminas con "Quiénes somos" (15 años en datos) y títulos más directos.
+  - Compra con código fuente por $32 M y suscripción desde $1,8 M al mes, con montaje sin costo, plazo de 24 meses y
+    opción de compra en el mes 12 por $14 M.
+  - Secciones de terceros, tarifas y horas copiadas del modelo de Libranzas.
+  - Tiempos: en operación en la semana 6 y completo en la 10.
+  - Se revisaron las 20 láminas una por una. Se encontró y corrigió una nota del presentador que se veía en la
+    lámina de planes: un error del reemplazo por PowerShell, donde la coma del arreglo pesa más que el `+`.
 
 - **2026-10-22** · **Propuesta comercial, revisión de Mario.**
   - **Portada cortada en el PDF:** el fondo decorativo de la derecha, fijado con posición absoluta, tapaba el título.

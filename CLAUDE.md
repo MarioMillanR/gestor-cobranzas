@@ -85,6 +85,11 @@ trivial: poner `[trivial]` en su mensaje.
   versión en línea https://claude.ai/artifact/1tu6pvpLV6YfzvRb6xa1Dd), la propuesta (`.md`, PDF y Word) y
   `INTERNO-costeo-y-supuestos.md`, que **nunca va al cliente**. Se regenera con
   `python 02_propuesta/herramientas/generar_salidas.py`. Los precios están pendientes de aprobación de Mario.
+- `02_propuesta/v2/` — **propuesta v2**, aparte de la v1 (Mario: "no me quites las que ya están"). Tiene 20 láminas
+  (https://claude.ai/artifact/VEDFXX5NJ9EC6pp8rgT1U5) y usa el modelo de la propuesta de Libranzas: compra con código
+  fuente por $32 M, o suscripción desde $1,8 M con montaje sin costo, plazo de 24 meses y opción de compra en el mes 12
+  por $14 M. Los precios son más competitivos (el cliente recibe ofertas de unos $30 M). Se regenera con su propio
+  `v2/herramientas/generar_salidas.py`.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
   Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar
   **siempre** `publicar/gestor-cobranzas.html` (mismo archivo = mismo enlace). El visor no muestra `confirm()`,
