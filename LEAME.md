@@ -46,8 +46,9 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
-- ⏳ Propuesta comercial por suscripción (2026-10-22) en `02_propuesta/`: presentación de 20 láminas, propuesta en PDF
-  y Word y nota interna de costeo. **Pendiente de revisión y aprobación de precios por Mario.**
+- ⏳ Propuesta comercial (2026-10-22) en `02_propuesta/`: presentación de 22 láminas, propuesta en PDF y Word y nota
+  interna de costeo. Suscripción por paquetes de usuarios y opción de compra. **Precios pendientes de aprobación de
+  Mario.**
 - ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
 - ✅ Fase 3 (2026-10-18): adjuntos reales, PDF del acuerdo, sugerencia de oferta (supuesto), guiones de llamada e
   informes de un clic. Ver bitácora.
@@ -59,6 +60,28 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-22** · **Propuesta comercial, revisión de Mario.**
+  - **Portada cortada en el PDF:** el fondo decorativo de la derecha, fijado con posición absoluta, tapaba el título.
+    En las láminas en línea no pasa, porque ahí el contenido se pinta encima de los fondos; en el HTML que se imprime
+    a PDF pasaba al revés.
+    - Arreglo: `generar_salidas.py` da `position:relative` al contenido en flujo de cada lámina.
+    - El título de la portada y el del cierre se angostaron a 1.000 px, para que no lleguen a la zona decorativa.
+    - Se revisaron las 22 láminas una por una. También se ajustaron textos que dejaban una palabra sola en la última
+      línea (alternativas) y la altura de las tarjetas de "Cómo funciona".
+  - **"Integral" no se entendía:** ahora se llama **Completo**. Una lámina nueva explica para qué sirve cada plan y
+    qué agrega: Gestión ordena el cobro, Gestión + Recaudo identifica cada peso y Completo da la vista de dirección y
+    los envíos reales.
+  - **Precios por paquete de usuarios** (lámina nueva): Gestión, Gestión + Recaudo y Completo:
+    - hasta 25 usuarios: $2,2 / 2,9 / 3,5 M;
+    - hasta 50 usuarios: $2,9 / 3,7 / 4,4 M;
+    - hasta 100 usuarios: $3,9 / 5,0 / 6,0 M;
+    - más de 100 usuarios, a convenir.
+  - **Opción de compra** (lámina nueva): $55 M por el plan Completo, con licencia perpetua, instalación en la nube del
+    cliente, implementación, prueba de seguridad y 90 días de garantía. Después, la nube va a nombre del cliente
+    (~$860.000 al mes) y hay mantenimiento opcional de $1,5 M al mes.
+  - **Pendientes de decisión de Mario:** si la compra entrega el código fuente, si se baja a $50 M y todos los
+    precios.
 
 - **2026-10-22** · **Más formatos de fecha en los cargues y publicación** (pedido de Mario).
   - Los cargues de cartera, de novedades y de asignación leen dd/mm/aaaa, **dd-mm-aaaa**, **dd/mm/aa** (hasta el año

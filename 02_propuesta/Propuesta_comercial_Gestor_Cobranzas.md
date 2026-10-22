@@ -42,7 +42,7 @@ Toda empresa de cobranza termina en una de estas cuatro opciones. La más barata
 | Excel y personas | 9 millones: quien concilia y quien consolida, con prestaciones | Un cierre manual, semanas después del corte | Recaudo sin identificar, errores sin control, todo depende de esas personas |
 | Software genérico de cobranza | En dólares, por número de deudores, con módulos y consumos aparte | Llamadas y recordatorios | Lo propio de cartera castigada (auditoría de saldos, condonación, casas) va aparte o no existe |
 | Equipo propio de datos y desarrollo | Más de 23 millones: analista, desarrollador y conciliador con prestaciones, más servidores | Una solución a la medida, en 9 a 12 meses | Costo fijo alto y riesgo de que el equipo se vaya con el conocimiento |
-| **Gestor de Cobranzas** | **Desde 2,9 millones; integral 4,4 millones** | **Gestión, control, recaudo y tablero: operando en la semana 9 y completo en la 14, con infraestructura, seguridad y soporte incluidos** | — |
+| **Gestor de Cobranzas** | **Desde 2,2 millones; completo para 50 usuarios, 4,4 millones** | **Gestión, control, recaudo y tablero: operando en la semana 9 y completo en la 14, con infraestructura, seguridad y soporte incluidos** | — |
 
 **La cuenta real:** un aplicativo que solo registra llamadas no reemplaza a quien concilia y consolida. El Gestor de Cobranzas sí libera ese trabajo manual, y cuesta una quinta parte de montar el equipo por dentro.
 
@@ -79,28 +79,31 @@ Los datos de los deudores se protegen como en un banco:
 
 ## La inversión
 
-El Gestor de Cobranzas no se vende: se usa por suscripción, siempre actualizado. Tres planes; cada uno incluye todo lo del anterior.
+Dos maneras de tenerlo: **por suscripción** (recomendada: todo incluido y siempre actualizado) o **comprándolo** e instalándolo en la nube de la empresa.
 
-| | Gestión | Gestión y Recaudo | **Integral** |
+### Los planes de la suscripción
+
+Tres planes; cada uno incluye todo lo del anterior y agrega algo:
+
+- **Gestión**, para que asesores y casas trabajen ordenados: Mi cartera y consola del asesor; tipificación, agenda y alertas; política de descuentos, atribuciones por cargo y comité de excepciones; acuerdos de pago y cuotas; reparto a casas y asesores; productividad, metas e informes; cargue y descarga de la base maestra.
+- **Gestión + Recaudo**, para que cada peso que entra quede identificado. Agrega: conciliación de extractos bancarios; lectura de comprobantes con inteligencia artificial (hasta 3.000 al mes); pagos sin identificar con responsable; aplicación al saldo y auditoría de saldos desde la compra; paz y salvos automáticos y cierre de mes.
+- **Completo**, para que la dirección vea y actúe en línea. Agrega: tablero de dirección; proyección de cierre del mes; retorno por portafolio comprado; campañas de SMS promo conectadas al proveedor; envío de acuerdos y paz y salvos por correo.
+
+### La mensualidad según el tamaño del equipo
+
+| Usuarios | Gestión | Gestión + Recaudo | **Completo** |
 | --- | --- | --- | --- |
-| Mi cartera, consola del asesor, tipificación, agenda y alertas | Sí | Sí | **Sí** |
-| Política de condonación, atribuciones por cargo y comité de excepciones | Sí | Sí | **Sí** |
-| Acuerdos y cuotas, reparto a casas y asesores, productividad y metas | Sí | Sí | **Sí** |
-| Cargue y descarga de la base maestra, portafolios e informes | Sí | Sí | **Sí** |
-| Conciliación de extractos con lectura de comprobantes por IA | No | Sí | **Sí** |
-| Aplicación al saldo, auditoría de saldos, paz y salvos automáticos y cierre de mes | No | Sí | **Sí** |
-| Tablero de dirección con proyección de cierre | No | No | **Sí** |
-| Campañas de SMS promo y envío de correos conectados al proveedor | No | No | **Sí** |
-| Horas de soporte incluidas al mes | 10 | 15 | **20** |
-| **Mensualidad** | **2.900.000 COP** | **3.700.000 COP** | **4.400.000 COP** |
+| Hasta 25 | 2.200.000 · 8 h de soporte | 2.900.000 · 12 h de soporte | **3.500.000 · 15 h de soporte** |
+| Hasta 50 | 2.900.000 · 10 h de soporte | 3.700.000 · 15 h de soporte | **4.400.000 · 20 h de soporte** |
+| Hasta 100 | 3.900.000 · 15 h de soporte | 5.000.000 · 22 h de soporte | **6.000.000 · 30 h de soporte** |
 
-Valores antes de IVA, hasta 50 usuarios y deudores ilimitados; cada usuario adicional, 60.000 COP al mes. La lectura de comprobantes incluye hasta 3.000 al mes.
+Valores mensuales en COP antes de IVA, con deudores ilimitados. Más de 100 usuarios, a convenir. Si la empresa supera el límite de su paquete, pasa al siguiente desde el mes siguiente.
 
 **La mensualidad incluye todo lo necesario para operar:** servidores en la nube de Microsoft, base de datos, almacenamiento de soportes y comprobantes, seguridad, respaldos, monitoreo, ambiente de pruebas, actualizaciones del producto y horas de soporte cada mes. La empresa no compra servidores ni licencias y no necesita personal de sistemas.
 
 **Lo que se paga por uso a terceros, directo con su proveedor:** mensajes de texto, comisiones de la pasarela de pagos y telefonía o marcador.
 
-## Dos formas de arrancar
+### Dos formas de arrancar la suscripción
 
 La implementación cubre el levantamiento, la migración de la cartera y la base maestra, la configuración de políticas, usuarios y casas, los formatos de extracto de sus bancos, la prueba de seguridad externa y la capacitación por perfil.
 
@@ -120,6 +123,18 @@ La implementación cubre el levantamiento, la migración de la cartera y la base
 - La información siempre es de la empresa.
 
 Horas adicionales a las incluidas: 90.000 COP la hora, o bolsa de 10 horas por 800.000 COP.
+
+### Si prefieren comprarlo
+
+| | Compra del aplicativo · plan Completo |
+| --- | --- |
+| Valor | **55.000.000 COP** |
+| Qué incluye | Licencia de uso perpetua sin límite de usuarios, instalación en la nube de la empresa, implementación, migración de la cartera, prueba de seguridad externa, capacitación por perfil y 90 días de garantía |
+| Cómo se paga | 40 % a la firma, 30 % al entregar el piloto y 30 % al salir en vivo |
+| Nube | A nombre de la empresa, pagada directo a Microsoft: cerca de 860.000 COP al mes para 50 usuarios |
+| Mantenimiento opcional | 1.500.000 COP al mes con 15 horas, actualizaciones de seguridad, monitoreo y atención de caídas; o por horas, a 90.000 COP |
+
+Con la compra, la empresa administra su propia nube y decide si contrata el mantenimiento. Con la suscripción, todo eso va incluido y el producto se actualiza sin costo.
 
 ## Cómo arrancamos
 

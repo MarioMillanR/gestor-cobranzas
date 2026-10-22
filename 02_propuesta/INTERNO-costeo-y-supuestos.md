@@ -3,10 +3,43 @@
 **No se envía al cliente.** Explica de dónde salen los precios de la propuesta del 2026-10-22 y qué falta validar.
 Todos los precios son **propuesta de Claude, pendientes de aprobación de Mario**.
 
-## Decisión de Mario que rige (2026-10-22)
+## Decisiones de Mario que rigen
 
-- **Solo suscripción.** No hay opción de venta ni de compra del código.
-- Mismo formato que Operaciones: presentación del producto, propuesta, costos y alternativas para el cliente.
+- 2026-10-22, primera versión: solo suscripción, con el mismo formato que Operaciones.
+- **2026-10-22, revisión (reemplaza lo anterior):**
+  - el plan "Integral" no se entendía: ahora se llama **Completo** y cada plan dice para qué sirve y qué agrega;
+  - precios **por paquete de usuarios** (25, 50 y 100) en vez de un solo precio para 50;
+  - **también opción de compra**: a la empresa ya le llegaron propuestas de compra de unos $50 millones;
+  - revisar la presentación: la portada salía cortada en el PDF.
+
+## Paquetes por usuarios (cómo salen)
+
+Misma fórmula: (infraestructura + soporte a $90.000 la hora + recuperación del desarrollo) × 1,2.
+
+| Paquete | Infraestructura | Gestión | Gestión + Recaudo | Completo |
+|---|---|---|---|---|
+| Hasta 25 (B2 o P0v3, SQL S1) | ≈ 0,55 – 0,72 M | 8 h · **2,2 M** | 12 h · **2,9 M** | 15 h · **3,5 M** |
+| Hasta 50 (P0v3, SQL S2) | ≈ 0,70 – 0,86 M | 10 h · **2,9 M** | 15 h · **3,7 M** | 20 h · **4,4 M** |
+| Hasta 100 (P1v3, SQL S3, 6.000 comprobantes) | ≈ 1,1 – 1,35 M | 15 h · **3,9 M** | 22 h · **5,0 M** | 30 h · **6,0 M** |
+
+Por usuario, plan Completo: $140.000 (25), $88.000 (50), $60.000 (100). Los precios de SQL S3 (USD 147) y P1v3
+(USD 113) son de la API oficial; el resto del paquete de 100 es estimación.
+
+## Opción de compra (cómo sale)
+
+- Precio: **$55.000.000**, plan Completo, licencia perpetua sin límite de usuarios, instalada en la nube del cliente.
+  Incluye implementación, migración, prueba de seguridad, capacitación y 90 días de garantía. Pagos 40 / 30 / 30.
+- Costo para DATAMARK360: prueba de seguridad ~10 M + abogado ~3 M + ~450 h de construcción e implementación →
+  quedan ~42 M ≈ **$93.000 por hora**.
+- Referencia: el cliente ya recibió propuestas de compra de unos $50 M. Quedamos ~10 % arriba, pero con la prueba de
+  seguridad, la migración y la garantía incluidas. **Mario decide si se baja a $50 M.**
+- Después de la compra: la nube va a nombre del cliente (~$860.000 al mes para 50 usuarios) y el mantenimiento
+  opcional cuesta $1.500.000 al mes con 15 h (o por horas a $90.000).
+- Comparación a 24 meses (50 usuarios): compra + nube + mantenimiento ≈ $111,6 M, frente a la suscripción Completo
+  con implementación A ≈ $117,6 M.
+- **Por definir con Mario:** si la compra entrega el código fuente (como en Libranzas) o solo la licencia de uso, y
+  si DATAMARK360 conserva el derecho de reutilizar el producto base. La propuesta dice "licencia de uso perpetua",
+  sin entrega de código.
 
 ## Base de costos
 
@@ -28,7 +61,7 @@ costeo detallado conversado el 2026-10-22. Tasa de costeo: $3.300 por dólar. Si
 | Respaldos mensuales por 12 meses (LTR) | ~6 | 20.000 |
 | Cloudflare Pro (no verificado, USD 20–25) | 25 | 82.000 |
 | Lectura de comprobantes con IA (3.000/mes) | 30 | 99.000 |
-| **Total plan Integral / Recaudo** | **≈ 259** | **≈ 860.000** |
+| **Total plan Completo / Recaudo** | **≈ 259** | **≈ 860.000** |
 | Plan Gestión (sin IA, menos Functions y correo) | ≈ 212 | ≈ 700.000 |
 
 ### Implementación: compras de entrada
@@ -56,9 +89,9 @@ Fórmula de la mensualidad: (infraestructura + horas de soporte a $90.000 + recu
 |---|---|---|---|---|
 | Gestión | 0,70 M | 10 h · 0,90 M | ~0,82 M | **2,9 M** |
 | Gestión y Recaudo | 0,86 M | 15 h · 1,35 M | ~0,87 M | **3,7 M** |
-| Integral | 0,86 M | 20 h · 1,80 M | ~1,0 M | **4,4 M** |
+| Completo | 0,86 M | 20 h · 1,80 M | ~1,0 M | **4,4 M** |
 
-**Prueba de que cuadra (plan Integral, 24 meses, opción A):**
+**Prueba de que cuadra (plan Completo, 24 meses, opción A):**
 ingreso 12 M + 4,4 M × 24 = 117,6 M − infraestructura 20,6 M − compras de entrada ~13 M = **84 M** para
 ~450 h de construcción + 480 h de soporte = 930 h → **≈ $90.000 por hora**, la tarifa publicada.
 
@@ -71,7 +104,7 @@ riesgo de 24 meses).
   mensualidad desde ≈ USD 600–700 para 2.500 personas, en dólares, con IA, mensajería y el módulo de cartera castigada
   aparte. En la propuesta solo aparece como "software genérico", sin nombre ni cifras.
 - Aplicativo básico de un tercero: ≈ $1.200.000 al mes de tarifa plana (dicho por la directora).
-- Por usuario: Integral 4,4 M / 50 = $88.000. Comparar con $80.000 (usuario adicional de Libranzas) y $40.000 (Operaciones).
+- Por usuario: Completo 4,4 M / 50 = $88.000. Comparar con $80.000 (usuario adicional de Libranzas) y $40.000 (Operaciones).
 
 ## Pendientes antes de enviar
 

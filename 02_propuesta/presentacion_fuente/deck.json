@@ -4,7 +4,7 @@
   "lists": "css",
   "title": "Gestor de Cobranzas · Presentación comercial",
   "cover": "cover",
-  "order": ["cover", "pregunta", "dolores", "quees", "alternativas", "funciona", "cartera", "micartera", "gestion", "politica", "comite", "conciliacion", "tablero", "seguridad", "porque", "incluye", "planes", "arranque", "implementacion", "cierre"],
+  "order": ["cover", "pregunta", "dolores", "quees", "alternativas", "funciona", "cartera", "micartera", "gestion", "politica", "comite", "conciliacion", "tablero", "seguridad", "porque", "incluye", "planes", "precios", "arranque", "compra", "implementacion", "cierre"],
   "sections": {
     "s1": {"description": "El problema: plata que entra sin dueño, descuentos sin control y cierres que tardan", "start": "cover"},
     "s2": {"description": "La solución en una frase y por qué es la opción que menos cuesta", "start": "quees"},

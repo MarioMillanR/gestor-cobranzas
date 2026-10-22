@@ -78,8 +78,10 @@ trivial: poner `[trivial]` en su mensaje.
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
   una fase sin aprobación de Mario).
-- `02_propuesta/` — **propuesta comercial** (2026-10-22), con el formato de la de Operaciones. **Solo suscripción**
-  (decisión de Mario: el aplicativo no se vende). Incluye la presentación (láminas en `presentacion_fuente/`,
+- `02_propuesta/` — **propuesta comercial** (2026-10-22), con el formato de la de Operaciones. Suscripción con tres
+  planes (Gestión, Gestión + Recaudo y Completo; "Integral" se cambió por "Completo" porque no se entendía) y precios
+  por paquete de 25, 50 y 100 usuarios, más una **opción de compra** (Mario la pidió en la revisión: al cliente ya le
+  llegaron propuestas de compra de unos $50 M). Incluye la presentación (láminas en `presentacion_fuente/`,
   versión en línea https://claude.ai/artifact/1tu6pvpLV6YfzvRb6xa1Dd), la propuesta (`.md`, PDF y Word) y
   `INTERNO-costeo-y-supuestos.md`, que **nunca va al cliente**. Se regenera con
   `python 02_propuesta/herramientas/generar_salidas.py`. Los precios están pendientes de aprobación de Mario.

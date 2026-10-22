@@ -46,6 +46,7 @@ body{{font:10.5pt/1.5 Inter,sans-serif;color:#1F2836}}
 h1{{font:700 30pt/1.05 'Barlow Condensed',sans-serif;margin:18px 0 4px}}
 h1+p{{color:#566174;margin-top:0}}
 h2{{font:700 17pt 'Barlow Condensed',sans-serif;margin:26px 0 8px;padding-left:10px;border-left:4px solid #00A876;page-break-after:avoid}}
+h3{{font:700 13.5pt 'Barlow Condensed',sans-serif;margin:18px 0 6px;color:#1F2836;page-break-after:avoid}}
 table{{border-collapse:collapse;width:100%;margin:10px 0;font-size:9.5pt;page-break-inside:avoid}}
 th{{background:#F3F6FA;text-align:left;padding:7px 8px;border-bottom:2px solid #D3DAE4}}
 td{{padding:7px 8px;border-bottom:1px solid #E2E7EE;vertical-align:top}}
@@ -74,6 +75,8 @@ def propuesta_docx():
             doc.add_heading(l[2:], 0)
         elif l.startswith('## '):
             doc.add_heading(l[3:], 1)
+        elif l.startswith('### '):
+            doc.add_heading(l[4:], 2)
         elif l.startswith('|'):
             filas = []
             while i < len(md) and md[i].startswith('|'):
@@ -140,6 +143,9 @@ def presentacion_pdf(css_fuentes):
 *{{box-sizing:border-box;margin:0}}
 body{{margin:0}}
 section{{width:1920px;height:1080px;position:relative;overflow:hidden;page-break-after:always}}
+/* En las láminas el contenido en flujo se pinta ENCIMA de los fondos fijados (left/top). En HTML normal pasa al
+   revés: un fondo absoluto tapaba el título de la portada. Con position:relative el contenido vuelve a quedar arriba. */
+section > :not([style*="position:absolute"]){{position:relative}}
 div:not([style*="display"]){{display:flex;flex-direction:column}}
 div[style*="flex-direction:column"]{{display:flex}}
 h1,h2,h3,p{{margin:0}} ul{{padding-left:34px;margin:0}} hr{{border:none;width:100%}}
