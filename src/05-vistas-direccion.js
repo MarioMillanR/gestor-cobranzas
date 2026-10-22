@@ -73,8 +73,8 @@ VISTAS.tablero = function(){
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}
     ${kpi(2,'Cartera en gestión', cuenta(sum(vivas,o=>o.saldo)), `${num(vivas.length)} obligaciones · ${num(unico(vivas.map(o=>o.ced)).length)} titulares`, {ic:'cartera', c:'var(--azul)', click:`verDatosObs('Cartera en gestión', S.obligaciones.filter(o=>enMarcador(o) && alcance()(o)))`})}
     ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
-    ${cId ? kpi(4,'Soportes por cruzar', cuenta(sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId),s=>s.valor)), `${S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId).length} soportes cargados por la casa`, {ic:'documento', c:'var(--azul)'})
-      : kpi(4,'Recaudo sin identificar', cuenta(vSin), `${sinId.length} movimientos en bancos sin dueño`, {ic:'alerta', c:'var(--fucsia)', click:`ir('conciliacion')`})}
+    ${cId ? kpi(4,'Pagos por confirmar', cuenta(sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId),s=>s.valor)), `${S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId).length} soportes cargados por la casa`, {ic:'documento', c:'var(--azul)'})
+      : kpi(4,'Plata sin dueño', cuenta(vSin), `${sinId.length} movimientos en bancos sin saber de quién son`, {ic:'alerta', c:'var(--fucsia)', click:`ir('conciliacion')`})}
     ${kpi(5,'Excepciones en comité', cuenta(excs.length,'num'), `${money(sum(excs,e=>e.propuesta.valor))} en propuestas`, {ic:'comite', c:'var(--azul)', click:`ir('comite')`})}
   </div>
 
@@ -138,7 +138,7 @@ function lecturaAutomatica(cId){
     if(rezagadas.length) out.push({ic:'casa', c:'var(--fucsia)', t: rezagadas.length===1 ? `${rezagadas[0].c.nombre} va al ${pct(rezagadas[0].r/rezagadas[0].m*100)} de su meta` : `${rezagadas.length} casas van por debajo del ritmo de su meta`,
       p:`${rezagadas.map(x=>`${x.c.nombre} ${pct(x.r/x.m*100)}`).join(' · ')}. A mitad de mes deberían ir cerca del ${pct(HOY.getDate()/31*100,0)}.`, v:sum(rezagadas,x=>x.esperado-x.r), acc:`ir('reparto')`});
     const sin = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' && m.fecha < sumarHabiles(hoy,-0));
-    if(sin.length) out.push({ic:'recaudo', c:'var(--fucsia)', t:`${sin.length} consignaciones llevan días sin identificar`, p:`${money(sum(sin,m=>m.valor))} en bancos que no han afectado ningún saldo. No se puede cerrar el mes con esto pendiente.`, v:sum(sin,m=>m.valor), acc:`ir('conciliacion','','sin')`});
+    if(sin.length) out.push({ic:'recaudo', c:'var(--fucsia)', t:`${sin.length} consignaciones llevan días como plata sin dueño`, p:`${money(sum(sin,m=>m.valor))} en bancos que no han afectado ningún saldo. No se puede cerrar el mes con esto pendiente.`, v:sum(sin,m=>m.valor), acc:`ir('conciliacion','','sin')`});
     const dif = diferenciasSaldo();
     if(dif.length) out.push({ic:'balanza', c:'var(--fucsia)', t:`Auditoría de saldos: ${dif.length} obligaciones no cuadran con la base maestra`, p:`Diferencia neta ${money(sum(dif,x=>x.dif))}. ${dif.filter(x=>x.ada===0).length} quedaron en cero sin un pago que lo respalde.`, v:sum(dif,x=>Math.abs(x.dif)), acc:`ir('cartera','','auditoria')`});
   }
@@ -455,9 +455,9 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
   if(tipo === 'recaudo'){
     titulo = 'Pagos que forman el recaudo'; ic = 'recaudo'; anim = 'moneda'; c = 'marca';
     filas = ds.flatMap(d=>d.pagos).filter(p=>!dia || p.fecha===dia).map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced)?.nombre||'—', ob:p.ob, valor:p.valor, tipo:p.tipo||'—', canal:p.canal||'—',
-      estado: p.estado==='APLICADO' ? 'Aplicado' : 'Identificado', acuerdo:p.acuerdo||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+      estado: estadoPago(p), acuerdo:p.acuerdo||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha));
     cols = [{k:'fecha', t:'Fecha', tipo:'fecha'}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'tipo', t:'Tipo'}, {k:'canal', t:'Canal'},
-      {k:'estado', t:'Estado', html:x=>ayuda(esc(x.estado), x.estado)}, {k:'acuerdo', t:'Acuerdo'}];
+      {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg ${BDG_PAGO[x.estado]||'bdg-gris'}">${esc(x.estado)}</span>`, x.estado)}, {k:'acuerdo', t:'Acuerdo'}];
     tot = ['valor'];
   } else if(tipo === 'gestiones'){
     titulo = 'Gestiones'; ic = 'telefono'; anim = 'balanceo'; c = 'azul';

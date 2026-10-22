@@ -4,18 +4,19 @@
    Meta de la directora: cierre oficial al día 3 hábil con el 100 % del recaudo aplicado.
    ============================================================================ */
 VISTAS.conciliacion = function(){
-  const tab = R.tab || 'cruce', per = PER_ACTUAL;
+  const tab0 = R.tab || 'cruce', tab = {transito:'confirmar', soportes:'confirmar', aplicar:'cruce'}[tab0] || tab0, per = PER_ACTUAL;   // pestañas viejas → nuevas
   const pend = S.movimientos.filter(m=>m.estado==='PENDIENTE'), sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');
-  const porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO'), sops = S.soportes.filter(s=>s.estado==='PENDIENTE'), lotes = lotesPasarela();
+  const sops = S.soportes.filter(s=>s.estado==='PENDIENTE'), lotes = lotesPasarela(), rech = S.pagos.filter(p=>p.estado==='RECHAZADO'), sopNo = S.soportes.filter(s=>s.estado==='NO_LLEGO');
+  const nConf = sum(lotes, l=>l.pagos.length) + sops.length, vConf = sum(lotes, l=>l.total) + sum(sops, s=>s.valor);
   const recMes = recaudoPeriodo(per), identificado = recMes, total = identificado + sum([...sinId,...pend], m=>m.valor);
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
-  const tabs = `<div class="tabs">${[['cruce',`Cruce del día<span class="cnt">${pend.length}</span>`],['transito',`Pasarela en tránsito<span class="cnt">${sum(lotes,l=>l.pagos.length)}</span>`],['sin',`Sin identificar<span class="cnt">${sinId.length}</span>`],['aplicar',`Por aplicar<span class="cnt">${porAplicar.length}</span>`],['soportes',`Soportes por cruzar<span class="cnt">${sops.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Cruce del día<span class="cnt">${pend.length}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
-    ${kpi(0,'Recaudo identificado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
+    ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
-    ${kpi(2,'Sin identificar', cuenta(sum(sinId,m=>m.valor)), `${sinId.length} consignaciones sin dueño`, {ic:'alerta', c:'var(--fucsia)'})}
-    ${kpi(3,'Identificado sin aplicar', cuenta(sum(porAplicar,p=>p.valor)), `${porAplicar.length} pagos esperan afectar el saldo`, {ic:'reloj', c:'var(--azul)'})}
+    ${kpi(2,'Por confirmar', cuenta(vConf), `${nConf} pagos reportados que aún no se ven en el banco`, {ic:'reloj', c:'var(--azul)'})}
+    ${kpi(3,'Plata sin dueño', cuenta(sum(sinId,m=>m.valor)), `${sinId.length} consignaciones sin saber de quién son`, {ic:'alerta', c:'var(--fucsia)'})}
   </div>`;
   let cuerpo = '';
   if(tab==='cruce'){
@@ -29,30 +30,27 @@ VISTAS.conciliacion = function(){
             ...pas.slice(0,6).map(m=>{ const ref = (m.desc.match(/REF\d+/)||[''])[0], ac = S.acuerdos.find(a=>a.ref===ref); return `<div class="cruce-it" id="cr-${m.id}"><span>${ac?esc(tit(ac.ced).nombre.split(' ').slice(0,2).join(' ')):'—'}<div class="mini">Acuerdo ${ac?ac.id:''} · ${ref}</div></span><b>${ac?money(proximaCuota(ac)?.valor||0):''}</b></div>`; })].join('')}</div>
         </div>
         <div class="fila" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="btnCruce" onclick="ejecutarCruce()">${svg('conciliar')} Ejecutar cruce automático</button></div>` : vacio('No hay movimientos pendientes', 'El extracto del día ya se cruzó.'))}`;
-  }else if(tab==='transito'){
+  }else if(tab==='confirmar'){
     cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Lo de la pasarela no se aplica hasta verlo en el banco</b><p>La pasarela reporta el pago, pero el dinero llega después (supuesto: ${cfg().pasarela.diasCaida} día(s) hábil(es), configurable en Políticas). Confirma el abono de cada día cuando lo veas en el extracto; si no cuadra, queda la diferencia para revisarla con la pasarela.</p></div></div>
       ${card('Lotes de la pasarela en tránsito', `${lotes.length} lote(s) · ${money(sum(lotes,l=>l.total))}`, lotes.length ? lotes.map((l,i)=>`<div class="item" style="--i:${i};--c:${l.dif?'var(--fucsia)':l.atrasado?'var(--fucsia)':'var(--azul)'}"><div class="item-ic">${svg(l.dif||l.atrasado?'alerta':'reloj')}</div>
         <div class="item-b"><b>${fecha(l.fecha)} · ${money(l.total)} · ${l.pagos.length} pago(s)</b><p>${l.dif ? `<span class="neg">Diferencia: la pasarela reportó ${money(l.dif.reportado)} y el banco abonó ${money(l.dif.banco)}</span>` : l.atrasado ? `<span class="neg">Debió llegar al banco el ${fecha(l.llega)} y no se ha confirmado</span>` : `Debe llegar al banco el ${fecha(l.llega)}`}</p></div>
         ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${l.fecha}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
+    cuerpo += soportesPorConfirmar(sops);
   }else if(tab==='sin'){
-    cuerpo = card('Consignaciones sin identificar', 'Busca al titular y asígnale el pago · cada día sin identificar retrasa el cierre', sinId.length ? sinId.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map((m,i)=>`<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
+    cuerpo = card('Plata sin dueño', 'Entró al banco sin saber de quién es · busca al cliente y asígnasela: queda aplicada de una vez', sinId.length ? sinId.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map((m,i)=>`<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
       <div class="item-b"><b>${money(m.valor)} · ${esc(CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'')}</b><p>${fecha(m.fecha)} · ${esc(m.desc)} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
-      <button class="btn btn-sec btn-sm" onclick="modalIdentificar('${m.id}')">${svg('buscar')} Identificar</button></div>`).join('') : vacio('Todo el recaudo está identificado'));
-  }else if(tab==='aplicar'){
-    cuerpo = card('Pagos identificados por aplicar', 'Al aplicar: baja el saldo, se marca la cuota y, si se cumple un pago total, se cierra la obligación y se programa el paz y salvo', porAplicar.length ? tablaX('porAplicar', [
-      {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ob', t:'Obligación'}, {k:'origenN', t:'Cómo se identificó'}, {k:'acuerdo', t:'Acuerdo'},
-      {k:'saldo', t:'Saldo antes', num:1, tipo:'money'}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
-      porAplicar.map(p=>({...p, nombre:tit(p.ced).nombre, origenN:{PASARELA:'Pasarela con referencia',SOPORTE:'Soporte ↔ extracto',MANUAL:'Identificación manual'}[p.origen]||p.origen, acuerdo:p.acuerdo||'—', saldo:ob(p.ob).saldo})),
-      {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) + `<div class="fila" style="justify-content:flex-end;padding:14px 20px"><button class="btn" onclick="aplicarTodos()">${svg('check')} Aplicar ${porAplicar.length} pagos al saldo</button></div>` : vacio('No hay pagos por aplicar'), {flush:true});
-  }else if(tab==='soportes'){
-    cuerpo = card('Soportes cargados que esperan su movimiento', 'Normal: la plata se ve en el banco al día hábil siguiente', tablaX('sopPend', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'archivo', t:'Archivo', html:f=>{ const m = (S.adjuntos||[]).find(x=>x.ref.tipo==='soporte' && x.ref.id===f.id && x.guardado); return m ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verAdjunto('${m.id}')">${svg('ojo')} ${esc(f.archivo)}</button>` : esc(f.archivo||''); }}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
-      sops.map(s=>({...s, nombre:tit(s.ced).nombre, casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:CUENTAS.find(c=>c.id===s.cuenta)?.nombre})), {totales:['valor'], click:f=>`verTitular('${f.ced}')`}), {flush:true});
+      <button class="btn btn-sec btn-sm" onclick="modalIdentificar('${m.id}')">${svg('buscar')} Identificar</button></div>`).join('') : vacio('No hay plata sin dueño'));
+  }else if(tab==='nollego'){
+    const filasNo = [...rech.map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced)?.nombre||'—', ob:p.ob, valor:p.valor, como:'Pasarela', motivo:p.motivoRechazo||'No llegó al banco', cuando:p.rechazoTs})),
+      ...sopNo.map(s=>({fecha:s.fecha, ced:s.ced, nombre:tit(s.ced)?.nombre||'—', ob:s.ob, valor:s.valor, como:'Soporte del asesor', motivo:s.motivoNoLlego||'', cuando:s.noLlegoTs}))].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+    cuerpo = card('Pagos que no llegaron', 'Se reportaron pero nunca aparecieron en el banco · revisar con el cliente o con la pasarela', filasNo.length ? tablaX('noLlego', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'},
+      {k:'ob', t:'Obligación'}, {k:'como', t:'Cómo se reportó'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'motivo', t:'Motivo'}, {k:'cuando', t:'Marcado', tipo:'fechahora', txt:f=>f.cuando ? fechaHora(f.cuando) : '—', val:f=>f.cuando||0}],
+      filasNo, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
   }else{
     const checks = [
       ['Extracto del mes cruzado', pend.length===0, pend.length ? `${pend.length} movimientos sin cruzar` : 'Todo cruzado'],
-      ['Recaudo sin identificar resuelto', sinId.length===0, sinId.length ? `${sinId.length} consignaciones por ${money(sum(sinId,m=>m.valor))}` : 'Sin pendientes'],
+      ['Plata sin dueño resuelta', sinId.length===0, sinId.length ? `${sinId.length} consignaciones por ${money(sum(sinId,m=>m.valor))}` : 'Sin pendientes'],
       ['Pasarela confirmada en el banco', !lotes.length, lotes.length ? `${lotes.length} lote(s) en tránsito por ${money(sum(lotes,l=>l.total))}` : 'Nada en tránsito'],
-      ['Pagos identificados aplicados', porAplicar.length===0, porAplicar.length ? `${porAplicar.length} pagos por ${money(sum(porAplicar,p=>p.valor))}` : 'Todo aplicado'],
       ['Paz y salvos retenidos revisados', !S.pys.some(p=>p.estado==='RETENIDO'), `${S.pys.filter(p=>p.estado==='RETENIDO').length} retenidos`],
     ];
     const listo = checks.every(c=>c[1]);
@@ -68,7 +66,7 @@ VISTAS.conciliacion = function(){
 };
 function verDatosMovs(){
   verDatos(`Extracto bancario de ${mesNombre(PER_ACTUAL)}`, [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Movimiento'}, {k:'cuentaN', t:'Cuenta'}, {k:'desc', t:'Descripción'}, {k:'estadoN', t:'Estado'}, {k:'pago', t:'Pago'}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
-    S.movimientos.map(m=>({...m, cuentaN:CUENTAS.find(c=>c.id===m.cuenta)?.nombre, estadoN:{CONCILIADO:'Conciliado',PENDIENTE:'Por cruzar',SIN_IDENTIFICAR:'Sin identificar'}[m.estado], pago:m.pago||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {totales:['valor']});
+    S.movimientos.map(m=>({...m, cuentaN:CUENTAS.find(c=>c.id===m.cuenta)?.nombre, estadoN:{CONCILIADO:'Aplicado',PENDIENTE:'Por cruzar',SIN_IDENTIFICAR:'Plata sin dueño'}[m.estado], pago:m.pago||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {totales:['valor']});
 }
 /** Cruce con animación: escanea cada movimiento, dibuja la línea con su par y lo marca. */
 async function ejecutarCruce(){
@@ -91,8 +89,8 @@ async function ejecutarCruce(){
   }
   const r = registrarCruce(res, SES.id);
   await espera(500);
-  toast('ok', 'Cruce terminado', `${r.ok} identificados · ${r.no} quedan sin identificar`);
-  R.tab = r.ok ? 'aplicar' : 'sin'; render();
+  toast('ok', 'Cruce terminado', `${r.ok} cruzados y aplicados al saldo · ${r.no} quedan como plata sin dueño`);
+  R.tab = r.no ? 'sin' : 'cruce'; render();
 }
 function modalIdentificar(movId){
   const m = S.movimientos.find(x=>x.id===movId);
@@ -106,7 +104,27 @@ function buscarParaIdentificar(movId, q){
   const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && (o.ced.includes(q) || o.id.toLowerCase()===q || tit(o.ced).nombre.toLowerCase().includes(q))).slice(0,12);
   $('#idRes').innerHTML = obs.map((o,i)=>`<div class="item click" style="--i:${i}" onclick="confirmarIdentificar('${movId}','${o.id}')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)}</p></div><div class="item-v"><b>${money(o.saldo)}</b><span>saldo</span></div></div>`).join('') || vacio('Sin resultados');
 }
-function confirmarIdentificar(movId, obId){ identificarManual(movId, obId, SES.id); cerrarModal(); render(); toast('ok','Pago identificado','Queda listo para aplicar al saldo'); }
+function confirmarIdentificar(movId, obId){ identificarManual(movId, obId, SES.id); cerrarModal(); render(); toast('ok','Pago aplicado','Se descontó del saldo del cliente'); }
+/** Pestaña Por confirmar: soportes cargados que esperan aparecer en el extracto; recaudo puede marcar los que no llegaron. */
+function soportesPorConfirmar(sops){
+  const puede = ['recaudo','direccion','admin'].includes(SES.rol);
+  return card('Soportes cargados que esperan aparecer en el banco', 'Normal: la plata se ve en el extracto al día hábil siguiente · si nunca aparece, márcalo como "No llegó"', sops.length ? tablaX('sopPend', [
+      {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
+      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalNoLlego('${f.id}')">No llegó</button>`}] : [])],
+      sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:CUENTAS.find(c=>c.id===s.cuenta)?.nombre, dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA))})),
+      {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('No hay soportes esperando'), {flush:true});
+}
+function modalNoLlego(spId){
+  const s = S.soportes.find(x=>x.id===spId); if(!s) return;
+  modal(`<div class="modal-h"><div><h3>Marcar como "No llegó"</h3><p>${esc(tit(s.ced)?.nombre||'')} · ${money(s.valor)} · pago del ${fecha(s.fecha)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="campo"><label>Motivo *</label><input class="inp" id="nlM" placeholder="Ej.: no aparece en el extracto después de 5 días hábiles"></div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarNoLlego('${spId}')">${svg('check')} Marcar</button></div>`);
+}
+function confirmarNoLlego(spId){
+  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
+  const m = ($('#nlM').value || '').trim(); if(m.length < 5) return toast('err','Escribe el motivo');
+  if(marcarSoporteNoLlego(spId, m, SES.id)){ cerrarModal(); render(); toast('ok','Marcado como "No llegó"','Queda en la pestaña No llegó para revisarlo con el cliente'); }
+}
 function aplicarTodos(){
   const ids = S.pagos.filter(p=>p.estado==='IDENTIFICADO').map(p=>p.id), r = aplicarPagos(ids, SES.id);
   render(); toast('ok', `${r.n} pagos aplicados`, `${money(r.v)} · ${r.cerrados} obligaciones cerradas${r.cerrados?' con paz y salvo programado':''}`);

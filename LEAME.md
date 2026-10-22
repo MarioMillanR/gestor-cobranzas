@@ -64,6 +64,29 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Tres estados del pago, aplicación automática y bandeja "Plata sin dueño"** (Mario, opción A).
+  - Antes el usuario veía ocho estados de tres registros distintos (soporte, movimiento del banco y pago). Ahora el
+    pago tiene solo tres:
+    - **Por confirmar:** reportado, pero aún no se ve en el extracto.
+    - **Aplicado:** visto en el extracto, del cliente y descontado del saldo de una vez.
+    - **No llegó:** nunca apareció en el banco.
+  - **Aplicación automática:** el cruce, la asignación manual de plata sin dueño y la confirmación del lote de la
+    pasarela aplican el pago al saldo en el acto. Ya no existe "identificado sin aplicar", ni la pestaña ni el botón
+    "Por aplicar".
+  - **Conciliación:** pestañas Cruce del día, Por confirmar (lotes de la pasarela y soportes cargados), Plata sin
+    dueño, No llegó y Cierre de mes.
+    - Recaudo puede marcar un soporte como "No llegó", con motivo (`marcarSoporteNoLlego`).
+  - **Demo:** los 37 pagos de prueba que estaban identificados se aplicaron una sola vez
+    (`completarAplicacionAutoDemo`). El recaudo del mes no cambia, porque ya los contaba.
+  - **Etiquetas iguales en todas partes** (`estadoPago`, `estadoSoporte`, `BDG_PAGO`): ficha, Mi dashboard,
+    indicadores, tablero y extracto. El glosario explica cada estado.
+  - **Pruebas:**
+    - Cruce: 18 cruzados y aplicados, 4 a plata sin dueño. La asignación manual baja el saldo justo por su valor.
+    - Lote de pasarela parcial: 6 aplicados y 1 "No llegó". El soporte marcado "No llegó" sale en su pestaña.
+    - Sin saldos negativos ni cuotas sobrepagadas.
+    - Base maestra de ida y vuelta: 0 cambios, 0 errores.
+    - Clics sin errores: recaudo 206, dirección 237, coordinador 178 y asesor 66.
+
 - **2026-10-22** · **Propuesta comercial v2, aparte de la v1** (pedido de Mario: "no me quites las que ya están";
   a la empresa le están ofreciendo aplicativos por unos $30 M). Detalle en `02_propuesta/v2/LEAME.md`.
   - 20 láminas con "Quiénes somos" (15 años en datos) y títulos más directos.

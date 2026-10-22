@@ -588,7 +588,7 @@ function verIndicador(tipo, quien, rango){
   } else if(tipo==='recaudo'){
     titulo = 'Recaudo';
     filas = S.pagos.filter(p=>ids.includes(p.asesor) && enRango(p.fecha))
-      .map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced).nombre, ob:p.ob, valor:p.valor, canal:p.canal, tipo:p.tipo, estado:p.estado==='APLICADO'?'Aplicado':({EN_TRANSITO:'En tránsito',RECHAZADO:'No llegó al banco'})[p.estado]||'Identificado', asesor:usr(p.asesor).nombre}))
+      .map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced).nombre, ob:p.ob, valor:p.valor, canal:p.canal, tipo:p.tipo, estado:estadoPago(p), asesor:usr(p.asesor).nombre}))
       .sort((a,b)=>b.fecha.localeCompare(a.fecha));
     cols = [{k:'fecha', t:'Fecha', tipo:'fecha'}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'tipo', t:'Tipo'}, {k:'canal', t:'Canal'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
     tot = ['valor'];

@@ -84,7 +84,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -497,6 +497,15 @@ function completarDocUsuariosDemo(){
   for(const u of S.usuarios){ if(u.rol !== 'asesor' || u.doc) continue; const g = mulberry32(semilla('doc:' + u.id)); u.doc = String(1000000000 + Math.floor(g() * 99999999)); n++; }
   S.demoDocUsuarios = true; if(n) guardar();
   return n;
+}
+/* TRES ESTADOS DEL PAGO (Mario 2026-10-22, opción A): ya no existe "identificado sin aplicar"; lo confirmado en el
+   extracto se aplica solo. Los pagos de prueba que quedaron identificados se aplican una sola vez, como lo haría el cruce. */
+function completarAplicacionAutoDemo(){
+  if(S.demoAplicaAuto) return 0;
+  const ids = S.pagos.filter(p=>p.estado==='IDENTIFICADO').map(p=>p.id);
+  S.demoAplicaAuto = true;
+  if(!ids.length){ guardar(); return 0; }
+  return aplicarPagos(ids, 'SISTEMA').n;   // aplicarPagos indexa y guarda
 }
 function completarNotasDemo(){
   if(S.demoNotas) return 0;

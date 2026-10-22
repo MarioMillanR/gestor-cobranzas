@@ -110,7 +110,7 @@ function estadoAcuerdoTxt(a){
   if(!v) return 'Vigente · al día';
   const caidas = `${v} cuota${v>1?'s':''} caída${v>1?'s':''}`, rompen = typeof cuotasQueRompen==='function' ? cuotasQueRompen(a) : v;
   /* por qué sigue vigente aunque tenga cuotas caídas: plata que llegó y falta aplicar, o días de gracia */
-  return rompen < v ? `Vigente · ${caidas}, ${rompen===0 && v>0 ? 'pago recibido por aplicar o en días de gracia' : 'en días de gracia'}` : `Vigente · ${caidas}`;
+  return rompen < v ? `Vigente · ${caidas}, ${rompen===0 && v>0 ? 'pago por confirmar o en días de gracia' : 'en días de gracia'}` : `Vigente · ${caidas}`;
 }
 const colEstadoAcuerdo = a => a.estado==='CUMPLIDO' ? 'bdg-menta' : a.estado==='INCUMPLIDO' ? 'bdg-fucsia' : avanceAcuerdo(a).alDia ? 'bdg-azul' : 'bdg-fucsia';
 /** Situación de cada obligación del titular (para el resumen "2 obligaciones: 1 con acuerdo al día · 1 en mora"). */
@@ -155,22 +155,39 @@ function cruzarRecaudo(){
   sops.forEach(s=>delete s._usado);
   return res;
 }
-/** Registra el resultado del cruce: crea pagos IDENTIFICADOS y marca lo que quedó sin identificar. */
+/** Registra el resultado del cruce: lo que se encontró en el extracto se APLICA solo al saldo (decisión de Mario
+    2026-10-22: tres estados del pago, aplicación automática); lo de la pasarela queda por confirmar hasta ver el abono;
+    lo que no se sabe de quién es queda en "plata sin dueño". */
 function registrarCruce(res, uId){
-  let ok = 0, no = 0;
+  let ok = 0, no = 0; const nuevos = [];
   res.forEach(({m, par})=>{
     if(!par){ m.estado = 'SIN_IDENTIFICAR'; no++; return; }
     const obId = par.tipo==='PASARELA' ? par.ac.ob : par.s.ob, o = ob(obId), a = asigDe(obId);
     const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal: par.tipo==='PASARELA' ? 'Pasarela' : 'Consignación', cuenta:m.cuenta,
       origen:par.tipo, estado: par.tipo==='PASARELA' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo: par.tipo==='PASARELA' ? par.ac.id : (acuerdoVigente(obId)?.id||null),
       tipo: par.tipo==='PASARELA' ? (par.ac.modalidad==='TOTAL' ? 'Pago total' : 'Cuota de acuerdo') : 'Cuota de acuerdo', mov:m.id};
-    S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
+    S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id; if(p.estado==='IDENTIFICADO') nuevos.push(p);
     if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; }
     ok++;
   });
-  auditar(uId, 'Cruce de recaudo', `${ok} movimientos identificados · ${no} sin identificar · lo de la pasarela queda en tránsito hasta confirmar el abono en el banco`);
+  indexar(); nuevos.forEach(p=>aplicarPago(p, uId));
+  auditar(uId, 'Cruce de recaudo', `${ok} movimientos cruzados (${nuevos.length} pagos aplicados al saldo) · ${no} quedan como plata sin dueño · lo de la pasarela queda por confirmar hasta ver el abono en el banco`);
   indexar(); guardar();
   return {ok, no};
+}
+/* ---------------------------------------------------------------- LOS TRES ESTADOS DEL PAGO (Mario 2026-10-22)
+   Lo que ve la gente: Por confirmar (reportado: soporte cargado o pago por la pasarela, aún no visto en el extracto),
+   Aplicado (visto en el extracto, del cliente y descontado del saldo, todo de una vez) y No llegó (nunca apareció en el
+   banco). La plata que entra sin saber de quién es no es un estado del pago: es la bandeja "Plata sin dueño". */
+const ESTADO_PAGO = {APLICADO:'Aplicado', IDENTIFICADO:'Por confirmar', EN_TRANSITO:'Por confirmar', RECHAZADO:'No llegó'};
+const estadoPago = p => ESTADO_PAGO[p.estado] || 'Por confirmar';
+const estadoSoporte = s => s.estado==='CONCILIADO' ? 'Aplicado' : s.estado==='NO_LLEGO' ? 'No llegó' : 'Por confirmar';
+const BDG_PAGO = {'Aplicado':'bdg-menta', 'Por confirmar':'bdg-azul', 'No llegó':'bdg-fucsia'};
+/** Recaudo marca un soporte que nunca apareció en el extracto: deja de esperar y queda "No llegó". */
+function marcarSoporteNoLlego(spId, motivo, uId){
+  const s = S.soportes.find(x=>x.id===spId); if(!s || s.estado!=='PENDIENTE') return false;
+  s.estado = 'NO_LLEGO'; s.motivoNoLlego = motivo; s.noLlegoTs = ahora(); s.noLlegoU = uId;
+  auditar(uId, 'Soporte no llegó', `${spId} de ${money(s.valor)} (${tit(s.ced)?.nombre || s.ced}) · ${motivo}`); guardar(); return true;
 }
 /** Asignación manual de un movimiento sin identificar a una obligación. */
 function identificarManual(movId, obId, uId){
@@ -179,6 +196,7 @@ function identificarManual(movId, obId, uId){
     origen:'MANUAL', estado: m.cuenta==='PAS' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
   S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
   auditar(uId, 'Identificación manual', `${m.id} (${money(m.valor)}) asignado a ${obId} · ${tit(o.ced).nombre}`);
+  indexar(); if(p.estado==='IDENTIFICADO') aplicarPago(p, uId);   // plata sin dueño asignada: se aplica de una vez
   indexar(); guardar(); return p;
 }
 
@@ -456,7 +474,7 @@ function acuerdoPromoAutomatico(o, p){
    La directora (p22): la pasarela reporta el pago pero el dinero llega al banco después; "no puedo aplicar el recaudo
    hasta que no lo vea en la cuenta", y una vez la pasarela no reportó y se perdió plata. Lo que llega por la pasarela
    queda EN_TRANSITO, agrupado por día (lote). Recaudo confirma el abono del lote en el banco: si cuadra, los pagos
-   pasan a IDENTIFICADO (listos para aplicar); si no cuadra, queda la diferencia registrada para revisarla.
+   se aplican de una vez al saldo; si no cuadra, queda la diferencia registrada para revisarla.
    Días de caída: SUPUESTO configurable (por defecto 1 día hábil). */
 function lotesPasarela(){
   const m = new Map();
@@ -473,6 +491,7 @@ function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
     guardar(); return {ok:false, motivo:`No cuadra: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)} (diferencia ${money(l.total - valorBanco)})`};
   }
   l.pagos.forEach(p=>{ p.estado = 'IDENTIFICADO'; p.abonoBancoTs = ahora(); });
+  indexar(); l.pagos.forEach(p=>aplicarPago(p, uId));                  // confirmado en el banco: se aplica de una vez
   const noLlego = l0.pagos.filter(p=>!l.pagos.includes(p));
   noLlego.forEach(p=>{ p.estado = 'RECHAZADO'; p.motivoRechazo = 'No llegó al banco: reclamar a la pasarela'; p.rechazoTs = ahora(); });
   if(S.cfg.pasarelaDif) delete S.cfg.pasarelaDif[fechaLote];

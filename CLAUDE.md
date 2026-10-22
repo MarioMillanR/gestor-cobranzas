@@ -294,6 +294,7 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     `u:'SISTEMA'` y `asesorCredito`.
   - Pagos a obligaciones sin saldo: quedan con `saldoAFavor` y sin paz y salvo.
   - Varias campañas vigentes sobre la misma obligación: `promoVigente` devuelve el valor más bajo.
+  - **Tres estados del pago visibles (Mario 2026-10-22):** Por confirmar, Aplicado y No llegó (`estadoPago`, `estadoSoporte`), más la bandeja "Plata sin dueño". Lo confirmado en el extracto se aplica solo (`registrarCruce`, `identificarManual` y `confirmarAbonoPasarela` llaman `aplicarPago`). `IDENTIFICADO` es solo un paso interno, y toda etiqueta de estado de pago usa `estadoPago`.
   - Pasarela: estados `EN_TRANSITO` y `RECHAZADO` ("no llegó al banco"), `lotesPasarela` y
     `confirmarAbonoPasarela(fecha, valor, uId, llegaron)`. `pagosPeriodo` excluye esos dos estados.
   - Excepciones: `aprobadasSinPago` (por acuerdos origen EXCEPCION) y `reenviarExcepcion`.

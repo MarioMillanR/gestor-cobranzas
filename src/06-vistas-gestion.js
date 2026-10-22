@@ -347,14 +347,14 @@ function reenviarAcuerdo(ced){ const e = tit(ced)?.email;
 function panelPagos(ced, obs){
   const ps = obs.flatMap(o=>IX.pagDe[o.id]||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)), sops = S.soportes.filter(s=>s.ced===ced).sort((a,b)=>b.ts-a.ts);
   return `${tarjetaPromesas(ced)}<div class="g-21">${card('Pagos', `${num(ps.length)} pagos · ${money(sum(ps,p=>p.valor))}`, tablaX('pagosTit', [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'}, {k:'tipo', t:'Tipo'},
-      {k:'estado', t:'Estado', html:f=>{ const et = f.estado==='APLICADO'?'Aplicado':({EN_TRANSITO:'En tránsito',RECHAZADO:'No llegó al banco'})[f.estado]||'Identificado'; return `<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':'bdg-azul'}">${ayuda(et, et)}</span>`; }}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
+      {k:'estado', t:'Estado', html:f=>{ const et = estadoPago(f); return `<span class="bdg ${BDG_PAGO[et]}">${ayuda(et, et)}</span>`; }, txt:f=>estadoPago(f)}, {k:'valor', t:'Valor', num:1, tipo:'money'}], ps, {totales:['valor']}), {flush:true})}
     ${card('Cargar soporte de pago', 'Plan B: el titular pagó por fuera de la pasarela', SES.rol==='admin' ? vacio('Tu perfil no carga soportes') : `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="spOb">${obs.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.banco)}</option>`).join('')}</select></div>
       <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>
       <div class="campo span2"><label>Cuenta donde consignó</label><select class="inp" id="spC">${CUENTAS.filter(c=>c.id!=='PAS').map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Comprobante</label><input class="inp" type="file" id="spA" accept="image/*,application/pdf"></div></div>
       <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${ced}')">${svg('subir')} Cargar soporte</button>
-      ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(CUENTAS.find(c=>c.id===s.cuenta)?.nombre||'')}</p></div><span class="bdg ${s.estado==='CONCILIADO'?'bdg-menta':'bdg-azul'}">${s.estado==='CONCILIADO'?'Cruzado':'Por cruzar'}</span></div>`).join('')}`:''}`)}
+      ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':s.estado==='NO_LLEGO'?'var(--fucsia)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(CUENTAS.find(c=>c.id===s.cuenta)?.nombre||'')}</p></div><span class="bdg ${BDG_PAGO[estadoSoporte(s)]}">${ayuda(estadoSoporte(s), estadoSoporte(s))}</span></div>`).join('')}`:''}`)}
   </div>`;
 }
 function cargarSoporte(ced){
@@ -364,7 +364,7 @@ function cargarSoporte(ced){
   const spId = 'SP'+String(S.seq.sop++).padStart(6,'0'), arch = $('#spA').files;
   S.soportes.push({id:spId, ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:arch[0]?.name || `soporte_${ced}.jpg`});
   if(arch?.length) guardarAdjuntos(arch, {tipo:'soporte', id:spId}, ced, 'Comprobante de pago').then(()=>{ guardar(); render(); });
-  auditar(SES.id, 'Soporte cargado', `${ced} · ${money(v)}`); guardar(); render(); toast('ok','Soporte cargado','Back office lo cruza contra el extracto del banco');
+  auditar(SES.id, 'Soporte cargado', `${ced} · ${money(v)}`); guardar(); render(); toast('ok','Soporte cargado','Queda por confirmar: se aplica solo cuando aparezca en el extracto del banco');
 }
 
 /* ---------------------------------------------------------------- historial y contacto */
