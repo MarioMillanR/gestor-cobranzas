@@ -853,3 +853,5 @@ details.ant .mini{margin-top:3px}
   .modal.full{border-radius:0}
   .modal.full .modal-h h3{font-size:21px}
 }
+.graf .pto-clic{cursor:pointer;stroke:var(--sup);stroke-width:2;transition:r .15s}
+.graf .pto-clic:hover{r:8}

@@ -83,6 +83,12 @@ Una entrada por avance, la más reciente arriba.
     - En los cuatro modos (octubre, septiembre, mayo e histórico) se abrieron 269 clics de detalle y todas las
       gráficas en pantalla completa y en Datos, sin errores.
     - Auditoría: asesor con 56 clics y dirección con 225, sin errores; celular sin desbordes.
+  - **Verificación independiente:** todas las cifras cuadraron con su propio recálculo. Encontró tres fallas de lógica
+    que con los datos de prueba no se veían; ya están corregidas:
+    - un domingo con gestiones se perdía en "Gestiones por día";
+    - en el mes en curso, un pago con fecha posterior a hoy no entraba en la línea de recaudo ni en Datos;
+    - en el histórico, el clic sobre "Contacto directo" abría todas las gestiones. Ahora cada serie tiene su punto.
+  - Las dudas de presentación del verificador quedan para decisión de Mario.
 
 - **2026-10-22** · **Propuesta comercial completa, solo por suscripción** (pedido de Mario: "como la de operaciones",
   con presentación del producto, costos y alternativas para el cliente; el aplicativo no se vende).

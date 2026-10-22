@@ -873,6 +873,8 @@ details.ant .mini{margin-top:3px}
   .modal.full{border-radius:0}
   .modal.full .modal-h h3{font-size:21px}
 }
+.graf .pto-clic{cursor:pointer;stroke:var(--sup);stroke-width:2;transition:r .15s}
+.graf .pto-clic:hover{r:8}
 
 </style>
 </head>
@@ -1743,7 +1745,9 @@ function grafLineas(series, etiquetas, opts={}){
   }).join('');
   /* zonas invisibles para el tooltip por punto */
   const zonas = etiquetas.map((e,i)=>`<rect class="hover-zona" x="${x(i)-iw/(2*Math.max(n-1,1))}" y="${ms}" width="${iw/Math.max(n-1,1)}" height="${ih}" ${tipAttr(`<span class="mini">${esc(e)}</span>`+series.filter(s=>s.pts[i]!==null&&s.pts[i]!==undefined).map(s=>`<br><span style="color:${s.c}">●</span> ${esc(s.nombre)}: <b>${fmt(s.pts[i])}</b>`).join(''))}${opts.onclick?` onclick="${opts.onclick(i)}"`:''}/>`).join('');
-  return `<svg class="graf" viewBox="0 0 ${W} ${H}">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${lineas}${etq}${zonas}</svg>`;
+  /* puntos con clic propio por serie (encima de las zonas): opts.onclickPto(i, serie) */
+  const ptos = opts.onclickPto ? series.map((s,k)=>s.pts.map((v,i)=>v===null||v===undefined ? '' : `<circle class="pto-clic" cx="${x(i)}" cy="${y(v)}" r="6" fill="${s.c}" ${tipAttr(`<span class="mini">${esc(etiquetas[i])}</span><br>${esc(s.nombre)}: <b>${fmt(v)}</b>`)} onclick="${opts.onclickPto(i, k)}"/>`).join('')).join('') : '';
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${lineas}${etq}${zonas}${ptos}</svg>`;
 }
 
 /** Dona. datos: [{l, v, c}] · centro: html */
@@ -3817,7 +3821,7 @@ function dashMes(per){
   const resT = Object.entries(agrupar(d.gs, g=>g.tip)).map(([k, l])=>({k, l:TIP[k]?.n || k, v:l.length, c:COL_CONTACTO[TIP[k]?.g] || COL.azul, onclick:clic('gestiones','t:'+k)})).sort((a,b)=>b.v-a.v), res = resT.slice(0, 8);
   /* gestiones por día */
   const [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), dias = [];
-  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, g = d.gs.filter(x=>iso(x.ts)===f); if(new Date(y, m-1, k).getDay()!==0) dias.push({f, l:String(k), v:g.length, v2:g.filter(esContactoDirecto).length, onclick:clic('gestiones','dia:'+f), onclick2:clic('gestiones','directo|dia:'+f)}); }
+  for(let k=1; k<=ult; k++){ const f = `${per}-${String(k).padStart(2,'0')}`, g = d.gs.filter(x=>iso(x.ts)===f); if(new Date(y, m-1, k).getDay()!==0 || g.length) dias.push({f, l:String(k), v:g.length, v2:g.filter(esContactoDirecto).length, onclick:clic('gestiones','dia:'+f), onclick2:clic('gestiones','directo|dia:'+f)}); }
   return tiles + avisoParcial + `<div class="grid2">
     ${cardGraf('dm-tipif', 'Tipificaciones de contacto', `Cómo terminaron mis ${num(d.gs.length)} gestiones con detalle`, donaConteo(porCont, `<b style="font-size:24px">${num(d.gs.length)}</b><div class="mini">gestiones</div>`, 'Sin gestiones'),
       {ic:'telefono', anim:'balanceo', c:'azul', ayuda:CLIC, datos:datosConteo(porCont, 'Tipificación', 'Gestiones', d.gs.length, x=>x.onclick)})}
@@ -3831,7 +3835,8 @@ function dashMes(per){
   ${dashAcuerdosRecaudo(d, per, u)}`;
 }
 function dashAcuerdosRecaudo(d, per, u){
-  const actual = per === PER_ACTUAL, [y, m] = per.split('-').map(Number), ult = actual ? HOY.getDate() : new Date(y, m, 0).getDate(), fin = new Date(y, m, 0).getDate();
+  const actual = per === PER_ACTUAL, [y, m] = per.split('-').map(Number), fin = new Date(y, m, 0).getDate();
+  const ult = actual ? Math.max(HOY.getDate(), ...d.pagos.map(p=>+p.fecha.slice(8, 10))) : fin;   // un pago con fecha posterior a hoy también entra en la línea y en Datos
   const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;
   const porEst = Object.keys(COL_AC_DASH).map(e=>{ const l = d.acs.filter(a=>estadoAcDash(a)===e); return {l:e, v:l.length, valor:sum(l, a=>a.valor), c:COL_AC_DASH[e], onclick:clic('acuerdos','e:'+e)}; });
   const porMod = [['TOTAL','Pago total'],['CUOTAS','A cuotas'],['ABONO','Abono']].map(([k, l], i)=>{ const x = d.acs.filter(a=>a.modalidad===k); return {l, v:x.length, valor:sum(x, a=>a.valor), c:SERIES[i], extra:money(sum(x, a=>a.valor)), onclick:clic('acuerdos','m:'+k)}; });
@@ -3949,8 +3954,8 @@ function dashHistorico(meses){
       {ic:'acuerdo', anim:'flota', c:'menta', ayuda:CLICM,
        datos:porMes([{k:'n', t:'Acuerdos logrados', num:1, tipo:'num'}, {k:'cum', t:'Pagados completos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}],
          ds.map(d=>({per:d.per, n:d.acs.length, cum:d.acs.filter(x=>x.estado==='CUMPLIDO').length, inc:d.acs.filter(x=>x.estado==='INCUMPLIDO').length, valor:sum(d.acs, x=>x.valor), clic:clic('acuerdos','',d.per,d.per)})), ['n','cum','inc','valor'])})}
-    ${cardGraf('dh-gestiones', 'Gestiones y contacto directo', conResumen ? 'Por mes · los meses cerrados salen del resumen mensual' : 'Por mes', `${grafLineas([{nombre:'Gestiones', c:COL.menta, pts:ds.map(d=>d.gest), area:true, vivo:true}, {nombre:'Contacto directo', c:COL.azul, pts:ds.map(d=>d.dir)}], etq, {alto:220, fmt:v=>num(v), mi:44, onclick:i=>clic('gestiones','',meses[i],meses[i])})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`,
-      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:'Clic en un mes para ver sus gestiones',
+    ${cardGraf('dh-gestiones', 'Gestiones y contacto directo', conResumen ? 'Por mes · los meses cerrados salen del resumen mensual' : 'Por mes', `${grafLineas([{nombre:'Gestiones', c:COL.menta, pts:ds.map(d=>d.gest), area:true, vivo:true}, {nombre:'Contacto directo', c:COL.azul, pts:ds.map(d=>d.dir)}], etq, {alto:220, fmt:v=>num(v), mi:44, onclick:i=>clic('gestiones','',meses[i],meses[i]), onclickPto:(i, k)=>clic('gestiones', k ? 'directo' : '', meses[i], meses[i])})}${leyenda([['Gestiones', COL.menta], ['Contacto directo', COL.azul]])}`,
+      {ic:'telefono', anim:'balanceo', c:'azul', ayuda:'Clic en un punto para ver las gestiones o los contactos directos de ese mes',
        datos:porMes([{k:'gest', t:'Gestiones', num:1, tipo:'num'}, {k:'dir', t:'Contacto directo', num:1, tipo:'num'}, {k:'pc', t:'Contactabilidad', num:1, tipo:'pct'}, {k:'fuente', t:'Fuente'}],
          ds.map(d=>({per:d.per, gest:d.gest, dir:d.dir, pc: d.gest ? d.dir/d.gest*100 : 0, fuente: d.resumen ? 'Resumen mensual' : 'Detalle', clic:clic('gestiones','',d.per,d.per)})), ['gest','dir'])})}
   </div>

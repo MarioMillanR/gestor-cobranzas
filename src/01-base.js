@@ -459,7 +459,9 @@ function grafLineas(series, etiquetas, opts={}){
   }).join('');
   /* zonas invisibles para el tooltip por punto */
   const zonas = etiquetas.map((e,i)=>`<rect class="hover-zona" x="${x(i)-iw/(2*Math.max(n-1,1))}" y="${ms}" width="${iw/Math.max(n-1,1)}" height="${ih}" ${tipAttr(`<span class="mini">${esc(e)}</span>`+series.filter(s=>s.pts[i]!==null&&s.pts[i]!==undefined).map(s=>`<br><span style="color:${s.c}">●</span> ${esc(s.nombre)}: <b>${fmt(s.pts[i])}</b>`).join(''))}${opts.onclick?` onclick="${opts.onclick(i)}"`:''}/>`).join('');
-  return `<svg class="graf" viewBox="0 0 ${W} ${H}">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${lineas}${etq}${zonas}</svg>`;
+  /* puntos con clic propio por serie (encima de las zonas): opts.onclickPto(i, serie) */
+  const ptos = opts.onclickPto ? series.map((s,k)=>s.pts.map((v,i)=>v===null||v===undefined ? '' : `<circle class="pto-clic" cx="${x(i)}" cy="${y(v)}" r="6" fill="${s.c}" ${tipAttr(`<span class="mini">${esc(etiquetas[i])}</span><br>${esc(s.nombre)}: <b>${fmt(v)}</b>`)} onclick="${opts.onclickPto(i, k)}"/>`).join('')).join('') : '';
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}">${guias}<line class="eje" x1="${mi}" x2="${W-md}" y1="${ms+ih}" y2="${ms+ih}"/>${lineas}${etq}${zonas}${ptos}</svg>`;
 }
 
 /** Dona. datos: [{l, v, c}] · centro: html */
