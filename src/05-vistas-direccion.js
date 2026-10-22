@@ -66,7 +66,8 @@ VISTAS.tablero = function(){
   const porFranja = FRANJAS.map(f=>({l:f.nombre, v:sum(vivas.filter(o=>franjaDe(o).id===f.id), o=>o.saldo), c:COL_FRANJA[f.id], n:vivas.filter(o=>franjaDe(o).id===f.id).length}));
   const pm = pagosPeriodo(per, fP), idPas = sum(pm.filter(p=>p.origen==='PASARELA'),p=>p.valor), idSop = sum(pm.filter(p=>p.origen!=='PASARELA'),p=>p.valor), vSin = cId ? 0 : sum(sinId, m=>m.valor);
 
-  return `
+  const nSinA = cId ? 0 : sinAsignar().length;
+  return `${nSinA ? `<div class="alerta al-fucsia">${svg('alerta')}<div style="flex:1"><b>${num(nSinA)} obligaciones sin asignar</b><p>Entraron por el cargue de cartera nueva y nadie las gestiona todavía (${money(sum(sinAsignar(), o=>o.saldo))}).</p></div><button class="btn btn-sm" onclick="ir('reparto')">${svg('reparto')} Asignar</button></div>` : ''}
   <div class="kpis k6">
     ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${per}', ${cId?`p=>p.casa==='${cId}'`:'()=>true'}))`})}
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}
@@ -226,14 +227,20 @@ VISTAS.reparto = function(){
     head('Asignación de asesores', `${esc(casa(SES.casa).nombre)} · cartera recibida en el reparto de ${mesNombre(per)}`);
     const filas = ases.map(u=>{ const os = vivas.filter(o=>S.asig[o.id]?.asesor===u.id); return {u, n:os.length, v:sum(os,o=>o.saldo), rec:recaudoPeriodo(per,p=>p.asesor===u.id), pr:productividad(u.id)}; });
     return `<div class="kpis k3">${kpi(0,'Obligaciones de la casa', cuenta(sum(filas,f=>f.n),'num'), `${ases.length} asesores`, {ic:'cartera'})}${kpi(1,'Saldo asignado', cuenta(sum(filas,f=>f.v)), 'capital por recuperar', {ic:'diana', c:'var(--azul)'})}${kpi(2,'Recaudo del mes', cuenta(sum(filas,f=>f.rec)), `${pct(sum(filas,f=>f.rec)/metaDe(per,SES.casa)*100)} de la meta de la casa`, {ic:'recaudo'})}</div>
-      ${card('Carga por asesor', 'Equilibrio de la cartera dentro de la casa', grafBarrasH(filas.map((f,i)=>({l:f.u.nombre, v:f.v, c:SERIES[i%3], extra:`${num(f.n)} obligaciones · recaudo ${money(f.rec)}`}))), {acc:`<button class="btn btn-sm" onclick="modalRepartoCasa()">${svg('rayo')} Repartir entre mis asesores</button><button class="btn btn-sec btn-sm" onclick="modalReasignar()">${svg('reparto')} Reasignación masiva</button>`})}`;
+      ${card('Carga por asesor', 'Equilibrio de la cartera dentro de la casa', grafBarrasH(filas.map((f,i)=>({l:f.u.nombre, v:f.v, c:SERIES[i%3], extra:`${num(f.n)} obligaciones · recaudo ${money(f.rec)}`}))), {acc:`<button class="btn btn-sec btn-sm" onclick="modalCargueAsignacion()">${svg('subir')} Cargue de asignación</button><button class="btn btn-sm" onclick="modalRepartoCasa()">${svg('rayo')} Repartir entre mis asesores</button><button class="btn btn-sec btn-sm" onclick="modalReasignar()">${svg('reparto')} Reasignación masiva</button>`})}`;
   }
   head('Reparto del mes', `Asignación de apertura de ${mesNombre(per)} a casas y asesores`,
-    `<button class="btn btn-sec btn-sm" onclick="modalReasignar()">${svg('reparto')} Reasignación masiva</button><button class="btn btn-sm" onclick="modalPropuestaReparto()">${svg('rayo')} Proponer reparto</button>`);
+    `<button class="btn btn-sec btn-sm" onclick="modalCargueAsignacion()">${svg('subir')} Cargue de asignación</button><button class="btn btn-sec btn-sm" onclick="modalReasignar()">${svg('reparto')} Reasignación masiva</button><button class="btn btn-sm" onclick="modalPropuestaReparto()">${svg('rayo')} Proponer reparto</button>`);
+  const sinA = sinAsignar();
   const filas = S.casas.map(c=>{ const os = vivas.filter(o=>S.asig[o.id]?.casa===c.id), rec = recaudoPeriodo(per,p=>p.casa===c.id), m = metaDe(per,c.id);
     return {id:c.id, casa:c.nombre, tipo:c.tipo, enfoque:c.enfoque, comision:c.comision, asesores:asesoresDe(c.id).length, n:os.length, tit:unico(os.map(o=>o.ced)).length, saldo:sum(os,o=>o.saldo), rec, meta:m, avance:m?rec/m*100:0, comisionV:Math.round(rec*c.comision/100)}; });
   const tot = sum(filas,f=>f.saldo);
-  return `<div class="kpis k4">
+  const bandejaSinA = sinA.length ? card('Cartera sin asignar', `${num(sinA.length)} obligaciones · ${money(sum(sinA, o=>o.saldo))} · entraron por el cargue de cartera nueva`, tablaX('sinAsig', [
+      {k:'numOrig', t:'No. Operación'}, {k:'nombre', t:'Cliente', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'banco', t:'Cartera'}, {k:'producto', t:'Producto'}, {k:'saldo', t:'Saldo', num:1, tipo:'money'},
+      {k:'fMora', t:'Fecha de castigo', tipo:'fecha'}, {k:'cargada', t:'Cargada', tipo:'fechahora', txt:f=>f.cargada ? fechaHora(f.cargada) : '—', val:f=>f.cargada || 0}],
+      sinA.map(o=>({numOrig:o.numOrig, ced:o.ced, nombre:tit(o.ced)?.nombre || '—', banco:o.banco, producto:o.producto, saldo:o.saldo, fMora:o.fMora, cargada:o.cargadaTs})), {alto:320, totales:['saldo']}),
+      {flush:true, acc:`<button class="btn btn-sm" onclick="modalCargueAsignacion()">${svg('subir')} Asignar con archivo</button>`}) : '';
+  return `${bandejaSinA}<div class="kpis k4">
       ${kpi(0,'Obligaciones repartidas', cuenta(sum(filas,f=>f.n),'num'), `${num(sum(filas,f=>f.tit))} titulares`, {ic:'reparto'})}
       ${kpi(1,'Saldo repartido', cuenta(tot), `${S.casas.length} casas · ${S.usuarios.filter(u=>u.rol==='asesor' && activo(u)).length} asesores`, {ic:'cartera', c:'var(--azul)'})}
       ${kpi(2,'Recaudo de casas externas', cuenta(sum(filas.filter(f=>f.tipo==='Externa'),f=>f.rec)), `${pct(sum(filas.filter(f=>f.tipo==='Externa'),f=>f.rec)/Math.max(recaudoPeriodo(per),1)*100)} del recaudo del mes`, {ic:'casa'})}
@@ -670,10 +677,10 @@ VISTAS.usuarios = function(){
   head(coord ? 'Asesores de la casa' : 'Usuarios y casas', coord ? `${esc(casa(SES.casa).nombre)} · crea, activa o desactiva a tus asesores` : 'Quién entra, con qué perfil y a qué casa pertenece',
     puede ? `<button class="btn btn-sm" onclick="modalNuevoUsuario()">${svg('mas')} ${coord?'Nuevo asesor':'Nuevo usuario'}</button>` : '');
   const tabla = card(coord ? 'Asesores' : 'Usuarios', 'Un usuario desactivado no puede entrar; su historial se conserva', tablaX('usuarios', [
-      {k:'nombre', t:'Nombre', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'usuario', t:'Usuario'}, {k:'rolN', t:'Perfil'}, {k:'casaN', t:'Casa'}, {k:'cargaN', t:'Obligaciones', num:1, tipo:'num'},
+      {k:'nombre', t:'Nombre', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'usuario', t:'Usuario'}, {k:'doc', t:'Cédula', txt:f=>f.doc || '—'}, {k:'rolN', t:'Perfil'}, {k:'casaN', t:'Casa'}, {k:'cargaN', t:'Obligaciones', num:1, tipo:'num'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.activo?'bdg-menta':'bdg-gris'}">${f.estadoN}</span>`},
-      {k:'acc', t:'', noXl:1, html:f=>f.editable ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarActivo('${f.id}')">${f.activo?'Desactivar':'Activar'}</button>` : ''}],
-    lista.map(u=>({id:u.id, nombre:u.nombre, usuario:u.usuario, rolN:ROLES[u.rol].nombre, casaN:casa(u.casa)?.nombre||'—', cargaN:Object.values(S.asig).filter(a=>a.asesor===u.id).length,
+      {k:'acc', t:'', noXl:1, html:f=>f.editable ? `<div class="fila" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalCedulaUsuario('${f.id}')">Cédula</button><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarActivo('${f.id}')">${f.activo?'Desactivar':'Activar'}</button></div>` : ''}],
+    lista.map(u=>({id:u.id, nombre:u.nombre, usuario:u.usuario, doc:u.doc || '', rolN:ROLES[u.rol].nombre, casaN:casa(u.casa)?.nombre||'—', cargaN:Object.values(S.asig).filter(a=>a.asesor===u.id).length,
       activo:activo(u), estadoN:activo(u)?'Activo':'Desactivado', editable: puedeEditarUsuario(u)}))), {flush:true});
   if(coord) return tabla;
   return `<div class="grid2">${card('Casas de cobranza', 'Comisión sobre el recaudo identificado', tablaX('casas', [{k:'nombre', t:'Casa', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'enfoque', t:'Enfoque'}, {k:'comision', t:'Comisión', num:1, txt:f=>f.comision+' %'}, {k:'participacion', t:'Participación en el reparto', num:1, txt:f=>f.participacion? f.participacion+' %':'—'}], S.casas), {flush:true})}
@@ -687,6 +694,7 @@ function modalNuevoUsuario(){
     <div class="modal-b"><div class="form-g">
       <div class="campo span2"><label>Nombre completo *</label><input class="inp" id="nuN" placeholder="Nombre y apellidos"></div>
       <div class="campo"><label>Usuario *</label><input class="inp" id="nuU" placeholder="ej.: ase.atl4"></div>
+      <div class="campo"><label>Cédula (obligatoria para asesores)</label><input class="inp" id="nuD" inputmode="numeric" placeholder="Solo números"></div>
       <div class="campo"><label>Perfil</label><select class="inp" id="nuR" ${coord?'disabled':''}>${roles.map(r=>`<option value="${r}">${ROLES[r].nombre}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Casa</label><select class="inp" id="nuC" ${coord?'disabled':''}>${S.casas.map(c=>`<option value="${c.id}" ${coord&&c.id===SES.casa?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div></div></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="crearUsuario()">${svg('check')} Crear</button></div>`);
@@ -698,15 +706,37 @@ function crearUsuario(){
   if(nombre.length < 5) return toast('err','Escribe el nombre completo');
   if(!/^[a-z0-9.]{3,20}$/.test(usuario)) return toast('err','Usuario no válido','De 3 a 20 caracteres: letras minúsculas, números o punto.');
   if(S.usuarios.some(u=>u.usuario===usuario)) return toast('err','Ese usuario ya existe');
+  const doc = ($('#nuD')?.value || '').replace(/[.\s-]/g,''), errDoc = validarDocUsuario(doc, null, rol);
+  if(errDoc) return toast('err', 'Cédula no válida', errDoc);
   if(!['asesor','coordinador','recaudo'].includes(rol) || (coord && rol!=='asesor')) return toast('err','Perfil no permitido');
   const n = Math.max(...S.usuarios.map(u=>+String(u.id).replace(/\D/g,'')||0)) + 1, id = 'U'+String(n).padStart(2,'0');
   const clave = 'Demo' + String(1000 + Math.floor(Math.random()*9000));
-  S.usuarios.push({id, usuario, clave, nombre, rol, casa:casaId, cargo: rol==='asesor' ? 'Asesor de cobranza' : rol==='coordinador' ? 'Coordinador de casa' : 'Analista de recaudo', activo:true, creadoPor:SES.id, creadoTs:ahora()});
+  S.usuarios.push({id, usuario, clave, nombre, rol, casa:casaId, ...(doc ? {doc} : {}), cargo: rol==='asesor' ? 'Asesor de cobranza' : rol==='coordinador' ? 'Coordinador de casa' : 'Analista de recaudo', activo:true, creadoPor:SES.id, creadoTs:ahora()});
   auditar(SES.id, 'Usuario creado', `${nombre} (${usuario}) · ${ROLES[rol].nombre} · ${casa(casaId).nombre}`); indexar(); guardar();
   modal(`<div class="modal-h"><div><h3>Usuario creado</h3><p>${esc(nombre)} · ${ROLES[rol].nombre} · ${esc(casa(casaId).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal();render()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><p>Entrega estos datos al usuario. La clave no se vuelve a mostrar.</p><div class="dl" style="margin-top:10px"><div class="dt"><div class="dt-l">Usuario</div><div class="dt-v">${esc(usuario)}</div></div><div class="dt"><div class="dt-l">Clave de demostración</div><div class="dt-v">${clave}</div></div></div>
       <p class="mini" style="margin-top:8px">En la versión real, el usuario cambia la clave en su primer ingreso.</p></div>
     <div class="modal-f"><button class="btn" onclick="cerrarModal();render()">Listo</button></div>`);
+}
+/** Cédula de un usuario: obligatoria para asesores (el cargue de asignación los identifica por ella) y única. */
+function validarDocUsuario(doc, id, rol){
+  if(!doc) return rol === 'asesor' ? 'La cédula es obligatoria para los asesores: el cargue de asignación los identifica por ella.' : '';
+  if(!/^\d{5,12}$/.test(doc)) return 'Escribe de 5 a 12 dígitos, sin puntos.';
+  const otro = S.usuarios.find(u=>u.id !== id && String(u.doc || '') === doc); if(otro) return `Esa cédula ya la tiene ${otro.nombre}.`;
+  return '';
+}
+function modalCedulaUsuario(id){
+  const u = usr(id); if(!u?.id || !puedeEditarUsuario(u)) return toast('err','Sin permiso');
+  modal(`<div class="modal-h"><div><h3>Cédula de ${esc(u.nombre)}</h3><p>${ROLES[u.rol].nombre} · ${esc(casa(u.casa).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="campo"><label>Cédula${u.rol==='asesor' ? ' *' : ''}</label><input class="inp" id="cdU" inputmode="numeric" value="${esc(u.doc || '')}" placeholder="Solo números"></div>
+      <p class="mini" style="margin-top:8px">El cargue de asignación identifica al asesor por su cédula.</p></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCedulaUsuario('${id}')">${svg('check')} Guardar</button></div>`);
+}
+function guardarCedulaUsuario(id){
+  const u = S.usuarios.find(x=>x.id === id); if(!u || !puedeEditarUsuario(u)) return toast('err','Sin permiso');
+  const doc = ($('#cdU').value || '').replace(/[.\s-]/g,''), e = validarDocUsuario(doc, id, u.rol); if(e) return toast('err','Cédula no válida', e);
+  const antes = u.doc || ''; if(doc) u.doc = doc; else delete u.doc;
+  auditar(SES.id, 'Cédula de usuario', `${u.nombre}: ${antes || '(vacía)'} → ${doc || '(vacía)'}`); indexar(); guardar(); cerrarModal(); render(); toast('ok','Cédula guardada');
 }
 function cambiarActivo(id){
   const u = usr(id); if(!u || !puedeEditarUsuario(u)) return toast('err','Sin permiso');

@@ -38,7 +38,8 @@ const esEfectivo = g => !!TIP[g.tip]?.ef;
 /** Promesas incumplidas del titular: promesa con fecha vencida y sin pago entre la promesa y la fecha. */
 function promesasIncumplidas(ced){
   const obs = IX.obsDe[ced] || [];
-  return obs.reduce((n,o)=>n + gestionesDe(o.id).filter(g=>g.tip==='PRO' && g.agenda && g.agenda < iso(HOY) &&
+  /* incumplida solo cuando pasan los 2 días hábiles de gracia después de la fecha prometida (Mario 2026-10-22) */
+  return obs.reduce((n,o)=>n + gestionesDe(o.id).filter(g=>g.tip==='PRO' && g.agenda && sumarHabiles(g.agenda, 2) < iso(HOY) &&
     !(IX.pagDe[o.id]||[]).some(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2))).length, 0);
 }
 
@@ -306,7 +307,7 @@ function promesasDe(ced){
        el recaudo; si es el único pago de la ventana, la promesa queda "pendiente de confirmación" (porconfirmar). */
     const enVentana = (IX.pagDe[o.id]||[]).filter(p=>p.fecha >= iso(g.ts) && p.fecha <= sumarHabiles(g.agenda, 2));
     const pagos = enVentana.filter(p=>p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO'), pagado = sum(pagos, p=>p.valor);
-    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : enVentana.length ? 'porconfirmar' : g.agenda < hoy ? 'incumplida' : 'vigente';
+    const estado = pagos.length ? (g.valor && pagado < g.valor ? 'parcial' : 'cumplida') : enVentana.length ? 'porconfirmar' : sumarHabiles(g.agenda, 2) < hoy ? 'incumplida' : 'vigente';   // vigente hasta que pasan los 2 días hábiles de gracia
     return {g, ob:o.id, fecha:g.agenda, prometido:g.valor||0, pagado, estado, pagos};
   })).sort((a,b)=>b.g.ts-a.g.ts);
 }

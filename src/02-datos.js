@@ -78,13 +78,13 @@ let S = null;
    llenar el almacenamiento del navegador (con ellos pasaba de 3,8 a 4,5 millones de caracteres, cerca del límite). */
 const B1_OB = new Set(['pagBase','centBase','judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
-function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this)){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
+function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this) && !this.deCargue){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
 const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
 function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); revisarVigencias(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -489,6 +489,15 @@ const NOTAS_SIN_CONTACTO = {
   BUZ:['Entra a buzón de voz; se deja mensaje.'],
   LOC:['Se ubica un número nuevo para volver a llamar.'],
   _:['Gestión sin contacto.']};
+/* CÉDULA DE LOS ASESORES (Mario 2026-10-22: el cargue de asignación los identifica por cédula). Los de prueba reciben
+   una cédula ficticia, la misma siempre para el mismo usuario. */
+function completarDocUsuariosDemo(){
+  if(S.demoDocUsuarios) return 0;
+  let n = 0;
+  for(const u of S.usuarios){ if(u.rol !== 'asesor' || u.doc) continue; const g = mulberry32(semilla('doc:' + u.id)); u.doc = String(1000000000 + Math.floor(g() * 99999999)); n++; }
+  S.demoDocUsuarios = true; if(n) guardar();
+  return n;
+}
 function completarNotasDemo(){
   if(S.demoNotas) return 0;
   let n = 0;

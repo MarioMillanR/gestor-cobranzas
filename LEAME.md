@@ -60,6 +60,40 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Cargues de cartera nueva y de asignación, cédula del asesor y promesas con gracia** (aprobado por
+  Mario).
+  - **Promesas:** quedan incumplidas solo cuando pasan los 2 días hábiles de gracia después de la fecha prometida.
+    Antes era desde el día siguiente. Se ajustaron también los textos de ayuda.
+  - **Cédula del asesor** en Usuarios: columna, botón "Cédula" para editarla y campo al crear un usuario.
+    - Es obligatoria para asesores, de 5 a 12 dígitos y no se repite.
+    - Los asesores de prueba recibieron una cédula ficticia (`completarDocUsuariosDemo`).
+  - **Cargue de cartera nueva** (Cartera → Base maestra, dirección):
+    - Recibe el mismo archivo del cliente en CSV o Excel, y trae plantilla descargable.
+    - Obligatorias: No. Operación, documento, nombre, cartera, producto, saldo de capital y fecha de castigo.
+    - Una obligación que ya existe se rechaza (decisión de Mario). También se rechazan los repetidos en el archivo,
+      los datos inválidos y las fechas imposibles o futuras.
+    - Antes de aplicar muestra un reporte. Al aplicar:
+      - crea los clientes y las obligaciones, o suma obligaciones a un cliente que ya existía;
+      - crea un portafolio nuevo por banco;
+      - las deja sin asignar.
+    - Lo que llega por cargue se guarda tal cual: no se regenera ni se le inventan datos de pagaré, centrales o
+      proceso judicial.
+  - **Cargue de asignación** (Reparto, dirección y coordinador):
+    - Columnas: No. Operación (o solo la cédula del cliente), casa, cédula del asesor y motivo.
+    - Si viene la casa sin asesor, la obligación va al asesor con menos carga de esa casa.
+    - El coordinador solo asigna dentro de su casa.
+    - Muestra un reporte antes de aplicar, y el historial guarda el motivo y el origen.
+  - **Cartera sin asignar:** alerta en el tablero de dirección y bandeja en Reparto, con el botón "Asignar con
+    archivo".
+  - **Pruebas:**
+    - Cartera nueva: un archivo con 3 filas buenas y 4 con error (ya existe, saldo en cero, repetida y fecha
+      imposible). Creó 3 obligaciones y rechazó las 4.
+    - Al recargar, lo cargado se conserva igual.
+    - Asignación: por casa (asignó por carga), por cédula del asesor y 3 errores esperados. El coordinador quedó
+      limitado a su casa.
+    - Base maestra de ida y vuelta: 2.323 de 2.323, 0 cambios, 0 errores.
+    - Clics sin errores: dirección 246, coordinador 179 y asesor 66.
+
 - **2026-10-22** · **Propuesta de cargues de cartera y de asignación** en
   `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md`.
   - Está por aprobar.

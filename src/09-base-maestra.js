@@ -588,14 +588,17 @@ function descartarCargue(){ R.cargue = null; R.cargueConf = false; render(); }
 function vistaBaseMaestra(){
   const cg = R.cargue, hist = S.cargues || [];
   const subir = `<input class="inp" type="file" accept=".xlsx,.csv" onchange="leerCargue(this)" aria-label="Archivo de novedades">`;
-  return `<div class="grid2">
+  return `<div class="grid3">
     ${card('Descargar la base maestra', 'Con la estructura del cliente', `<p class="mini" style="margin-bottom:12px">Las ${COLS_BASE.length} columnas de datos del cliente, en su orden y con sus encabezados, una fila por obligación (${num(S.obligaciones.length)}), con sus convenciones: "Si"/"No", "-" para vacío. Al final, la casa asignada a hoy (el cliente trae una columna por cada fecha de corte; el aplicativo aún no guarda esa foto).</p>
       <button class="btn" onclick="descargarBaseMaestra()">${svg('descargar')} Descargar base maestra</button>`)}
+    ${card('Cargar cartera nueva', 'Crea obligaciones y clientes que no existen', `<p class="mini" style="margin-bottom:12px">El mismo archivo del cliente, en CSV o Excel. Obligatorias: No. Operación, documento, nombre, cartera, producto, saldo de capital y fecha de castigo. Una obligación que ya existe se rechaza (sus cambios van por novedades). Las nuevas quedan sin asignar.</p>
+      <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn btn-sec btn-sm" onclick="descargarPlantillaCartera()">${svg('descargar')} Plantilla</button><input class="inp" type="file" accept=".xlsx,.csv" onchange="leerCargueCartera(this)" aria-label="Archivo de cartera nueva" style="max-width:320px"></div>`)}
     ${card('Cargar novedades', 'Un archivo con la misma estructura', `<p class="mini" style="margin-bottom:12px">Puede traer solo las filas y columnas que cambian; se cruza por No. Operación. Antes de aplicar se muestra el reporte de diferencias. Se aplican contacto, cesión y centrales, pagaré y proceso judicial; saldos, pagos y estados solo se informan. Una celda vacía no borra nada.</p>
       ${subir}`)}
   </div>
   ${cg?.aplicado ? `<div class="alerta al-azul">${svg('check')}<div><b>Novedades aplicadas: ${num(cg.aplicado.aplicados)} cambios en ${num(cg.aplicado.obs)} registros</b><p>Archivo ${esc(cg.aplicado.archivo)}. Cada cambio queda en el historial de su obligación o titular, a tu nombre.</p></div></div>` : ''}
-  ${cg && !cg.aplicado ? reporteCargue(cg) : ''}
+  ${cg?.aplicadoCartera ? `<div class="alerta al-menta">${svg('check')}<div style="flex:1"><b>Cartera nueva cargada: ${num(cg.aplicadoCartera.n)} obligaciones (${money(cg.aplicadoCartera.saldo)}) y ${num(cg.aplicadoCartera.tit)} ${cg.aplicadoCartera.tit === 1 ? 'cliente nuevo' : 'clientes nuevos'}</b><p>Archivo ${esc(cg.aplicadoCartera.archivo)}. Quedan sin asignar: asígnalas con el cargue de asignación o con el reparto.</p></div><button class="btn btn-sm" onclick="ir('reparto')">${svg('reparto')} Ir a asignar</button></div>` : ''}
+  ${cg && cg.tipo === 'cartera' ? reporteCartera(cg) : cg && !cg.aplicado && !cg.aplicadoCartera ? reporteCargue(cg) : ''}
   ${hist.length ? card('Cargues aplicados', 'Los 10 más recientes', tablaX('carguesHist', [
       {k:'id', t:'Cargue'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'usuario', t:'Usuario'}, {k:'archivo', t:'Archivo'},
       {k:'leidas', t:'Filas leídas', num:1, tipo:'num'}, {k:'aplicados', t:'Cambios aplicados', num:1, tipo:'num'}, {k:'info', t:'Diferencias informativas', num:1, tipo:'num'}, {k:'errores', t:'Errores', num:1, tipo:'num'}, {k:'noEnc', t:'No encontradas', num:1, tipo:'num'}],
@@ -628,3 +631,224 @@ function reporteCargue(cg){
         <button class="btn btn-sec" onclick="descartarCargue()">${svg('x')} Descartar</button>
       </div>`, {flush:false})}`;
 }
+
+/* ================================================================ CARGUE DE CARTERA NUEVA (Mario 2026-10-22)
+   Mismo archivo del cliente (CSV o Excel). Crea los titulares y las obligaciones que no existen; una obligación que ya
+   existe se rechaza (decisión de Mario: sus cambios van por el cargue de novedades). Las nuevas quedan sin asignar,
+   para el cargue de asignación o el reparto. Los datos que en la demo se generan en cada arranque (bloque 1) aquí
+   vienen del archivo y se guardan: la obligación y el titular llevan deCargue. */
+const OBLIG_CARTERA = [['No. Operación','numOrig'], ['','ced'], ['Nombre Cliente','nombre'], ['Cartera','banco'], ['Tipo Producto','producto'], ['Saldo Capital','capital'], ['Fecha Castigo','fMora']];
+function analizarCartera(filas){
+  const iCab = filas.findIndex(f=>f.c.some(x=>String(x ?? '').trim() !== ''));
+  if(iCab < 0) return {err:'El archivo está vacío.'};
+  const {map, ignoradas} = mapearEncabezados(filas[iCab].c);
+  const jDe = h => map.find(m=>m.col.h === h)?.j;
+  const faltan = OBLIG_CARTERA.filter(([h])=>jDe(h) === undefined).map(([h])=>h || 'Documento');
+  if(faltan.length) return {err:`Faltan columnas obligatorias: ${faltan.join(', ')}.`, ignoradas};
+  const existe = new Set(S.obligaciones.map(o=>normTxt(o.numOrig)));
+  const tipoDe = h => COLS_BASE.find(c=>c.h === h)?.tipo || 'txt';
+  const nuevas = [], errores = [], vistos = new Map(); let leidas = 0;
+  for(const f of filas.slice(iCab + 1)){
+    if(!f.c.some(x=>String(x ?? '').trim() !== '')) continue;
+    leidas++;
+    const malos = [], val = (h, tipo) => { const j = jDe(h); if(j === undefined) return ''; const v = valorCelda(f.c[j], tipo || tipoDe(h)); if(v && v.err){ malos.push(`${hLimpio(h) || 'Documento'}: ${v.err}`); return ''; } return v; };
+    const txt = h => String(val(h, 'txt') || '').trim();
+    const r = {fila:f.n, numOrig:txt('No. Operación'), ced:txt('').replace(/[.\s-]/g,''), nombre:txt('Nombre Cliente').replace(/\s+/g,' '), banco:txt('Cartera'), producto:txt('Tipo Producto'),
+      capital:val('Saldo Capital'), fMora:val('Fecha Castigo'), tipoDoc:(txt('Tipo Documento') || 'CC').toUpperCase(), dueno:txt('Dueño Cartera'), lote:txt('Compra'),
+      desembolso:val('Valor Desembolso'), intCte:val('Intereses Corrientes'), intMora:val('Intereses de Mora'), seguros:val('Seguros'), otros:val('Otros Conceptos'), valorCompra:val('Valor Compra'),
+      fDesembolso:val('Fecha Desembolso'), fUltPagoBanco:val('Fecha Ultimo Pago'), numTarjeta:txt('No. Tarjeta'), ciudad:txt('Ciudad'), depto:txt('Departamento'), genero:txt('Genero'), fNac:val('Fecha De Nacimiento'),
+      pagaduria:txt('Pagaduria'), sector:txt('Sector'), subsector:txt('Subsector'),
+      dirs:[['Direccion Residencia','Residencia'], ['Direccion Residencia 2','Residencia'], ['Direccion Microempresa','Microempresa']].map(([h, tipo])=>({v:txt(h), tipo})).filter(x=>x.v),
+      cels:Array.from({length:SLOTS.cel}, (_, i)=>txt(`Celular ${i+1}`).replace(/\D/g,'')).filter(Boolean),
+      fijos:Array.from({length:SLOTS.fij}, (_, i)=>txt(`Telefono ${i+1}`).replace(/\D/g,'')).filter(Boolean),
+      emails:Array.from({length:SLOTS.email}, (_, i)=>txt(`Email ${i+1}`)).filter(Boolean)};
+    const err = m => errores.push({fila:f.n, op:r.numOrig || '—', ced:r.ced || '—', nombre:r.nombre || '—', motivo:m});
+    if(!r.numOrig){ err('La fila no trae No. Operación.'); continue; }
+    if(existe.has(normTxt(r.numOrig))){ err('La obligación ya existe en el aplicativo: sus cambios van por el cargue de novedades.'); continue; }
+    if(vistos.has(normTxt(r.numOrig))){ err(`El No. Operación ya viene en la fila ${vistos.get(normTxt(r.numOrig))}.`); continue; }
+    if(malos.length){ err(malos.join(' · ')); continue; }
+    if(!/^[0-9A-Za-z]{4,15}$/.test(r.ced)){ err('El documento del cliente falta o no es válido.'); continue; }
+    if(r.nombre.length < 3){ err('Falta el nombre del cliente.'); continue; }
+    if(!r.banco || !r.producto){ err('Faltan la cartera (banco) o el tipo de producto.'); continue; }
+    if(!(r.capital > 0)){ err('El saldo de capital falta o no es mayor que cero.'); continue; }
+    if(!r.fMora || r.fMora > iso(HOY)){ err('La fecha de castigo falta o es posterior a hoy.'); continue; }
+    const tPrev = tit(r.ced) || nuevas.find(x=>x.ced === r.ced);
+    if(tPrev && normTxt(tPrev.nombre) !== normTxt(r.nombre)) r.aviso = `El documento ya existe con el nombre "${tPrev.nombre}": se usa ese titular.`;
+    r.titExiste = !!tit(r.ced);
+    vistos.set(normTxt(r.numOrig), f.n); nuevas.push(r);
+  }
+  return {leidas, nuevas, errores, ignoradas, saldo:sum(nuevas, r=>r.capital), titNuevos:unico(nuevas.filter(r=>!r.titExiste).map(r=>r.ced)).length};
+}
+async function leerCargueCartera(inp){
+  const f = inp.files?.[0]; inp.value = ''; if(!f) return;
+  if(!puedeBaseMaestra()) return toast('err','Sin permiso','Solo la dirección carga cartera.');
+  if(f.size > 30*1024*1024) return toast('err','Archivo muy grande','Máximo 30 MB.');
+  try{
+    const buf = await f.arrayBuffer(); let filas;
+    if(/\.(csv|txt)$/i.test(f.name)){ let txt; try{ txt = new TextDecoder('utf-8', {fatal:true}).decode(buf); }catch(e){ txt = new TextDecoder('windows-1252').decode(buf); } filas = leerCsv(txt); }
+    else if(/\.xlsx$/i.test(f.name)) filas = await leerXlsx(buf);
+    else return toast('err','Formato no admitido','Usa el Excel (.xlsx) o un CSV separado por punto y coma.');
+    const r = analizarCartera(filas);
+    if(r.err){ R.cargue = null; render(); return toast('err','No se pudo leer el archivo', r.err); }
+    R.cargue = {tipo:'cartera', archivo:f.name, filas, ...r}; R.cargueConf = false; delete TX.cartNuevas; delete TX.cartErr; render();
+  }catch(e){ toast('err','No se pudo leer el archivo', e?.message || String(e)); }
+}
+function reporteCartera(cg){
+  const kp = `<div class="kpis k4">${kpi(0,'Filas leídas', cuenta(cg.leidas,'num'), esc(cg.archivo), {ic:'documento'})}${kpi(1,'Obligaciones nuevas', cuenta(cg.nuevas.length,'num'), money(cg.saldo), {ic:'cartera', c:'var(--menta)'})}
+    ${kpi(2,'Titulares nuevos', cuenta(cg.titNuevos,'num'), `${num(unico(cg.nuevas.filter(r=>r.titExiste).map(r=>r.ced)).length)} ya existían (suman obligaciones)`, {ic:'persona', c:'var(--azul)'})}${kpi(3,'Filas con error', cuenta(cg.errores.length,'num'), 'no se cargan', {ic:'alerta', c:'var(--fucsia)'})}</div>`;
+  const avisos = cg.nuevas.filter(r=>r.aviso);
+  return `${card('Reporte del cargue de cartera nueva', 'Revisa antes de aplicar: nada cambia hasta que confirmes', `${kp}
+      ${cg.ignoradas?.length ? `<div class="alerta al-azul">${svg('info')}<div><b>${num(cg.ignoradas.length)} columnas no se reconocen y se ignoran</b><p>${esc(cg.ignoradas.slice(0,12).join(', '))}</p></div></div>` : ''}
+      ${avisos.length ? `<div class="alerta al-azul">${svg('info')}<div><b>${num(avisos.length)} filas con un aviso</b><p>${esc(avisos.slice(0,3).map(r=>`Fila ${r.fila}: ${r.aviso}`).join(' · '))}</p></div></div>` : ''}
+      <div class="alerta al-azul">${svg('info')}<div><b>Las obligaciones nuevas quedan sin asignar</b><p>Asígnalas con el cargue de asignación o con el reparto (Cartera → Reparto a casas). Los datos de pagaré, centrales y proceso judicial se cargan después por novedades.</p></div></div>
+      ${cg.nuevas.length ? `<label class="tx-chk" style="display:flex;margin:12px 0"><input type="checkbox" ${R.cargueConf?'checked':''} onchange="R.cargueConf=this.checked;render()"> Revisé el reporte: crear ${num(cg.nuevas.length)} obligaciones nuevas</label>
+        <div class="fila" style="gap:8px"><button class="btn" onclick="aplicarCartera()" ${R.cargueConf?'':'disabled'}>${svg('check')} Crear la cartera nueva</button><button class="btn btn-sec" onclick="descartarCargue()">Descartar</button></div>`
+        : `<div class="fila" style="gap:8px;margin-top:12px"><button class="btn btn-sec" onclick="descartarCargue()">Descartar</button></div>`}`)}
+    ${cg.errores.length ? card('Filas con error', 'No se cargan; corrígelas en el archivo y vuelve a cargarlas', tablaX('cartErr', [{k:'fila', t:'Fila', num:1, tipo:'num'}, {k:'op', t:'No. Operación'}, {k:'ced', t:'Documento'}, {k:'nombre', t:'Cliente'}, {k:'motivo', t:'Problema'}], cg.errores, {alto:360}), {flush:true}) : ''}
+    ${cg.nuevas.length ? card('Obligaciones que se crean', 'Vista previa', tablaX('cartNuevas', [{k:'fila', t:'Fila', num:1, tipo:'num'}, {k:'numOrig', t:'No. Operación'}, {k:'ced', t:'Documento'}, {k:'nombre', t:'Cliente'},
+        {k:'banco', t:'Cartera'}, {k:'producto', t:'Producto'}, {k:'capital', t:'Saldo capital', num:1, tipo:'money'}, {k:'fMora', t:'Fecha de castigo', tipo:'fecha'}, {k:'titN', t:'Titular', txt:f=>f.titExiste ? 'Ya existe' : 'Nuevo'}],
+        cg.nuevas, {alto:420, totales:['capital']}), {flush:true}) : ''}`;
+}
+function aplicarCartera(){
+  const cg = R.cargue; if(!cg || cg.tipo !== 'cartera') return;
+  if(!puedeBaseMaestra()) return toast('err','Sin permiso');
+  const r = analizarCartera(cg.filas); if(r.err) return toast('err','No se pudo aplicar', r.err);   // se recalcula: el estado pudo cambiar
+  if(!r.nuevas.length) return toast('err','No hay obligaciones nuevas para crear');
+  let nOb = Math.max(0, ...S.obligaciones.map(o=>+String(o.id).replace(/\D/g,'') || 0)), nP = Math.max(0, ...S.portafolios.map(p=>+String(p.id).replace(/\D/g,'') || 0));
+  const portDe = {}, hoy = iso(HOY), titCreados = new Set();
+  for(const banco of unico(r.nuevas.map(x=>x.banco))){   // un portafolio nuevo por cartera (banco) en cada cargue
+    const l = r.nuevas.filter(x=>x.banco === banco), cap = sum(l, x=>x.capital), precio = sum(l, x=>x.valorCompra || 0);
+    const p = {id:'P'+String(++nP).padStart(2,'0'), banco, compra:hoy, precioPct: cap ? Math.round(precio/cap*1000)/10 : 0, n:l.length, capital:cap, precio, recaudoAntes:0, deCargue:true};
+    S.portafolios.push(p); portDe[banco] = p.id;
+  }
+  for(const x of r.nuevas){
+    if(!tit(x.ced) && !titCreados.has(x.ced)){
+      const tels = unico([...x.cels, ...x.fijos]), telInfo = Object.fromEntries([...x.cels.map(v=>[v, {tipo:'Celular'}]), ...x.fijos.map(v=>[v, {tipo:'Fijo'}])]);
+      const [d1, ...dRest] = x.dirs, [e1, ...eRest] = x.emails;
+      S.titulares.push({ced:x.ced, nombre:x.nombre, ciudad:x.ciudad || '', tels, telInfo, email:e1 || '', direccion:d1?.v || '', direccionTipo:d1?.tipo || null, terceros:[],
+        emailsAdic:eRest.map(v=>({v, tipo:'Personal', desde:hoy, u:SES.id})), direccionesAdic:dRest.map(d=>({v:d.v, tipo:d.tipo, desde:hoy, u:SES.id})),
+        tipoDoc:x.tipoDoc, genero:x.genero || '', fNac:x.fNac || '', depto:x.depto || '', deCargue:true});
+      titCreados.add(x.ced); indexar();
+    }
+    S.obligaciones.push({id:'OB'+String(++nOb).padStart(5,'0'), port:portDe[x.banco], ced:x.ced, banco:x.banco, producto:x.producto, numOrig:x.numOrig, capital:x.capital, pagadoAntes:0,
+      fMora:x.fMora, saldo:x.capital, condonado:0, estado:'ACTIVA', mnp:null, saldoADA:x.capital, dueno:x.dueno || CONFIG.empresa, lote:x.lote || `${x.banco} ${hoy}`,
+      valorCompra:x.valorCompra || 0, desembolso:x.desembolso || 0, fDesembolso:x.fDesembolso || '', fUltPagoBanco:x.fUltPagoBanco || '', intCte:x.intCte || 0, intMora:x.intMora || 0,
+      seguros:x.seguros || 0, otros:x.otros || 0, numTarjeta:x.numTarjeta || '', ...(x.pagaduria ? {pagaduria:x.pagaduria, sector:x.sector, subsector:x.subsector} : {}),
+      judBase:null, centBase:null, pagBase:null, deCargue:true, cargadaTs:ahora()});
+  }
+  const id = 'CG'+String((S.cargues?.length || 0) + 1).padStart(4,'0');
+  (S.cargues ||= []).unshift({id, ts:ahora(), u:SES.id, archivo:cg.archivo, tipo:'Cartera nueva', leidas:r.leidas, aplicados:r.nuevas.length, info:0, errores:r.errores.length, noEnc:0});
+  S.cargues = S.cargues.slice(0, 10);
+  auditar(SES.id, 'Cargue de cartera nueva', `${cg.archivo}: ${num(r.nuevas.length)} obligaciones (${money(r.saldo)}), ${num(titCreados.size)} titulares nuevos, ${num(r.errores.length)} filas con error`);
+  indexar(); guardar(); R.cargueConf = false;
+  R.cargue = {aplicadoCartera:{archivo:cg.archivo, n:r.nuevas.length, saldo:r.saldo, tit:titCreados.size, err:r.errores.length}};
+  render(); toast('ok','Cartera cargada', `${num(r.nuevas.length)} obligaciones nuevas quedan sin asignar`);
+}
+function descargarPlantillaCartera(){
+  const cols = COLS_BASE.filter(c=>c.cat !== 'nocub').map(c=>({t:encabezadoBase(c), tipo:c.tipo || 'txt'}));
+  descargar('plantilla_cartera_nueva.xlsx', libroExcel([{nombre:'Cartera', cols, filas:[]}]), XL_TIPO);
+}
+
+/* ================================================================ CARGUE DE ASIGNACIÓN (Mario 2026-10-22)
+   Archivo con No. Operación (o solo la cédula del cliente: todas sus obligaciones vivas), casa, cédula del asesor y
+   motivo. El asesor se identifica por su cédula (decisión de Mario). La dirección asigna a cualquier casa; el
+   coordinador solo dentro de su casa y a sus asesores. Si viene la casa sin asesor, se asigna al asesor activo de esa
+   casa con menos obligaciones (como el reparto). Nada cambia hasta confirmar; todo queda en el historial. */
+const COLS_ASIG = ['No. Operación', 'Cédula del cliente', 'Casa', 'Cédula del asesor', 'Motivo'];
+const ALIAS_ASIG = {'no. operacion':0, 'no operacion':0, 'numero de operacion':0, 'operacion':0, 'obligacion':0, 'cedula del cliente':1, 'cedula cliente':1, 'documento del cliente':1, 'documento':1, 'cedula':1,
+  'casa':2, 'casa de cobro':2, 'casa de cobranza':2, 'cedula del asesor':3, 'cedula asesor':3, 'documento del asesor':3, 'motivo':4};
+const puedeAsignarArchivo = () => ['direccion','coordinador'].includes(SES.rol);
+const obVivaAsig = o => o.estado !== 'PAGADA' && o.estado !== 'DEVUELTA';
+function analizarAsignacion(filas){
+  const iCab = filas.findIndex(f=>f.c.some(x=>String(x ?? '').trim() !== ''));
+  if(iCab < 0) return {err:'El archivo está vacío.'};
+  const col = {}; filas[iCab].c.forEach((h, j)=>{ const k = ALIAS_ASIG[normTxt(String(h ?? '')).replace(/\s+/g,' ').trim()]; if(k !== undefined && col[k] === undefined) col[k] = j; });
+  if(col[0] === undefined && col[1] === undefined) return {err:'Falta la columna "No. Operación" o "Cédula del cliente".'};
+  if(col[2] === undefined && col[3] === undefined) return {err:'Falta la columna "Casa" o "Cédula del asesor".'};
+  const coord = SES.rol === 'coordinador';
+  const porOp = new Map(S.obligaciones.map(o=>[normTxt(o.numOrig), o])), casaDe = v => { const n = normTxt(v); return S.casas.find(c=>normTxt(c.id) === n || normTxt(c.nombre) === n); };
+  const carga = {}; S.usuarios.filter(u=>u.rol==='asesor').forEach(u=>carga[u.id] = 0); Object.values(S.asig).forEach(a=>{ if(carga[a.asesor] != null) carga[a.asesor]++; });
+  const filasR = [], errores = [], visto = new Map(); let leidas = 0;
+  const celda = (f, k) => col[k] === undefined ? '' : String(valorCelda(f.c[col[k]], 'txt') || '').trim();
+  for(const f of filas.slice(iCab + 1)){
+    if(!f.c.some(x=>String(x ?? '').trim() !== '')) continue;
+    leidas++;
+    const op = celda(f, 0), cedC = celda(f, 1).replace(/[.\s-]/g,''), casaTxt = celda(f, 2), docA = celda(f, 3).replace(/[.\s-]/g,''), motivo = celda(f, 4) || 'Cargue de asignación';
+    const err = m => errores.push({fila:f.n, op:op || '—', ced:cedC || '—', motivo:m});
+    let obs;
+    if(op){ const o = porOp.get(normTxt(op)); if(!o){ err('No existe una obligación con ese No. Operación.'); continue; } if(cedC && o.ced !== cedC){ err('La cédula del cliente no coincide con la de la obligación.'); continue; } obs = [o]; }
+    else { obs = (IX.obsDe[cedC] || []).filter(obVivaAsig); if(!obs.length){ err('El cliente no existe o no tiene obligaciones vivas.'); continue; } }
+    let c = casaTxt ? casaDe(casaTxt) : null;
+    if(casaTxt && !c){ err(`La casa "${casaTxt}" no existe.`); continue; }
+    let ase = null;
+    if(docA){ ase = S.usuarios.find(u=>u.rol==='asesor' && String(u.doc || '') === docA);
+      if(!ase){ err('No hay un asesor con esa cédula (regístrala en Usuarios).'); continue; }
+      if(!activo(ase)){ err(`${ase.nombre} está desactivado.`); continue; }
+      if(c && ase.casa !== c.id){ err(`${ase.nombre} es de ${casa(ase.casa).nombre}, no de ${c.nombre}.`); continue; }
+      c = c || casa(ase.casa); }
+    if(coord){
+      if(c && c.id !== SES.casa){ err('Solo puedes asignar dentro de tu casa.'); continue; }
+      c = casa(SES.casa);
+      const ajena = obs.find(o=>asigDe(o.id)?.casa !== SES.casa); if(ajena){ err(`La obligación ${ajena.numOrig} no está asignada a tu casa.`); continue; }
+    }
+    if(!ase){ const ases = asesoresDe(c.id); if(!ases.length){ err(`${c.nombre} no tiene asesores activos.`); continue; } ase = ases.reduce((m, u)=>carga[u.id] < carga[m.id] ? u : m, ases[0]); }
+    const rep = obs.find(o=>visto.has(o.id)); if(rep){ err(`La obligación ${rep.numOrig} ya viene en la fila ${visto.get(rep.id)}.`); continue; }
+    for(const o of obs){ visto.set(o.id, f.n); const act = asigDe(o.id);
+      const estado = !act ? 'Nueva asignación' : act.asesor === ase.id ? 'Se queda igual' : 'Cambia';
+      if(estado !== 'Se queda igual'){ if(act && carga[act.asesor] != null) carga[act.asesor]--; carga[ase.id]++; }
+      filasR.push({fila:f.n, ob:o.id, numOrig:o.numOrig, ced:o.ced, nombre:tit(o.ced)?.nombre || '—', saldo:o.saldo, deCasa:act ? casa(act.casa).nombre : 'Sin asignar', deAsesor:act ? usr(act.asesor).nombre : '—',
+        aCasa:c.id, aCasaN:c.nombre, aAsesor:ase.id, aAsesorN:ase.nombre, auto:!docA, estado, motivo}); }
+  }
+  return {leidas, filas:filasR, errores, cambian:filasR.filter(x=>x.estado !== 'Se queda igual').length};
+}
+function modalCargueAsignacion(){
+  if(!puedeAsignarArchivo()) return toast('err','Sin permiso');
+  R.cargueAsig = null; delete TX.asigPrev; delete TX.asigErr; pintarCargueAsignacion();
+}
+function pintarCargueAsignacion(){
+  const cg = R.cargueAsig, coord = SES.rol === 'coordinador';
+  const cuerpo = !cg ? `<p class="mini" style="margin-bottom:10px">Columnas: <b>${COLS_ASIG.join(' · ')}</b>. Con solo la cédula del cliente se asignan todas sus obligaciones vivas. El asesor se identifica por su cédula; si viene la casa sin asesor, se asigna al asesor de esa casa con menos obligaciones.${coord ? ' Solo puedes asignar obligaciones de tu casa a tus asesores.' : ''}</p>
+      <div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn btn-sec btn-sm" onclick="descargarPlantillaAsignacion()">${svg('descargar')} Plantilla</button>
+      <input class="inp" type="file" accept=".xlsx,.csv" onchange="leerCargueAsignacion(this)" aria-label="Archivo de asignación" style="max-width:360px"></div>`
+    : `<div class="kpis k4">${kpi(0,'Filas leídas', cuenta(cg.leidas,'num'), esc(cg.archivo), {ic:'documento'})}${kpi(1,'Obligaciones que cambian', cuenta(cg.cambian,'num'), money(sum(cg.filas.filter(x=>x.estado!=='Se queda igual'), x=>x.saldo)), {ic:'reparto', c:'var(--menta)'})}
+        ${kpi(2,'Se quedan igual', cuenta(cg.filas.length - cg.cambian,'num'), '', {ic:'check', c:'var(--azul)'})}${kpi(3,'Filas con error', cuenta(cg.errores.length,'num'), 'no se aplican', {ic:'alerta', c:'var(--fucsia)'})}</div>
+      ${cg.errores.length ? `<div class="ante" style="margin:12px 0 6px">Filas con error</div>${tablaX('asigErr', [{k:'fila', t:'Fila', num:1, tipo:'num'}, {k:'op', t:'No. Operación'}, {k:'ced', t:'Cédula del cliente'}, {k:'motivo', t:'Problema'}], cg.errores, {alto:220, sinFull:1})}` : ''}
+      ${cg.filas.length ? `<div class="ante" style="margin:12px 0 6px">Cómo queda la asignación</div>${tablaX('asigPrev', [{k:'fila', t:'Fila', num:1, tipo:'num'}, {k:'numOrig', t:'No. Operación'}, {k:'nombre', t:'Cliente'}, {k:'saldo', t:'Saldo', num:1, tipo:'money'},
+          {k:'deCasa', t:'Casa actual'}, {k:'deAsesor', t:'Asesor actual'}, {k:'aCasaN', t:'Casa nueva'}, {k:'aAsesorN', t:'Asesor nuevo', txt:x=>x.aAsesorN + (x.auto ? ' (por carga)' : '')}, {k:'estado', t:'Estado'}, {k:'motivo', t:'Motivo'}],
+          cg.filas, {alto:300, sinFull:1, totales:['saldo']})}` : ''}
+      ${cg.cambian ? `<label class="tx-chk" style="display:flex;margin:12px 0 0"><input type="checkbox" id="asigConf" onchange="$('#asigApl').disabled=!this.checked"> Revisé el reporte: aplicar ${num(cg.cambian)} cambios de asignación</label>` : ''}`;
+  modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-flota" style="--c:var(--azul)">${svg('reparto', 22)}</span><div><h3>Cargue de asignación</h3><p>${coord ? esc(casa(SES.casa).nombre) + ' · asigna tu cartera a tus asesores' : 'Asigna obligaciones a casas y asesores desde un archivo (CSV o Excel)'}</p></div></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">${cuerpo}</div>
+    <div class="modal-f">${cg ? `<button class="btn btn-sec" onclick="R.cargueAsig=null;pintarCargueAsignacion()">Cargar otro archivo</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${cg?.cambian ? `<button class="btn" id="asigApl" disabled onclick="aplicarAsignacion()">${svg('check')} Aplicar asignación</button>` : ''}</div>`, 'xl');
+}
+async function leerCargueAsignacion(inp){
+  const f = inp.files?.[0]; inp.value = ''; if(!f) return;
+  if(f.size > 30*1024*1024) return toast('err','Archivo muy grande','Máximo 30 MB.');
+  try{
+    const buf = await f.arrayBuffer(); let filas;
+    if(/\.(csv|txt)$/i.test(f.name)){ let txt; try{ txt = new TextDecoder('utf-8', {fatal:true}).decode(buf); }catch(e){ txt = new TextDecoder('windows-1252').decode(buf); } filas = leerCsv(txt); }
+    else if(/\.xlsx$/i.test(f.name)) filas = await leerXlsx(buf);
+    else return toast('err','Formato no admitido','Usa el Excel (.xlsx) o un CSV separado por punto y coma.');
+    const r = analizarAsignacion(filas);
+    if(r.err) return toast('err','No se pudo leer el archivo', r.err);
+    R.cargueAsig = {archivo:f.name, filasArch:filas, ...r}; delete TX.asigPrev; delete TX.asigErr; pintarCargueAsignacion();
+  }catch(e){ toast('err','No se pudo leer el archivo', e?.message || String(e)); }
+}
+function aplicarAsignacion(){
+  const cg = R.cargueAsig; if(!cg || !puedeAsignarArchivo()) return;
+  const r = analizarAsignacion(cg.filasArch); if(r.err) return toast('err','No se pudo aplicar', r.err);   // se recalcula con el estado de ahora
+  const hoy = iso(HOY); let n = 0;
+  r.filas.filter(x=>x.estado !== 'Se queda igual').forEach(x=>{
+    const h = S.asigHist.find(h=>h.ob===x.ob && !h.hasta); if(h) h.hasta = hoy;
+    S.asig[x.ob] = {casa:x.aCasa, asesor:x.aAsesor, desde:hoy};
+    S.asigHist.push({ob:x.ob, casa:x.aCasa, asesor:x.aAsesor, desde:hoy, hasta:null, motivo:x.motivo, por:SES.id, origen:'Cargue de asignación'}); n++;
+  });
+  auditar(SES.id, 'Cargue de asignación', `${cg.archivo}: ${num(n)} obligaciones asignadas, ${num(r.errores.length)} filas con error`);
+  guardar(); cerrarModal(); R.cargueAsig = null; render(); toast('ok','Asignación aplicada', `${num(n)} obligaciones cambiaron de casa o de asesor`);
+}
+function descargarPlantillaAsignacion(){
+  const coord = SES.rol === 'coordinador', filas = sinAsignar().filter(()=>!coord).slice(0, 2000).map(o=>[o.numOrig, o.ced, '', '', '']);
+  descargar('plantilla_asignacion.xlsx', libroExcel([{nombre:'Asignación', cols:COLS_ASIG.map(t=>({t, tipo:'txt'})), filas}]), XL_TIPO);
+}
+/** Cartera viva sin casa ni asesor (la que entra por el cargue de cartera nueva). */
+const sinAsignar = () => S.obligaciones.filter(o=>!S.asig[o.id] && obVivaAsig(o));

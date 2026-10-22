@@ -375,6 +375,20 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     - `S.cargues` guarda los 10 últimos.
   - Prueba obligatoria tras cualquier cambio aquí o en los bloques 1 a 5: descargar toda la base y volver a cargarla
     tiene que dar 0 cambios, 0 informativos y 0 errores.
+- **Cargues de cartera nueva y de asignación (2026-10-22)**, al final de `09-base-maestra.js`. Diseño en
+  `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md`.
+  - **Cartera nueva:** `analizarCartera`, `reporteCartera`, `aplicarCartera` (pestaña Base maestra, solo dirección).
+    - Una obligación que ya existe se rechaza.
+    - Se crea un portafolio por banco y las obligaciones quedan sin asignar.
+    - Lo cargado lleva `deCargue`: `sinBloque1` no le quita los campos del bloque 1, y `judBase`/`centBase`/`pagBase`
+      en null evitan que los generadores de la demo le inventen datos.
+  - **Asignación:** `analizarAsignacion`, `pintarCargueAsignacion`, `aplicarAsignacion`.
+    - El asesor se identifica por su cédula (`u.doc`, `validarDocUsuario`).
+    - El coordinador solo asigna dentro de su casa.
+    - Casa sin asesor → el asesor con menos carga de esa casa.
+    - El historial queda con `origen:'Cargue de asignación'`.
+  - **`sinAsignar()`:** cartera viva sin asignación. Alerta en el tablero de dirección y bandeja en Reparto.
+  - Promesas: incumplida solo tras los 2 días hábiles de gracia (`promesasDe`, `promesasIncumplidas`).
 - **Puente entre equipos**: Google Drive, carpeta "DATAMARK360 · Puente cobranzas", documento "Buenas prácticas de
   aplicativos de cobranza (puente entre equipos)". Leerlo al empezar, con los archivos de lecciones de la carpeta (del más
   reciente al más antiguo). Cada lección nueva va en un archivo aparte llamado "fecha · equipo · tema", porque el
