@@ -63,7 +63,13 @@ Una entrada por avance, la más reciente arriba.
 - **2026-10-22** · **Propuesta de cargues de cartera y de asignación** en
   `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md`.
   - Está por aprobar.
-  - Lleva cinco preguntas para Mario, entre ellas si el gerente es el perfil de dirección.
+  - Lleva cinco preguntas para Mario.
+  - **Respuestas de Mario:**
+    - El gerente es el perfil de dirección.
+    - El asesor se identifica por su cédula, que será un campo nuevo en Usuarios.
+    - Una obligación de cartera nueva que ya existe se rechaza.
+    - Una promesa con pago rechazado sigue "Pendiente de confirmación".
+  - Falta su visto bueno para programar.
 
 - **2026-10-22** · **Las tres decisiones de Mario, programadas.**
   - **Promesa "Pendiente de confirmación":** si en el plazo de la promesa solo hay pagos en tránsito o que no

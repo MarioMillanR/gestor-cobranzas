@@ -63,3 +63,19 @@ Origen: pedido de Mario del 2026-10-22 (ver `acuerdos-y-pagos-requerimiento-2026
 4. **Datos obligatorios de la cartera nueva:** la propuesta es No. Operación, cédula, nombre, banco, producto,
    capital o saldo y fecha de mora. Lo demás es opcional.
 5. **Si una obligación de la cartera nueva ya existe:** ¿se trata como novedad, que es lo recomendado, o se rechaza?
+
+## Respuestas de Mario (2026-10-22)
+
+1. **El gerente es el perfil de dirección.** No se crea un perfil nuevo.
+2. **El asesor se identifica por su cédula** en el archivo de asignación. Hay que registrar la cédula de cada asesor
+   en Usuarios: es un campo nuevo, obligatorio para los asesores.
+3. **Si una obligación de la cartera nueva ya existe, se rechaza:** sale como error en el reporte y no se toca. Las
+   novedades se cargan por el cargue de novedades.
+4. **Promesa con un pago que no llegó al banco:** se queda en "Pendiente de confirmación", como está.
+5. Quedan como recomendación, porque Mario no las objetó:
+   - el coordinador carga asignación solo para su casa;
+   - los datos obligatorios de la cartera nueva son No. Operación, cédula, nombre, banco, producto, saldo y fecha de
+     mora.
+
+Falta la aprobación de Mario para programar.
+
