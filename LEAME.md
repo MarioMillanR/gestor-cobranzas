@@ -88,6 +88,16 @@ Una entrada por avance, la más reciente arriba.
     - filtros, buscador, ficha y regreso;
     - botones del asesor (inicio y ficha) y del coordinador sin errores;
     - celular sin desbordes en todas las pantallas de dirección y del asesor.
+  - **Verificación independiente** de las cifras. Recalculó los 7 indicadores y los 12 filtros con código propio en tres
+    estados (inicial, con promesas y pagos, y tras recargar): todo coincide, y no hay inyección de HTML. Corregido:
+    - "sin gestión" y "última gestión" miran al cliente completo (antes solo sus obligaciones con el asesor);
+    - el resaltado de las tarjetas "Cartera asignada" y "Recaudo";
+    - Enter y Espacio activan las tarjetas;
+    - el aviso de alertas también aparece en "Mi cartera".
+  - **Dudas para Mario:**
+    - las tarjetas de promesas cuentan promesas y el filtro muestra clientes (19 promesas en 17 clientes);
+    - el recaudo es el del asesor que tenía la obligación cuando entró el pago, y "clientes con pago" usa la asignación
+      actual.
 
 - **2026-10-21** · Datos de prueba del bloque 5: los correos de los codeudores salían con tilde en el nombre (por
   ejemplo "iván.castro…"), que no es un correo válido. Corregido con autorización de Mario: 0 de 339 correos inválidos,

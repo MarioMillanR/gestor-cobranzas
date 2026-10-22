@@ -104,7 +104,7 @@ function carteraAsesor(){
   const mias = S.obligaciones.filter(o=>S.asig[o.id]?.asesor===SES.id), porTit = agrupar(mias, o=>o.ced);
   const cola = new Map((colaConsola()||[]).map(x=>[x.o.ced, x])), hoy = iso(HOY), per = PER_ACTUAL;
   const filas = Object.entries(porTit).map(([ced, os])=>{
-    const t = tit(ced), ges = os.flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts), ug = ges[0];
+    const t = tit(ced), ges = (IX.obsDe[ced]||os).flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts), ug = ges[0];   // el cliente completo, aunque otra obligación la gestione otro asesor
     const activas = os.filter(o=>!obPagada(o) && o.estado!=='DEVUELTA'), esp = os.find(o=>o.esp);
     const proms = promesasDe(ced).filter(p=>os.some(o=>o.id===p.ob)), acs = os.flatMap(o=>acuerdosDe(o.id));
     const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO');
@@ -162,13 +162,13 @@ function inicioAsesor(){
   const F = filtrosCartera(d), nObs = sum(d.filas, f=>f.n), saldo = sum(d.filas, f=>f.saldo);
   const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length;
-  const on = k => R.cartF===k ? ' on' : '';
+  const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
   const sub = (k, et, n, c) => `<button class="ik-sub${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b><span>${et}</span></button>`;
   head('Mi cartera', 'Tus indicadores del mes y toda tu asignación. Pulsa un indicador para filtrar la tabla y un cliente para gestionarlo');
   setTimeout(revisarAlertas, 400);
   return `${avisoAlertas()}
   <div class="ini-grid">
-    <div class="ik ik-hero" style="--i:0" role="button" tabindex="0" onclick="filtrarCartera('pagoMes')" title="Ver los clientes que pagaron este mes">
+    <div class="ik ik-hero${on('pagoMes')}" style="--i:0" role="button" tabindex="0" onclick="filtrarCartera('pagoMes')" title="Ver los clientes que pagaron este mes">
       <div class="ante">${svg('recaudo',13)} Recaudo del mes</div><div class="ik-v">${cuenta(d.rec)}</div>
       <div class="ik-s">${d.meta ? `${pct(d.rec/d.meta*100,0)} de tu meta de ${money(d.meta)}` : 'Sin meta de recaudo'} · ${num(F.pagoMes[1].size)} clientes con pago</div>
       ${d.meta ? barra(d.rec/d.meta*100, 'var(--sobre)', .25) : ''}</div>
@@ -188,10 +188,12 @@ function inicioAsesor(){
       <div class="ante">${svg('calendario',13)} Promesas de pago del mes</div><div class="ik-v">${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small></div>
       <div class="ik-subs">${sub('proCumplida','cumplidas',pc,'menta')}${sub('proIncumplida','incumplidas',pi,'fucsia')}${sub('proVigente','por vencer',pv,'azul')}</div></div>
   </div>
-  <div class="card" id="cartTabla"><div class="card-h"><div><h2>Toda mi cartera</h2><p>${R.cartF ? `Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} clientes) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button>` : 'Un cliente por fila. Ordena y filtra desde cada encabezado; pulsa un cliente para gestionarlo'}</p></div>
+  <div class="card" id="cartTabla"><div class="card-h"><div><h2>Toda mi cartera</h2><p>${R.cartF ? `Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} ${F[R.cartF]?.[1].size===1 ? 'cliente' : 'clientes'}) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button>` : 'Un cliente por fila. Ordena y filtra desde cada encabezado; pulsa un cliente para gestionarlo'}</p></div>
     <div class="buscador" style="min-width:min(340px,100%)"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por nombre, cédula u obligación" value="${esc(R.cartQ||'')}" oninput="buscarCartera(this.value)"></div></div>
     <div class="card-b flush" id="cartTablaCuerpo">${tablaCartera()}</div></div>`;
 }
+
+document.addEventListener('keydown', e=>{ const el = e.target; if((e.key==='Enter' || e.key===' ') && el?.matches?.('[role="button"][tabindex]')){ e.preventDefault(); el.click(); } });
 
 /* ---------------------------------------------------------------- pantalla */
 VISTAS.gestion = function(){
@@ -597,7 +599,7 @@ function revisarAlertas(){
   if(nuevas.length) abrirAlertas();
 }
 setInterval(()=>{ if(SES?.rol==='asesor' && R.vista==='gestion'){ const a = $('.aviso-al'), html = avisoAlertas();
-  if(a) a.outerHTML = html || ''; else if(html) ($('.cola-barra') || $('.consola'))?.insertAdjacentHTML('beforebegin', html);
+  if(a) a.outerHTML = html || ''; else if(html) ($('.cola-barra') || $('.consola') || $('.ini-grid'))?.insertAdjacentHTML('beforebegin', html);
   revisarAlertas(); } }, 60000);
 function abrirAlertas(){
   const al = alertasDelDia(SES.id); al.forEach(x=>_alertasVistas.add(x.g.id));
