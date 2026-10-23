@@ -39,6 +39,7 @@ function aprobarReclamo(id, uId){
   if(!m || m.estado !== 'SIN_IDENTIFICAR'){ r.estado = 'ANULADO'; r.decTs = ahora(); r.decU = uId; r.motivo = 'El pago ya se había aplicado por otro camino'; guardar(); return {err:'Ese pago ya se había aplicado; la solicitud se anuló.'}; }
   const p = identificarManual(r.mov, r.ob, uId); if(!p) return {err:'No se pudo aplicar.'};
   p.origen = 'SOLICITUD'; p.reclamo = r.id;
+  p.aplU = uId; p.aplTs = ahora(); p.aplObs = `Solicitud ${r.id} de ${usr(r.u).nombre} con comprobante${r.nota ? ': ' + r.nota : ''}`; p.aplAdj = r.adj || [];
   r.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; r.pago = p.id; r.decTs = ahora(); r.decU = uId;
   auditar(uId, 'Solicitud de pago aplicada', `${r.id} · ${money(r.valor)} a ${r.ob} (pidió ${usr(r.u).nombre})`);
   guardar(); return {p};
@@ -50,6 +51,29 @@ function rechazarReclamo(id, uId, motivo){
   r.estado = 'RECHAZADO'; r.motivo = motivo.trim(); r.decTs = ahora(); r.decU = uId;
   auditar(uId, 'Solicitud de pago rechazada', `${r.id} · ${money(r.valor)} (pidió ${usr(r.u).nombre}) · ${r.motivo}`);
   guardar(); return {ok:true};
+}
+/** Cartera aplica a mano un pago sin dueño a una obligación, con observación obligatoria (Mario 2026-10-23: la
+    aplicación queda registrada en el historial del cliente, sin contar como gestión de cobro). */
+function aplicarManual(movId, obId, uId, obs, adj, spId){
+  if(!['recaudo','direccion','admin'].includes(usr(uId)?.rol)) return {err:'Sin permiso'};
+  obs = String(obs || '').trim(); if(obs.length < 10) return {err:'Escribe la observación (mínimo 10 caracteres).'};
+  const o = ob(obId); if(!o || o.estado === 'DEVUELTA') return {err:'Esa obligación no se puede usar.'};
+  const rp = reclamoPendiente(movId);
+  const p = identificarManual(movId, obId, uId, spId || undefined); if(!p) return {err:'Ese pago ya tiene dueño.'};
+  p.aplU = uId; p.aplTs = ahora(); p.aplObs = obs; p.aplAdj = adj || [];
+  if(rp){
+    if(rp.ob === obId){ rp.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; p.aplAdj = [...(rp.adj||[]), ...p.aplAdj]; }
+    else { rp.estado = 'RECHAZADO'; rp.motivo = `Cartera aplicó el pago a otra obligación (${obId})`; auditar(uId, 'Solicitud de pago rechazada', `${rp.id} · ${rp.motivo}`); }
+    rp.decTs = ahora(); rp.decU = uId;
+  }
+  auditar(uId, 'Aplicación manual de pago', `${p.id} · ${money(p.valor)} a ${obId} · ${tit(o.ced).nombre} · ${obs}`);
+  guardar(); return {p};
+}
+/** Tipo de movimiento según la descripción del banco (para filtrar). */
+function tipoMov(m){
+  const d = normTxt(m.desc || '');
+  return /pasarela/.test(d) ? 'Pasarela' : /\bpse\b/.test(d) ? 'PSE' : /\bach\b/.test(d) ? 'Transferencia ACH' : /transf/.test(d) ? 'Transferencia'
+    : /corresponsal/.test(d) ? 'Corresponsal bancario' : /efectivo|consig/.test(d) ? 'Consignación en efectivo' : 'Otro';
 }
 /** Posibles dueños de una consignación sin dueño, con la razón. Solo sugiere: cartera decide. */
 function pistasPago(m){
@@ -64,6 +88,30 @@ function pistasPago(m){
   return out.slice(0, 6);
 }
 
+/* ---------------------------------------------------------------- tabla de plata sin dueño (cartera y asesor) */
+function tablaPlataSinDueno(id, movs, modo){
+  const cartera = modo === 'cartera', puede = cartera && puedeCartera();
+  const filas = movs.map(m=>{ const rp = reclamoPendiente(m.id), pis = cartera ? pistasPago(m) : [];
+    return {id:m.id, fecha:m.fecha, dias:Math.max(0, Math.round((HOY - aFecha(m.fecha))/DIA)), cuentaN:nombreCuenta(cuentaDe(m.cuenta)), tipo:tipoMov(m),
+      desc:(m.desc || '') + (m.ref ? ` · ref. ${m.ref}` : ''), ref:m.ref || '—', valor:m.valor, rp,
+      pista: rp ? `Lo pidió ${usr(rp.u).nombre}` : pis.length ? `${tit(pis[0].ced).nombre}${pis.length > 1 ? ` y ${pis.length - 1} más` : ''}` : '—',
+      est: rp ? (cartera ? 'Solicitud en revisión' : rp.u === SES.id ? 'La pediste: en revisión' : 'Otro asesor la pidió') : 'Disponible'}; })
+    .sort((a,b)=>b.dias - a.dias || b.valor - a.valor);
+  /* el botón va primero para que siempre se vea, aunque la tabla no quepa a lo ancho */
+  const cols = [{k:'acc', t:'', noXl:1, html:f=> cartera ? (puede ? `<button class="btn btn-xs" onclick="event.stopPropagation();abrirAplicarPago('${f.id}')">${svg('check')} Aplicar pago</button>` : '')
+      : f.rp ? '' : `<button class="btn btn-xs" onclick="event.stopPropagation();abrirReclamo('${f.id}')">${svg('documento')} Es de mi cliente</button>`},
+    {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'dias', t:'Días', num:1, tipo:'num'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'cuentaN', t:'Cuenta'}, {k:'tipo', t:'Tipo'},
+    {k:'desc', t:'Descripción del banco'}, {k:'ref', t:'Referencia', soloXl:1},
+    ...(cartera ? [{k:'pista', t:'Posible dueño'}] : []),
+    {k:'est', t:'Estado', html:f=>`<span class="bdg ${f.est==='Disponible'?'bdg-fucsia':'bdg-azul'}">${f.est}</span>`}];
+  return filas.length ? tablaX(id, cols, filas, {totales:['valor']}) : vacio('No hay pagos sin aplicar', 'Todo lo que entró a los bancos ya tiene dueño.');
+}
+/** Pestañas por cuenta (filtro rápido); clave = variable de R donde queda la cuenta elegida. */
+function chipsCuentas(movs, sel, clave){
+  return `<div class="tabs">${[[null,`Todas las cuentas<span class="cnt">${movs.length}</span>`], ...unico(movs.map(m=>m.cuenta)).map(c=>[c, `${esc(nombreCuenta(cuentaDe(c)))}<span class="cnt">${movs.filter(m=>m.cuenta===c).length}</span>`])]
+    .map(([c,x])=>`<button class="tab ${sel===c?'on':''}" onclick="R.${clave}=${c?`'${c}'`:'null'};render()">${x}</button>`).join('')}</div>`;
+}
+
 /* ---------------------------------------------------------------- vista del asesor */
 VISTAS.sinaplicar = function(){
   head('Pagos sin aplicar', 'Plata que llegó al banco y nadie ha podido aplicar · si es de tu cliente, pídela con el comprobante');
@@ -76,16 +124,8 @@ VISTAS.sinaplicar = function(){
     ${kpi(2,'Aplicadas por mis solicitudes', cuenta(sum(apl,r=>r.valor)), `${apl.length} pago(s) aplicados a mis clientes`, {ic:'check'})}
   </div>`;
   const regla = `<div class="alerta al-azul">${svg('info')}<div><b>Para pedir un pago tienes que anexar el comprobante</b><p>Revisa en la tabla en qué cuenta entró, la fecha y el valor. Si es de tu cliente, pulsa "Es de mi cliente", elige la obligación y anexa el comprobante de pago (PDF o foto). Cartera lo revisa y lo aplica; sin comprobante no se aplica.</p></div></div>`;
-  const chips = `<div class="tabs">${[[null,`Todas las cuentas<span class="cnt">${movs.length}</span>`], ...cts.map(c=>[c, `${esc(nombreCuenta(cuentaDe(c)))}<span class="cnt">${movs.filter(m=>m.cuenta===c).length}</span>`])]
-    .map(([c,t])=>`<button class="tab ${sel===c?'on':''}" onclick="R.spaCta=${c?`'${c}'`:'null'};render()">${t}</button>`).join('')}</div>`;
-  const filas = vis.map(m=>{ const rp = reclamoPendiente(m.id);
-    return {id:m.id, fecha:m.fecha, cuentaN:nombreCuenta(cuentaDe(m.cuenta)), desc:m.desc||'', ref:m.ref||'', valor:m.valor, dias:Math.max(0, Math.round((HOY - aFecha(m.fecha))/DIA)),
-      est: rp ? (rp.u===SES.id ? 'La pediste: en revisión' : 'Otro asesor la pidió') : 'Disponible', rp}; }).sort((a,b)=>b.fecha.localeCompare(a.fecha));
-  const tabla = card('Consignaciones sin aplicar', `${vis.length} por ${money(sum(vis,m=>m.valor))}${sel ? ' · ' + esc(nombreCuenta(cuentaDe(sel))) : ''}`, filas.length ? tablaX('spaMovs', [
-      {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'cuentaN', t:'Cuenta'}, {k:'desc', t:'Descripción del banco'}, {k:'ref', t:'Referencia'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
-      {k:'dias', t:'Días sin aplicar', num:1, tipo:'num'}, {k:'est', t:'Estado', html:f=>`<span class="bdg ${f.est==='Disponible'?'bdg-fucsia':'bdg-azul'}">${f.est}</span>`},
-      {k:'acc', t:'', noXl:1, html:f=>f.rp ? '' : `<button class="btn btn-xs" onclick="event.stopPropagation();abrirReclamo('${f.id}')">${svg('documento')} Es de mi cliente</button>`}],
-      filas, {totales:['valor']}) : vacio('No hay pagos sin aplicar', 'Todo lo que entró a los bancos ya tiene dueño.'), {flush:true});
+  const chips = chipsCuentas(movs, sel, 'spaCta');
+  const tabla = card('Consignaciones sin aplicar', `${vis.length} por ${money(sum(vis,m=>m.valor))}${sel ? ' · ' + esc(nombreCuenta(cuentaDe(sel))) : ''} · filtra por fecha, días, cuenta o tipo en cada columna`, tablaPlataSinDueno('psdA', vis, 'asesor'), {flush:true});
   const mis = card('Mis solicitudes', 'Lo que pediste con comprobante y lo que respondió cartera', mias.length ? tablaX('spaMias', [
       {k:'ts', t:'Pedida', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'cuentaN', t:'Cuenta'},
       {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'estadoN', t:'Estado', html:f=>bdgReclamo(f)}, {k:'motivo', t:'Respuesta de cartera'},
@@ -142,12 +182,54 @@ function vistaPlataSinDueno(){
       <div class="item-b"><b>${money(r.valor)} → ${esc(tit(r.ced)?.nombre||'')} · ${r.ob}</b><p>Lo pide ${esc(usr(r.u).nombre)} el ${fechaHora(r.ts)} · consignación del ${fecha(m?.fecha)} en ${esc(nombreCuenta(cuentaDe(r.cuenta)))}${m?.desc ? ' · ' + esc(m.desc) : ''} · saldo de la obligación ${money(o?.saldo||0)}${r.nota ? `<br>Nota: ${esc(r.nota)}` : ''}</p></div>
       <div class="fila" style="gap:6px;flex-wrap:nowrap">${r.adj?.[0] ? `<button class="btn btn-sec btn-sm" onclick="verAdjunto('${r.adj[0]}')">${svg('ojo')} Comprobante</button>` : ''}
         ${puede ? `<button class="btn btn-sec btn-sm" onclick="modalRechazarReclamo('${r.id}')">Rechazar</button><button class="btn btn-sm" onclick="confirmarAprobarReclamo('${r.id}')">${svg('check')} Aplicar</button>` : ''}</div></div>`; }).join('') : vacio('No hay solicitudes por revisar'));
-  const lista = card('Plata sin dueño', 'Entró al banco sin comprobante que la cruce · busca al cliente (con las pistas o a mano) y aplícale el pago', sinId.length ? sinId.map((m,i)=>{ const rp = reclamoPendiente(m.id), n = pistasPago(m).length;
-    return `<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
-      <div class="item-b"><b>${money(m.valor)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}</b><p>${fecha(m.fecha)} · ${esc(m.desc||'')}${m.ref?` · ref. ${esc(m.ref)}`:''} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
-      ${rp ? `<span class="bdg bdg-azul">Pedido por ${esc(usr(rp.u).nombre)}</span>` : n ? `<span class="bdg bdg-azul">${n} posible(s) dueño(s)</span>` : ''}
-      ${puede ? `<button class="btn btn-sec btn-sm" onclick="modalIdentificar('${m.id}')">${svg('buscar')} Identificar y aplicar</button>` : ''}</div>`; }).join('') : vacio('No hay plata sin dueño'));
+  const cts = unico(sinId.map(m=>m.cuenta)), sel = cts.includes(R.psdCta) ? R.psdCta : null, vis = sinId.filter(m=>!sel || m.cuenta===sel);
+  const lista = card('Plata sin dueño', `${vis.length} por ${money(sum(vis,m=>m.valor))} · entró al banco sin comprobante que la cruce · filtra por fecha, días, cuenta o tipo y pulsa "Aplicar pago"`,
+    chipsCuentas(sinId, sel, 'psdCta').replace('class="tabs"', 'class="tabs" style="padding:0 16px"') + tablaPlataSinDueno('psdC', vis, 'cartera'), {flush:true});
   return sol + lista;
+}
+/* ventana "Aplicar pago": obligación (pistas o búsqueda), observación obligatoria y comprobante opcional */
+let APL = null;
+function abrirAplicarPago(movId){
+  if(!puedeCartera()) return toast('err','Sin permiso');
+  const m = S.movimientos.find(x=>x.id===movId); if(!m || m.estado!=='SIN_IDENTIFICAR') return toast('err','Ese pago ya no está sin aplicar');
+  const rp = reclamoPendiente(movId);
+  APL = {mov:movId, ob:rp ? rp.ob : null, sp:null, q:''};
+  modal(`<div class="modal-h"><div><h3>Aplicar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))} · ${esc(tipoMov(m))} · ${esc(m.desc||'')}${m.ref?` · ref. ${esc(m.ref)}`:''}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">
+      ${rp ? `<div class="alerta al-azul" style="margin-bottom:12px">${svg('info')}<div><b>${esc(usr(rp.u).nombre)} lo pidió con comprobante para ${rp.ob}</b>${rp.nota ? `<p>Nota: ${esc(rp.nota)}</p>` : ''}<div style="margin-top:6px">${listaAdjuntos(adjuntosDe(a=>(rp.adj||[]).includes(a.id)))}</div></div></div>` : ''}
+      <div class="campo"><label>1. ¿A qué obligación se aplica? *</label><div id="aplOb"></div></div>
+      <div class="campo"><label>2. Observación de la aplicación *</label><textarea class="inp" id="aplObs" rows="2" maxlength="300" placeholder="Ej.: el cliente envió el comprobante por WhatsApp; coinciden fecha, valor y cuenta"></textarea><span class="mini">Queda en el historial del cliente con tu nombre y la hora.</span></div>
+      <div class="campo"><label>3. Comprobante (opcional)</label><input class="inp" type="file" id="aplF" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
+    </div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" id="aplBtn" onclick="aplicarPagoManualUI()">${svg('check')} Aplicar y registrar</button></div>`, 'ancho');
+  pintarAplOb();
+}
+function pintarAplOb(){
+  const box = $('#aplOb'); if(!box || !APL) return; const m = S.movimientos.find(x=>x.id===APL.mov), o = APL.ob && ob(APL.ob);
+  if(o){ const a = asigDe(o.id), ac = acuerdoVigente(o.id);
+    box.innerHTML = `<div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div><button class="btn btn-sec btn-xs" onclick="APL.ob=null;APL.sp=null;pintarAplOb()">Cambiar</button></div>`;
+    return; }
+  const pis = pistasPago(m), q = APL.q, ok = normTxt(q).length >= 3, res = ok ? S.obligaciones.filter(x=>x.estado!=='DEVUELTA' && coincideBusqueda(x.ced, q)).slice(0, 10) : [];
+  box.innerHTML = `${pis.length ? `<div class="ante" style="margin:2px 0 6px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pis.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.ob}';APL.sp=${x.spId ? `'${x.spId}'` : 'null'};pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>` : ''}
+    <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="aplQ" value="${esc(q)}" placeholder="Busca por cédula, nombre u obligación" oninput="APL.q=this.value;clearTimeout(APL.t);APL.t=setTimeout(()=>{pintarAplOb();const i=$('#aplQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
+    <div style="margin-top:8px">${!ok ? '<span class="mini">Escribe al menos 3 letras o números.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.id}';APL.sp=null;pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('Sin resultados')}</div>`;
+}
+async function aplicarPagoManualUI(){
+  if(!puedeCartera()) return toast('err','Sin permiso');
+  if(!APL || APL.enviando) return;                                     // doble clic: una sola aplicación
+  const obs = ($('#aplObs')?.value || '').trim(), f = $('#aplF')?.files?.[0];
+  if(!APL.ob) return toast('err','Elige la obligación');
+  if(obs.length < 10) return toast('err','Escribe la observación','Explica por qué el pago es de este cliente (mínimo 10 caracteres).');
+  if(f){ const malo = adjInvalido(f); if(malo) return toast('err','Comprobante no válido', malo); }
+  const k = {mov:APL.mov, ob:APL.ob, sp:APL.sp}; APL.enviando = true; const b = $('#aplBtn'); if(b) b.disabled = true;
+  const suelta = () => { if(APL) APL.enviando = false; if(b) b.disabled = false; };
+  const m = S.movimientos.find(x=>x.id===k.mov); if(!m || m.estado!=='SIN_IDENTIFICAR'){ cerrarModal(); APL = null; render(); return toast('err','Ese pago ya no está sin aplicar'); }
+  const adj = f ? await guardarAdjuntos([f], {tipo:'aplicacion', id:k.mov}, ob(k.ob).ced, 'Comprobante de pago') : [];
+  if(f && !adj.length) return suelta();
+  const x = aplicarManual(k.mov, k.ob, SES.id, obs, adj.map(a=>a.id), k.sp);
+  if(x.err){ S.adjuntos = (S.adjuntos||[]).filter(a=>!adj.includes(a)); suelta(); return toast('err','No se aplicó', x.err); }
+  cerrarModal(); APL = null; render();
+  x.p.estado === 'APLICADO' ? toast('ok','Pago aplicado y registrado','Se descontó del saldo y quedó en el historial del cliente') : toast('ok','Queda por confirmar','Se aplica al saldo cuando se vea el abono en el banco');
 }
 function confirmarAprobarReclamo(id){
   const r = reclamos().find(x=>x.id===id); if(!r) return; const o = ob(r.ob);

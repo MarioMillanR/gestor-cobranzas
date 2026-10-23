@@ -84,42 +84,15 @@ async function ejecutarCruce(){
   toast('ok', 'Cruce terminado', `${r.ok} cruzados y aplicados al saldo · ${r.no} quedan como plata sin dueño`);
   R.tab = r.no ? 'sin' : 'cruce'; render();
 }
-function modalIdentificar(movId){
-  const m = S.movimientos.find(x=>x.id===movId); if(!m) return;
-  const pistas = pistasPago(m);   // cuota de acuerdo, promesa o comprobante por el mismo valor, y solicitudes de asesores (11)
-  modal(`<div class="modal-h"><div><h3>Identificar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))} · ${esc(m.desc||'')}${m.ref?` · ref. ${esc(m.ref)}`:''}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${pistas.length?`<div class="ante" style="margin-bottom:8px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pistas.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="pasoIdentificar('${movId}','${x.ob}','${x.spId||''}')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>`:`<p class="mini" style="margin-bottom:8px">No hay pistas por el valor: ningún comprobante, cuota de acuerdo ni promesa por ${money(m.valor)} cerca de esa fecha. Busca al cliente a mano.</p>`}
-    <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="idQ" placeholder="Cédula, nombre u obligación" oninput="buscarParaIdentificar('${movId}', this.value)"></div><div id="idRes" style="margin-top:10px"></div></div>`, 'ancho');
-}
-function buscarParaIdentificar(movId, q){
-  if(normTxt(q).trim().length < 3){ $('#idRes').innerHTML = ''; return; }
-  const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && coincideBusqueda(o.ced, q)).slice(0,12);
-  $('#idRes').innerHTML = obs.map((o,i)=>`<div class="item click" style="--i:${i}" onclick="pasoIdentificar('${movId}','${o.id}','')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)}</p></div><div class="item-v"><b>${money(o.saldo)}</b><span>saldo</span></div></div>`).join('') || vacio('Sin resultados');
-}
-/** Segundo paso: confirmar antes de aplicar (un clic equivocado aplicaba el pago a otro cliente). */
-function pasoIdentificar(movId, obId, spId){
-  const m = S.movimientos.find(x=>x.id===movId), o = ob(obId); if(!m || !o) return; const a = asigDe(obId), ac = acuerdoVigente(obId);
-  modal(`<div class="modal-h"><div><h3>Aplicar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b"><div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div></div>
-      ${(()=>{ const rp = reclamoPendiente(movId); return rp ? `<div class="sep"></div><div class="ante" style="margin-bottom:6px">${rp.ob===obId ? 'Comprobante que anexó' : 'Ojo: hay una solicitud para otra obligación, de'} ${esc(usr(rp.u).nombre)}${rp.ob===obId ? '' : ` (${rp.ob}); se rechazará`}</div>${listaAdjuntos(adjuntosDe(a=>(rp.adj||[]).includes(a.id)))}` : ''; })()}
-      <p class="mini" style="margin-top:10px">${m.cuenta==='PAS' ? 'Es de la pasarela: queda por confirmar hasta ver el abono en el banco.' : 'El pago se descuenta del saldo de esta obligación y queda a nombre de su asesor.'}</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="modalIdentificar('${movId}')">${svg('atras')} Volver</button><button class="btn" onclick="confirmarIdentificar('${movId}','${obId}'${spId?`,'${spId}'`:''})">${svg('check')} Aplicar el pago</button></div>`);
-}
-function confirmarIdentificar(movId, obId, spId){
-  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
-  const rp = reclamoPendiente(movId);
-  const p = identificarManual(movId, obId, SES.id, spId); cerrarModal();
-  if(!p){ render(); return toast('err','No se pudo asignar','Ese movimiento ya tiene dueño.'); }
-  if(rp){ if(rp.ob===obId){ rp.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; auditar(SES.id, 'Solicitud de pago aplicada', `${rp.id} · ${money(rp.valor)} a ${rp.ob} (pidió ${usr(rp.u).nombre})`); }
-    else { rp.estado = 'RECHAZADO'; rp.motivo = `Cartera aplicó el pago a otra obligación (${obId})`; auditar(SES.id, 'Solicitud de pago rechazada', `${rp.id} · ${rp.motivo}`); } rp.decTs = ahora(); rp.decU = SES.id; guardar(); }
-  render(); p.estado === 'APLICADO' ? toast('ok','Pago aplicado','Se descontó del saldo del cliente') : toast('ok','Queda por confirmar','Se aplica al saldo cuando se vea el abono en el banco'); }
+/* La plata sin dueño se aplica con "Aplicar pago" (abrirAplicarPago y aplicarManual en 11-pagos-sin-aplicar.js, Mario 2026-10-23). */
 /** Pestaña Por confirmar: soportes cargados que esperan aparecer en el extracto; recaudo puede marcar los que no llegaron. */
+const DIAS_NO_LLEGO = 3;   // días hábiles de espera antes de poder marcar un soporte como no llegado (Mario 2026-10-23)
 function soportesPorConfirmar(sops){
   const puede = ['recaudo','direccion','admin'].includes(SES.rol);
   return card('Soportes cargados que esperan aparecer en el banco', 'Normal: la plata se ve en el extracto al día hábil siguiente · si nunca aparece, márcalo como "No llegó"', sops.length ? tablaX('sopPend', [
-      {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
-      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalNoLlego('${f.id}')">No llegó</button>`}] : [])],
-      sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA))})),
+      {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Asesor que lo cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
+      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>f.vencido ? `<button class="btn btn-sec btn-xs" title="Pasaron ${DIAS_NO_LLEGO} días hábiles y el pago no aparece en el extracto: márcalo para revisarlo con el cliente. No se aplica al saldo." onclick="event.stopPropagation();modalNoLlego('${f.id}')">Marcar: no llegó al banco</button>` : `<span class="mini" title="Se puede marcar como no llegado desde el día hábil ${DIAS_NO_LLEGO}">Esperando</span>`}] : [])],
+      sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA)), vencido:sumarHabiles(s.fecha, DIAS_NO_LLEGO) <= iso(HOY)})),
       {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('No hay soportes esperando'), {flush:true});
 }
 function modalNoLlego(spId){
@@ -131,6 +104,7 @@ function modalNoLlego(spId){
 function confirmarNoLlego(spId){
   if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
   const m = ($('#nlM').value || '').trim(); if(m.length < 5) return toast('err','Escribe el motivo');
+  const s = S.soportes.find(x=>x.id===spId); if(s && sumarHabiles(s.fecha, DIAS_NO_LLEGO) > iso(HOY)) return toast('err','Todavía no', `Se puede marcar desde ${DIAS_NO_LLEGO} días hábiles de espera.`);
   if(marcarSoporteNoLlego(spId, m, SES.id)){ cerrarModal(); render(); toast('ok','Marcado como "No llegó"','Queda en la pestaña No llegó para revisarlo con el cliente'); }
 }
 function aplicarTodos(){

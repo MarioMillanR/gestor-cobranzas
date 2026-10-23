@@ -64,6 +64,33 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-23** · **Plata sin dueño en tabla, botón "Aplicar pago" con registro en el historial y "No llegó" a los 3 días
+  hábiles** (pedido y decisiones de Mario).
+  - **Tabla** (`tablaPlataSinDueno` en 11, la misma para cartera `psdC` y asesor `psdA`):
+    - filas en cajitas como "Toda mi cartera";
+    - columnas: botón, Fecha, Días, Valor, Cuenta, Tipo (`tipoMov`: transferencia, ACH, PSE, corresponsal o
+      consignación en efectivo, sacado de la descripción del banco), Descripción con la referencia, Posible dueño (solo
+      cartera) y Estado;
+    - filtros por columna como en Excel y pestañas por cuenta (`chipsCuentas`);
+    - el botón va primero para que se vea aunque la tabla no quepa a lo ancho.
+  - **"Aplicar pago"** reemplaza "Identificar y aplicar" (se borraron `modalIdentificar` y las funciones relacionadas
+    de 07). La ventana (`abrirAplicarPago`) pide:
+    - la obligación (posibles dueños o búsqueda);
+    - una **observación obligatoria** (10 caracteres o más);
+    - un comprobante opcional.
+    `aplicarManual` aplica con `identificarManual` y guarda `p.aplU`, `p.aplTs`, `p.aplObs` y `p.aplAdj`.
+  - **Registro (opción A de Mario):** "Aplicación de pago" en el historial del cliente (`panelHistorial`), con quién,
+    cuándo, cuenta y observación. No cuenta como gestión de cobro. Las solicitudes aprobadas también quedan ahí.
+  - **No llegó:** la columna pasa a "Asesor que lo cargó". El botón "Marcar: no llegó al banco" (con nota de ayuda)
+    sale desde 3 días hábiles de espera (`DIAS_NO_LLEGO`); antes dice "Esperando". En los datos de la demo todos los
+    soportes llevan 0 a 2 días, así que hoy ninguno muestra el botón.
+  - **Pruebas:**
+    - la promesa sembrada se aplica: el saldo baja $ 1.420.000 y queda en el historial;
+    - sin observación no aplica;
+    - el doble clic deja un solo pago;
+    - la tabla del asesor se filtra por cuenta;
+    - 0 errores.
+
 - **2026-10-23** · **La lista de cuentas ya no queda montada** (Mario la vio en su pantalla y aprobó el arreglo).
   - **Antes:** "Seleccionar cuenta ▾" abría una lista flotante. La lista se montaba sobre el texto y el recuadro de
     la pasarela, y la tarjeta (`overflow:hidden`) la recortaba, así que solo se veían 2 de las 7 cuentas.
