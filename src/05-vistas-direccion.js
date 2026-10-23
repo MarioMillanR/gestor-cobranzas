@@ -67,7 +67,7 @@ VISTAS.tablero = function(){
   const pm = pagosPeriodo(per, fP), idPas = sum(pm.filter(p=>p.origen==='PASARELA'),p=>p.valor), idSop = sum(pm.filter(p=>p.origen!=='PASARELA'),p=>p.valor), vSin = cId ? 0 : sum(sinId, m=>m.valor);
 
   const nSinA = cId ? 0 : sinAsignar().length;
-  return `${nSinA ? `<div class="alerta al-fucsia">${svg('alerta')}<div style="flex:1"><b>${num(nSinA)} obligaciones sin asignar</b><p>Entraron por el cargue de cartera nueva y nadie las gestiona todavía (${money(sum(sinAsignar(), o=>o.saldo))}).</p></div><button class="btn btn-sm" onclick="ir('reparto')">${svg('reparto')} Asignar</button></div>` : ''}
+  return `${avisoComprobantes()}${nSinA ? `<div class="alerta al-fucsia">${svg('alerta')}<div style="flex:1"><b>${num(nSinA)} obligaciones sin asignar</b><p>Entraron por el cargue de cartera nueva y nadie las gestiona todavía (${money(sum(sinAsignar(), o=>o.saldo))}).</p></div><button class="btn btn-sm" onclick="ir('reparto')">${svg('reparto')} Asignar</button></div>` : ''}
   <div class="kpis k6">
     ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${per}', ${cId?`p=>p.casa==='${cId}'`:'()=>true'}))`})}
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}

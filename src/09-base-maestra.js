@@ -290,7 +290,7 @@ function valorCelda(x, tipo){
     if(typeof x === 'number') return x > 1 && x < 2958466 ? serialIso(x) : {err:`fecha no válida (${x})`};
     /* formatos aceptados (Mario 2026-10-22): dd/mm/aaaa, dd-mm-aaaa, dd/mm/aa, aaaa-mm-dd y aaaa/mm/dd.
        Con año de dos dígitos: hasta el año en curso es 20aa; si no, 19aa. */
-    let m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4}|\d{2})$/.exec(x);
+    let m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4}|\d{2})(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?$/.exec(x);
     if(m){ const a = m[3].length === 2 ? String((+m[3] <= HOY.getFullYear() % 100 ? 2000 : 1900) + +m[3]) : m[3];
       return fechaValida(a, m[2], m[1]) ? `${a}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : {err:`fecha no válida (${x})`}; }
     m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(x); if(m) return fechaValida(m[1], m[2], m[3]) ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : {err:`fecha no válida (${x})`};
@@ -299,7 +299,11 @@ function valorCelda(x, tipo){
   if(tipo === 'money' || tipo === 'num' || tipo === 'dec'){
     if(typeof x === 'number') return x;
     let s = x.replace(/[$\s]/g, ''); if(s === '-' || s === '') return '';
-    s = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.');
+    if(/^\(.*\)$/.test(s)) s = '-' + s.slice(1, -1);                                   // (15.000) = débito
+    /* 1.500.000,50 (miles con punto) · 1,500,000.50 y 150,000 (miles con coma) · 1500000,5 o 1500000.5 (solo decimal) */
+    s = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? s.replace(/\./g, '').replace(',', '.')
+      : /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '')
+      : s.replace(',', '.');
     const v = Number(s); return s !== '' && isFinite(v) ? v : {err:`número no válido (${x})`};
   }
   return typeof x === 'number' ? String(x) : x;

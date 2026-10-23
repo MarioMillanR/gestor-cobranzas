@@ -37,6 +37,17 @@ const cuentasBanco = () => cuentas().filter(c=>!c.pasarela && c.activa !== false
 const normEnc = h => normTxt(String(h ?? '')).replace(/\s+/g,' ').trim();
 
 /* ---------------------------------------------------------------- lectura y validación del extracto */
+/** Números de cuenta del encabezado del extracto: celda con "cuenta" y un rótulo (No., número, #, :), el número en la
+    misma celda o en la siguiente. No cuentan NIT, convenio, destino, titular ni "estado de cuenta". */
+function numerosDeCuenta(filas){
+  const out = [];
+  for(const f of filas){ const cel = f.c.map(x=>String(x ?? '').trim());
+    cel.forEach((c, i)=>{ const n = normTxt(c); if(!/cuenta/.test(n) || /(nit|convenio|destino|titular|estado de cuenta)/.test(n)) return;
+      const m = /cuenta[^0-9]*?(?:no\.?|nro\.?|numero|#|:)\s*[:.]?\s*([0-9][0-9\- ]*[0-9]|[0-9])\s*$/.exec(n);
+      let d = m ? m[1] : (/(no\.?|nro\.?|numero|#|:)\s*$/.test(n) && cel[i+1] ? cel[i+1] : '');
+      d = String(d).replace(/\D/g, ''); if(d) out.push(d); }); }
+  return unico(out);
+}
 function leerExtracto(filas, cuenta){
   const hdr = filas.findIndex(f=>Object.values(FORMATOS_EXTRACTO).some(F=>F.firma.filter(k=>f.c.map(normEnc).includes(k)).length >= 2));
   if(hdr < 0) return {err:'No se reconoce el formato del extracto: no trae las columnas de ningún banco conocido.'};
@@ -44,20 +55,21 @@ function leerExtracto(filas, cuenta){
   if(!fmt) return {err:'No se reconoce el formato del extracto: le faltan columnas.'};
   const F = FORMATOS_EXTRACTO[fmt];
   if(fmt !== cuenta.formato) return {err:`Este extracto es de ${F.banco}, no de ${nombreCuenta(cuenta)}. No se puede cargar en esta cuenta.`, rechazo:true};
-  const antes = filas.slice(0, hdr).map(f=>f.c.join(' ')).join(' '), m = /cuenta[^0-9]*([0-9][0-9\s\-*]{3,})/i.exec(antes);
-  const dig = m ? m[1].replace(/\D/g,'') : '';
-  if(!dig) return {err:'El archivo no trae el número de cuenta: no se puede confirmar que sea de esta cuenta.', rechazo:true};
-  if(!dig.endsWith(cuenta.numero)) return {err:`El extracto es de la cuenta terminada en ${dig.slice(-4)}, no de ${nombreCuenta(cuenta)}. No se puede cargar.`, rechazo:true};
+  const nums = numerosDeCuenta(filas.slice(0, hdr)), coincide = d => d.padStart(cuenta.numero.length, '0').endsWith(cuenta.numero);
+  if(!nums.length) return {err:'El archivo no trae el número de cuenta: no se puede confirmar que sea de esta cuenta.', rechazo:true};
+  const otro = nums.find(d=>!coincide(d));
+  if(otro) return {err:`El extracto es de la cuenta terminada en ${otro.padStart(4, '0').slice(-4)}, no de ${nombreCuenta(cuenta)}. No se puede cargar.`, rechazo:true};
   const col = k => cab.findIndex(h=>F.cols[k].includes(h)), jF = col('fecha'), jD = col('desc'), jR = col('ref'), jV = col('valor');
-  const ya = new Set(S.movimientos.filter(x=>x.cuenta===cuenta.id).map(x=>`${x.fecha}|${x.valor}|${x.ref || x.desc}`));
+  const ya = new Map(); S.movimientos.filter(x=>x.cuenta===cuenta.id).forEach(x=>{ const k = `${x.fecha}|${x.valor}|${x.ref || x.desc}`; ya.set(k, (ya.get(k) || 0) + 1); });   // cuántas veces ya está cada uno
   const movs = [], errores = []; let debitos = 0, duplicados = 0;
   for(const f of filas.slice(hdr + 1)){
     if(!f.c.some(x=>String(x ?? '').trim() !== '')) continue;
     const fecha = valorCelda(f.c[jF], 'fecha'), valor = valorCelda(f.c[jV], 'money'), desc = String(f.c[jD] ?? '').trim(), ref = jR >= 0 ? String(f.c[jR] ?? '').trim() : '';
     if(fecha?.err || !fecha || valor?.err || valor === ''){ errores.push({fila:f.n, motivo: fecha?.err || valor?.err || 'Fila sin fecha o sin valor'}); continue; }
+    if(fecha > iso(HOY)){ errores.push({fila:f.n, motivo:`fecha futura (${fecha})`}); continue; }
     if(!(valor > 0)){ debitos++; continue; }                                          // solo las consignaciones son pagos
     const k = `${fecha}|${Math.round(valor)}|${ref || desc}`;
-    if(ya.has(k)){ duplicados++; continue; } ya.add(k);
+    if(ya.get(k) > 0){ ya.set(k, ya.get(k) - 1); duplicados++; continue; }        // ya cargado antes (dos iguales en el archivo son dos pagos)
     movs.push({fecha, valor:Math.round(valor), desc, ref});
   }
   return {formato:fmt, movs, debitos, duplicados, errores};
@@ -74,6 +86,7 @@ async function leerArchivoExtracto(inp){
   }catch(e){ toast('err','No se pudo leer el archivo', e?.message || String(e)); }
 }
 function cargarExtracto(){
+  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
   const c = cuentaDe(R.conc?.cuenta), x = R.conc?.extracto; if(!c || !x || x.err) return;
   let n = Math.max(0, ...S.movimientos.map(m=>+String(m.id).replace(/\D/g,'') || 0)); const ext = 'EX-' + String((S.extractos?.length || 0) + 1).padStart(4,'0');
   x.movs.forEach(m=>S.movimientos.push({id:'MV'+String(++n).padStart(6,'0'), cuenta:c.id, fecha:m.fecha, valor:m.valor, desc:m.desc, ref:m.ref, estado:'PENDIENTE', extracto:ext}));
@@ -89,17 +102,20 @@ function conciliarCuenta(cuentaId, uId){
   let revision = 0;
   for(const m of movs){
     const cerca = sops.filter(s=>!usados.has(s.id) && s.valor===m.valor && Math.abs(aFecha(s.fecha) - aFecha(m.fecha)) <= 3*DIA);
-    const mismaCuenta = cerca.filter(s=>s.cuenta===cuentaId), cand = mismaCuenta.length ? mismaCuenta : cerca;
-    if(cand.length === 1){ usados.add(cand[0].id); res.push({m, par:{tipo:'SOPORTE', s:cand[0]}}); }
-    else if(cand.length > 1){ m.estado = 'REVISION'; m.candidatos = cand.map(s=>s.id); revision++; }   // dos o más posibles: decide recaudo
+    const mismaCuenta = cerca.filter(s=>s.cuenta===cuentaId);
+    if(mismaCuenta.length === 1){ usados.add(mismaCuenta[0].id); res.push({m, par:{tipo:'SOPORTE', s:mismaCuenta[0]}}); }
+    else if(mismaCuenta.length > 1 || cerca.length){ m.estado = 'REVISION'; m.candidatos = (mismaCuenta.length ? mismaCuenta : cerca).map(s=>s.id); m.otraCuenta = !mismaCuenta.length; revision++; }   // dos posibles, o un comprobante que decía otra cuenta: decide recaudo
     else res.push({m, par:null});                                                                       // sin comprobante: plata sin dueño
   }
   const aplicadosAntes = S.pagos.filter(p=>p.estado==='APLICADO').length;
   const r = registrarCruce(res, uId);
   /* alerta al asesor: comprobante declarado en esta cuenta que no cruzó (Mario: apenas se concilia su cuenta) */
-  const sinAplicar = S.soportes.filter(s=>s.estado==='PENDIENTE' && s.cuenta===cuentaId && !Object.values(revisionPorSoporte()).flat().includes(s.id));
+  const hasta = S.movimientos.filter(m=>m.cuenta===cuentaId).reduce((x, m)=>m.fecha > x ? m.fecha : x, '');   // hasta qué fecha llega lo cargado de la cuenta
+  const enRev = Object.values(revisionPorSoporte()).flat();
+  const sinAplicar = S.soportes.filter(s=>s.estado==='PENDIENTE' && s.cuenta===cuentaId && !enRev.includes(s.id) && hasta && sumarHabiles(s.fecha, 1) <= hasta);
   sinAplicar.forEach(s=>{ if(!s.alertaTs){ s.alertaTs = ahora(); s.alertaCuenta = cuentaId; } });
-  const resumen = {id:'CC-' + String((S.conciliaciones?.length || 0) + 1).padStart(4,'0'), ts:ahora(), u:uId, cuenta:cuentaId, movs:movs.length,
+  S.seqConc = (S.seqConc || S.conciliaciones?.length || 0) + 1;
+  const resumen = {id:'CC-' + String(S.seqConc).padStart(4,'0'), ts:ahora(), u:uId, cuenta:cuentaId, movs:movs.length,
     aplicados:r.ok, valor:sum(res.filter(x=>x.par), x=>x.m.valor), revision, sinDueno:r.no, comprobantesAntes:antes, comprobantesDespues:S.soportes.filter(s=>s.estado==='PENDIENTE').length,
     alertados:unico(sinAplicar.map(s=>s.u)).length, pagosAplicados:S.pagos.filter(p=>p.estado==='APLICADO').length - aplicadosAntes};
   (S.conciliaciones ||= []).unshift(resumen); S.conciliaciones = S.conciliaciones.slice(0, 60);
@@ -113,20 +129,25 @@ function resolverRevision(movId, spId){
   if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
   const m = S.movimientos.find(x=>x.id===movId); if(!m || m.estado!=='REVISION') return;
   const s = spId && S.soportes.find(x=>x.id===spId && x.estado==='PENDIENTE');
-  m.estado = 'PENDIENTE'; delete m.candidatos;
+  if(spId && !s) return toast('err','Ese comprobante ya se aplicó','Escoge otro o marca que ninguno es.');
+  const otros = (m.candidatos || []).filter(id=>id !== spId);
+  m.estado = 'PENDIENTE'; delete m.candidatos; delete m.otraCuenta;
   registrarCruce([{m, par: s ? {tipo:'SOPORTE', s} : null}], SES.id);
+  const enRev = Object.values(revisionPorSoporte()).flat();   // los no escogidos de esta cuenta, si ya no esperan otra revisión, se alertan
+  otros.map(id=>S.soportes.find(x=>x.id===id)).filter(x=>x && x.estado==='PENDIENTE' && x.cuenta===m.cuenta && !enRev.includes(x.id) && !x.alertaTs).forEach(x=>{ x.alertaTs = ahora(); x.alertaCuenta = m.cuenta; });
   auditar(SES.id, 'Revisión de cruce', `${movId} · ${s ? 'comprobante ' + s.id : 'ninguno: plata sin dueño'}`); guardar(); render();
   toast('ok', s ? 'Pago aplicado' : 'Quedó como plata sin dueño', s ? `${money(m.valor)} a ${tit(s.ced)?.nombre || s.ced}` : '');
 }
 /** Cruce de la pasarela (referencia del acuerdo): queda por confirmar hasta ver el abono del lote en el banco. */
 function cruzarPasarela(){
+  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
   const res = cruzarRecaudo().filter(x=>x.m.cuenta==='PAS'); if(!res.length) return toast('info','No hay reportes de la pasarela por cruzar');
   const r = registrarCruce(res, SES.id); render(); toast('ok','Pasarela cruzada', `${r.ok} pagos quedan por confirmar hasta ver el abono en el banco`);
 }
 /** Comprobantes del asesor que no se han podido aplicar (la alerta se mantiene hasta que se apliquen). */
 const comprobantesSinAplicar = uId => S.soportes.filter(s=>s.u===uId && s.estado==='PENDIENTE' && s.alertaTs);
 function avisoComprobantes(){
-  if(SES.rol!=='asesor') return ''; const l = comprobantesSinAplicar(SES.id); if(!l.length) return '';
+  const l = comprobantesSinAplicar(SES.id); if(!l.length) return '';
   return `<div class="alerta al-fucsia">${svg('alerta')}<div style="flex:1"><b>${l.length === 1 ? 'Tienes 1 comprobante que no se ha podido aplicar' : `Tienes ${l.length} comprobantes que no se han podido aplicar`}</b><p>Ya se concilió la cuenta donde el cliente dijo que consignó y el pago no apareció. Verifica con tu cliente.</p></div><button class="btn btn-sm" onclick="verComprobantesSinAplicar()">${svg('ojo')} Ver</button></div>`;
 }
 function verComprobantesSinAplicar(){
@@ -180,6 +201,7 @@ function vistaConciliarPorCuenta(){
   return card('Conciliar por cuenta', 'Paso a paso: cuenta → extracto → cruce → resultado · lo que cruza se aplica solo', `${avance}<div class="conc-pasos">${pasos}</div>${cuerpo}`);
 }
 async function ejecutarConciliacion(){
+  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
   const c = cuentaDe(R.conc?.cuenta); if(!c) return;
   const r = conciliarCuenta(c.id, SES.id); R.conc.resumen = r; R.conc.paso = 4; render();
   toast('ok', `${nombreCuenta(c)} conciliada`, `${r.aplicados} aplicados · ${r.revision} a revisión · quedan ${r.comprobantesDespues} comprobantes`);
@@ -189,15 +211,16 @@ function vistaRevision(){
   const ms = S.movimientos.filter(m=>m.estado==='REVISION'), puede = ['recaudo','direccion','admin'].includes(SES.rol);
   if(!ms.length) return card('En revisión', '', vacio('No hay cruces en revisión', 'Aquí llegan los movimientos que coinciden con dos o más comprobantes.'));
   return ms.map((m, i)=>card(`${money(m.valor)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}`, `${fecha(m.fecha)} · ${esc(m.desc || '')}${m.ref ? ` · ref. ${esc(m.ref)}` : ''} · escoge de quién es`,
-    `${(m.candidatos||[]).map(id=>S.soportes.find(s=>s.id===id)).filter(Boolean).map(s=>`<div class="fila-sp" style="padding:8px 0;border-top:1px solid var(--linea)"><div><b>${esc(tit(s.ced)?.nombre || s.ced)}</b><div class="mini">${esc(s.ob)} · comprobante del ${fecha(s.fecha)} · cargó ${esc(usr(s.u).nombre)} · dijo ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</div></div>${puede ? `<button class="btn btn-sm" onclick="resolverRevision('${m.id}','${s.id}')">${svg('check')} Es este</button>` : ''}</div>`).join('')}
+    `${m.otraCuenta ? '<div class="mini" style="margin-bottom:6px">Ningún comprobante decía esta cuenta: el que coincide decía otra.</div>' : ''}${(m.candidatos||[]).map(id=>S.soportes.find(s=>s.id===id)).filter(s=>s && s.estado==='PENDIENTE').map(s=>`<div class="fila-sp" style="padding:8px 0;border-top:1px solid var(--linea)"><div><b>${esc(tit(s.ced)?.nombre || s.ced)}</b><div class="mini">${esc(s.ob)} · comprobante del ${fecha(s.fecha)} · cargó ${esc(usr(s.u).nombre)} · dijo ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</div></div>${puede ? `<button class="btn btn-sm" onclick="resolverRevision('${m.id}','${s.id}')">${svg('check')} Es este</button>` : ''}</div>`).join('')}
      ${puede ? `<div class="fila" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sec btn-sm" onclick="resolverRevision('${m.id}', null)">Ninguno: plata sin dueño</button></div>` : ''}`)).join('');
 }
 /** Extracto de ejemplo de una cuenta, en el formato de su banco: trae los comprobantes que dicen esa cuenta y otros movimientos. */
 function descargarExtractoEjemplo(cuentaId){
   const c = cuentaDe(cuentaId), F = FORMATOS_EXTRACTO[c.formato]; if(!F) return;
-  const sops = S.soportes.filter(s=>s.estado==='PENDIENTE' && s.cuenta===cuentaId);
+  const yaCargado = s => S.movimientos.some(m=>m.cuenta===cuentaId && m.estado==='PENDIENTE' && m.valor===s.valor && Math.abs(aFecha(m.fecha) - aFecha(s.fecha)) <= 3*DIA);
+  const sops = S.soportes.filter(s=>s.estado==='PENDIENTE' && s.cuenta===cuentaId && !yaCargado(s)), hoyIso = iso(HOY);
   const g = mulberry32(semilla('ext:' + cuentaId + ':' + S.movimientos.length)), ri = (a,b)=>a + Math.floor(g()*(b-a+1));
-  const filas = [...sops.map(s=>({fecha:sumarHabiles(s.fecha, 1), desc:'CONSIGNACION NAL EFECTIVO', ref:String(ri(100000, 999999)), valor:s.valor})),
+  const filas = [...sops.map(s=>({fecha:[sumarHabiles(s.fecha, 1), hoyIso].sort()[0], desc:'CONSIGNACION NAL EFECTIVO', ref:String(ri(100000, 999999)), valor:s.valor})),
     ...Array.from({length:3}, ()=>({fecha:iso(new Date(HOY.getTime() - ri(0, 4)*DIA)), desc:'TRANSFERENCIA DE TERCERO', ref:String(ri(100000, 999999)), valor:ri(9, 240)*10000})),
     {fecha:iso(HOY), desc:'COMISION MANEJO CUENTA', ref:'', valor:-ri(1, 3)*15000}];
   const fmtF = f => { const [y, m, d] = f.split('-'); return c.formato==='BBVA' ? `${d}/${m}/${y}` : `${y}/${m}/${d}`; };
@@ -234,5 +257,8 @@ function guardarNuevaCuenta(){
 }
 function cambiarCuentaActiva(id){
   if(!['direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
-  const c = cuentaDe(id); if(!c || c.pasarela) return; c.activa = c.activa === false; auditar(SES.id, 'Cuenta bancaria', `${nombreCuenta(c)} ${c.activa ? 'activada' : 'desactivada'}`); guardar(); render();
+  const c = cuentaDe(id); if(!c || c.pasarela) return;
+  const pend = S.soportes.filter(s=>s.estado==='PENDIENTE' && s.cuenta===id).length;
+  if(c.activa !== false && pend) return toast('err','No se puede desactivar', `${pend} comprobante(s) por confirmar dicen esta cuenta: concílialos o márcalos como No llegó primero.`);
+  c.activa = c.activa === false; auditar(SES.id, 'Cuenta bancaria', `${nombreCuenta(c)} ${c.activa ? 'activada' : 'desactivada'}`); guardar(); render();
 }

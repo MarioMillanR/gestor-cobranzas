@@ -5,7 +5,7 @@
    ============================================================================ */
 VISTAS.conciliacion = function(){
   const tab0 = R.tab || 'cruce', tab = {transito:'confirmar', soportes:'confirmar', aplicar:'cruce'}[tab0] || tab0, per = PER_ACTUAL;   // pestañas viejas → nuevas
-  const pend = S.movimientos.filter(m=>m.estado==='PENDIENTE'), sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');
+  const pend = S.movimientos.filter(m=>m.estado==='PENDIENTE' || m.estado==='REVISION'), sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');
   const sops = S.soportes.filter(s=>s.estado==='PENDIENTE'), lotes = lotesPasarela(), rech = S.pagos.filter(p=>p.estado==='RECHAZADO'), sopNo = S.soportes.filter(s=>s.estado==='NO_LLEGO');
   const nConf = sum(lotes, l=>l.pagos.length) + sops.length, vConf = sum(lotes, l=>l.total) + sum(sops, s=>s.valor);
   const recMes = recaudoPeriodo(per), identificado = recMes, total = identificado + sum([...sinId,...pend], m=>m.valor);

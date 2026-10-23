@@ -89,6 +89,23 @@ Una entrada por avance, la más reciente arriba.
     - Cruce: 10 aplicados, 1 a revisión (resuelto) y quedan 8 de 18 comprobantes.
     - La alerta llegó al asesor.
     - Clics sin errores: recaudo 198 y asesor 56.
+  - **Verificación independiente:** encontró 11 errores, corregidos y probados con sus mismos casos.
+    1. **Grave:** "150,000" se leía como $ 150. Ahora se leen los miles con punto o con coma, los decimales con la
+       otra marca y "(15.000)" como débito. La base maestra sigue con 0 cambios.
+    2. Dos consignaciones iguales en el mismo archivo contaban como una sola. Ahora solo se descuentan las ya cargadas
+       antes.
+    3. y 4. El número de cuenta se confundía con fechas, NIT, convenios o "estado de cuenta" y rechazaba archivos
+       buenos o aceptaba malos. Ahora solo lee celdas rotuladas como número de cuenta, y si aparece otra cuenta,
+       rechaza. También funciona con el número en Excel sin ceros a la izquierda.
+    5. y 6. En la revisión salía un comprobante ya usado y el no escogido quedaba sin alerta. Corregido.
+    7. Un comprobante que decía otra cuenta se aplicaba solo y "robaba" el pago de esa cuenta. Ahora va a revisión.
+    8. Se alertaba al asesor aunque no se hubiera cargado el extracto de la fecha de su pago. Ahora solo se alerta lo
+       que el extracto ya cubre.
+    9. El aviso solo lo veía el perfil asesor. Ahora lo ve quien cargó el comprobante, sea cual sea su perfil.
+    10. No se deja desactivar una cuenta con comprobantes por confirmar.
+    11. El extracto de ejemplo traía fechas futuras y consignaciones repetidas. Además, el extracto rechaza fechas
+        futuras, acepta la fecha con hora y el cierre de mes cuenta lo que está en revisión.
+  - Después de las correcciones: recaudo con 168 clics sin errores. **Publicado** en la versión 42.
 
 - **2026-10-22** · **Paz y salvo automático, confirmación del correo y regla del valor de los acuerdos** (pedido de
   Mario; él decidió: generar ya y enviar a los 3 días hábiles como dijo la directora, retener lo que no pase la
