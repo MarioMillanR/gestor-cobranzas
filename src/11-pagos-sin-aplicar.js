@@ -37,6 +37,7 @@ function aprobarReclamo(id, uId){
   if(!['recaudo','direccion','admin'].includes(usr(uId)?.rol)) return {err:'Sin permiso'};
   const m = S.movimientos.find(x=>x.id===r.mov);
   if(!m || m.estado !== 'SIN_IDENTIFICAR'){ r.estado = 'ANULADO'; r.decTs = ahora(); r.decU = uId; r.motivo = 'El pago ya se había aplicado por otro camino'; guardar(); return {err:'Ese pago ya se había aplicado; la solicitud se anuló.'}; }
+  if(['PAGADA','DEVUELTA'].includes(ob(r.ob)?.estado)) return {err:'Esa obligación ya no tiene saldo por cobrar: rechaza la solicitud.'};
   const p = identificarManual(r.mov, r.ob, uId); if(!p) return {err:'No se pudo aplicar.'};
   p.origen = 'SOLICITUD'; p.reclamo = r.id;
   p.aplU = uId; p.aplTs = ahora(); p.aplObs = `Solicitud ${r.id} de ${usr(r.u).nombre} con comprobante${r.nota ? ': ' + r.nota : ''}`; p.aplAdj = r.adj || [];
@@ -57,13 +58,14 @@ function rechazarReclamo(id, uId, motivo){
 function aplicarManual(movId, obId, uId, obs, adj, spId){
   if(!['recaudo','direccion','admin'].includes(usr(uId)?.rol)) return {err:'Sin permiso'};
   obs = String(obs || '').trim(); if(obs.length < 10) return {err:'Escribe la observación (mínimo 10 caracteres).'};
-  const o = ob(obId); if(!o || o.estado === 'DEVUELTA') return {err:'Esa obligación no se puede usar.'};
+  const o = ob(obId); if(!o || o.estado === 'DEVUELTA' || o.estado === 'PAGADA') return {err:'Esa obligación ya no tiene saldo por cobrar.'};
   const rp = reclamoPendiente(movId);
-  const p = identificarManual(movId, obId, uId, spId || undefined); if(!p) return {err:'Ese pago ya tiene dueño.'};
+  const sp = spId && S.soportes.find(s=>s.id===spId && s.ob===obId) ? spId : undefined;   // el comprobante solo cruza si es de esa obligación
+  const p = identificarManual(movId, obId, uId, sp); if(!p) return {err:'Ese pago ya tiene dueño.'};
   p.aplU = uId; p.aplTs = ahora(); p.aplObs = obs; p.aplAdj = adj || [];
   if(rp){
-    if(rp.ob === obId){ rp.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; p.aplAdj = [...(rp.adj||[]), ...p.aplAdj]; }
-    else { rp.estado = 'RECHAZADO'; rp.motivo = `Cartera aplicó el pago a otra obligación (${obId})`; auditar(uId, 'Solicitud de pago rechazada', `${rp.id} · ${rp.motivo}`); }
+    if(rp.ob === obId){ rp.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; p.aplAdj = [...(rp.adj||[]), ...p.aplAdj]; auditar(uId, 'Solicitud de pago aplicada', `${rp.id} · ${money(rp.valor)} a ${rp.ob} (pidió ${usr(rp.u).nombre})`); }
+    else { rp.estado = 'RECHAZADO'; rp.motivo = 'Cartera verificó que el pago es de otro cliente'; auditar(uId, 'Solicitud de pago rechazada', `${rp.id} · aplicado a ${obId}`); }
     rp.decTs = ahora(); rp.decU = uId;
   }
   auditar(uId, 'Aplicación manual de pago', `${p.id} · ${money(p.valor)} a ${obId} · ${tit(o.ced).nombre} · ${obs}`);
@@ -78,7 +80,7 @@ function tipoMov(m){
 /** Posibles dueños de una consignación sin dueño, con la razón. Solo sugiere: cartera decide. */
 function pistasPago(m){
   const out = [], ya = new Set(), dias = f => Math.abs(aFecha(f) - aFecha(m.fecha)) / DIA;
-  const poner = (obId, motivo, spId) => { const o = ob(obId); if(!o || o.estado==='DEVUELTA' || ya.has(obId)) return; ya.add(obId); out.push({ob:obId, ced:o.ced, motivo, spId}); };
+  const poner = (obId, motivo, spId) => { const o = ob(obId); if(!o || o.estado==='DEVUELTA' || o.estado==='PAGADA' || ya.has(obId)) return; ya.add(obId); out.push({ob:obId, ced:o.ced, motivo, spId}); };
   const rp = reclamoPendiente(m.id); if(rp) poner(rp.ob, `${usr(rp.u).nombre} lo pidió con comprobante`);
   S.soportes.filter(s=>s.estado==='PENDIENTE' && s.valor===m.valor && dias(s.fecha) <= 5)
     .forEach(s=>poner(s.ob, `Comprobante de ${money(s.valor)} del ${fecha(s.fecha)} cargado por ${usr(s.u).nombre}${s.cuenta!==m.cuenta ? ` (decía ${nombreCuenta(cuentaDe(s.cuenta))})` : ''}`, s.id));
@@ -209,7 +211,7 @@ function pintarAplOb(){
   if(o){ const a = asigDe(o.id), ac = acuerdoVigente(o.id);
     box.innerHTML = `<div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div><button class="btn btn-sec btn-xs" onclick="APL.ob=null;APL.sp=null;pintarAplOb()">Cambiar</button></div>`;
     return; }
-  const pis = pistasPago(m), q = APL.q, ok = normTxt(q).length >= 3, res = ok ? S.obligaciones.filter(x=>x.estado!=='DEVUELTA' && coincideBusqueda(x.ced, q)).slice(0, 10) : [];
+  const pis = pistasPago(m), q = APL.q, ok = normTxt(q).length >= 3, res = ok ? S.obligaciones.filter(x=>x.estado!=='DEVUELTA' && x.estado!=='PAGADA' && coincideBusqueda(x.ced, q)).slice(0, 10) : [];
   box.innerHTML = `${pis.length ? `<div class="ante" style="margin:2px 0 6px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pis.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.ob}';APL.sp=${x.spId ? `'${x.spId}'` : 'null'};pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>` : ''}
     <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="aplQ" value="${esc(q)}" placeholder="Busca por cédula, nombre u obligación" oninput="APL.q=this.value;clearTimeout(APL.t);APL.t=setTimeout(()=>{pintarAplOb();const i=$('#aplQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
     <div style="margin-top:8px">${!ok ? '<span class="mini">Escribe al menos 3 letras o números.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.id}';APL.sp=null;pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('Sin resultados')}</div>`;

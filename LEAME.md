@@ -90,6 +90,16 @@ Una entrada por avance, la más reciente arriba.
     - el doble clic deja un solo pago;
     - la tabla del asesor se filtra por cuenta;
     - 0 errores.
+  - **Verificación independiente** (subagente; las cifras y la conciliación cuadraron). Corregido:
+    - se podía aplicar a una obligación PAGADA (quedaba saldo a favor y el aviso decía "se descontó del saldo"): ahora se
+      rechaza en `aplicarManual` y en `aprobarReclamo`, y no sale en la búsqueda ni en las pistas;
+    - al asesor le llegaba el número de obligación de otro cliente en el motivo del rechazo;
+    - faltaba la auditoría "Solicitud de pago aplicada";
+    - un comprobante de otra obligación ya no se cruza.
+  - **Pendiente de proponer:** en el historial, "Pago de" sale un día corrido (12 horas de más sobre `aFecha`). Ya
+    existía antes de este cambio.
+  - Botones: Recaudo 100 clics y Asesor 73 clics, 0 errores. El ensayo de la demo da las mismas cifras. Publicado como
+    versión 48. Guion actualizado.
 
 - **2026-10-23** · **La lista de cuentas ya no queda montada** (Mario la vio en su pantalla y aprobó el arreglo).
   - **Antes:** "Seleccionar cuenta ▾" abría una lista flotante. La lista se montaba sobre el texto y el recuadro de
