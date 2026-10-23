@@ -333,8 +333,8 @@ function datosDashboard(uId, per){
   const efect = !resumen && det && !parcial ? gs.filter(esEfectivo).length : null;
   return {per, det, parcial, resumen:!!resumen, gs, gest, dir, efect, acs, proms: det ? proms : null, pagos, rec:sum(pagos, p=>p.valor), meta:metaRecaudoMes(uId, per)};
 }
-const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
-const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia};
+const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Reemplazado' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
+const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia, 'Reemplazado':COL.gris};
 /* estados de la promesa en el dashboard (Mario 2026-10-22): cumplida, cumplida en parte (estado aparte), incumplida y pendiente */
 const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris], ['porconfirmar','Pendiente de confirmación',COL.marca]];
 const resumenProm = l => { const n = (k, s, p) => { const c = l.filter(x=>x.estado===k).length; return `${num(c)} ${c===1 ? s : p}`; };
@@ -445,7 +445,7 @@ function mesesEntre(desde, hasta){ const out = []; let [y, m] = desde.split('-')
    pantalla completa. Sale de datosDashboard, la misma función que dibuja las gráficas, para que la lista cuadre siempre
    con la cifra. tipo: recaudo | gestiones | acuerdos | promesas. filtro (varios con "|"): dia:AAAA-MM-DD · c:CONTACTO ·
    t:TIPIFICACIÓN · directo · efectivo · e:Estado del acuerdo · m:MODALIDAD · cumplido · p:estado de la promesa · pagaron */
-const MOD_TXT = {TOTAL:'Pago total', CUOTAS:'A cuotas', ABONO:'Abono'}, BDG_AC_DASH = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'marca', 'Incumplido':'fucsia'};
+const MOD_TXT = {TOTAL:'Pago total', CUOTAS:'A cuotas', ABONO:'Abono'}, BDG_AC_DASH = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'marca', 'Incumplido':'fucsia', 'Reemplazado':'gris'};
 function detDash(tipo, quien, desde, hasta, filtro=''){
   const ids = idsIndicador(quien), ds = mesesEntre(desde, hasta).flatMap(p=>ids.map(u=>datosDashboard(u, p)));
   const fs = filtro ? filtro.split('|').map(x=>{ const i = x.indexOf(':'); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i+1)]; }) : [];

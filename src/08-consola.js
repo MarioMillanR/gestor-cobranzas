@@ -121,7 +121,7 @@ function carteraAsesor(){
       obs.push({ced, nombre:t.nombre, genero:t.genero || '', ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
         franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
-        acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado,
+        acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Reemplazado' : a.estado,
         acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
         promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : pr.estado==='porconfirmar' ? 'Pendiente de confirmación' : 'Pagó',
         promesaF: pr ? pr.fecha : '',
@@ -163,7 +163,7 @@ const CARA = {
   '':`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13.5" r="5.8" fill="var(--c)" opacity=".75"/><path d="M7.5 30c.8-4.8 4.2-7.4 8.5-7.4s7.7 2.6 8.5 7.4" fill="var(--c)"/></svg>`};
 const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
-const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia'};
+const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia', 'Reemplazado':'gris'};
 const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
 function tablaCartera(){
   const d = R._cart; if(!d) return '';
@@ -543,6 +543,7 @@ function guardarGestionConsola(siguiente){
   requestAnimationFrame(()=>$('#colaL .cola-it.on')?.scrollIntoView({block:'nearest'}));
 }
 function abrirNegociacion(ced){
+  const av = acuerdoVigente(G.ob); if(av && R.reemplazo?.ob !== G.ob) return modalAcuerdoVigente(av.id);   // ya tiene acuerdo vigente: se avisa (Mario 2026-10-22)
   R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : G.tip==='ABO' ? 'ABONO' : 'TOTAL'};
   modal(`<div class="modal-h"><div><h3>Negociación · ${esc(tit(ced).nombre)}</h3><p>Política del mes y atribución de tu cargo, en vivo. Al crear el acuerdo queda registrada la gestión.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${panelNegociacion(ced, IX.obsDe[ced]||[])}</div>`, 'xl');

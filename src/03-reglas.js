@@ -105,14 +105,14 @@ function avanceAcuerdo(a){
 }
 /** Estado del acuerdo para leerlo de un vistazo: vigente al día, vigente con cuota caída, cumplido o incumplido. */
 function estadoAcuerdoTxt(a){
-  if(a.estado!=='VIGENTE') return ({CUMPLIDO:'Cumplido', INCUMPLIDO:'Incumplido'})[a.estado] || a.estado.toLowerCase();
+  if(a.estado!=='VIGENTE') return ({CUMPLIDO:'Cumplido', INCUMPLIDO:'Incumplido', REEMPLAZADO:'Reemplazado'})[a.estado] || a.estado.toLowerCase();
   const v = avanceAcuerdo(a).vencidas;
   if(!v) return 'Vigente · al día';
   const caidas = `${v} cuota${v>1?'s':''} caída${v>1?'s':''}`, rompen = typeof cuotasQueRompen==='function' ? cuotasQueRompen(a) : v;
   /* por qué sigue vigente aunque tenga cuotas caídas: plata que llegó y falta aplicar, o días de gracia */
   return rompen < v ? `Vigente · ${caidas}, ${rompen===0 && v>0 ? 'pago por confirmar o en días de gracia' : 'en días de gracia'}` : `Vigente · ${caidas}`;
 }
-const colEstadoAcuerdo = a => a.estado==='CUMPLIDO' ? 'bdg-menta' : a.estado==='INCUMPLIDO' ? 'bdg-fucsia' : avanceAcuerdo(a).alDia ? 'bdg-azul' : 'bdg-fucsia';
+const colEstadoAcuerdo = a => a.estado==='CUMPLIDO' ? 'bdg-menta' : a.estado==='INCUMPLIDO' ? 'bdg-fucsia' : a.estado==='REEMPLAZADO' ? 'bdg-gris' : avanceAcuerdo(a).alDia ? 'bdg-azul' : 'bdg-fucsia';
 /** Situación de cada obligación del titular (para el resumen "2 obligaciones: 1 con acuerdo al día · 1 en mora"). */
 function situacionOb(o){
   if(o.estado==='PAGADA') return 'pagada';
@@ -132,6 +132,20 @@ function cumplimientoAcuerdos(lista){
   const exigibles = lista.flatMap(a=>a.cuotas.filter(c=>c.fecha <= iso(HOY)));
   return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : 0;
 }
+/* ---------------------------------------------------------------- CAMBIO DE ACUERDO (Mario 2026-10-22)
+   Una obligación con acuerdo vigente no admite otro. El asesor puede cambiarlo dejando el motivo: el anterior queda
+   REEMPLAZADO (no cuenta como incumplido: el cliente renegoció), ligado al nuevo, y conserva sus pagos, que ya bajaron el
+   saldo. El nuevo parte del saldo de hoy. Un pago que llegue con la referencia del acuerdo viejo se abona al nuevo. */
+function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
+  const v = S.acuerdos.find(a=>a.id===viejoId), n = S.acuerdos.find(a=>a.id===nuevoId);
+  if(!v || !n || v.estado !== 'VIGENTE') return false;
+  v.estado = 'REEMPLAZADO'; v.reemplazadoPor = nuevoId; v.reemplazoMotivo = motivo; v.reemplazoTs = ahora(); v.reemplazoU = uId;
+  n.reemplazaA = viejoId;
+  auditar(uId, 'Acuerdo reemplazado', `${viejoId} → ${nuevoId} · ${motivo}`);
+  return true;
+}
+/** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
+function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado==='REEMPLAZADO' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
 function nuevoIdAcuerdo(){ const n = S.seq.ac++; return {id:`AC-2026-${String(n).padStart(6,'0')}`, ref:'REF'+String(700000+n*7)}; }
 
 /* ---------------------------------------------------------------- recaudo: cruce automático
@@ -213,7 +227,7 @@ function aplicarPago(p, uId){
     p.estado = 'APLICADO'; p.aplicadoTs = ahora(); p.saldoAFavor = true;
     auditar(uId || 'SISTEMA', 'Pago con saldo a favor', `${p.id} de ${money(p.valor)} a ${o.id}, que ya no tenía saldo: revisar devolución`);
     return {cerrado:false, saldoAFavor:true}; }
-  let ac = p.acuerdo ? S.acuerdos.find(a=>a.id===p.acuerdo) : acuerdoVigente(o.id);
+  let ac = p.acuerdo ? acuerdoFinal(S.acuerdos.find(a=>a.id===p.acuerdo)) : acuerdoVigente(o.id);   // con la referencia de un acuerdo reemplazado, va al nuevo
   if(!ac) ac = acuerdoPromoAutomatico(o, p);                    // fase 5.1: pago de promo sin acuerdo creado
   if(!ac) ac = acuerdosDe(o.id).filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema).sort((a,b)=>b.ts-a.ts)[0] || null;
   let reactivado = false;
@@ -425,7 +439,7 @@ function auditar(uId, accion, det){ S.audit.push({ts:ahora(), u:uId, accion, det
 const GRACIA_DIAS = 5;
 function cuotasQueRompen(a){
   const lim = iso(new Date(HOY.getTime() - GRACIA_DIAS*DIA));
-  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (p.acuerdo===a.id || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
+  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (p.acuerdo===a.id || (a.reemplazaA && p.acuerdo===a.reemplazaA) || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
                + sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.ob===a.ob && s.fecha >= iso(a.ts)), s=>s.valor);
   let n = 0;
   for(const c of a.cuotas){ const falta = c.valor - c.pagado; if(falta <= 0) continue;

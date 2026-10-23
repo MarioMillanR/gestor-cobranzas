@@ -64,6 +64,28 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Cambio de acuerdo de pago** (pedido de Mario; decisiones: el anterior queda "Reemplazado", lo
+  cambia el asesor con motivo, y los pagos con la referencia vieja van al nuevo).
+  - **Ventana de aviso:** al intentar negociar una obligación con acuerdo vigente, aparece "Ya tiene un acuerdo de pago
+    vigente" con el resumen del acuerdo: cuotas pagas, lo pagado y el saldo de hoy. Antes, la obligación simplemente
+    no salía en el simulador.
+  - **"Cambiar el acuerdo"** (en la ventana y en la pestaña Acuerdos de la ficha): pide el motivo y abre el simulador
+    sobre el saldo de hoy. Lo pagado ya bajó la deuda y no se pierde.
+  - **El acuerdo anterior queda "Reemplazado":** no cuenta como incumplido. Queda ligado al nuevo ("Reemplazado por" /
+    "Reemplaza al") y conserva sus pagos.
+    - Si el nuevo supera la atribución, va a excepción, y el anterior sigue vigente hasta que se aprueba.
+    - Mis acuerdos tiene la pestaña "Reemplazados".
+  - **Pagos con la referencia del acuerdo viejo:** se abonan a las cuotas del nuevo (`acuerdoFinal`).
+  - **Pruebas con el ejemplo de Mario:**
+    - Acuerdo de 8 cuotas con 2 pagadas ($ 12.544.000). Cambio a 12 cuotas sobre el saldo de $ 49.405.000. El
+      anterior quedó "Reemplazado".
+    - Un pago con la referencia vieja fue a la cuota 1 del nuevo.
+    - Cambio por excepción: el anterior siguió vigente hasta que la dirección aprobó, y después quedó "Reemplazado".
+    - Clics sin errores: dirección 238 y asesor 94. Base maestra de ida y vuelta: 0 cambios.
+  - **Error mío, corregido antes de entregar:** quedó una llave de más en `06-vistas-gestion.js` y el aplicativo no
+    cargaba. El revisor de llaves la veía, pero terminaba con código de "todo bien" y yo ocultaba su salida. Ahora
+    falla de verdad.
+
 - **2026-10-22** · **Tres estados del pago, aplicación automática y bandeja "Plata sin dueño"** (Mario, opción A).
   - Antes el usuario veía ocho estados de tres registros distintos (soporte, movimiento del banco y pago). Ahora el
     pago tiene solo tres:
