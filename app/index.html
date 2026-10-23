@@ -1406,7 +1406,7 @@ function modal(html, clase=''){
   setTimeout(()=>$('.modal input:not([type=hidden]), .modal select, .modal textarea', v)?.focus(), 60);
   animarCifras(v);
 }
-function cerrarModal(){ GRAF._abierta = null; if(typeof R === 'object') R.reemplazo = null;   // un cambio de acuerdo abandonado no queda pegado
+function cerrarModal(){ GRAF._abierta = null; if(typeof R === 'object'){ R.reemplazo = null; R._crear = null; R._correo = null; }   // un cambio de acuerdo abandonado no queda pegado
   const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
 document.addEventListener('mousedown', e=>{ if(e.target.id==='modal') cerrarModal(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on') && !$('#txPop.on')) cerrarModal(); });
@@ -1711,7 +1711,7 @@ function txDescargar(id){
     /* la misma fila TOTAL de la pantalla (pedido de Mario 2026-10-22), fuera del filtro del Excel; si algún total no es
        una suma (opts.totFn, p. ej. el valor de los créditos sin repetir obligaciones), una nota lo aclara */
     pie: st.opts.totales ? [cs.map((c, i)=>i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k])) : ''),
-      ...(st.opts.totFn ? [[`Nota: el total de ${cs.filter(c=>st.opts.totFn[c.k]).map(c=>c.t.toLowerCase()).join(' y ')} no repite obligaciones: una obligación que aparece en varias filas cuenta una sola vez.`]] : [])] : null}]), XL_TIPO);
+      ...(st.opts.totFn ? [[st.opts.totNota || `Nota: el total de ${cs.filter(c=>st.opts.totFn[c.k]).map(c=>c.t.toLowerCase()).join(' y ')} no repite obligaciones: una obligación que aparece en varias filas cuenta una sola vez.`]] : [])] : null}]), XL_TIPO);
 }
 document.addEventListener('click', e=>{ const p = $('#txPop'); if(p?.classList.contains('on') && !p.contains(e.target)) txCerrar(); });
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('#txPop.on')) return txCerrar();
@@ -2794,8 +2794,10 @@ function cumplimientoAcuerdos(lista){
    días hábiles, como dijo la directora, al mismo correo al que se envió el acuerdo (o al principal si no hubo acuerdo).
    Si no pasa la validación queda retenido hasta que recaudo o dirección lo libere. Se puede reenviar desde la ficha. */
 function destinoPys(o, ac){
-  const conCorreo = [ac, ...acuerdosDe(o.id).slice().sort((a,b)=>b.ts-a.ts)].find(a=>a?.correoEnvio);
-  return conCorreo?.correoEnvio || tit(o.ced)?.email || '';
+  const t = tit(o.ced), activos = new Set(datosActivos(t, 'email').map(x=>x.v.toLowerCase()));
+  const ultimo = a => Math.max(a.ts || 0, ...(a.reenvios || []).map(r=>r.ts));                       // el más reciente confirmado
+  const conCorreo = [ac, ...acuerdosDe(o.id).slice().sort((a,b)=>ultimo(b)-ultimo(a))].filter(a=>a?.correoEnvio && activos.has(a.correoEnvio.toLowerCase()));
+  return conCorreo[0]?.correoEnvio || t?.email || '';                                                // dado de baja: el principal
 }
 /** Envía (simulado) un paz y salvo: queda la constancia de a qué correo, cuándo y quién. */
 function enviarPys(p, correo, uId){
@@ -2806,7 +2808,7 @@ function enviarPys(p, correo, uId){
 /** Los programados cuya fecha ya llegó se emiten y se envían solos (corre al abrir el aplicativo). */
 function emitirPysVencidos(){
   let n = 0;
-  S.pys.filter(p=>p.estado==='PROGRAMADO' && p.emision <= iso(HOY)).forEach(p=>{ p.estado = 'EMITIDO'; enviarPys(p, p.correo || destinoPys(ob(p.ob)), 'SISTEMA'); n++; });
+  S.pys.filter(p=>p.estado==='PROGRAMADO' && p.emision <= iso(HOY)).forEach(p=>{ p.estado = 'EMITIDO'; enviarPys(p, destinoPys(ob(p.ob), S.acuerdos.find(a=>a.id===p.acuerdo)), 'SISTEMA'); n++; });   // el correo se decide al enviar
   if(n) guardar();
   return n;
 }
@@ -2954,7 +2956,7 @@ function aplicarPago(p, uId){
       else { fueraVigencia = true; val.push('No se encontró la campaña que respalda la promoción'); }
     }
     if(tipOk) val.push('Tipificación coherente con el pago'); else val.push('La tipificación no corresponde a un pago total');
-    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3), generadoTs:ahora(), correo:destinoPys(o, ac), envios:[],
+    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3), generadoTs:ahora(), correo:destinoPys(o, ac), acuerdo:ac?.id || null, envios:[],
       estado: tipOk && !fueraVigencia ? 'PROGRAMADO' : 'RETENIDO', validaciones:val,
       motivo: fueraVigencia ? [val.find(x=>/FUERA|No se encontró/.test(x)), !tipOk ? `Última tipificación: "${TIP[ug.tip]?.n}"` : ''].filter(Boolean).join(' · ') + '. Revisar antes de emitir.' : tipOk ? null : `Última tipificación: "${TIP[ug.tip]?.n}". Revisar antes de emitir.`});
   }
@@ -4065,7 +4067,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
       .map(a=>{ const av = avanceAcuerdo(a); return {id:a.id, ts:a.ts, ced:a.ced, nombre:tit(a.ced)?.nombre||'—', ob:a.ob, modalidad:a.modalidad==='CUOTAS' ? `${a.cuotas.length} cuotas` : MOD_TXT[a.modalidad], valor:a.valor, pagado:sum(a.cuotas||[], q=>q.pagado||0), avance:av.texto, estado:estadoAcDash(a), vSuma:valorLogrado(a)}; })
       .sort((a,b)=>b.ts-a.ts);
     cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
-      {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado)},
+      {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado) + (x.vSuma === 0 && x.valor ? '<div class="mini">no suma al total (cambiado sin cuota completa)</div>' : '')},
       {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${x.id}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
     tot = ['valor','pagado'];
     if(tiene('e')) etq.push(f('e').toLowerCase()); if(tiene('m')) etq.push(MOD_TXT[f('m')]?.toLowerCase()); if(tiene('cumplido')) etq.push('pagados completos');
@@ -4086,7 +4088,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${anim}" style="--c:var(--${c})">${svg(ic, 22)}</span>
       <div><h3>${titulo}${etq.filter(Boolean).length ? ' · ' + esc(etq.filter(Boolean).join(' · ')) : ''}</h3><p>${periodo} · ${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el cliente` : 'Sin registros'}</p></div></div>
     <div class="fila" style="gap:10px;flex-wrap:nowrap">${volver}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
-    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}} : {}), click:x=>`abrirDesdeIndicador('${x.ced}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
+    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${x.ced}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
 }
 function dashHistorico(meses){
   const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
@@ -4996,7 +4998,7 @@ function iniciarCambioAcuerdo(acId){
 }
 function verDocAcuerdo(id, recien){
   const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
-  modal(`<div class="modal-h"><div><h3>${recien?'Acuerdo creado y enviado':'Acuerdo de pago'}</h3><p>${recien ? (a.correoEnvio ? `Se envió a ${esc(a.correoEnvio)} con la referencia de pago` : 'Creado sin enviar por correo') : `${esc(a.id)}${a.correoEnvio ? ` · enviado a ${esc(a.correoEnvio)}` : ''}`}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+  modal(`<div class="modal-h"><div><h3>${recien ? (a.correoEnvio ? 'Acuerdo creado y enviado' : 'Acuerdo creado') : 'Acuerdo de pago'}</h3><p>${recien ? (a.correoEnvio ? `Se envió a ${esc(a.correoEnvio)} con la referencia de pago` : 'Creado sin enviar por correo') : `${esc(a.id)}${a.correoEnvio ? ` · enviado a ${esc(a.correoEnvio)}` : ''}`}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${recien?`<div class="alerta al-menta">${svg('correo')}<div><b>Correo enviado (simulado en la demo)</b><p>El titular recibe el acuerdo con su número, el plan de pagos y la referencia para pagar en línea: el pago llega identificado solo.</p></div></div>`:''}
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">${excepcionDeAcuerdo(a) ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO'}</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
@@ -5008,7 +5010,7 @@ function verDocAcuerdo(id, recien){
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button><button class="btn" onclick="reenviarAcuerdo('${a.ced}')">${svg('correo')} Reenviar al correo</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button>${puedeEnviarCliente(a.ced) ? `<button class="btn" onclick="elegirCorreo('${a.ced}','acuerdo','${a.id}')">${svg('correo')} Reenviar al correo</button>` : ''}</div>`, 'ancho');
 }
 
 const clausulaVigencia = a => { const n = a.cuotasRompe ?? cfg().acuerdos.cuotasRompe;
@@ -5090,7 +5092,11 @@ function reenviarAcuerdo(ced){
 /* ---------------------------------------------------------------- CONFIRMAR EL CORREO ANTES DE ENVIAR (Mario 2026-10-22)
    Como la lista de teléfonos para llamar: los correos activos del cliente para escoger el que confirma, o uno nuevo
    (queda guardado en la ficha). Sirve para el acuerdo nuevo, el reenvío del acuerdo y el reenvío del paz y salvo. */
+/** Quién envía al cliente: el asesor de sus obligaciones, el coordinador de su casa, la dirección; el paz y salvo también recaudo. */
+const puedeEnviarCliente = (ced, accion) => { const as = (IX.obsDe[ced]||[]).map(o=>S.asig[o.id]).filter(Boolean);
+  return SES.rol==='direccion' || (accion==='pys' && SES.rol==='recaudo') || (SES.rol==='coordinador' && as.some(a=>a.casa===SES.casa)) || (SES.rol==='asesor' && as.some(a=>a.asesor===SES.id)); };
 function elegirCorreo(ced, accion, id){
+  if(!puedeEnviarCliente(ced, accion)) return toast('err','Sin permiso','Este cliente no es de tu cartera.');
   const t = tit(ced), lista = datosActivos(t, 'email');
   const pre = accion==='acuerdo' ? S.acuerdos.find(a=>a.id===id)?.correoEnvio : accion==='pys' ? (S.pys.find(p=>p.id===id)?.enviadoA || S.pys.find(p=>p.id===id)?.correo) : '';
   const sel = lista.some(x=>x.v===pre) ? pre : lista[0]?.v || '';
@@ -5105,13 +5111,17 @@ function elegirCorreo(ced, accion, id){
 }
 function confirmarCorreo(sinEnviar){
   const c = R._correo; if(!c) return cerrarModal();
+  if(!puedeEnviarCliente(c.ced, c.accion)) return toast('err','Sin permiso');
   let correo = '';
   if(!sinEnviar){
     const v = document.querySelector('input[name=ecSel]:checked')?.value;
     if(v === '__nuevo' || !v){ correo = ($('#ecNuevo').value || '').trim();
       if(!RX_CORREO.test(correo)) return toast('err','Correo no válido','Revisa el formato nombre@dominio.com (sin comillas ni espacios).');
-      const t = tit(c.ced), r = agregarDato(t, 'email', correo, 'Personal', t.email ? 'adicional' : 'principal', ahora(), SES.id);
-      if(r?.res === 'tope') return toast('err','Ya tiene el máximo de correos activos','Da de baja uno en la ficha antes de agregar otro.');
+      const t = tit(c.ced), igual = datosActivos(t, 'email').find(x=>x.v.toLowerCase() === correo.toLowerCase());
+      if(igual) correo = igual.v;                                                     // ya estaba registrado: se usa como está
+      else { const r = agregarDato(t, 'email', correo, 'Personal', t.email ? 'adicional' : 'principal', ahora(), SES.id);
+        if(r?.res === 'tope') return toast('err','Ya tiene el máximo de correos activos','Da de baja uno en la ficha antes de agregar otro.');
+        auditar(SES.id, 'Correo agregado', `${c.ced} · ${correo} (confirmado al enviar)`); }
     } else correo = v;
   }
   R._correo = null;
@@ -5257,7 +5267,7 @@ function decidirExcepcion(id, estado){
   if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
     const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
     const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
-    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
+    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
     if(e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
   }
@@ -5487,7 +5497,7 @@ VISTAS.pazysalvos = function(){
     lista.map(p=>({id:p.id, estado:p.estado, estadoN:({PROGRAMADO:'Programado',RETENIDO:'Retenido',EMITIDO:'Emitido'})[p.estado]||p.estado, nombre:tit(p.ced).nombre, ced:p.ced, ob:p.ob, banco:ob(p.ob).banco, fechaPago:p.fechaPago, emision:p.emision, motivo:p.motivo||'', acc:''})),
     {click:f=>`verTitular('${f.ced}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
 };
-function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); enviarPys(p, p.correo || destinoPys(ob(p.ob)), SES.id); guardar(); render(); verPys(id); }
+function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); enviarPys(p, destinoPys(ob(p.ob), S.acuerdos.find(a=>a.id===p.acuerdo)), SES.id); guardar(); render(); verPys(id); }
 function verPys(id){
   const p = S.pys.find(x=>x.id===id), t = tit(p.ced), o = ob(p.ob);
   modal(`<div class="modal-h"><div><h3>Paz y salvo ${p.id}</h3><p>${p.estado==='EMITIDO' ? (p.enviadoA || p.correo || t.email ? 'Enviado a '+esc(p.enviadoA || p.correo || t.email) : 'Sin correo registrado: no se pudo enviar') : p.estado==='RETENIDO' ? 'Retenido: no se envía hasta revisarlo' : `Se envía solo el ${fecha(p.emision)} a ${esc(p.correo || t.email || 'sin correo registrado')}`}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
@@ -5500,7 +5510,7 @@ function verPys(id){
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div>
     ${(p.envios||[]).length ? `<div class="mini" style="margin-top:10px">Envíos: ${p.envios.map(e=>`${fechaHora(e.ts)} a ${esc(e.correo)} (${esc(usr(e.u).nombre)})`).join(' · ')}</div>` : ''}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && (puedeGestionar() || SES.rol==='recaudo') ? `<button class="btn" onclick="elegirCorreo('${p.ced}', 'pys', '${p.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && puedeEnviarCliente(p.ced, 'pys') ? `<button class="btn" onclick="elegirCorreo('${p.ced}', 'pys', '${p.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
 }
 
 /* ---------------------------------------------------------------- cierre de mes real (corrección 2026-10-18)
@@ -6145,7 +6155,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -6372,7 +6382,7 @@ const CATEGORIAS_DOC = ['Comprobante de pago','Acuerdo firmado','Carta del titul
 function panelPys(ced){
   const l = S.pys.filter(p=>p.ced===ced).sort((a,b)=>b.fechaPago.localeCompare(a.fechaPago));
   if(!l.length) return card('Paz y salvo', '', vacio('Este cliente no tiene paz y salvo', 'Se genera solo cuando una obligación queda en cero.'));
-  const puede = puedeGestionar() || SES.rol==='recaudo';
+  const puede = puedeEnviarCliente(ced, 'pys');
   return card('Paz y salvo', `${l.length} documento(s) · se envían solos a los 3 días hábiles del pago total al correo del acuerdo`, tablaX('pysTit', [
       {k:'id', t:'Paz y salvo'}, {k:'ob', t:'Obligación'}, {k:'fechaPago', t:'Pago total', tipo:'fecha'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='EMITIDO'?'bdg-menta':f.estado==='RETENIDO'?'bdg-fucsia':'bdg-azul'}">${f.estadoN}</span>`},

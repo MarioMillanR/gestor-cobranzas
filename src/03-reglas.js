@@ -137,8 +137,10 @@ function cumplimientoAcuerdos(lista){
    días hábiles, como dijo la directora, al mismo correo al que se envió el acuerdo (o al principal si no hubo acuerdo).
    Si no pasa la validación queda retenido hasta que recaudo o dirección lo libere. Se puede reenviar desde la ficha. */
 function destinoPys(o, ac){
-  const conCorreo = [ac, ...acuerdosDe(o.id).slice().sort((a,b)=>b.ts-a.ts)].find(a=>a?.correoEnvio);
-  return conCorreo?.correoEnvio || tit(o.ced)?.email || '';
+  const t = tit(o.ced), activos = new Set(datosActivos(t, 'email').map(x=>x.v.toLowerCase()));
+  const ultimo = a => Math.max(a.ts || 0, ...(a.reenvios || []).map(r=>r.ts));                       // el más reciente confirmado
+  const conCorreo = [ac, ...acuerdosDe(o.id).slice().sort((a,b)=>ultimo(b)-ultimo(a))].filter(a=>a?.correoEnvio && activos.has(a.correoEnvio.toLowerCase()));
+  return conCorreo[0]?.correoEnvio || t?.email || '';                                                // dado de baja: el principal
 }
 /** Envía (simulado) un paz y salvo: queda la constancia de a qué correo, cuándo y quién. */
 function enviarPys(p, correo, uId){
@@ -149,7 +151,7 @@ function enviarPys(p, correo, uId){
 /** Los programados cuya fecha ya llegó se emiten y se envían solos (corre al abrir el aplicativo). */
 function emitirPysVencidos(){
   let n = 0;
-  S.pys.filter(p=>p.estado==='PROGRAMADO' && p.emision <= iso(HOY)).forEach(p=>{ p.estado = 'EMITIDO'; enviarPys(p, p.correo || destinoPys(ob(p.ob)), 'SISTEMA'); n++; });
+  S.pys.filter(p=>p.estado==='PROGRAMADO' && p.emision <= iso(HOY)).forEach(p=>{ p.estado = 'EMITIDO'; enviarPys(p, destinoPys(ob(p.ob), S.acuerdos.find(a=>a.id===p.acuerdo)), 'SISTEMA'); n++; });   // el correo se decide al enviar
   if(n) guardar();
   return n;
 }
@@ -297,7 +299,7 @@ function aplicarPago(p, uId){
       else { fueraVigencia = true; val.push('No se encontró la campaña que respalda la promoción'); }
     }
     if(tipOk) val.push('Tipificación coherente con el pago'); else val.push('La tipificación no corresponde a un pago total');
-    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3), generadoTs:ahora(), correo:destinoPys(o, ac), envios:[],
+    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3), generadoTs:ahora(), correo:destinoPys(o, ac), acuerdo:ac?.id || null, envios:[],
       estado: tipOk && !fueraVigencia ? 'PROGRAMADO' : 'RETENIDO', validaciones:val,
       motivo: fueraVigencia ? [val.find(x=>/FUERA|No se encontró/.test(x)), !tipOk ? `Última tipificación: "${TIP[ug.tip]?.n}"` : ''].filter(Boolean).join(' · ') + '. Revisar antes de emitir.' : tipOk ? null : `Última tipificación: "${TIP[ug.tip]?.n}". Revisar antes de emitir.`});
   }

@@ -82,7 +82,18 @@ Una entrada por avance, la más reciente arriba.
   - **Pruebas:**
     - Acuerdo con correo confirmado. Pago total: paz y salvo programado al 20/10 para ese correo.
     - Emisión automática al llegar la fecha, y reenvío a un correo nuevo, que quedó guardado.
-    - Clics del asesor (56) sin errores. Verificación independiente en curso.
+    - Clics del asesor (56) sin errores.
+  - **Verificación independiente:** encontró 6 errores, corregidos.
+    1. El paz y salvo podía ir a un correo dado de baja. Ahora el correo se decide al enviar: el último confirmado que
+       siga activo o, si no, el principal.
+    2. "Reenviar" desde un acuerdo viejo reenviaba otro acuerdo.
+    3. Cualquier perfil podía reenviar y agregar correos. Ahora: el asesor de la cartera, el coordinador de la casa y
+       la dirección; recaudo, solo el paz y salvo. El correo agregado queda en la auditoría.
+    4. El total de los detalles no explicaba los acuerdos que no suman. Ahora la fila lo dice y el Excel trae la nota
+       correcta.
+    5. "Crear sin enviar" decía "creado y enviado".
+    6. Un correo escrito con otras mayúsculas se guardaba tal cual. Ahora se usa el registrado.
+  - **Publicado** en la versión 41.
 
 - **2026-10-22** · **Cómo queda y cómo cuenta un acuerdo que se cambia** (regla de Mario).
   - **Si el cliente ya pagó al menos una cuota completa:** el acuerdo anterior queda **"Renegociado"** (estado

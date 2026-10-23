@@ -603,7 +603,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -830,7 +830,7 @@ const CATEGORIAS_DOC = ['Comprobante de pago','Acuerdo firmado','Carta del titul
 function panelPys(ced){
   const l = S.pys.filter(p=>p.ced===ced).sort((a,b)=>b.fechaPago.localeCompare(a.fechaPago));
   if(!l.length) return card('Paz y salvo', '', vacio('Este cliente no tiene paz y salvo', 'Se genera solo cuando una obligación queda en cero.'));
-  const puede = puedeGestionar() || SES.rol==='recaudo';
+  const puede = puedeEnviarCliente(ced, 'pys');
   return card('Paz y salvo', `${l.length} documento(s) · se envían solos a los 3 días hábiles del pago total al correo del acuerdo`, tablaX('pysTit', [
       {k:'id', t:'Paz y salvo'}, {k:'ob', t:'Obligación'}, {k:'fechaPago', t:'Pago total', tipo:'fecha'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='EMITIDO'?'bdg-menta':f.estado==='RETENIDO'?'bdg-fucsia':'bdg-azul'}">${f.estadoN}</span>`},

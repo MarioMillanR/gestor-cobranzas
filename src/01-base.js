@@ -117,7 +117,7 @@ function modal(html, clase=''){
   setTimeout(()=>$('.modal input:not([type=hidden]), .modal select, .modal textarea', v)?.focus(), 60);
   animarCifras(v);
 }
-function cerrarModal(){ GRAF._abierta = null; if(typeof R === 'object') R.reemplazo = null;   // un cambio de acuerdo abandonado no queda pegado
+function cerrarModal(){ GRAF._abierta = null; if(typeof R === 'object'){ R.reemplazo = null; R._crear = null; R._correo = null; }   // un cambio de acuerdo abandonado no queda pegado
   const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
 document.addEventListener('mousedown', e=>{ if(e.target.id==='modal') cerrarModal(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on') && !$('#txPop.on')) cerrarModal(); });
@@ -422,7 +422,7 @@ function txDescargar(id){
     /* la misma fila TOTAL de la pantalla (pedido de Mario 2026-10-22), fuera del filtro del Excel; si algún total no es
        una suma (opts.totFn, p. ej. el valor de los créditos sin repetir obligaciones), una nota lo aclara */
     pie: st.opts.totales ? [cs.map((c, i)=>i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? (st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k])) : ''),
-      ...(st.opts.totFn ? [[`Nota: el total de ${cs.filter(c=>st.opts.totFn[c.k]).map(c=>c.t.toLowerCase()).join(' y ')} no repite obligaciones: una obligación que aparece en varias filas cuenta una sola vez.`]] : [])] : null}]), XL_TIPO);
+      ...(st.opts.totFn ? [[st.opts.totNota || `Nota: el total de ${cs.filter(c=>st.opts.totFn[c.k]).map(c=>c.t.toLowerCase()).join(' y ')} no repite obligaciones: una obligación que aparece en varias filas cuenta una sola vez.`]] : [])] : null}]), XL_TIPO);
 }
 document.addEventListener('click', e=>{ const p = $('#txPop'); if(p?.classList.contains('on') && !p.contains(e.target)) txCerrar(); });
 document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('#txPop.on')) return txCerrar();
