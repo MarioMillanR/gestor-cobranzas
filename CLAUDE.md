@@ -184,6 +184,8 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Intereses, seguros y otros conceptos son informativos: los pagos se siguen aplicando a capital.
 - Proceso judicial (bloque 3): el catálogo de etapas y el tipo de juzgado según la cuantía son supuesto. Quién puede
   registrar actuaciones: los mismos perfiles que gestionan (asesor, coordinador y dirección), por confirmar.
+- Pagos sin dueño con pista (`completarPistasDemo`, 2026-10-23): 3 consignaciones sembradas por el valor de una cuota o una
+  promesa, para que la demo muestre "posibles dueños"; no tocan saldos.
 - Acuerdos de las gestiones de prueba que no lo tenían (`completarAcuerdosDemo`, 2026-10-22): descuento, cuotas y fechas como el
   generador original; los pagos posteriores llenan las cuotas; no toca saldos ni pagos.
 - Canal y teléfono de las gestiones sembradas (`completarGestionesDemo`): llamada saliente (WhatsApp para "Mensaje por

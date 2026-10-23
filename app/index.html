@@ -2015,7 +2015,7 @@ function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); revisarVigencias(); emitirPysVencidos(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo(); revisarVigencias(); emitirPysVencidos(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};
@@ -2428,6 +2428,24 @@ function completarDocUsuariosDemo(){
   for(const u of S.usuarios){ if(u.rol !== 'asesor' || u.doc) continue; const g = mulberry32(semilla('doc:' + u.id)); u.doc = String(1000000000 + Math.floor(g() * 99999999)); n++; }
   S.demoDocUsuarios = true; if(n) guardar();
   return n;
+}
+/* PISTAS DE PLATA SIN DUEÑO (Mario 2026-10-23): los valores sembrados nunca coinciden con una cuota o una promesa, así
+   que "posibles dueños" no salía en la demo. Una sola vez (S.demoPistas) se agregan 3 consignaciones sin dueño: la cuota
+   próxima de un acuerdo de un cliente del asesor de la demo (U04), la de otro asesor y una promesa. No toca saldos. */
+function completarPistasDemo(){
+  if(S.demoPistas) return 0;
+  S.demoPistas = true; indexar();
+  const hoy = iso(HOY), tope = '2026-10-13', ctas = ['BC-AH','BV-AH','BC-CC'], nuevos = [], usadas = new Set();
+  let n = Math.max(0, ...S.movimientos.map(m=>+String(m.id).replace(/\D/g,'') || 0));
+  const poner = (ob, fecha, valor, desc) => { usadas.add(ob); nuevos.push({id:'MV'+String(++n).padStart(6,'0'), cuenta:ctas[nuevos.length % ctas.length], fecha, valor, desc, estado:'SIN_IDENTIFICAR', pago:null}); };
+  const cuotaUtil = a => { const c = proximaCuota(a); return c && !c.pagado && c.valor > 0 && c.fecha >= '2026-10-06' && c.fecha <= hoy ? c : null; };
+  const acs = S.acuerdos.filter(a=>a.estado==='VIGENTE' && cuotaUtil(a)).sort((a,b)=>a.id.localeCompare(b.id));
+  const delAsesor = acs.find(a=>S.asig[a.ob]?.asesor==='U04'), otro = acs.find(a=>a !== delAsesor && S.asig[a.ob]?.asesor && S.asig[a.ob].asesor !== 'U04');
+  [delAsesor, otro].filter(Boolean).forEach((a,i)=>{ const c = cuotaUtil(a); poner(a.ob, c.fecha < tope ? c.fecha : tope, c.valor - c.pagado, i ? 'CONSIGNACION NAL EFECTIVO 518204' : 'TRANSFERENCIA DE TERCERO 640917'); });
+  const pro = S.gestiones.filter(g=>g.tip==='PRO' && g.valor > 0 && g.agenda >= '2026-10-08' && g.agenda <= hoy && !usadas.has(g.ob)).sort((a,b)=>a.id.localeCompare(b.id))
+    .find(g=>promesasDe(g.ced).some(p=>p.g===g && (p.estado==='vigente' || p.estado==='incumplida')));
+  if(pro) poner(pro.ob, pro.agenda < tope ? pro.agenda : tope, pro.valor, 'CONSIG CORRESPONSAL 772031');
+  S.movimientos.push(...nuevos); guardar(); return nuevos.length;
 }
 /* TRES ESTADOS DEL PAGO (Mario 2026-10-22, opción A): ya no existe "identificado sin aplicar"; lo confirmado en el
    extracto se aplica solo. Los pagos de prueba que quedaron identificados se aplican una sola vez, como lo haría el cruce. */
@@ -3607,7 +3625,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
-  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); revisarVigencias(); emitirPysVencidos();
+  cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo(); revisarVigencias(); emitirPysVencidos();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
   const porHash = PERFILES_DEMO.find(p=>p[0]===directo);

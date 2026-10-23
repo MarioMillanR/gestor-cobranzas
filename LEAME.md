@@ -64,6 +64,19 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-23** · **Tres pagos sin dueño con "posible dueño" para la demo** (aprobado por Mario).
+  - `completarPistasDemo` en 02 (una sola vez, `S.demoPistas`; corre al arrancar y al reiniciar). Agrega 3
+    consignaciones sin dueño, sin tocar saldos:
+    - $ 2.225.000 en Bancolombia ****4821: cuota del acuerdo de un cliente del asesor de la demo (U04);
+    - $ 1.329.000 en BBVA ****7752: cuota del acuerdo de un cliente de otro asesor;
+    - $ 1.420.000 en Bancolombia ****1093: promesa de un cliente de U04.
+  - Pruebas:
+    - cada una muestra su pista;
+    - aplicar la cuota de abono deja el acuerdo cumplido sin condonar el resto;
+    - recargar la página no las duplica;
+    - la demo de conciliación con los tres archivos da las mismas cifras.
+  - Publicado como versión 46. Guion actualizado.
+
 - **2026-10-23** · **Pagos sin aplicar: el asesor los pide con comprobante y cartera los aplica** (pedido de Mario).
   - **Asesor:** menú nuevo **"Pagos sin aplicar"** (`VISTAS.sinaplicar`, `src/11-pagos-sin-aplicar.js`).
     - Muestra la plata sin dueño de todos los bancos, por cuenta (pestañas con la cantidad).
