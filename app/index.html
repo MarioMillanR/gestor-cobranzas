@@ -893,6 +893,11 @@ details.ant .mini{margin-top:3px}
 .conc-card{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--linea);border-radius:12px;cursor:pointer;background:var(--sup);transition:border-color .2s,transform .2s}
 .conc-card:hover{border-color:var(--marca);transform:translateY(-1px)}
 .conc-card.ok{border-color:color-mix(in srgb,var(--menta) 45%,var(--linea))}
+/* selector de cuenta desplegable (Mario 2026-10-22: sin tarjetas de cuentas) */
+.conc-sel{position:relative;display:inline-block}
+.conc-menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:320px;background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:0 14px 36px rgba(20,26,36,.16);padding:6px;display:flex;flex-direction:column;gap:2px}
+.conc-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;cursor:pointer;color:var(--txt)}
+.conc-menu button:hover,.conc-menu button.on{background:var(--marca-bg)}
 
 
 </style>
@@ -7696,30 +7701,38 @@ function cargarExtracto(){
 }
 
 /* ---------------------------------------------------------------- cruce de la cuenta contra los comprobantes */
-function conciliarCuenta(cuentaId, uId){
-  const c = cuentaDe(cuentaId), movs = S.movimientos.filter(m=>m.cuenta===cuentaId && m.estado==='PENDIENTE').sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const sops = S.soportes.filter(s=>s.estado==='PENDIENTE'), antes = sops.length, usados = new Set(), res = [];
-  let revision = 0;
+/** Plan del cruce de una cuenta, sin cambiar nada: qué movimiento va con qué comprobante, qué va a revisión y qué
+    queda sin comprobante. Lo usan la animación (para dibujar las líneas) y conciliarCuenta (para aplicarlo). */
+function planCruce(cuentaId){
+  const movs = S.movimientos.filter(m=>m.cuenta===cuentaId && m.estado==='PENDIENTE').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const sops = S.soportes.filter(s=>s.estado==='PENDIENTE'), usados = new Set(), pares = [], revision = [], sin = [];
   for(const m of movs){
     const cerca = sops.filter(s=>!usados.has(s.id) && s.valor===m.valor && Math.abs(aFecha(s.fecha) - aFecha(m.fecha)) <= 3*DIA);
     const mismaCuenta = cerca.filter(s=>s.cuenta===cuentaId);
-    if(mismaCuenta.length === 1){ usados.add(mismaCuenta[0].id); res.push({m, par:{tipo:'SOPORTE', s:mismaCuenta[0]}}); }
-    else if(mismaCuenta.length > 1 || cerca.length){ m.estado = 'REVISION'; m.candidatos = (mismaCuenta.length ? mismaCuenta : cerca).map(s=>s.id); m.otraCuenta = !mismaCuenta.length; revision++; }   // dos posibles, o un comprobante que decía otra cuenta: decide recaudo
-    else res.push({m, par:null});                                                                       // sin comprobante: plata sin dueño
+    if(mismaCuenta.length === 1){ usados.add(mismaCuenta[0].id); pares.push({m, s:mismaCuenta[0]}); }
+    else if(mismaCuenta.length > 1 || cerca.length) revision.push({m, cands:(mismaCuenta.length ? mismaCuenta : cerca), otraCuenta:!mismaCuenta.length});   // dos posibles, o uno que decía otra cuenta
+    else sin.push(m);                                                                                     // sin comprobante: plata sin dueño
   }
-  const aplicadosAntes = S.pagos.filter(p=>p.estado==='APLICADO').length;
+  return {movs, sops, pares, revision, sin};
+}
+function conciliarCuenta(cuentaId, uId){
+  const c = cuentaDe(cuentaId), plan = planCruce(cuentaId), antes = plan.sops.length;
+  plan.revision.forEach(({m, cands, otraCuenta})=>{ m.estado = 'REVISION'; m.candidatos = cands.map(s=>s.id); m.otraCuenta = otraCuenta; });
+  const res = [...plan.pares.map(({m, s})=>({m, par:{tipo:'SOPORTE', s}})), ...plan.sin.map(m=>({m, par:null}))];
   const r = registrarCruce(res, uId);
-  /* alerta al asesor: comprobante declarado en esta cuenta que no cruzó (Mario: apenas se concilia su cuenta) */
-  const hasta = S.movimientos.filter(m=>m.cuenta===cuentaId).reduce((x, m)=>m.fecha > x ? m.fecha : x, '');   // hasta qué fecha llega lo cargado de la cuenta
+  /* alerta al asesor: comprobante declarado en esta cuenta que no cruzó, si lo cargado ya cubre su fecha */
+  const hasta = S.movimientos.filter(m=>m.cuenta===cuentaId).reduce((x, m)=>m.fecha > x ? m.fecha : x, '');
   const enRev = Object.values(revisionPorSoporte()).flat();
   const sinAplicar = S.soportes.filter(s=>s.estado==='PENDIENTE' && s.cuenta===cuentaId && !enRev.includes(s.id) && hasta && sumarHabiles(s.fecha, 1) <= hasta);
   sinAplicar.forEach(s=>{ if(!s.alertaTs){ s.alertaTs = ahora(); s.alertaCuenta = cuentaId; } });
   S.seqConc = (S.seqConc || S.conciliaciones?.length || 0) + 1;
-  const resumen = {id:'CC-' + String(S.seqConc).padStart(4,'0'), ts:ahora(), u:uId, cuenta:cuentaId, movs:movs.length,
-    aplicados:r.ok, valor:sum(res.filter(x=>x.par), x=>x.m.valor), revision, sinDueno:r.no, comprobantesAntes:antes, comprobantesDespues:S.soportes.filter(s=>s.estado==='PENDIENTE').length,
-    alertados:unico(sinAplicar.map(s=>s.u)).length, pagosAplicados:S.pagos.filter(p=>p.estado==='APLICADO').length - aplicadosAntes};
+  const compSin = S.soportes.filter(s=>s.estado==='PENDIENTE');
+  const resumen = {id:'CC-' + String(S.seqConc).padStart(4,'0'), ts:ahora(), u:uId, cuenta:cuentaId, movs:plan.movs.length,
+    aplicados:plan.pares.length, valor:sum(plan.pares, x=>x.m.valor), revision:plan.revision.length, sinDueno:plan.sin.length, valorSinDueno:sum(plan.sin, m=>m.valor),
+    comprobantesAntes:antes, comprobantesDespues:compSin.length, alertados:unico(sinAplicar.map(s=>s.u)).length,
+    det:{aplicados:plan.pares.map(({m, s})=>({mov:m.id, sp:s.id, pago:m.pago || null})), movsSin:plan.sin.map(m=>m.id), revision:plan.revision.map(x=>x.m.id), compSin:compSin.map(s=>s.id)}};
   (S.conciliaciones ||= []).unshift(resumen); S.conciliaciones = S.conciliaciones.slice(0, 60);
-  auditar(uId, 'Conciliación de cuenta', `${nombreCuenta(c)}: ${resumen.aplicados} aplicados (${money(resumen.valor)}) · ${revision} a revisión · ${resumen.sinDueno} sin comprobante · quedan ${resumen.comprobantesDespues} comprobantes`);
+  auditar(uId, 'Conciliación de cuenta', `${nombreCuenta(c)}: ${resumen.aplicados} aplicados (${money(resumen.valor)}) · ${resumen.revision} a revisión · ${resumen.sinDueno} sin comprobante · quedan ${resumen.comprobantesDespues} comprobantes`);
   guardar(); return resumen;
 }
 /** Movimientos en revisión: {movId: [ids de comprobantes posibles]}. */
@@ -7759,52 +7772,102 @@ function verComprobantesSinAplicar(){
 }
 
 /* ---------------------------------------------------------------- pantalla paso a paso */
+/* Mario 2026-10-22: sin tarjetas ni botones de cuentas; un solo botón que despliega las cuentas. El cruce se ve como
+   dos bloques (extracto y datos de los comprobantes) que se ligan con líneas, y al final una ventana con el informe. */
 function vistaConciliarPorCuenta(){
-  const st = R.conc || (R.conc = {paso:1}), hoy = iso(HOY), puede = ['recaudo','direccion','admin'].includes(SES.rol);
-  const hechaHoy = id => (S.conciliaciones || []).find(x=>x.cuenta===id && iso(x.ts)===hoy);
+  const st = R.conc || (R.conc = {paso:1}), puede = ['recaudo','direccion','admin'].includes(SES.rol), c = cuentaDe(st.cuenta);
   const sops = S.soportes.filter(s=>s.estado==='PENDIENTE');
-  const avance = `<div class="conc-avance">${cuentasBanco().map(c=>{ const h = hechaHoy(c.id); return `<span class="conc-cta ${h?'ok':''} ${st.cuenta===c.id?'on':''}" title="${h ? `Conciliada hoy ${fechaHora(h.ts)}: ${h.aplicados} aplicados` : 'Pendiente hoy'}">${svg(h?'check':'banco', 13)} ${esc(c.banco)} ****${esc(c.numero)}</span>`; }).join('')}</div>`;
   const pasos = ['Cuenta','Extracto','Cruce','Resultado'].map((t, i)=>`<span class="paso ${st.paso===i+1?'on':''} ${st.paso>i+1?'hecho':''}"><b>${i+1}</b> ${t}</span>`).join('');
-  const c = cuentaDe(st.cuenta);
+  const selector = `<div class="conc-sel"><button class="btn ${c ? 'btn-sec' : ''}" onclick="R.conc.menu=!R.conc.menu;render()">${svg('banco')} ${c ? esc(nombreCuenta(c)) : 'Seleccionar cuenta'} ▾</button>
+    ${st.menu ? `<div class="conc-menu">${cuentasBanco().map(k=>`<button onclick="R.conc={paso:2, cuenta:'${k.id}'};render()" class="${k.id===st.cuenta?'on':''}"><b>${esc(nombreCuenta(k))}</b><span class="mini">${sops.filter(s=>s.cuenta===k.id).length} comprobantes · ${S.movimientos.filter(m=>m.cuenta===k.id && m.estado==='PENDIENTE').length} movimientos sin cruzar</span></button>`).join('')}</div>` : ''}</div>`;
   let cuerpo = '';
   if(st.paso === 1 || !c){
-    cuerpo = `<div class="conc-grid">${cuentasBanco().map(k=>{ const n = S.movimientos.filter(m=>m.cuenta===k.id && m.estado==='PENDIENTE').length, d = sops.filter(s=>s.cuenta===k.id).length, h = hechaHoy(k.id);
-      return `<div class="conc-card ${h?'ok':''}" role="button" tabindex="0" onclick="R.conc={paso:2, cuenta:'${k.id}'};render()"><span class="t-ic t-late" style="--c:var(--${h?'menta':'azul'})">${svg(h?'check':'banco', 18)}</span>
-        <div><b>${esc(k.banco)} ${esc(k.tipo)} ****${esc(k.numero)}</b><div class="mini">${d} comprobantes dicen esta cuenta · ${n} movimientos sin cruzar</div><div class="mini">${h ? `Conciliada hoy ${fechaHora(h.ts)} · ${h.aplicados} aplicados` : 'Pendiente hoy'}</div></div></div>`; }).join('')}</div>
-      <div class="alerta al-azul" style="margin-top:14px">${svg('info')}<div><b>${sops.length} comprobantes por confirmar en total</b><p>Escoge la cuenta del extracto que vas a cargar. Se concilia cuenta por cuenta hasta que no queden comprobantes.</p></div></div>
-      ${S.movimientos.some(m=>m.cuenta==='PAS' && m.estado==='PENDIENTE') ? `<div class="alerta al-azul">${svg('rayo')}<div style="flex:1"><b>Pasarela: ${S.movimientos.filter(m=>m.cuenta==='PAS' && m.estado==='PENDIENTE').length} reportes con referencia de acuerdo</b><p>Se identifican solos por la referencia y quedan por confirmar hasta ver el abono del lote en el banco.</p></div>${puede ? `<button class="btn btn-sm" onclick="cruzarPasarela()">${svg('conciliar')} Cruzar pasarela</button>` : ''}</div>` : ''}`;
+    cuerpo = `${selector}<p class="mini" style="margin-top:10px">${sops.length} comprobantes de pago por confirmar. Escoge la cuenta del extracto que vas a cargar.</p>
+      ${S.movimientos.some(m=>m.cuenta==='PAS' && m.estado==='PENDIENTE') && puede ? `<div class="alerta al-azul" style="margin-top:12px">${svg('rayo')}<div style="flex:1"><b>Pasarela: ${S.movimientos.filter(m=>m.cuenta==='PAS' && m.estado==='PENDIENTE').length} reportes con referencia de acuerdo</b><p>Se identifican solos por la referencia y quedan por confirmar hasta ver el abono del lote en el banco.</p></div><button class="btn btn-sm" onclick="cruzarPasarela()">${svg('conciliar')} Cruzar pasarela</button></div>` : ''}`;
   } else if(st.paso === 2){
     const x = st.extracto, pend = S.movimientos.filter(m=>m.cuenta===c.id && m.estado==='PENDIENTE').length;
-    cuerpo = `<div class="fila-sp" style="margin-bottom:12px"><b style="font-size:16px">${svg('banco', 16)} ${esc(nombreCuenta(c))}</b><button class="btn btn-sec btn-sm" onclick="R.conc={paso:1};render()">${svg('atras')} Cambiar de cuenta</button></div>
-      ${puede ? `<div class="fila" style="gap:8px;flex-wrap:wrap"><input class="inp" type="file" accept=".csv,.txt,.xlsx" onchange="leerArchivoExtracto(this)" aria-label="Extracto" style="max-width:360px"><button class="btn btn-sec btn-sm" onclick="descargarExtractoEjemplo('${c.id}')">${svg('descargar')} Extracto de ejemplo</button></div>` : vacio('Tu perfil no carga extractos')}
-      <p class="mini" style="margin-top:8px">CSV o Excel del banco. Se revisa que el archivo sea de ${esc(c.banco)} (por sus columnas) y de la cuenta ****${esc(c.numero)} (por el número que trae).</p>
+    cuerpo = `${selector}
+      ${puede ? `<div class="fila" style="gap:8px;flex-wrap:wrap;margin-top:12px"><input class="inp" type="file" accept=".csv,.txt,.xlsx" onchange="leerArchivoExtracto(this)" aria-label="Extracto" style="max-width:360px"><button class="btn btn-sec btn-sm" onclick="descargarExtractoEjemplo('${c.id}')">${svg('descargar')} Extracto de ejemplo</button></div>` : vacio('Tu perfil no carga extractos')}
+      <p class="mini" style="margin-top:8px">CSV o Excel del banco. Se revisa que sea de ${esc(c.banco)} (por sus columnas) y de la cuenta ****${esc(c.numero)} (por el número que trae).</p>
       ${x ? (x.err ? `<div class="alerta al-fucsia" style="margin-top:12px">${svg('x')}<div><b>Rechazado: ${esc(x.archivo)}</b><p>${esc(x.err)}</p></div></div>`
-        : `<div class="kpis k4" style="margin-top:12px">${kpi(0,'Consignaciones nuevas', cuenta(x.movs.length,'num'), money(sum(x.movs, m=>m.valor)), {ic:'recaudo', c:'var(--menta)'})}${kpi(1,'Ya cargadas antes', cuenta(x.duplicados,'num'), 'no se repiten', {ic:'check', c:'var(--azul)'})}
-            ${kpi(2,'Débitos', cuenta(x.debitos,'num'), 'no son pagos: se ignoran', {ic:'info', c:'var(--azul)'})}${kpi(3,'Filas con error', cuenta(x.errores.length,'num'), x.errores[0] ? esc(x.errores[0].motivo) : 'ninguna', {ic:'alerta', c:'var(--fucsia)'})}</div>
-          <div class="alerta al-menta">${svg('check')}<div><b>Extracto de ${esc(FORMATOS_EXTRACTO[x.formato].banco)} de la cuenta ****${esc(c.numero)}</b><p>${esc(x.archivo)}</p></div></div>
+        : `<div class="alerta al-menta" style="margin-top:12px">${svg('check')}<div><b>Extracto de ${esc(FORMATOS_EXTRACTO[x.formato].banco)} ****${esc(c.numero)}: ${x.movs.length} consignaciones nuevas por ${money(sum(x.movs, m=>m.valor))}</b><p>${esc(x.archivo)} · ${x.duplicados} ya cargadas antes · ${x.debitos} débitos ignorados · ${x.errores.length} filas con error</p></div></div>
           <div class="fila" style="gap:8px"><button class="btn" onclick="cargarExtracto()" ${x.movs.length?'':'disabled'}>${svg('check')} Cargar y seguir</button><button class="btn btn-sec" onclick="R.conc.extracto=null;render()">Descartar</button></div>`) : ''}
       ${pend && !x ? `<div class="alerta al-azul" style="margin-top:12px">${svg('info')}<div style="flex:1"><b>Ya hay ${pend} movimientos de esta cuenta sin cruzar</b><p>Puedes cruzarlos sin cargar otro extracto.</p></div><button class="btn btn-sm" onclick="R.conc.paso=3;render()">Ir al cruce ${svg('flecha',13)}</button></div>` : ''}`;
   } else if(st.paso === 3){
-    const movs = S.movimientos.filter(m=>m.cuenta===c.id && m.estado==='PENDIENTE');
+    const movs = S.movimientos.filter(m=>m.cuenta===c.id && m.estado==='PENDIENTE').sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    const lista = sops.slice().sort((a,b)=>(a.cuenta===c.id?0:1)-(b.cuenta===c.id?0:1) || a.fecha.localeCompare(b.fecha));
     cuerpo = `<div class="fila-sp" style="margin-bottom:12px"><b style="font-size:16px">${svg('banco', 16)} ${esc(nombreCuenta(c))}</b><button class="btn btn-sec btn-sm" onclick="R.conc.paso=2;render()">${svg('atras')} Volver</button></div>
-      <div class="kpis k3">${kpi(0,'Movimientos de la cuenta', cuenta(movs.length,'num'), money(sum(movs, m=>m.valor)), {ic:'banco'})}${kpi(1,'Comprobantes por confirmar', cuenta(sops.length,'num'), `${sops.filter(s=>s.cuenta===c.id).length} dicen esta cuenta`, {ic:'documento', c:'var(--azul)'})}
-        ${kpi(2,'Regla del cruce', 'Valor exacto', 'fecha con ±3 días · dos posibles: a revisión', {ic:'diana', c:'var(--azul)'})}</div>
-      ${puede ? `<button class="btn" onclick="ejecutarConciliacion()" ${movs.length?'':'disabled'}>${svg('conciliar')} Cruzar y aplicar</button>` : ''}`;
+      <div class="cruce" id="cruceCta">
+        <div class="cruce-col"><div class="ante" style="margin-bottom:4px">Extracto del banco · ${movs.length} movimientos</div>
+          ${movs.map(m=>`<div class="cruce-it" id="cm-${m.id}"><span>${fechaCorta(m.fecha)}<div class="mini">${esc((m.desc || '').slice(0, 28))}${m.ref ? ' · ' + esc(m.ref) : ''}</div></span><b>${money(m.valor)}</b></div>`).join('') || '<div class="mini">Sin movimientos</div>'}</div>
+        <div class="cruce-mid"><svg id="cruceSvgCta"></svg></div>
+        <div class="cruce-col"><div class="ante" style="margin-bottom:4px">Datos leídos de los comprobantes · ${lista.length}</div>
+          ${lista.map(s=>`<div class="cruce-it" id="cs-${s.id}"><span>${esc((tit(s.ced)?.nombre || s.ced).split(' ').slice(0, 2).join(' '))}<div class="mini">${fechaCorta(s.fecha)} · ${esc(cuentaDe(s.cuenta)?.banco || '')} ****${esc(cuentaDe(s.cuenta)?.numero || '')}${s.archivo ? ' · ' + esc(s.archivo.slice(0, 18)) : ''}</div></span><b>${money(s.valor)}</b></div>`).join('') || '<div class="mini">No hay comprobantes por confirmar</div>'}</div>
+      </div>
+      <p class="mini" style="margin-top:10px">Los datos de cada comprobante (cuenta donde pagó, fecha y valor) en la demo salen de lo que registró el asesor al cargarlo; en producción los lee la IA sobre la imagen o el PDF. Regla del cruce: valor exacto, fecha con ±3 días y la cuenta; dos posibles van a revisión.</p>
+      ${puede ? `<div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="btnCruceCta" onclick="animarConciliacion()" ${movs.length?'':'disabled'}>${svg('conciliar')} Ejecutar cruce</button></div>` : ''}`;
   } else {
     const r = st.resumen || {};
     cuerpo = `<div class="fila-sp" style="margin-bottom:12px"><b style="font-size:16px">${svg('check', 16)} ${esc(nombreCuenta(c))} conciliada</b><span class="mini">${r.ts ? fechaHora(r.ts) : ''}</span></div>
-      <div class="kpis k4">${kpi(0,'Aplicados', cuenta(r.aplicados||0,'num'), `${money(r.valor||0)} · ya bajaron los saldos`, {ic:'check', c:'var(--menta)'})}${kpi(1,'A revisión', cuenta(r.revision||0,'num'), 'dos comprobantes posibles', {ic:'comite', c:'var(--azul)'})}
-        ${kpi(2,'Sin comprobante', cuenta(r.sinDueno||0,'num'), 'quedan como plata sin dueño', {ic:'alerta', c:'var(--fucsia)'})}${kpi(3,'Comprobantes que quedan', `${num(r.comprobantesDespues||0)} <small>de ${num(r.comprobantesAntes||0)}</small>`, r.alertados ? `${r.alertados} asesor(es) alertado(s)` : 'sin alertas', {ic:'documento', c:'var(--azul)'})}</div>
-      <div class="fila" style="gap:8px">${(S.soportes.filter(s=>s.estado==='PENDIENTE').length) ? `<button class="btn" onclick="R.conc={paso:1};render()">${svg('flecha')} Siguiente cuenta</button>` : `<span class="bdg bdg-menta">No quedan comprobantes por confirmar</span>`}
+      <p>${r.aplicados || 0} pagos aplicados por ${money(r.valor || 0)} · ${r.sinDueno || 0} movimientos sin comprobante · ${r.revision || 0} a revisión · quedan ${r.comprobantesDespues || 0} comprobantes por confirmar.</p>
+      <div class="fila" style="gap:8px;margin-top:10px">${r.id ? `<button class="btn btn-sec" onclick="modalInformeConciliacion('${r.id}')">${svg('documento')} Ver informe</button>` : ''}
+        ${S.soportes.some(s=>s.estado==='PENDIENTE') ? `<button class="btn" onclick="R.conc={paso:1, menu:true};render()">${svg('flecha')} Siguiente cuenta</button>` : `<span class="bdg bdg-menta">No quedan comprobantes por confirmar</span>`}
         ${r.revision ? `<button class="btn btn-sec" onclick="R.tab='revision';render()">${svg('comite')} Ver revisión</button>` : ''}</div>`;
   }
-  return card('Conciliar por cuenta', 'Paso a paso: cuenta → extracto → cruce → resultado · lo que cruza se aplica solo', `${avance}<div class="conc-pasos">${pasos}</div>${cuerpo}`);
+  return card('Conciliar por cuenta', 'Cuenta → extracto → cruce → resultado · lo que cruza se aplica solo', `<div class="conc-pasos">${pasos}</div>${cuerpo}`);
 }
-async function ejecutarConciliacion(){
+/** Cruce animado: recorre el extracto, dibuja la línea de cada movimiento con su comprobante y al final aplica y muestra el informe. */
+async function animarConciliacion(){
   if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
   const c = cuentaDe(R.conc?.cuenta); if(!c) return;
+  const btn = $('#btnCruceCta'); if(btn){ btn.disabled = true; btn.innerHTML = `<span class="giro"></span> Cruzando…`; }
+  const plan = planCruce(c.id), cont = $('#cruceCta'), svgEl = $('#cruceSvgCta'), reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const espera = ms => new Promise(r=>setTimeout(r, reducir ? 0 : ms));
+  const parDe = new Map(plan.pares.map(x=>[x.m.id, x.s])), revDe = new Map(plan.revision.map(x=>[x.m.id, x]));
+  for(const m of plan.movs){
+    const izq = $('#cm-'+m.id); if(!izq || !cont) continue;
+    izq.classList.add('escaneo'); izq.scrollIntoView({block:'nearest', behavior: reducir ? 'auto' : 'smooth'}); await espera(140);
+    const s = parDe.get(m.id), rv = revDe.get(m.id), der = s ? $('#cs-'+s.id) : null;
+    izq.classList.remove('escaneo'); izq.classList.add(s ? 'ok' : rv ? 'escaneo' : 'no');
+    const linea = (dst, color, punteada) => { if(!dst || !svgEl) return; const rm = svgEl.getBoundingClientRect(), a = izq.getBoundingClientRect(), b = dst.getBoundingClientRect();
+      const y1 = a.top + a.height/2 - rm.top, y2 = b.top + b.height/2 - rm.top, w = rm.width, p = document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d', `M0,${y1} C${w/2},${y1} ${w/2},${y2} ${w},${y2}`); p.setAttribute('fill','none'); p.setAttribute('stroke', color); p.setAttribute('stroke-width','2');
+      if(punteada) p.setAttribute('stroke-dasharray','4 4'); p.setAttribute('class','linea'); p.style.setProperty('--L', Math.ceil(Math.hypot(w, y2-y1))+10); p.style.setProperty('--d','0s'); svgEl.appendChild(p); };
+    if(der){ der.classList.add('ok'); linea(der, COL.menta); }
+    if(rv) rv.cands.forEach(k=>linea($('#cs-'+k.id), COL.azul, true));
+    await espera(110);
+  }
+  await espera(400);
   const r = conciliarCuenta(c.id, SES.id); R.conc.resumen = r; R.conc.paso = 4; render();
-  toast('ok', `${nombreCuenta(c)} conciliada`, `${r.aplicados} aplicados · ${r.revision} a revisión · quedan ${r.comprobantesDespues} comprobantes`);
+  modalInformeConciliacion(r.id);
+}
+/** Ventana con el informe de la conciliación de una cuenta y su Excel de tres hojas. */
+function modalInformeConciliacion(id){
+  const r = (S.conciliaciones || []).find(x=>x.id===id); if(!r) return;
+  const c = cuentaDe(r.cuenta), movSinPend = (r.det?.movsSin || []).length + (r.det?.revision || []).length;
+  modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-late" style="--c:var(--menta)">${svg('check', 22)}</span><div><h3>Pagos aplicados · ${esc(nombreCuenta(c))}</h3><p>${fechaHora(r.ts)} · ${esc(usr(r.u).nombre)} · ${esc(r.id)}</p></div></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="kpis k3">
+      ${kpi(0,'Movimientos en el extracto', cuenta(r.movs,'num'), 'consignaciones de la cuenta', {ic:'banco'})}
+      ${kpi(1,'Pagos aplicados con comprobante', cuenta(r.aplicados,'num'), money(r.valor), {ic:'check', c:'var(--menta)'})}
+      ${kpi(2,'Valor aplicado', cuenta(r.valor), 'ya bajó los saldos', {ic:'recaudo', c:'var(--menta)'})}
+      ${kpi(3,'Pagos del extracto pendientes', cuenta(movSinPend,'num'), `${r.sinDueno} sin comprobante (${money(r.valorSinDueno || 0)}) · ${r.revision} en revisión`, {ic:'alerta', c:'var(--fucsia)'})}
+      ${kpi(4,'Comprobantes pendientes', cuenta(r.comprobantesDespues,'num'), `de ${num(r.comprobantesAntes)} que había`, {ic:'documento', c:'var(--azul)'})}
+      ${kpi(5,'Asesores alertados', cuenta(r.alertados,'num'), 'comprobantes de esta cuenta que no cruzaron', {ic:'persona', c:'var(--azul)'})}
+    </div></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="excelConciliacion('${r.id}')">${svg('descargar')} Excel del informe</button></div>`, 'xl');
+}
+/** Excel del informe: aplicados · movimientos del extracto sin comprobante · comprobantes sin movimiento. */
+function excelConciliacion(id){
+  const r = (S.conciliaciones || []).find(x=>x.id===id); if(!r) return;
+  const c = cuentaDe(r.cuenta), mv = k => S.movimientos.find(m=>m.id===k), sp = k => S.soportes.find(s=>s.id===k);
+  const apl = (r.det?.aplicados || []).map(x=>{ const m = mv(x.mov), s = sp(x.sp), p = S.pagos.find(y=>y.id===(x.pago || m?.pago)); return [m?.fecha, m?.valor, m?.desc || '', m?.ref || '', tit(s?.ced)?.nombre || '', s?.ced || '', s?.ob || '', s?.id || '', s?.fecha, usr(s?.u).nombre, p?.id || '', p ? estadoPago(p) : '']; });
+  const sinC = [...(r.det?.movsSin || []).map(k=>[mv(k), 'Sin comprobante (plata sin dueño)']), ...(r.det?.revision || []).map(k=>[mv(k), 'En revisión'])].map(([m, e])=>[m?.fecha, m?.valor, m?.desc || '', m?.ref || '', e]);
+  const compS = (r.det?.compSin || []).map(k=>{ const s = sp(k); return [tit(s?.ced)?.nombre || '', s?.ced || '', s?.ob || '', s?.id || '', s?.fecha, s?.valor, nombreCuenta(cuentaDe(s?.cuenta)), usr(s?.u).nombre, s?.alertaTs ? 'Asesor alertado' : 'Por confirmar']; });
+  descargar(`conciliacion_${c.banco}_${c.numero}_${iso(r.ts)}.xlsx`, libroExcel([
+    {nombre:'Pagos aplicados', cols:[{t:'Fecha del movimiento', tipo:'fecha'}, {t:'Valor', tipo:'money'}, {t:'Descripción', tipo:'txt'}, {t:'Referencia', tipo:'txt'}, {t:'Cliente', tipo:'txt'}, {t:'Cédula', tipo:'txt'}, {t:'Obligación', tipo:'txt'}, {t:'Comprobante', tipo:'txt'}, {t:'Fecha del comprobante', tipo:'fecha'}, {t:'Asesor', tipo:'txt'}, {t:'Pago', tipo:'txt'}, {t:'Estado', tipo:'txt'}], filas:apl,
+      pie:[['TOTAL', sum(apl, f=>f[1] || 0)]]},
+    {nombre:'Extracto sin aplicar', cols:[{t:'Fecha', tipo:'fecha'}, {t:'Valor', tipo:'money'}, {t:'Descripción', tipo:'txt'}, {t:'Referencia', tipo:'txt'}, {t:'Situación', tipo:'txt'}], filas:sinC, pie:[['TOTAL', sum(sinC, f=>f[1] || 0)]]},
+    {nombre:'Comprobantes sin aplicar', cols:[{t:'Cliente', tipo:'txt'}, {t:'Cédula', tipo:'txt'}, {t:'Obligación', tipo:'txt'}, {t:'Comprobante', tipo:'txt'}, {t:'Fecha del pago', tipo:'fecha'}, {t:'Valor', tipo:'money'}, {t:'Cuenta que dijo', tipo:'txt'}, {t:'Cargó', tipo:'txt'}, {t:'Situación', tipo:'txt'}], filas:compS}]), XL_TIPO);
 }
 /** Pestaña En revisión: movimientos con dos o más comprobantes posibles. */
 function vistaRevision(){

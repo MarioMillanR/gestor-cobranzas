@@ -64,6 +64,26 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Conciliación por cuenta, segunda versión** (pedido de Mario).
+  - **Cuenta:** un solo botón **"Seleccionar cuenta ▾"** que despliega las cuentas. Se quitaron las 7 tarjetas y la
+    fila de botones de cuentas.
+  - **Cruce con líneas** (como el cruce anterior que a Mario le gustó):
+    - a la izquierda, los movimientos del extracto; a la derecha, los datos leídos de cada comprobante (cliente,
+      fecha, banco, cuenta y archivo);
+    - al ejecutar, se recorre el extracto y se dibuja la línea de cada movimiento con su comprobante (verde) o con
+      sus posibles, si va a revisión (punteada azul);
+    - luego se aplica.
+    - **Supuesto de la demo:** los datos del comprobante salen de lo que registró el asesor; en producción los lee la
+      IA. La pantalla lo dice.
+  - **Ventana de informe "Pagos aplicados":** movimientos del extracto, pagos aplicados con comprobante, valor
+    aplicado, pagos del extracto pendientes, comprobantes pendientes y asesores alertados.
+    - Excel de tres hojas: **Pagos aplicados**, **Extracto sin aplicar** (sin comprobante o en revisión) y
+      **Comprobantes sin aplicar**. Se vuelve a abrir con "Ver informe".
+  - El cruce se separó en `planCruce` (el plan sin aplicar, para dibujar) y `conciliarCuenta` (aplica), con la misma
+    regla que se verificó.
+  - **Pruebas:** recorrido completo con 9 aplicados por $ 5.370.000 en la cuenta ****4821; líneas dibujadas antes de
+    aplicar; Excel con sus tres hojas; recaudo con 150 clics sin errores. **Publicado** en la versión 43.
+
 - **2026-10-22** · **Recaudo: conciliación paso a paso por cuenta** (pedido de Mario; él decidió: cuentas
   configurables, validar el extracto por el formato del banco y el número de cuenta, que lo dudoso vaya a revisión y
   alertar al asesor apenas se concilia su cuenta).
