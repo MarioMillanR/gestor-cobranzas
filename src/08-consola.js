@@ -144,6 +144,7 @@ function filtrosCartera(d){
     acCumplido:['Acuerdos cumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='CUMPLIDO'))],
     acIncumplido:['Acuerdos incumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='INCUMPLIDO'))],
     acVigente:['Acuerdos vigentes', ceds(d.acsMes.filter(x=>x.a.estado==='VIGENTE'))],
+    acReemplazado:['Acuerdos reemplazados', ceds(d.acsMes.filter(x=>x.a.estado==='REEMPLAZADO'))],
     proTodas:['Promesas del mes', ceds(d.promsMes)],
     proCumplida:['Promesas cumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='cumplida' || x.p.estado==='parcial'))],
     proIncumplida:['Promesas incumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='incumplida'))],
@@ -193,7 +194,7 @@ function tablaCartera(){
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
   const F = filtrosCartera(d), saldo = sum(d.filas, f=>f.saldo);
-  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
+  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length, ree = acs.filter(x=>x.a.estado==='REEMPLAZADO').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length, pcf = ps.filter(x=>x.p.estado==='porconfirmar').length;
   const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
   const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
@@ -212,7 +213,7 @@ function inicioAsesor(){
     ${tile(3, {clase:'tile-alerta', k:'sinGestion', c:'fucsia', ic:'alerta', anim:'balanceo', tit:'Sin gestión', v:`${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small>`, s:`Más de ${SIN_GESTION_ALERTA} días o nunca gestionados`, click:"filtrarCartera('sinGestion')"})}
     ${tile(4, {c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoy[1].size,'num')} <small>para hoy</small>`, chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
     ${tile(5, {clase:'tile-ancho', k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small>`, click:"filtrarCartera('acTodos')",
-      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul')})}
+      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul') + (ree ? chip('acReemplazado', ree, ree === 1 ? 'reemplazado' : 'reemplazados', 'suave') : '')})}
     ${tile(6, {clase:'tile-ancho', k:'proTodas', c:'azul', ic:'calendario', anim:'late', tit:'Promesas de pago del mes', v:`${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small>`, click:"filtrarCartera('proTodas')",
       chips:chip('proCumplida', pc, 'cumplidas', 'menta') + chip('proIncumplida', pi, 'incumplidas', 'fucsia') + chip('proVigente', pv, 'por vencer', 'azul') + (pcf ? chip('proConfirmar', pcf, 'por confirmar', 'marca') : '')})}
   </div>

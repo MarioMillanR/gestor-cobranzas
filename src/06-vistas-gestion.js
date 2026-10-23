@@ -148,7 +148,7 @@ render = function(){ _renderBase(); if(R.vista==='cliente' && (R.tab||'gestionar
 
 /* ---------------------------------------------------------------- negociar */
 function panelNegociacion(ced, obs){
-  const rp = R.reemplazo && acuerdoVigente(R.reemplazo.ob)?.id === R.reemplazo.ac ? R.reemplazo : null;   // cambio de acuerdo en curso
+  const rp = R.reemplazo && obs.some(o=>o.id===R.reemplazo.ob) && acuerdoVigente(R.reemplazo.ob)?.id === R.reemplazo.ac ? R.reemplazo : null;   // cambio de acuerdo en curso (de este cliente)
   const vivas = obs.filter(o=>enMarcador(o) && (!acuerdoVigente(o.id) || rp?.ob === o.id)), conAc = obs.filter(o=>enMarcador(o) && acuerdoVigente(o.id) && rp?.ob !== o.id);
   if(SES.rol==='recaudo' || SES.rol==='admin') return card('Negociación', '', vacio('Tu perfil no negocia'));
   if(!vivas.length) return conAc.length ? conAc.map(o=>card('Negociación', '', avisoAcuerdoVigente(acuerdoVigente(o.id)))).join('') : card('Negociación', '', vacio('No hay obligaciones disponibles para negociar', 'Todas están pagadas o fuera del marcador.'));
@@ -254,11 +254,14 @@ function panelAcuerdos(obs){
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
         return `<tr><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td><td class="num">${money(c.pagado)}</td><td><span class="bdg bdg-${est[1]}">${est[0]}</span></td></tr>`; }).join('')}</tbody></table>`,
-      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Reemplazado' : '')}</span>${a.estado==='VIGENTE' && puedeNegociar() ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`})
+      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Reemplazado' : '')}</span>${a.estado==='VIGENTE' && puedeCambiarAcuerdo(a) ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`})
       .replace('<div class="dl">', () => (a.reemplazadoPor ? `<div class="alerta al-azul" style="margin:0 0 12px">${svg('reiniciar')}<div><b>Reemplazado por ${esc(a.reemplazadoPor)}</b><p>${fechaHora(a.reemplazoTs)} · ${esc(usr(a.reemplazoU).nombre)} · ${esc(a.reemplazoMotivo || '')}</p></div></div>` : '')
         + (a.reemplazaA ? `<div class="alerta al-azul" style="margin:0 0 12px">${svg('reiniciar')}<div><b>Reemplaza al acuerdo ${esc(a.reemplazaA)}</b><p>Parte del saldo que quedaba en ese momento (${money(a.saldoBase)}).</p></div></div>` : '') + '<div class="dl">'); }).join('');
 }
 const puedeNegociar = () => ['asesor','coordinador','direccion'].includes(SES.rol);
+/** Cambiar un acuerdo: el asesor solo los de su cartera, el coordinador los de su casa, la dirección todos. */
+const puedeCambiarAcuerdo = a => { const as = S.asig[a.ob]; return SES.rol==='direccion' || (SES.rol==='coordinador' && as?.casa===SES.casa) || (SES.rol==='asesor' && as?.asesor===SES.id); };
+const cambioPendiente = a => S.excepciones.find(e=>e.reemplaza===a.id && (e.estado==='EN_ESTUDIO' || e.estado==='RECONSIDERADO'));
 /** Contenido de la ventana: la obligación ya tiene un acuerdo vigente (no se puede ingresar otro). */
 function avisoAcuerdoVigente(a){
   const av = avanceAcuerdo(a), pag = sum(a.cuotas, c=>c.pagado), o = ob(a.ob);
@@ -267,7 +270,8 @@ function avisoAcuerdoVigente(a){
       <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v">${money(a.valor)}</div><div class="dt-s">descuento ${pct(a.descPct,0)}</div></div>
       <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''}` : 'al día'}</div></div>
       <div class="dt"><div class="dt-l">Pagado</div><div class="dt-v pos">${money(pag)}</div><div class="dt-s">saldo de hoy ${money(o.saldo)}</div></div></div>
-    ${puedeNegociar() ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
+    ${cambioPendiente(a) ? `<div class="alerta al-azul" style="margin:14px 0 0">${svg('comite')}<div><b>Ya hay un cambio de este acuerdo en estudio (${esc(cambioPendiente(a).id)})</b><p>Espera la decisión antes de pedir otro.</p></div></div>` : ''}
+    ${puedeCambiarAcuerdo(a) && !cambioPendiente(a) ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
 }
 function modalAcuerdoVigente(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a) return;
@@ -277,7 +281,8 @@ function modalAcuerdoVigente(acId){
 }
 function modalCambiarAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
-  if(!puedeNegociar()) return toast('err','Sin permiso');
+  if(!puedeCambiarAcuerdo(a)) return toast('err','Sin permiso','Solo puedes cambiar acuerdos de tu cartera.');
+  if(cambioPendiente(a)) return toast('err','Ya hay un cambio en estudio', `${cambioPendiente(a).id}: espera la decisión antes de pedir otro.`);
   const pag = sum(a.cuotas, c=>c.pagado), o = ob(a.ob);
   modal(`<div class="modal-h"><div><h3>Cambiar el acuerdo ${esc(a.id)}</h3><p>${esc(tit(a.ced)?.nombre || '')} · ${esc(a.ob)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="alerta al-azul" style="margin:0 0 14px">${svg('info')}<div><b>Así funciona</b><p>Lo pagado (${money(pag)}) ya bajó la deuda y no se pierde. El nuevo acuerdo se arma sobre el saldo de hoy (${money(o.saldo)}), con la política y tu atribución. El actual queda "Reemplazado" cuando el nuevo se cree (si el nuevo necesita aprobación, el actual sigue vigente hasta que se apruebe).</p></div></div>
@@ -286,10 +291,12 @@ function modalCambiarAcuerdo(acId){
 }
 function iniciarCambioAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
+  if(!puedeCambiarAcuerdo(a) || cambioPendiente(a)) return toast('err','No se puede cambiar este acuerdo');
   const motivo = ($('#caMot').value || '').trim(); if(motivo.length < 10) return toast('err','Escribe el motivo del cambio','Queda en el historial y en la auditoría.');
   R.reemplazo = {ac:a.id, ob:a.ob, motivo};
   G = {...(typeof G === 'object' && G ? G : {}), ob:a.ob, tip: G?.tip && TIP[G.tip]?.neg ? G.tip : 'ACC', contacto:'DIRECTO'};
-  cerrarModal(); abrirNegociacion(a.ced);
+  cerrarModal(); R.reemplazo = {ac:a.id, ob:a.ob, motivo};   // cerrarModal lo limpia: se vuelve a poner para el simulador
+  abrirNegociacion(a.ced);
 }
 function verDocAcuerdo(id, recien){
   const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
@@ -509,19 +516,24 @@ function tarjetaExcepcion(e, i){
 function decidirExcepcion(id, estado){
   const e = S.excepciones.find(x=>x.id===id), nota = $('#nota-'+id).value.trim();
   if(estado!=='APROBADO' && !nota) return toast('err','Escribe la nota','Al negar o reconsiderar, el asesor necesita saber por qué.');
+  if(estado==='APROBADO' && e.reemplaza){   // cambio de acuerdo: ¿sigue aplicando?
+    const vj = S.acuerdos.find(a=>a.id===e.reemplaza), vigE = acuerdoVigente(e.ob);
+    if(!vj || !(vj.estado==='VIGENTE' || vj.estado==='INCUMPLIDO') || (vigE && vigE.id !== e.reemplaza))
+      return toast('err','Ya no se puede aprobar este cambio', `El acuerdo ${e.reemplaza} ya ${vj?.estado==='REEMPLAZADO' ? `fue cambiado por ${vj.reemplazadoPor}` : vj?.estado==='CUMPLIDO' ? 'se cumplió' : 'no está vigente'}. Niégalo con una nota o pide reconsiderar.`);
+  }
   e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: nota || 'Aprobado por comité.'});
   const o = ob(e.ob);
   const vig = acuerdoVigente(o.id);
-  if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){
+  if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
     const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
     const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
     S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
-    if(e.reemplaza && vig?.id === e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
+    if(e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
   }
   auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}`); indexar(); guardar(); render();
   if(estado==='APROBADO' && e.acuerdo && S.acuerdos.some(x=>x.id===e.acuerdo)) verDocAcuerdo(e.acuerdo);   // fase 3.2: el comité ve el acuerdo y su PDF
-  toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? 'Se creó el acuerdo y se envió al titular' : 'El asesor recibe la decisión en el historial');
+  toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? (e.acuerdo ? 'Se creó el acuerdo y se envió al titular' : 'No se creó acuerdo: la obligación ya no está en gestión o tiene otro acuerdo vigente') : 'El asesor recibe la decisión en el historial');
 }
 
 /* ---------------------------------------------------------------- promesas contra pagos (fase 2, 2026-10-17) */
@@ -583,7 +595,8 @@ function reenviarExcepcion(id){
   if(!puedeGestionar() || !alcance()(o)) return toast('err','Sin permiso','Esa excepción no es de tu cartera.');
   const valor = Math.round(o.saldo*(1-d/100)/1000)*1000;           // sobre el saldo actual
   const nv = nivelAprobacion(o, e.propuesta.modalidad, e.propuesta.cuotas||1, d, 'asesor');
-  e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
+  e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe
+  e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
   e.estado = 'EN_ESTUDIO'; e.decisiones.push({ts:ahora(), u:SES.id, estado:'REENVIADA', nota:jus});
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal:'Llamada saliente', nota:`Excepción ${e.id} reenviada: ${pct(d,0)} (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción reenviada', `${e.id} · ${pct(d,0)} · nivel ${e.nivel}`); indexar(); guardar(); cerrarModal(); render();

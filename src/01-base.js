@@ -117,7 +117,8 @@ function modal(html, clase=''){
   setTimeout(()=>$('.modal input:not([type=hidden]), .modal select, .modal textarea', v)?.focus(), 60);
   animarCifras(v);
 }
-function cerrarModal(){ GRAF._abierta = null; const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
+function cerrarModal(){ GRAF._abierta = null; if(typeof R === 'object') R.reemplazo = null;   // un cambio de acuerdo abandonado no queda pegado
+  const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
 document.addEventListener('mousedown', e=>{ if(e.target.id==='modal') cerrarModal(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on') && !$('#txPop.on')) cerrarModal(); });
 

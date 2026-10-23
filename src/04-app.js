@@ -105,7 +105,7 @@ function ingresar(){
   R.vista = inicioDe(x.rol); R.sel = null; R.tab = null; render();
   toast('ok', `Hola, ${x.nombre.split(' ')[0]}`, ROLES[x.rol].nombre);
 }
-function salir(){ SES = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
+function salir(){ SES = null; R.reemplazo = null; R.neg = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
 
 /* fondo animado de la portada: red de datos que fluye (puntos y enlaces en los tres acentos) */
 let FONDO = null;

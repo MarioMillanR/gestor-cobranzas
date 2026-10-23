@@ -1034,11 +1034,11 @@ function informesDatos(){
   R.push({id:'acu', titulo:'Acuerdos por asesor', desc:'Acuerdos creados en el mes, modalidad y cómo van', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Acuerdos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'tot', t:'Pago total', num:1, tipo:'num'}, {k:'cuo', t:'A cuotas', num:1, tipo:'num'}, {k:'abo', t:'Abono', num:1, tipo:'num'}, {k:'exc', t:'Por excepción', num:1, tipo:'num'},
-    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}],
+    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}, {k:'ree', t:'Reemplazados', num:1, tipo:'num'}],
     filas: [...gestores, {id:'SISTEMA', nombre:'Sistema (acuerdo automático de SMS promo)', casa:cId}].map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts) && (u.id!=='SISTEMA' || !cId || a.casa===cId)), c = f => as.filter(f).length;
       return {casa:cn(u.casa), asesor:u.nombre, n:as.length, valor:sum(as,a=>a.valor), tot:c(a=>a.modalidad==='TOTAL'), cuo:c(a=>a.modalidad==='CUOTAS'), abo:c(a=>a.modalidad==='ABONO'), exc:c(a=>a.origen==='EXCEPCION'),
-        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO')}; }),
-    totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc']});
+        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO'), ree:c(a=>a.estado==='REEMPLAZADO')}; }),
+    totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc','ree']});
   R.at(-1).filas = R.at(-1).filas.filter(f=>f.n || !f.asesor.startsWith('Sistema'));
   // 3 · motivos de no pago (foto de la cartera, no del mes)
   const motivos = unico([...motivosNP(), ...obs.map(o=>o.mnp).filter(Boolean)]);

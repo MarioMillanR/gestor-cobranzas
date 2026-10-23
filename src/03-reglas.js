@@ -138,7 +138,7 @@ function cumplimientoAcuerdos(lista){
    saldo. El nuevo parte del saldo de hoy. Un pago que llegue con la referencia del acuerdo viejo se abona al nuevo. */
 function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
   const v = S.acuerdos.find(a=>a.id===viejoId), n = S.acuerdos.find(a=>a.id===nuevoId);
-  if(!v || !n || v.estado !== 'VIGENTE') return false;
+  if(!v || !n || !(v.estado === 'VIGENTE' || v.estado === 'INCUMPLIDO')) return false;   // roto mientras su cambio esperaba aprobación: el cliente ya había renegociado
   v.estado = 'REEMPLAZADO'; v.reemplazadoPor = nuevoId; v.reemplazoMotivo = motivo; v.reemplazoTs = ahora(); v.reemplazoU = uId;
   n.reemplazaA = viejoId;
   auditar(uId, 'Acuerdo reemplazado', `${viejoId} → ${nuevoId} · ${motivo}`);
@@ -146,6 +146,8 @@ function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
 }
 /** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
 function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado==='REEMPLAZADO' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
+/** El acuerdo y todos los que reemplazó (A→B→C: para C son C, B y A). */
+function cadenaAcuerdo(a){ const s = new Set(); let x = a, n = 0; while(x && n++ < 20){ s.add(x.id); x = x.reemplazaA ? S.acuerdos.find(y=>y.id===x.reemplazaA) : null; } return s; }
 function nuevoIdAcuerdo(){ const n = S.seq.ac++; return {id:`AC-2026-${String(n).padStart(6,'0')}`, ref:'REF'+String(700000+n*7)}; }
 
 /* ---------------------------------------------------------------- recaudo: cruce automático
@@ -439,7 +441,7 @@ function auditar(uId, accion, det){ S.audit.push({ts:ahora(), u:uId, accion, det
 const GRACIA_DIAS = 5;
 function cuotasQueRompen(a){
   const lim = iso(new Date(HOY.getTime() - GRACIA_DIAS*DIA));
-  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (p.acuerdo===a.id || (a.reemplazaA && p.acuerdo===a.reemplazaA) || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
+  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (cadenaAcuerdo(a).has(p.acuerdo) || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
                + sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.ob===a.ob && s.fecha >= iso(a.ts)), s=>s.valor);
   let n = 0;
   for(const c of a.cuotas){ const falta = c.valor - c.pagado; if(falta <= 0) continue;

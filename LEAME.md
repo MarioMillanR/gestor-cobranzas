@@ -82,6 +82,25 @@ Una entrada por avance, la más reciente arriba.
     - Un pago con la referencia vieja fue a la cuota 1 del nuevo.
     - Cambio por excepción: el anterior siguió vigente hasta que la dirección aprobó, y después quedó "Reemplazado".
     - Clics sin errores: dirección 238 y asesor 94. Base maestra de ida y vuelta: 0 cambios.
+  - **Verificación independiente:** encontró 6 errores del cambio y 1 viejo; todos corregidos.
+    1. Aprobar una excepción de cambio que ya no aplica (el acuerdo ya cambió o se cumplió) decía "se creó el
+       acuerdo" sin crearlo. Ahora la aprobación se bloquea con un aviso, y no se puede pedir un segundo cambio del
+       mismo acuerdo mientras el primero está en estudio.
+    2. Un cambio dejado a medias quedaba pegado al negociar otro cliente. Ahora se borra al cerrar la ventana o la
+       sesión.
+    3. El asesor podía cambiar acuerdos de otra cartera. Ahora el asesor solo cambia los de su cartera, el coordinador
+       los de su casa y la dirección todos.
+    4. Mi cartera y el informe de acuerdos por asesor no mostraban los reemplazados, y las cuentas no cuadraban. Se
+       agregaron el filtro y la columna.
+    5. Si el acuerdo viejo se rompía mientras su cambio esperaba aprobación, los pagos con su referencia no llegaban
+       al nuevo. Ahora se reemplaza al aprobar.
+    6. Los pagos en camino con la referencia vieja solo se seguían un paso atrás en la cadena. Ahora se sigue toda
+       (`cadenaAcuerdo`).
+    7. Error viejo: al reenviar una excepción reconsiderada no se recalculaba su nivel de aprobación, porque un
+       comentario anulaba la línea. Corregido.
+    - Después de las correcciones: clics de dirección (241) y asesor (67) sin errores; base maestra con 0 cambios.
+  - **Pregunta para Mario:** cada cambio cuenta como un acuerdo logrado más, y su valor se suma otra vez en Mi
+    dashboard y en los informes.
   - **Error mío, corregido antes de entregar:** quedó una llave de más en `06-vistas-gestion.js` y el aplicativo no
     cargaba. El revisor de llaves la veía, pero terminaba con código de "todo bien" y yo ocultaba su salida. Ahora
     falla de verdad.

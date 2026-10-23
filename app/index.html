@@ -1406,7 +1406,8 @@ function modal(html, clase=''){
   setTimeout(()=>$('.modal input:not([type=hidden]), .modal select, .modal textarea', v)?.focus(), 60);
   animarCifras(v);
 }
-function cerrarModal(){ GRAF._abierta = null; const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
+function cerrarModal(){ GRAF._abierta = null; if(typeof R === 'object') R.reemplazo = null;   // un cambio de acuerdo abandonado no queda pegado
+  const v = $('#modal'); v.classList.remove('on'); v.setAttribute('aria-hidden','true'); v.innerHTML = ''; }
 document.addEventListener('mousedown', e=>{ if(e.target.id==='modal') cerrarModal(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#modal').classList.contains('on') && !$('#txPop.on')) cerrarModal(); });
 
@@ -2794,7 +2795,7 @@ function cumplimientoAcuerdos(lista){
    saldo. El nuevo parte del saldo de hoy. Un pago que llegue con la referencia del acuerdo viejo se abona al nuevo. */
 function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
   const v = S.acuerdos.find(a=>a.id===viejoId), n = S.acuerdos.find(a=>a.id===nuevoId);
-  if(!v || !n || v.estado !== 'VIGENTE') return false;
+  if(!v || !n || !(v.estado === 'VIGENTE' || v.estado === 'INCUMPLIDO')) return false;   // roto mientras su cambio esperaba aprobación: el cliente ya había renegociado
   v.estado = 'REEMPLAZADO'; v.reemplazadoPor = nuevoId; v.reemplazoMotivo = motivo; v.reemplazoTs = ahora(); v.reemplazoU = uId;
   n.reemplazaA = viejoId;
   auditar(uId, 'Acuerdo reemplazado', `${viejoId} → ${nuevoId} · ${motivo}`);
@@ -2802,6 +2803,8 @@ function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
 }
 /** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
 function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado==='REEMPLAZADO' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
+/** El acuerdo y todos los que reemplazó (A→B→C: para C son C, B y A). */
+function cadenaAcuerdo(a){ const s = new Set(); let x = a, n = 0; while(x && n++ < 20){ s.add(x.id); x = x.reemplazaA ? S.acuerdos.find(y=>y.id===x.reemplazaA) : null; } return s; }
 function nuevoIdAcuerdo(){ const n = S.seq.ac++; return {id:`AC-2026-${String(n).padStart(6,'0')}`, ref:'REF'+String(700000+n*7)}; }
 
 /* ---------------------------------------------------------------- recaudo: cruce automático
@@ -3095,7 +3098,7 @@ function auditar(uId, accion, det){ S.audit.push({ts:ahora(), u:uId, accion, det
 const GRACIA_DIAS = 5;
 function cuotasQueRompen(a){
   const lim = iso(new Date(HOY.getTime() - GRACIA_DIAS*DIA));
-  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (p.acuerdo===a.id || (a.reemplazaA && p.acuerdo===a.reemplazaA) || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
+  let enCamino = sum(S.pagos.filter(p=>(p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO') && (cadenaAcuerdo(a).has(p.acuerdo) || (!p.acuerdo && p.ob===a.ob && p.fecha >= iso(a.ts)))), p=>p.valor)
                + sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.ob===a.ob && s.fecha >= iso(a.ts)), s=>s.valor);
   let n = 0;
   for(const c of a.cuotas){ const falta = c.valor - c.pagado; if(falta <= 0) continue;
@@ -3461,7 +3464,7 @@ function ingresar(){
   R.vista = inicioDe(x.rol); R.sel = null; R.tab = null; render();
   toast('ok', `Hola, ${x.nombre.split(' ')[0]}`, ROLES[x.rol].nombre);
 }
-function salir(){ SES = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
+function salir(){ SES = null; R.reemplazo = null; R.neg = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
 
 /* fondo animado de la portada: red de datos que fluye (puntos y enlaces en los tres acentos) */
 let FONDO = null;
@@ -4586,11 +4589,11 @@ function informesDatos(){
   R.push({id:'acu', titulo:'Acuerdos por asesor', desc:'Acuerdos creados en el mes, modalidad y cómo van', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Acuerdos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'tot', t:'Pago total', num:1, tipo:'num'}, {k:'cuo', t:'A cuotas', num:1, tipo:'num'}, {k:'abo', t:'Abono', num:1, tipo:'num'}, {k:'exc', t:'Por excepción', num:1, tipo:'num'},
-    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}],
+    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}, {k:'ree', t:'Reemplazados', num:1, tipo:'num'}],
     filas: [...gestores, {id:'SISTEMA', nombre:'Sistema (acuerdo automático de SMS promo)', casa:cId}].map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts) && (u.id!=='SISTEMA' || !cId || a.casa===cId)), c = f => as.filter(f).length;
       return {casa:cn(u.casa), asesor:u.nombre, n:as.length, valor:sum(as,a=>a.valor), tot:c(a=>a.modalidad==='TOTAL'), cuo:c(a=>a.modalidad==='CUOTAS'), abo:c(a=>a.modalidad==='ABONO'), exc:c(a=>a.origen==='EXCEPCION'),
-        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO')}; }),
-    totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc']});
+        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO'), ree:c(a=>a.estado==='REEMPLAZADO')}; }),
+    totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc','ree']});
   R.at(-1).filas = R.at(-1).filas.filter(f=>f.n || !f.asesor.startsWith('Sistema'));
   // 3 · motivos de no pago (foto de la cartera, no del mes)
   const motivos = unico([...motivosNP(), ...obs.map(o=>o.mnp).filter(Boolean)]);
@@ -4807,7 +4810,7 @@ render = function(){ _renderBase(); if(R.vista==='cliente' && (R.tab||'gestionar
 
 /* ---------------------------------------------------------------- negociar */
 function panelNegociacion(ced, obs){
-  const rp = R.reemplazo && acuerdoVigente(R.reemplazo.ob)?.id === R.reemplazo.ac ? R.reemplazo : null;   // cambio de acuerdo en curso
+  const rp = R.reemplazo && obs.some(o=>o.id===R.reemplazo.ob) && acuerdoVigente(R.reemplazo.ob)?.id === R.reemplazo.ac ? R.reemplazo : null;   // cambio de acuerdo en curso (de este cliente)
   const vivas = obs.filter(o=>enMarcador(o) && (!acuerdoVigente(o.id) || rp?.ob === o.id)), conAc = obs.filter(o=>enMarcador(o) && acuerdoVigente(o.id) && rp?.ob !== o.id);
   if(SES.rol==='recaudo' || SES.rol==='admin') return card('Negociación', '', vacio('Tu perfil no negocia'));
   if(!vivas.length) return conAc.length ? conAc.map(o=>card('Negociación', '', avisoAcuerdoVigente(acuerdoVigente(o.id)))).join('') : card('Negociación', '', vacio('No hay obligaciones disponibles para negociar', 'Todas están pagadas o fuera del marcador.'));
@@ -4913,11 +4916,14 @@ function panelAcuerdos(obs){
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
         return `<tr><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td><td class="num">${money(c.pagado)}</td><td><span class="bdg bdg-${est[1]}">${est[0]}</span></td></tr>`; }).join('')}</tbody></table>`,
-      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Reemplazado' : '')}</span>${a.estado==='VIGENTE' && puedeNegociar() ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`})
+      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Reemplazado' : '')}</span>${a.estado==='VIGENTE' && puedeCambiarAcuerdo(a) ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`})
       .replace('<div class="dl">', () => (a.reemplazadoPor ? `<div class="alerta al-azul" style="margin:0 0 12px">${svg('reiniciar')}<div><b>Reemplazado por ${esc(a.reemplazadoPor)}</b><p>${fechaHora(a.reemplazoTs)} · ${esc(usr(a.reemplazoU).nombre)} · ${esc(a.reemplazoMotivo || '')}</p></div></div>` : '')
         + (a.reemplazaA ? `<div class="alerta al-azul" style="margin:0 0 12px">${svg('reiniciar')}<div><b>Reemplaza al acuerdo ${esc(a.reemplazaA)}</b><p>Parte del saldo que quedaba en ese momento (${money(a.saldoBase)}).</p></div></div>` : '') + '<div class="dl">'); }).join('');
 }
 const puedeNegociar = () => ['asesor','coordinador','direccion'].includes(SES.rol);
+/** Cambiar un acuerdo: el asesor solo los de su cartera, el coordinador los de su casa, la dirección todos. */
+const puedeCambiarAcuerdo = a => { const as = S.asig[a.ob]; return SES.rol==='direccion' || (SES.rol==='coordinador' && as?.casa===SES.casa) || (SES.rol==='asesor' && as?.asesor===SES.id); };
+const cambioPendiente = a => S.excepciones.find(e=>e.reemplaza===a.id && (e.estado==='EN_ESTUDIO' || e.estado==='RECONSIDERADO'));
 /** Contenido de la ventana: la obligación ya tiene un acuerdo vigente (no se puede ingresar otro). */
 function avisoAcuerdoVigente(a){
   const av = avanceAcuerdo(a), pag = sum(a.cuotas, c=>c.pagado), o = ob(a.ob);
@@ -4926,7 +4932,8 @@ function avisoAcuerdoVigente(a){
       <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v">${money(a.valor)}</div><div class="dt-s">descuento ${pct(a.descPct,0)}</div></div>
       <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''}` : 'al día'}</div></div>
       <div class="dt"><div class="dt-l">Pagado</div><div class="dt-v pos">${money(pag)}</div><div class="dt-s">saldo de hoy ${money(o.saldo)}</div></div></div>
-    ${puedeNegociar() ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
+    ${cambioPendiente(a) ? `<div class="alerta al-azul" style="margin:14px 0 0">${svg('comite')}<div><b>Ya hay un cambio de este acuerdo en estudio (${esc(cambioPendiente(a).id)})</b><p>Espera la decisión antes de pedir otro.</p></div></div>` : ''}
+    ${puedeCambiarAcuerdo(a) && !cambioPendiente(a) ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
 }
 function modalAcuerdoVigente(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a) return;
@@ -4936,7 +4943,8 @@ function modalAcuerdoVigente(acId){
 }
 function modalCambiarAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
-  if(!puedeNegociar()) return toast('err','Sin permiso');
+  if(!puedeCambiarAcuerdo(a)) return toast('err','Sin permiso','Solo puedes cambiar acuerdos de tu cartera.');
+  if(cambioPendiente(a)) return toast('err','Ya hay un cambio en estudio', `${cambioPendiente(a).id}: espera la decisión antes de pedir otro.`);
   const pag = sum(a.cuotas, c=>c.pagado), o = ob(a.ob);
   modal(`<div class="modal-h"><div><h3>Cambiar el acuerdo ${esc(a.id)}</h3><p>${esc(tit(a.ced)?.nombre || '')} · ${esc(a.ob)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="alerta al-azul" style="margin:0 0 14px">${svg('info')}<div><b>Así funciona</b><p>Lo pagado (${money(pag)}) ya bajó la deuda y no se pierde. El nuevo acuerdo se arma sobre el saldo de hoy (${money(o.saldo)}), con la política y tu atribución. El actual queda "Reemplazado" cuando el nuevo se cree (si el nuevo necesita aprobación, el actual sigue vigente hasta que se apruebe).</p></div></div>
@@ -4945,10 +4953,12 @@ function modalCambiarAcuerdo(acId){
 }
 function iniciarCambioAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
+  if(!puedeCambiarAcuerdo(a) || cambioPendiente(a)) return toast('err','No se puede cambiar este acuerdo');
   const motivo = ($('#caMot').value || '').trim(); if(motivo.length < 10) return toast('err','Escribe el motivo del cambio','Queda en el historial y en la auditoría.');
   R.reemplazo = {ac:a.id, ob:a.ob, motivo};
   G = {...(typeof G === 'object' && G ? G : {}), ob:a.ob, tip: G?.tip && TIP[G.tip]?.neg ? G.tip : 'ACC', contacto:'DIRECTO'};
-  cerrarModal(); abrirNegociacion(a.ced);
+  cerrarModal(); R.reemplazo = {ac:a.id, ob:a.ob, motivo};   // cerrarModal lo limpia: se vuelve a poner para el simulador
+  abrirNegociacion(a.ced);
 }
 function verDocAcuerdo(id, recien){
   const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
@@ -5168,19 +5178,24 @@ function tarjetaExcepcion(e, i){
 function decidirExcepcion(id, estado){
   const e = S.excepciones.find(x=>x.id===id), nota = $('#nota-'+id).value.trim();
   if(estado!=='APROBADO' && !nota) return toast('err','Escribe la nota','Al negar o reconsiderar, el asesor necesita saber por qué.');
+  if(estado==='APROBADO' && e.reemplaza){   // cambio de acuerdo: ¿sigue aplicando?
+    const vj = S.acuerdos.find(a=>a.id===e.reemplaza), vigE = acuerdoVigente(e.ob);
+    if(!vj || !(vj.estado==='VIGENTE' || vj.estado==='INCUMPLIDO') || (vigE && vigE.id !== e.reemplaza))
+      return toast('err','Ya no se puede aprobar este cambio', `El acuerdo ${e.reemplaza} ya ${vj?.estado==='REEMPLAZADO' ? `fue cambiado por ${vj.reemplazadoPor}` : vj?.estado==='CUMPLIDO' ? 'se cumplió' : 'no está vigente'}. Niégalo con una nota o pide reconsiderar.`);
+  }
   e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: nota || 'Aprobado por comité.'});
   const o = ob(e.ob);
   const vig = acuerdoVigente(o.id);
-  if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){
+  if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
     const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
     const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
     S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
-    if(e.reemplaza && vig?.id === e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
+    if(e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
   }
   auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}`); indexar(); guardar(); render();
   if(estado==='APROBADO' && e.acuerdo && S.acuerdos.some(x=>x.id===e.acuerdo)) verDocAcuerdo(e.acuerdo);   // fase 3.2: el comité ve el acuerdo y su PDF
-  toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? 'Se creó el acuerdo y se envió al titular' : 'El asesor recibe la decisión en el historial');
+  toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? (e.acuerdo ? 'Se creó el acuerdo y se envió al titular' : 'No se creó acuerdo: la obligación ya no está en gestión o tiene otro acuerdo vigente') : 'El asesor recibe la decisión en el historial');
 }
 
 /* ---------------------------------------------------------------- promesas contra pagos (fase 2, 2026-10-17) */
@@ -5242,7 +5257,8 @@ function reenviarExcepcion(id){
   if(!puedeGestionar() || !alcance()(o)) return toast('err','Sin permiso','Esa excepción no es de tu cartera.');
   const valor = Math.round(o.saldo*(1-d/100)/1000)*1000;           // sobre el saldo actual
   const nv = nivelAprobacion(o, e.propuesta.modalidad, e.propuesta.cuotas||1, d, 'asesor');
-  e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
+  e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe
+  e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
   e.estado = 'EN_ESTUDIO'; e.decisiones.push({ts:ahora(), u:SES.id, estado:'REENVIADA', nota:jus});
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal:'Llamada saliente', nota:`Excepción ${e.id} reenviada: ${pct(d,0)} (${money(valor)}). ${jus}`});
   auditar(SES.id, 'Excepción reenviada', `${e.id} · ${pct(d,0)} · nivel ${e.nivel}`); indexar(); guardar(); cerrarModal(); render();
@@ -5600,6 +5616,7 @@ function filtrosCartera(d){
     acCumplido:['Acuerdos cumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='CUMPLIDO'))],
     acIncumplido:['Acuerdos incumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='INCUMPLIDO'))],
     acVigente:['Acuerdos vigentes', ceds(d.acsMes.filter(x=>x.a.estado==='VIGENTE'))],
+    acReemplazado:['Acuerdos reemplazados', ceds(d.acsMes.filter(x=>x.a.estado==='REEMPLAZADO'))],
     proTodas:['Promesas del mes', ceds(d.promsMes)],
     proCumplida:['Promesas cumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='cumplida' || x.p.estado==='parcial'))],
     proIncumplida:['Promesas incumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='incumplida'))],
@@ -5649,7 +5666,7 @@ function tablaCartera(){
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
   const F = filtrosCartera(d), saldo = sum(d.filas, f=>f.saldo);
-  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
+  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length, ree = acs.filter(x=>x.a.estado==='REEMPLAZADO').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length, pcf = ps.filter(x=>x.p.estado==='porconfirmar').length;
   const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
   const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
@@ -5668,7 +5685,7 @@ function inicioAsesor(){
     ${tile(3, {clase:'tile-alerta', k:'sinGestion', c:'fucsia', ic:'alerta', anim:'balanceo', tit:'Sin gestión', v:`${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small>`, s:`Más de ${SIN_GESTION_ALERTA} días o nunca gestionados`, click:"filtrarCartera('sinGestion')"})}
     ${tile(4, {c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoy[1].size,'num')} <small>para hoy</small>`, chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
     ${tile(5, {clase:'tile-ancho', k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small>`, click:"filtrarCartera('acTodos')",
-      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul')})}
+      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul') + (ree ? chip('acReemplazado', ree, ree === 1 ? 'reemplazado' : 'reemplazados', 'suave') : '')})}
     ${tile(6, {clase:'tile-ancho', k:'proTodas', c:'azul', ic:'calendario', anim:'late', tit:'Promesas de pago del mes', v:`${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small>`, click:"filtrarCartera('proTodas')",
       chips:chip('proCumplida', pc, 'cumplidas', 'menta') + chip('proIncumplida', pi, 'incumplidas', 'fucsia') + chip('proVigente', pv, 'por vencer', 'azul') + (pcf ? chip('proConfirmar', pcf, 'por confirmar', 'marca') : '')})}
   </div>
