@@ -294,6 +294,11 @@ Fase 1 de las retroalimentaciones (2026-10-17, aprobada por Mario):
     `u:'SISTEMA'` y `asesorCredito`.
   - Pagos a obligaciones sin saldo: quedan con `saldoAFavor` y sin paz y salvo.
   - Varias campañas vigentes sobre la misma obligación: `promoVigente` devuelve el valor más bajo.
+  - **Paz y salvo automático y correo confirmado (Mario 2026-10-22):**
+    - Al enviar un acuerdo se confirma el correo con `elegirCorreo`/`confirmarCorreo`, y el acuerdo guarda `correoEnvio`.
+    - El paz y salvo se genera al quedar en cero (`aplicarPago`, con `correo` = `destinoPys`) y se envía solo a los 3 días hábiles (`emitirPysVencidos` al arrancar, `enviarPys` con `envios`). RETENIDO no se envía.
+    - Pestaña de la ficha: `panelPys`.
+    - `valorLogrado`: el incumplido por cambio no suma su valor.
   - **Cambio de acuerdo (Mario 2026-10-22):** una obligación con acuerdo vigente no admite otro; la ventana `modalAcuerdoVigente` ofrece "Cambiar el acuerdo" (`modalCambiarAcuerdo` → `iniciarCambioAcuerdo`, `R.reemplazo`). `reemplazarAcuerdo` deja el anterior en `REEMPLAZADO` (no es incumplido) con `reemplazadoPor` y `reemplazaA`. Un cambio por excepción guarda `e.reemplaza` y reemplaza al aprobarse. `aplicarPago` sigue la cadena con `acuerdoFinal`. Todo consumidor de estados de acuerdo debe manejar `REEMPLAZADO`. **Regla de Mario:** con al menos una cuota completa pagada (`cuotaCompletaPagada`), el anterior queda `REEMPLAZADO` (se muestra como **"Renegociado"**) y no cuenta como logrado (`cuentaComoLogrado`); sin ninguna cuota completa, queda `INCUMPLIDO` (`incumplidoPorCambio`) y cuentan los dos.
   - **Tres estados del pago visibles (Mario 2026-10-22):** Por confirmar, Aplicado y No llegó (`estadoPago`, `estadoSoporte`), más la bandeja "Plata sin dueño". Lo confirmado en el extracto se aplica solo (`registrarCruce`, `identificarManual` y `confirmarAbonoPasarela` llaman `aplicarPago`). `IDENTIFICADO` es solo un paso interno, y toda etiqueta de estado de pago usa `estadoPago`.
   - Pasarela: estados `EN_TRANSITO` y `RECHAZADO` ("no llegó al banco"), `lotesPasarela` y

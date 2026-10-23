@@ -150,10 +150,10 @@ VISTAS.pazysalvos = function(){
     lista.map(p=>({id:p.id, estado:p.estado, estadoN:({PROGRAMADO:'Programado',RETENIDO:'Retenido',EMITIDO:'Emitido'})[p.estado]||p.estado, nombre:tit(p.ced).nombre, ced:p.ced, ob:p.ob, banco:ob(p.ob).banco, fechaPago:p.fechaPago, emision:p.emision, motivo:p.motivo||'', acc:''})),
     {click:f=>`verTitular('${f.ced}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
 };
-function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); guardar(); render(); verPys(id); }
+function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); enviarPys(p, p.correo || destinoPys(ob(p.ob)), SES.id); guardar(); render(); verPys(id); }
 function verPys(id){
   const p = S.pys.find(x=>x.id===id), t = tit(p.ced), o = ob(p.ob);
-  modal(`<div class="modal-h"><div><h3>Paz y salvo ${p.id}</h3><p>${p.estado==='EMITIDO'?'Enviado a '+esc(t.email || 'sin correo registrado'):'Vista previa'}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+  modal(`<div class="modal-h"><div><h3>Paz y salvo ${p.id}</h3><p>${p.estado==='EMITIDO' ? (p.enviadoA || p.correo || t.email ? 'Enviado a '+esc(p.enviadoA || p.correo || t.email) : 'Sin correo registrado: no se pudo enviar') : p.estado==='RETENIDO' ? 'Retenido: no se envía hasta revisarlo' : `Se envía solo el ${fecha(p.emision)} a ${esc(p.correo || t.email || 'sin correo registrado')}`}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b"><div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:26px;font-size:13px;line-height:1.6">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">PAZ Y SALVO</b><div class="dato">${p.id}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
@@ -161,8 +161,9 @@ function verPys(id){
       <p style="margin-top:10px">Se solicitará la actualización de la información ante las centrales de riesgo en los términos de ley.</p>
       <p style="margin-top:10px">Validaciones: ${p.validaciones.map(v=>esc(v)).join(' · ')}.</p>
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
-      <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button></div>`, 'ancho');
+      <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div>
+    ${(p.envios||[]).length ? `<div class="mini" style="margin-top:10px">Envíos: ${p.envios.map(e=>`${fechaHora(e.ts)} a ${esc(e.correo)} (${esc(usr(e.u).nombre)})`).join(' · ')}</div>` : ''}</div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && (puedeGestionar() || SES.rol==='recaudo') ? `<button class="btn" onclick="elegirCorreo('${p.ced}', 'pys', '${p.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
 }
 
 /* ---------------------------------------------------------------- cierre de mes real (corrección 2026-10-18)

@@ -211,7 +211,7 @@ function inicioAsesor(){
     ${tile(2, {c:'azul', ic:'banco', anim:'late', tit:'Saldo de capital', v:cuenta(saldo), s:'Pulsa para ordenar de mayor a menor', click:"R.cartF=null;TX.carteraAse=Object.assign(TX.carteraAse||{filtros:{}},{orden:{k:'saldo',dir:-1}});render()"})}
     ${tile(3, {clase:'tile-alerta', k:'sinGestion', c:'fucsia', ic:'alerta', anim:'balanceo', tit:'Sin gestión', v:`${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small>`, s:`Más de ${SIN_GESTION_ALERTA} días o nunca gestionados`, click:"filtrarCartera('sinGestion')"})}
     ${tile(4, {c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoy[1].size,'num')} <small>para hoy</small>`, chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
-    ${tile(5, {clase:'tile-ancho', k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small>`, click:"filtrarCartera('acTodos')",
+    ${tile(5, {clase:'tile-ancho', k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>valorLogrado(x.a)))}</small>`, click:"filtrarCartera('acTodos')",
       chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul')})}
     ${tile(6, {clase:'tile-ancho', k:'proTodas', c:'azul', ic:'calendario', anim:'late', tit:'Promesas de pago del mes', v:`${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small>`, click:"filtrarCartera('proTodas')",
       chips:chip('proCumplida', pc, 'cumplidas', 'menta') + chip('proIncumplida', pi, 'incumplidas', 'fucsia') + chip('proVigente', pv, 'por vencer', 'azul') + (pcf ? chip('proConfirmar', pcf, 'por confirmar', 'marca') : '')})}
@@ -270,7 +270,7 @@ function jornada(cola){
   return `<div class="jornada">
     <div class="jor" style="--i:0" ${clic('gestiones','hoy')}>${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
     <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
-    <div class="jor" style="--i:2" ${clic('acuerdos','hoy')}>${svg('acuerdo')}<div><b>${num(acs.length)}</b> <span>acuerdos hoy · ${money(sum(acs,a=>a.valor))}</span></div></div>
+    <div class="jor" style="--i:2" ${clic('acuerdos','hoy')}>${svg('acuerdo')}<div><b>${num(acs.length)}</b> <span>acuerdos hoy · ${money(sum(acs,valorLogrado))}</span></div></div>
     <div class="jor" style="--i:3" ${clic('recaudo','mes')}>${svg('recaudo')}<div><b>${money(rec)}</b> <span>recaudo del mes · ${metaMes ? pct(rec/metaMes*100,0)+' de la meta' : 'sin meta de recaudo'}</span></div></div>
     <div class="jor" style="--i:4;--c:var(--azul)" ${clic('promesas','hoy')}>${svg('calendario')}<div><b>${num(proms.length)}</b> <span>${proms.length===1?'promesa':'promesas'} hoy${sum(proms,g=>g.valor||0) ? ' · '+money(sum(proms,g=>g.valor||0)) : ''}</span></div></div>
     <div class="jor" style="--i:5;--c:var(--fucsia)" ${clic('pendientes','hoy')}>${svg('alerta')}<div><b>${num(pend)}</b> <span>prioridades sin gestionar hoy</span></div></div>
@@ -286,8 +286,8 @@ function fichaCentro(ced){
   const esp = obs.find(o=>o.esp), a = S.asig[obs[0].id], acsV = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean), tab = R.tab || 'historial';
   const ug = obs.flatMap(o=>gestionesDe(o.id)).sort((x,y)=>y.ts-x.ts)[0];
   const gestionable = obs.some(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA');
-  const tabs = [['historial',`Histórico de gestiones (${obs.flatMap(o=>gestionesDe(o.id)).length})`],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Terceros'],['docs',`Documentos (${adjuntosDe(m=>m.ced===ced).length})`]];
-  const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : tab==='docs' ? panelDocumentos(ced, obs) : panelHistorial(obs);
+  const tabs = [['historial',`Histórico de gestiones (${obs.flatMap(o=>gestionesDe(o.id)).length})`],['acuerdos',`Acuerdos (${obs.flatMap(o=>acuerdosDe(o.id)).length})`],['pagos',`Pagos (${obs.flatMap(o=>IX.pagDe[o.id]||[]).length})`],['contacto','Terceros'],['docs',`Documentos (${adjuntosDe(m=>m.ced===ced).length + S.pys.filter(p=>p.ced===ced).length})`],['pys',`Paz y salvo (${S.pys.filter(p=>p.ced===ced).length})`]];
+  const cuerpo = tab==='acuerdos' ? panelAcuerdos(obs) : tab==='pagos' ? panelPagos(ced, obs) : tab==='contacto' ? panelContacto(t) : tab==='docs' ? panelDocumentos(ced, obs) : tab==='pys' ? panelPys(ced) : panelHistorial(obs);
   const bloque = (et, val, sub='') => `<div class="fb"><span class="fb-l">${et}</span><span class="fb-v">${val}</span>${sub?`<span class="fb-s">${sub}</span>`:''}</div>`;
   return `
   <div class="card fcli"><div class="card-b">
@@ -582,7 +582,7 @@ function verIndicador(tipo, quien, rango){
   } else if(tipo==='acuerdos'){
     titulo = 'Acuerdos';
     filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts)) && cuentaComoLogrado(a)).map(a=>{ const av = avanceAcuerdo(a);
-      return {ts:a.ts, id:a.id, ced:a.ced, nombre:tit(a.ced).nombre, ob:a.ob, modalidad:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad], valor:a.valor, avance:av.texto, estado:estadoAcuerdoTxt(a), asesor:usr(a.u).nombre}; })
+      return {ts:a.ts, id:a.id, ced:a.ced, nombre:tit(a.ced).nombre, ob:a.ob, modalidad:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad], valor:a.valor, vSuma:valorLogrado(a), avance:av.texto, estado:estadoAcuerdoTxt(a), asesor:usr(a.u).nombre}; })
       .sort((a,b)=>b.ts-a.ts);
     cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
     tot = ['valor'];
@@ -603,7 +603,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -826,10 +826,25 @@ function guardarConfirmacion(ced){
    "En cada caso, sí o sí, cargar los documentos que se requieran" (asesora independiente). Todo documento del titular,
    asociado al titular, a una obligación, a un acuerdo o a una excepción. */
 const CATEGORIAS_DOC = ['Comprobante de pago','Acuerdo firmado','Carta del titular','Documento jurídico','Soporte de excepción','Certificado','Otro'];
+/** Pestaña "Paz y salvo" de la ficha: si hay uno, el cliente pagó toda esa obligación; se ve y se reenvía desde aquí. */
+function panelPys(ced){
+  const l = S.pys.filter(p=>p.ced===ced).sort((a,b)=>b.fechaPago.localeCompare(a.fechaPago));
+  if(!l.length) return card('Paz y salvo', '', vacio('Este cliente no tiene paz y salvo', 'Se genera solo cuando una obligación queda en cero.'));
+  const puede = puedeGestionar() || SES.rol==='recaudo';
+  return card('Paz y salvo', `${l.length} documento(s) · se envían solos a los 3 días hábiles del pago total al correo del acuerdo`, tablaX('pysTit', [
+      {k:'id', t:'Paz y salvo'}, {k:'ob', t:'Obligación'}, {k:'fechaPago', t:'Pago total', tipo:'fecha'},
+      {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='EMITIDO'?'bdg-menta':f.estado==='RETENIDO'?'bdg-fucsia':'bdg-azul'}">${f.estadoN}</span>`},
+      {k:'envio', t:'Envío'}, {k:'acc', t:'', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><button class="btn btn-sec btn-xs" onclick="verPys('${f.id}')">${svg('ojo')} Ver</button>${f.estado==='EMITIDO' && puede ? `<button class="btn btn-xs" onclick="elegirCorreo('${ced}','pys','${f.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`}],
+    l.map(p=>({id:p.id, ced:p.ced, ob:p.ob, fechaPago:p.fechaPago, estado:p.estado, estadoN:({PROGRAMADO:'Programado', RETENIDO:'Retenido', EMITIDO:'Enviado'})[p.estado] || p.estado,
+      envio: p.estado==='EMITIDO' ? (p.enviadoA || p.correo || tit(p.ced)?.email ? `${p.envios?.length ? fechaHora(p.envios.at(-1).ts) + ' · ' : ''}${p.enviadoA || p.correo || tit(p.ced)?.email}` : 'Sin correo: no se pudo enviar')
+        : p.estado==='RETENIDO' ? `Retenido: ${p.motivo || 'revisar'}` : `Se envía el ${fecha(p.emision)} a ${p.correo || tit(p.ced)?.email || 'sin correo'}`, acc:''})),
+    {click:f=>`verPys('${f.id}')`}), {flush:true});
+}
 function panelDocumentos(ced, obs){
   const docs = adjuntosDe(m=>m.ced===ced).sort((a,b)=>b.ts-a.ts), acs = obs.flatMap(o=>acuerdosDe(o.id)), exs = obs.flatMap(o=>IX.excDe[o.id]||[]);
   const refTxt = m => m.ref.tipo==='titular' ? 'Titular' : m.ref.tipo==='obligacion' ? 'Obligación '+m.ref.id : m.ref.tipo==='acuerdo' ? 'Acuerdo '+m.ref.id : m.ref.tipo==='excepcion' ? 'Excepción '+m.ref.id : 'Soporte '+m.ref.id;
-  return `<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
+  const pysDoc = S.pys.filter(p=>p.ced===ced);
+  return `${pysDoc.length ? card('Documentos generados por el sistema', 'Paz y salvo cliente', pysDoc.map(p=>`<div class="fila-sp" style="padding:6px 0"><span>${svg('pazysalvo',14)} <b>Paz y salvo cliente</b> · ${esc(p.id)} · ${esc(p.ob)} · ${({PROGRAMADO:'programado', RETENIDO:'retenido', EMITIDO:'enviado'})[p.estado]||''}</span><button class="btn btn-sec btn-xs" onclick="verPys('${p.id}')">${svg('ojo')} Ver</button></div>`).join('')) : ''}<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
       <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${m.id}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
     ${puedeGestionar() || SES.rol==='recaudo' ? card('Adjuntar documento', 'PDF o imagen, máximo 5 MB por archivo', `<div class="form-g">
       <div class="campo"><label>Tipo de documento</label><select class="inp" id="dcCat">${CATEGORIAS_DOC.map(c=>`<option>${c}</option>`).join('')}</select></div>
@@ -873,7 +888,7 @@ function cierreDe(ced){
 }
 
 /* íconos animados de las pestañas de la ficha (2026-10-22) */
-const ICO_TAB = {historial:['reloj','gira'], acuerdos:['acuerdo','flota'], pagos:['recaudo','moneda'], contacto:['comite','late'], docs:['documento','flota']};
+const ICO_TAB = {historial:['reloj','gira'], acuerdos:['acuerdo','flota'], pagos:['recaudo','moneda'], contacto:['comite','late'], docs:['documento','flota'], pys:['pazysalvo','late']};
 /* ventana emergente con el detalle de una obligación (2026-10-22) */
 const ICO_GRUPO = {'Compra':['cartera','flota','mod-cartera'], 'Crédito original':['banco','late','azul'], 'Deuda':['recaudo','moneda','marca'], 'Mora':['reloj','gira','fucsia'],
   'Proceso judicial':['balanza','balanceo','azul'], 'Cesión y centrales de riesgo':['escudo','late','menta'], 'Pagaré y garantías':['documento','flota','marca'], 'Pagaduría (libranza)':['casa','flota','mod-cartera']};

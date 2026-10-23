@@ -64,6 +64,26 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Paz y salvo automático, confirmación del correo y regla del valor de los acuerdos** (pedido de
+  Mario; él decidió: generar ya y enviar a los 3 días hábiles como dijo la directora, retener lo que no pase la
+  validación, que el incumplido por cambio no sume su valor y que el roto antes de aprobar siga incumplido).
+  - **Confirmar el correo antes de enviar el acuerdo:** ventana como la de los teléfonos, con los correos activos del
+    cliente o uno nuevo (se valida y queda guardado en la ficha). El acuerdo guarda a qué correo se envió
+    (`correoEnvio`). También "Crear sin enviar". El reenvío del acuerdo usa la misma ventana.
+  - **Paz y salvo automático:**
+    - Se genera apenas la obligación queda en cero y se envía solo a los 3 días hábiles al correo del acuerdo (o al
+      principal si no hubo acuerdo). Lo retenido no se envía hasta liberarlo.
+    - **Corrección:** antes el paz y salvo quedaba "programado" pero nada lo emitía al llegar la fecha. Ahora
+      `emitirPysVencidos` lo emite y lo envía al abrir el aplicativo.
+  - **Pestaña "Paz y salvo" en la ficha** (ver y reenviar), y el documento sale en Documentos como "Paz y salvo
+    cliente".
+  - **Valor de los acuerdos:** el incumplido por cambio cuenta en la cantidad, pero no suma su valor (`valorLogrado`).
+    El que el sistema rompió antes de aprobarse el cambio sigue incumplido.
+  - **Pruebas:**
+    - Acuerdo con correo confirmado. Pago total: paz y salvo programado al 20/10 para ese correo.
+    - Emisión automática al llegar la fecha, y reenvío a un correo nuevo, que quedó guardado.
+    - Clics del asesor (56) sin errores. Verificación independiente en curso.
+
 - **2026-10-22** · **Cómo queda y cómo cuenta un acuerdo que se cambia** (regla de Mario).
   - **Si el cliente ya pagó al menos una cuota completa:** el acuerdo anterior queda **"Renegociado"** (estado
     interno `REEMPLAZADO`) y **solo cuenta el vigente**. El renegociado no suma como acuerdo logrado ni suma su valor

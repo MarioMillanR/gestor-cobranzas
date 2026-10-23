@@ -132,6 +132,27 @@ function cumplimientoAcuerdos(lista){
   const exigibles = lista.flatMap(a=>a.cuotas.filter(c=>c.fecha <= iso(HOY)));
   return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : 0;
 }
+/* ---------------------------------------------------------------- PAZ Y SALVO AUTOMÁTICO (Mario 2026-10-22)
+   Se genera apenas la obligación queda en cero (queda en la pestaña "Paz y salvo" de la ficha) y se envía solo a los 3
+   días hábiles, como dijo la directora, al mismo correo al que se envió el acuerdo (o al principal si no hubo acuerdo).
+   Si no pasa la validación queda retenido hasta que recaudo o dirección lo libere. Se puede reenviar desde la ficha. */
+function destinoPys(o, ac){
+  const conCorreo = [ac, ...acuerdosDe(o.id).slice().sort((a,b)=>b.ts-a.ts)].find(a=>a?.correoEnvio);
+  return conCorreo?.correoEnvio || tit(o.ced)?.email || '';
+}
+/** Envía (simulado) un paz y salvo: queda la constancia de a qué correo, cuándo y quién. */
+function enviarPys(p, correo, uId){
+  if(!correo) { p.sinCorreo = true; return false; }
+  (p.envios ||= []).push({ts:ahora(), correo, u:uId}); p.enviadoA = correo; delete p.sinCorreo;
+  auditar(uId, 'Paz y salvo enviado', `${p.id} · ${p.ob} · ${correo}`); return true;
+}
+/** Los programados cuya fecha ya llegó se emiten y se envían solos (corre al abrir el aplicativo). */
+function emitirPysVencidos(){
+  let n = 0;
+  S.pys.filter(p=>p.estado==='PROGRAMADO' && p.emision <= iso(HOY)).forEach(p=>{ p.estado = 'EMITIDO'; enviarPys(p, p.correo || destinoPys(ob(p.ob)), 'SISTEMA'); n++; });
+  if(n) guardar();
+  return n;
+}
 /* ---------------------------------------------------------------- CAMBIO DE ACUERDO (Mario 2026-10-22)
    Una obligación con acuerdo vigente no admite otro. El asesor puede cambiarlo dejando el motivo: el anterior queda
    REEMPLAZADO (no cuenta como incumplido: el cliente renegoció), ligado al nuevo, y conserva sus pagos, que ya bajaron el
@@ -139,12 +160,12 @@ function cumplimientoAcuerdos(lista){
 function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
   const v = S.acuerdos.find(a=>a.id===viejoId), n = S.acuerdos.find(a=>a.id===nuevoId);
   if(!v || !n || !(v.estado === 'VIGENTE' || v.estado === 'INCUMPLIDO')) return false;   // roto mientras su cambio esperaba aprobación: el cliente ya había renegociado
-  const conCuota = cuotaCompletaPagada(v);
+  const yaRoto = v.estado === 'INCUMPLIDO', conCuota = !yaRoto && cuotaCompletaPagada(v);   // roto por el sistema antes de aprobarse el cambio: sigue incumplido (Mario)
   /* Mario 2026-10-22: con al menos una cuota completa pagada el anterior queda "Renegociado" (estado interno
      REEMPLAZADO) y solo cuenta el vigente; sin ninguna cuota completa queda Incumplido (cuenta en el registro del
      cliente) y cuentan los dos. */
   if(conCuota) v.estado = 'REEMPLAZADO';
-  else { v.estado = 'INCUMPLIDO'; v.incumplidoTs = v.incumplidoTs || ahora(); v.incumplidoPorCambio = true; }
+  else if(!yaRoto){ v.estado = 'INCUMPLIDO'; v.incumplidoTs = v.incumplidoTs || ahora(); v.incumplidoPorCambio = true; }
   delete v.rotoPorSistema;                                          // ligado al nuevo: un pago no lo revive
   v.reemplazadoPor = nuevoId; v.reemplazoMotivo = motivo; v.reemplazoTs = ahora(); v.reemplazoU = uId;
   n.reemplazaA = viejoId;
@@ -155,6 +176,8 @@ function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
 const cuotaCompletaPagada = a => (a.cuotas || []).some(c=>c.pagado >= c.valor && c.valor > 0);
 /** Un acuerdo renegociado no suma como acuerdo logrado ni suma su valor: solo cuenta el vigente (Mario 2026-10-22). */
 const cuentaComoLogrado = a => a.estado !== 'REEMPLAZADO';
+/** Valor que suma un acuerdo logrado: el incumplido por cambio cuenta en cantidad, pero no suma su valor (Mario 2026-10-22). */
+const valorLogrado = a => a.incumplidoPorCambio ? 0 : (a.valor || 0);
 /** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
 function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado!=='VIGENTE' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
 /** El acuerdo y todos los que reemplazó (A→B→C: para C son C, B y A). */
@@ -274,7 +297,7 @@ function aplicarPago(p, uId){
       else { fueraVigencia = true; val.push('No se encontró la campaña que respalda la promoción'); }
     }
     if(tipOk) val.push('Tipificación coherente con el pago'); else val.push('La tipificación no corresponde a un pago total');
-    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3),
+    S.pys.push({id:'PYS'+String(S.seq.pys++).padStart(5,'0'), ob:o.id, ced:o.ced, fechaPago:p.fecha, emision:sumarHabiles(iso(HOY), 3), generadoTs:ahora(), correo:destinoPys(o, ac), envios:[],
       estado: tipOk && !fueraVigencia ? 'PROGRAMADO' : 'RETENIDO', validaciones:val,
       motivo: fueraVigencia ? [val.find(x=>/FUERA|No se encontró/.test(x)), !tipOk ? `Última tipificación: "${TIP[ug.tip]?.n}"` : ''].filter(Boolean).join(' · ') + '. Revisar antes de emitir.' : tipOk ? null : `Última tipificación: "${TIP[ug.tip]?.n}". Revisar antes de emitir.`});
   }
@@ -388,7 +411,7 @@ function productividad(uId, per=PER_ACTUAL){
   const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per) && cuentaComoLogrado(a));
   const rec = recaudoPeriodo(per, p=>p.asesor===uId);
   return {gestiones:gs.length, directos, efectivos, contactabilidad: gs.length ? directos/gs.length*100 : 0,
-    efectividad: directos ? efectivos/directos*100 : 0, acuerdos:acs.length, valorAcuerdos:sum(acs,a=>a.valor), recaudo:rec,
+    efectividad: directos ? efectivos/directos*100 : 0, acuerdos:acs.length, valorAcuerdos:sum(acs,valorLogrado), recaudo:rec,
     titulares: unico(gs.map(g=>g.ced)).length};
 }
 
