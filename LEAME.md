@@ -84,6 +84,16 @@ Una entrada por avance, la más reciente arriba.
     botones: Asesor 72 clics y Recaudo 51 clics, 0 errores.
   - En los datos de la demo ninguna plata sin dueño tiene pistas (no hay comprobante, cuota ni promesa por el mismo
     valor); se identifica con la búsqueda.
+  - **Verificación independiente** (subagente; las cifras cuadraron). Corregido:
+    - doble clic en "Enviar a cartera" daba error y duplicaba el comprobante: ahora se envía una sola vez;
+    - lo de la pasarela no se puede pedir (`sePuedePedir`); si se aplica, queda "Por confirmar en el banco"
+      (`PORCONFIRMAR`), no "Aplicado";
+    - aplicar desde "Identificar y aplicar" con una solicitud abierta ahora audita y muestra el comprobante;
+    - `crearReclamo` valida en la regla: solo el asesor, un adjunto que exista, y una obligación ni pagada ni devuelta.
+  - Queda sin hacer: al pulsar "Cambiar" se pierde el archivo elegido (el envío lo exige otra vez); el archivo de un
+    envío fallido queda en IndexedDB.
+  - Ensayo de la demo de conciliación otra vez: mismas cifras. Publicado como versión 45. Guion actualizado en
+    `Downloads\Demo conciliacion`.
 
 - **2026-10-22** · **Conciliación: tarjetas completas y pestañas que caben** (Mario lo vio en su pantalla y aprobó el
   arreglo).

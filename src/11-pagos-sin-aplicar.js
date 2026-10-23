@@ -8,18 +8,22 @@
 
 const puedeCartera = () => ['recaudo','direccion','admin'].includes(SES?.rol);
 const plataSinDueno = () => S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' && m.valor > 0);
+const sePuedePedir = m => m.cuenta !== 'PAS';   // lo de la pasarela queda por confirmar hasta ver el abono: no se pide (verificación 2026-10-23)
 const reclamos = () => (S.reclamos ||= []);
 const reclamoPendiente = movId => reclamos().find(r=>r.mov===movId && r.estado==='PENDIENTE') || null;
-const ESTADO_RECLAMO = {PENDIENTE:'En revisión de cartera', APLICADO:'Aplicado', RECHAZADO:'Rechazado', ANULADO:'Ya no aplica'};
-const bdgReclamo = r => `<span class="bdg ${r.estado==='APLICADO'?'bdg-menta':r.estado==='PENDIENTE'?'bdg-azul':'bdg-fucsia'}">${ESTADO_RECLAMO[r.estado]}</span>`;
+const ESTADO_RECLAMO = {PENDIENTE:'En revisión de cartera', APLICADO:'Aplicado', PORCONFIRMAR:'Por confirmar en el banco', RECHAZADO:'Rechazado', ANULADO:'Ya no aplica'};
+const bdgReclamo = r => `<span class="bdg ${r.estado==='APLICADO'?'bdg-menta':(r.estado==='PENDIENTE'||r.estado==='PORCONFIRMAR')?'bdg-azul':'bdg-fucsia'}">${ESTADO_RECLAMO[r.estado]}</span>`;
 
 /* ---------------------------------------------------------------- reglas */
 /** El asesor reclama un movimiento sin dueño para una obligación suya, con el comprobante ya adjunto (adj = ids). */
 function crearReclamo(movId, obId, uId, nota, adj){
   const m = S.movimientos.find(x=>x.id===movId), o = ob(obId), u = usr(uId);
   if(!m || m.estado !== 'SIN_IDENTIFICAR') return {err:'Ese pago ya no está sin aplicar.'};
-  if(!o || !u || !alcance(u)(o)) return {err:'La obligación no es de tu cartera.'};
-  if(!adj?.length) return {err:'Anexa el comprobante de pago.'};
+  if(!sePuedePedir(m)) return {err:'Los pagos de la pasarela no se piden: se confirman con el abono del banco.'};
+  if(u?.rol !== 'asesor') return {err:'Solo el asesor pide pagos para su cartera.'};
+  if(!o || !alcance(u)(o)) return {err:'La obligación no es de tu cartera.'};
+  if(o.estado === 'DEVUELTA' || o.estado === 'PAGADA') return {err:'Esa obligación ya no tiene saldo por cobrar.'};
+  if(!adj?.length || !adj.every(id=>(S.adjuntos||[]).some(a=>a.id===id))) return {err:'Anexa el comprobante de pago.'};
   if(reclamoPendiente(movId)) return {err:'Ese pago ya tiene una solicitud en revisión de cartera.'};
   S.seqReclamo = (S.seqReclamo || reclamos().length) + 1;
   const r = {id:'SP-' + String(S.seqReclamo).padStart(4,'0'), mov:m.id, ob:o.id, ced:o.ced, valor:m.valor, cuenta:m.cuenta, u:uId, ts:ahora(), nota:nota||'', adj, estado:'PENDIENTE'};
@@ -35,7 +39,7 @@ function aprobarReclamo(id, uId){
   if(!m || m.estado !== 'SIN_IDENTIFICAR'){ r.estado = 'ANULADO'; r.decTs = ahora(); r.decU = uId; r.motivo = 'El pago ya se había aplicado por otro camino'; guardar(); return {err:'Ese pago ya se había aplicado; la solicitud se anuló.'}; }
   const p = identificarManual(r.mov, r.ob, uId); if(!p) return {err:'No se pudo aplicar.'};
   p.origen = 'SOLICITUD'; p.reclamo = r.id;
-  r.estado = 'APLICADO'; r.pago = p.id; r.decTs = ahora(); r.decU = uId;
+  r.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; r.pago = p.id; r.decTs = ahora(); r.decU = uId;
   auditar(uId, 'Solicitud de pago aplicada', `${r.id} · ${money(r.valor)} a ${r.ob} (pidió ${usr(r.u).nombre})`);
   guardar(); return {p};
 }
@@ -63,7 +67,7 @@ function pistasPago(m){
 /* ---------------------------------------------------------------- vista del asesor */
 VISTAS.sinaplicar = function(){
   head('Pagos sin aplicar', 'Plata que llegó al banco y nadie ha podido aplicar · si es de tu cliente, pídela con el comprobante');
-  const movs = plataSinDueno(), cts = unico(movs.map(m=>m.cuenta)), sel = cts.includes(R.spaCta) ? R.spaCta : null;
+  const movs = plataSinDueno().filter(sePuedePedir), cts = unico(movs.map(m=>m.cuenta)), sel = cts.includes(R.spaCta) ? R.spaCta : null;
   const vis = movs.filter(m=>!sel || m.cuenta===sel), mias = reclamos().filter(r=>r.u===SES.id).sort((a,b)=>b.ts-a.ts);
   const enRev = mias.filter(r=>r.estado==='PENDIENTE'), apl = mias.filter(r=>r.estado==='APLICADO');
   const kpis = `<div class="kpis k3">
@@ -114,16 +118,19 @@ function pintarReclamo(){
 }
 async function enviarReclamo(){
   if(SES.rol !== 'asesor') return toast('err','Solo el asesor pide pagos para su cartera');
+  if(!RECL || RECL.enviando) return;                                   // doble clic: un solo envío
   const f = $('#reclF')?.files?.[0], nota = ($('#reclN')?.value || '').trim();
-  if(!RECL?.ob) return toast('err','Elige la obligación de tu cliente');
+  if(!RECL.ob) return toast('err','Elige la obligación de tu cliente');
   if(!f) return toast('err','Anexa el comprobante','Sin comprobante cartera no puede aplicar el pago.');
   const malo = adjInvalido(f); if(malo) return toast('err','Comprobante no válido', malo);
   const m = S.movimientos.find(x=>x.id===RECL.mov); if(!m || m.estado!=='SIN_IDENTIFICAR' || reclamoPendiente(RECL.mov)){ cerrarModal(); render(); return toast('err','Ese pago ya no está disponible'); }
+  const k = {mov:RECL.mov, ob:RECL.ob}; RECL.enviando = true; const b = $('#modal .modal-f .btn:not(.btn-sec)'); if(b) b.disabled = true;
   const idPrev = 'SP-' + String((S.seqReclamo || reclamos().length) + 1).padStart(4,'0');
-  const adj = await guardarAdjuntos([f], {tipo:'reclamo', id:idPrev}, ob(RECL.ob).ced, 'Comprobante de pago');
-  if(!adj.length) return;
-  const r = crearReclamo(RECL.mov, RECL.ob, SES.id, nota, adj.map(a=>a.id));
-  if(r.err){ S.adjuntos = S.adjuntos.filter(a=>!adj.includes(a)); return toast('err','No se pudo enviar', r.err); }
+  const adj = await guardarAdjuntos([f], {tipo:'reclamo', id:idPrev}, ob(k.ob).ced, 'Comprobante de pago');
+  const suelta = () => { if(RECL) RECL.enviando = false; if(b) b.disabled = false; };
+  if(!adj.length) return suelta();
+  const r = crearReclamo(k.mov, k.ob, SES.id, nota, adj.map(a=>a.id));
+  if(r.err){ S.adjuntos = S.adjuntos.filter(a=>!adj.includes(a)); suelta(); return toast('err','No se pudo enviar', r.err); }
   cerrarModal(); RECL = null; render(); toast('ok','Enviado a cartera', `${r.r.id} · cartera revisa el comprobante y aplica el pago`);
 }
 
@@ -149,7 +156,7 @@ function confirmarAprobarReclamo(id){
       <div style="margin-top:10px">${listaAdjuntos(adjuntosDe(a=>(r.adj||[]).includes(a.id)))}</div></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="aprobarReclamoUI('${id}')">${svg('check')} Aplicar el pago</button></div>`);
 }
-function aprobarReclamoUI(id){ const x = aprobarReclamo(id, SES.id); cerrarModal(); render(); x.err ? toast('err','No se aplicó', x.err) : toast('ok','Pago aplicado','Se descontó del saldo del cliente y le avisa al asesor en Mis solicitudes'); }
+function aprobarReclamoUI(id){ const x = aprobarReclamo(id, SES.id); cerrarModal(); render(); x.err ? toast('err','No se aplicó', x.err) : x.p.estado === 'APLICADO' ? toast('ok','Pago aplicado','Se descontó del saldo del cliente y le avisa al asesor en Mis solicitudes') : toast('ok','Queda por confirmar','Se aplica al saldo cuando se vea el abono en el banco'); }
 function modalRechazarReclamo(id){
   const r = reclamos().find(x=>x.id===id); if(!r) return;
   modal(`<div class="modal-h"><div><h3>Rechazar la solicitud</h3><p>${r.id} · ${esc(usr(r.u).nombre)} · ${money(r.valor)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>

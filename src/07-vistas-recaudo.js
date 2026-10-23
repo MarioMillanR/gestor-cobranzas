@@ -101,7 +101,8 @@ function pasoIdentificar(movId, obId, spId){
   const m = S.movimientos.find(x=>x.id===movId), o = ob(obId); if(!m || !o) return; const a = asigDe(obId), ac = acuerdoVigente(obId);
   modal(`<div class="modal-h"><div><h3>Aplicar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div></div>
-      <p class="mini" style="margin-top:10px">El pago se descuenta del saldo de esta obligación y queda a nombre de su asesor.</p></div>
+      ${(()=>{ const rp = reclamoPendiente(movId); return rp ? `<div class="sep"></div><div class="ante" style="margin-bottom:6px">${rp.ob===obId ? 'Comprobante que anexó' : 'Ojo: hay una solicitud para otra obligación, de'} ${esc(usr(rp.u).nombre)}${rp.ob===obId ? '' : ` (${rp.ob}); se rechazará`}</div>${listaAdjuntos(adjuntosDe(a=>(rp.adj||[]).includes(a.id)))}` : ''; })()}
+      <p class="mini" style="margin-top:10px">${m.cuenta==='PAS' ? 'Es de la pasarela: queda por confirmar hasta ver el abono en el banco.' : 'El pago se descuenta del saldo de esta obligación y queda a nombre de su asesor.'}</p></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="modalIdentificar('${movId}')">${svg('atras')} Volver</button><button class="btn" onclick="confirmarIdentificar('${movId}','${obId}'${spId?`,'${spId}'`:''})">${svg('check')} Aplicar el pago</button></div>`);
 }
 function confirmarIdentificar(movId, obId, spId){
@@ -109,8 +110,9 @@ function confirmarIdentificar(movId, obId, spId){
   const rp = reclamoPendiente(movId);
   const p = identificarManual(movId, obId, SES.id, spId); cerrarModal();
   if(!p){ render(); return toast('err','No se pudo asignar','Ese movimiento ya tiene dueño.'); }
-  if(rp){ if(rp.ob===obId){ rp.estado = 'APLICADO'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; } else { rp.estado = 'RECHAZADO'; rp.motivo = `Cartera aplicó el pago a otra obligación (${obId})`; } rp.decTs = ahora(); rp.decU = SES.id; guardar(); }
-  render(); toast('ok','Pago aplicado','Se descontó del saldo del cliente'); }
+  if(rp){ if(rp.ob===obId){ rp.estado = p.estado === 'APLICADO' ? 'APLICADO' : 'PORCONFIRMAR'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; auditar(SES.id, 'Solicitud de pago aplicada', `${rp.id} · ${money(rp.valor)} a ${rp.ob} (pidió ${usr(rp.u).nombre})`); }
+    else { rp.estado = 'RECHAZADO'; rp.motivo = `Cartera aplicó el pago a otra obligación (${obId})`; auditar(SES.id, 'Solicitud de pago rechazada', `${rp.id} · ${rp.motivo}`); } rp.decTs = ahora(); rp.decU = SES.id; guardar(); }
+  render(); p.estado === 'APLICADO' ? toast('ok','Pago aplicado','Se descontó del saldo del cliente') : toast('ok','Queda por confirmar','Se aplica al saldo cuando se vea el abono en el banco'); }
 /** Pestaña Por confirmar: soportes cargados que esperan aparecer en el extracto; recaudo puede marcar los que no llegaron. */
 function soportesPorConfirmar(sops){
   const puede = ['recaudo','direccion','admin'].includes(SES.rol);
