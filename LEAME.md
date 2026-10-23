@@ -64,6 +64,20 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Archivos para la demostración en vivo de la conciliación** (pedido de Mario, demo del 2026-10-23).
+  - En `C:\Users\mario\Downloads\Demo conciliacion\` quedaron tres extractos simulados (Bancolombia ****4821,
+    Bancolombia ****1093 y BBVA ****7752) y el `GUION DE LA DEMO.txt`. Datos ficticios; no se versionan (`*.csv` está
+    en `.gitignore`).
+  - Cómo se armaron: con los datos recién reiniciados, cada archivo lleva los movimientos pendientes que ya tenía esa
+    cuenta (salen como "ya cargadas") más los nuevos de `descargarExtractoEjemplo`. Al de BBVA se le quitó la
+    consignación de $ 1.842.000 (SP000098) para que quede un comprobante sin pago y se vea la alerta a la asesora.
+  - Ensayo con los archivos guardados, leídos por `leerArchivoExtracto`: ****4821 → 9 aplicados por $ 5.370.000;
+    ****1093 → 4 por $ 1.004.000; BBVA → 2 por $ 2.042.000 y 1 asesora alertada (U06, ase.int3 / ASE1234). Los dos
+    rechazos (archivo de BBVA y archivo de la ****1093 en la ****4821) funcionan.
+  - **Hay que reiniciar los datos antes de la demo**: si ya se cargó un extracto, las cifras cambian. El usuario
+    "asesor" no tiene comprobantes pendientes; la alerta se muestra con ase.int3.
+  - No se cambió código.
+
 - **2026-10-22** · **Conciliación por cuenta, segunda versión** (pedido de Mario).
   - **Cuenta:** un solo botón **"Seleccionar cuenta ▾"** que despliega las cuentas. Se quitaron las 7 tarjetas y la
     fila de botones de cuentas.
