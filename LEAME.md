@@ -76,7 +76,14 @@ Una entrada por avance, la más reciente arriba.
   - El informe de acuerdos por asesor muestra "Renegociados (no suman)" aparte.
   - **Pruebas:** con cuota completa, el anterior quedó "Renegociado" y no cuenta; sin cuota completa, quedó
     Incumplido y cuentan los dos; el pago con la referencia vieja fue al nuevo; clics del asesor (87) sin errores.
-    Verificación independiente en curso.
+  - **Verificación independiente:**
+    - Confirmó el límite (una cuota pagada con $ 1 menos da Incumplido; completa, Renegociado) y que todos los conteos
+      cuadran entre sí: 25 = 18 vigentes + 2 cumplidos + 5 incumplidos, con 2 renegociados aparte.
+    - Encontró 2 errores, corregidos:
+      1. "Acuerdos hoy" de la franja superior contaba los renegociados.
+      2. "Excepciones aprobadas sin pago" mostraba un acuerdo cambiado sin pagar, aunque ya tiene uno nuevo.
+    - La nota de ayuda de "Incumplido" ahora explica también el caso del cambio sin cuota completa.
+  - **Publicado** en la versión 40.
 
 - **2026-10-22** · **Cambio de acuerdo de pago** (pedido de Mario; decisiones: el anterior queda "Reemplazado", lo
   cambia el asesor con motivo, y los pagos con la referencia vieja van al nuevo).

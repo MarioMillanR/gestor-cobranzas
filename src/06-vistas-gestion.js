@@ -559,7 +559,8 @@ function acuerdoDeExcepcion(e){
 }
 /* se parte de los acuerdos que nacieron de una excepción aprobada (origen EXCEPCION) y se busca su excepción */
 function aprobadasSinPago(dir){
-  return S.acuerdos.filter(a=>a.origen==='EXCEPCION' && (dir || a.casa===SES.casa) && (a.estado==='INCUMPLIDO' || (a.estado==='VIGENTE' && avanceAcuerdo(a).vencidas > 0)))
+  return S.acuerdos.filter(a=>a.origen==='EXCEPCION' && (dir || a.casa===SES.casa) && ((a.estado==='INCUMPLIDO' && !a.incumplidoPorCambio) ||   // el que se cambió sin pagar ya tiene un acuerdo nuevo: la alerta sigue al nuevo
+    (a.estado==='VIGENTE' && avanceAcuerdo(a).vencidas > 0)))
     .map(a=>({a, e: S.excepciones.find(e=>e.acuerdo===a.id) || S.excepciones.filter(e=>e.ob===a.ob && e.estado==='APROBADO').sort((x,y)=>y.ts-x.ts)[0] || null}));
 }
 function tarjetaAprobadasSinPago(dir){

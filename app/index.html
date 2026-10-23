@@ -1444,7 +1444,7 @@ const GLOSARIO = {
   'acuerdo:Al día':'Acuerdo de pago vigente sin cuotas vencidas sin pagar.',
   'acuerdo:Con cuota vencida':'Acuerdo vigente con al menos una cuota cuya fecha ya pasó y no se pagó completa. Si se acumulan las cuotas que dice su documento, el acuerdo se rompe.',
   'acuerdo:Pagado completo':'El cliente pagó todo lo acordado: el acuerdo se cumplió.',
-  'acuerdo:Incumplido':'El acuerdo se rompió porque el cliente dejó de pagar las cuotas que dice su documento.',
+  'acuerdo:Incumplido':'El acuerdo se rompió porque el cliente dejó de pagar las cuotas que dice su documento, o porque se cambió por otro sin haber pagado ninguna cuota completa.',
   'acuerdo:Renegociado':'El cliente ya había pagado al menos una cuota completa y pidió otras condiciones: este acuerdo se cambió por uno nuevo sobre el saldo de ese momento. Sus pagos ya bajaron la deuda. No cuenta como incumplido ni como acuerdo aparte: solo cuenta el vigente.',
   'acuerdo:No tiene':'La obligación no tiene acuerdo de pago (plan formal con documento: pago total, cuotas o abono).',
   'promesa:Paga hoy':'El cliente prometió pagar hoy.',
@@ -5232,7 +5232,8 @@ function acuerdoDeExcepcion(e){
 }
 /* se parte de los acuerdos que nacieron de una excepción aprobada (origen EXCEPCION) y se busca su excepción */
 function aprobadasSinPago(dir){
-  return S.acuerdos.filter(a=>a.origen==='EXCEPCION' && (dir || a.casa===SES.casa) && (a.estado==='INCUMPLIDO' || (a.estado==='VIGENTE' && avanceAcuerdo(a).vencidas > 0)))
+  return S.acuerdos.filter(a=>a.origen==='EXCEPCION' && (dir || a.casa===SES.casa) && ((a.estado==='INCUMPLIDO' && !a.incumplidoPorCambio) ||   // el que se cambió sin pagar ya tiene un acuerdo nuevo: la alerta sigue al nuevo
+    (a.estado==='VIGENTE' && avanceAcuerdo(a).vencidas > 0)))
     .map(a=>({a, e: S.excepciones.find(e=>e.acuerdo===a.id) || S.excepciones.filter(e=>e.ob===a.ob && e.estado==='APROBADO').sort((x,y)=>y.ts-x.ts)[0] || null}));
 }
 function tarjetaAprobadasSinPago(dir){
@@ -5745,7 +5746,7 @@ function jornada(cola){
   const gs = S.gestiones.filter(g=>ases.includes(g.u) && iso(g.ts)===hoy), dir = gs.filter(esContactoDirecto).length;
   /* metas configurables por asesor (fase 2): la jornada suma las de los asesores que muestra */
   const metaIds = SES.rol==='asesor' ? [SES.id] : asesoresDe(SES.casa).map(u=>u.id);   // metas: solo activos
-  const acs = S.acuerdos.filter(a=>ases.includes(a.u) && iso(a.ts)===hoy), metaDia = Math.max(1, sum(metaIds, u=>metaAsesor(u).gestDia));
+  const acs = S.acuerdos.filter(a=>ases.includes(a.u) && iso(a.ts)===hoy && cuentaComoLogrado(a)), metaDia = Math.max(1, sum(metaIds, u=>metaAsesor(u).gestDia));
   const rec = recaudoPeriodo(PER_ACTUAL, p=>ases.includes(p.asesor)), metaMes = sum(metaIds, u=>metaAsesor(u).recaudo);
   const pend = cola.filter(x=>x.prio>=70 && !gestionadoHoyCasa(x.o.ced)).length;
   const proms = gs.filter(g=>g.tip==='PRO');                  // promesas de pago obtenidas hoy (fase de correcciones)

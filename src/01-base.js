@@ -155,7 +155,7 @@ const GLOSARIO = {
   'acuerdo:Al día':'Acuerdo de pago vigente sin cuotas vencidas sin pagar.',
   'acuerdo:Con cuota vencida':'Acuerdo vigente con al menos una cuota cuya fecha ya pasó y no se pagó completa. Si se acumulan las cuotas que dice su documento, el acuerdo se rompe.',
   'acuerdo:Pagado completo':'El cliente pagó todo lo acordado: el acuerdo se cumplió.',
-  'acuerdo:Incumplido':'El acuerdo se rompió porque el cliente dejó de pagar las cuotas que dice su documento.',
+  'acuerdo:Incumplido':'El acuerdo se rompió porque el cliente dejó de pagar las cuotas que dice su documento, o porque se cambió por otro sin haber pagado ninguna cuota completa.',
   'acuerdo:Renegociado':'El cliente ya había pagado al menos una cuota completa y pidió otras condiciones: este acuerdo se cambió por uno nuevo sobre el saldo de ese momento. Sus pagos ya bajaron la deuda. No cuenta como incumplido ni como acuerdo aparte: solo cuenta el vigente.',
   'acuerdo:No tiene':'La obligación no tiene acuerdo de pago (plan formal con documento: pago total, cuotas o abono).',
   'promesa:Paga hoy':'El cliente prometió pagar hoy.',

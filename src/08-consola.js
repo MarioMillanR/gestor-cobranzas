@@ -262,7 +262,7 @@ function jornada(cola){
   const gs = S.gestiones.filter(g=>ases.includes(g.u) && iso(g.ts)===hoy), dir = gs.filter(esContactoDirecto).length;
   /* metas configurables por asesor (fase 2): la jornada suma las de los asesores que muestra */
   const metaIds = SES.rol==='asesor' ? [SES.id] : asesoresDe(SES.casa).map(u=>u.id);   // metas: solo activos
-  const acs = S.acuerdos.filter(a=>ases.includes(a.u) && iso(a.ts)===hoy), metaDia = Math.max(1, sum(metaIds, u=>metaAsesor(u).gestDia));
+  const acs = S.acuerdos.filter(a=>ases.includes(a.u) && iso(a.ts)===hoy && cuentaComoLogrado(a)), metaDia = Math.max(1, sum(metaIds, u=>metaAsesor(u).gestDia));
   const rec = recaudoPeriodo(PER_ACTUAL, p=>ases.includes(p.asesor)), metaMes = sum(metaIds, u=>metaAsesor(u).recaudo);
   const pend = cola.filter(x=>x.prio>=70 && !gestionadoHoyCasa(x.o.ced)).length;
   const proms = gs.filter(g=>g.tip==='PRO');                  // promesas de pago obtenidas hoy (fase de correcciones)
