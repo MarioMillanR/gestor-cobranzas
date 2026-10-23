@@ -321,7 +321,7 @@ function metaRecaudoMes(uId, per){
 /** Todo lo de un asesor en un mes: gestiones, contacto, acuerdos, promesas y recaudo. */
 function datosDashboard(uId, per){
   const gs = S.gestiones.filter(g=>g.u===uId && iso(g.ts).startsWith(per)), det = conDetalle(per), h = S.prodHist?.[per]?.[uId] || {};
-  const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per));
+  const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per) && cuentaComoLogrado(a));   // un renegociado no suma: solo el vigente
   const ceds = unico(gs.filter(g=>g.tip==='PRO').map(g=>g.ced));
   const proms = ceds.flatMap(c=>promesasDe(c)).filter(p=>p.g.u===uId && iso(p.g.ts).startsWith(per));
   const pagos = pagosPeriodo(per, p=>p.asesor===uId);
@@ -333,8 +333,8 @@ function datosDashboard(uId, per){
   const efect = !resumen && det && !parcial ? gs.filter(esEfectivo).length : null;
   return {per, det, parcial, resumen:!!resumen, gs, gest, dir, efect, acs, proms: det ? proms : null, pagos, rec:sum(pagos, p=>p.valor), meta:metaRecaudoMes(uId, per)};
 }
-const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Reemplazado' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
-const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia, 'Reemplazado':COL.gris};
+const estadoAcDash = a => a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Renegociado' : avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida';
+const COL_AC_DASH = {'Pagado completo':COL.menta, 'Al día':COL.azul, 'Con cuota vencida':COL.marca, 'Incumplido':COL.fucsia, 'Renegociado':COL.gris};
 /* estados de la promesa en el dashboard (Mario 2026-10-22): cumplida, cumplida en parte (estado aparte), incumplida y pendiente */
 const EST_PRO = [['cumplida','Cumplida',COL.menta], ['parcial','Cumplida en parte',COL.azul], ['incumplida','Incumplida',COL.fucsia], ['vigente','Pendiente',COL.gris], ['porconfirmar','Pendiente de confirmación',COL.marca]];
 const resumenProm = l => { const n = (k, s, p) => { const c = l.filter(x=>x.estado===k).length; return `${num(c)} ${c===1 ? s : p}`; };
@@ -445,7 +445,7 @@ function mesesEntre(desde, hasta){ const out = []; let [y, m] = desde.split('-')
    pantalla completa. Sale de datosDashboard, la misma función que dibuja las gráficas, para que la lista cuadre siempre
    con la cifra. tipo: recaudo | gestiones | acuerdos | promesas. filtro (varios con "|"): dia:AAAA-MM-DD · c:CONTACTO ·
    t:TIPIFICACIÓN · directo · efectivo · e:Estado del acuerdo · m:MODALIDAD · cumplido · p:estado de la promesa · pagaron */
-const MOD_TXT = {TOTAL:'Pago total', CUOTAS:'A cuotas', ABONO:'Abono'}, BDG_AC_DASH = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'marca', 'Incumplido':'fucsia', 'Reemplazado':'gris'};
+const MOD_TXT = {TOTAL:'Pago total', CUOTAS:'A cuotas', ABONO:'Abono'}, BDG_AC_DASH = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'marca', 'Incumplido':'fucsia', 'Renegociado':'gris'};
 function detDash(tipo, quien, desde, hasta, filtro=''){
   const ids = idsIndicador(quien), ds = mesesEntre(desde, hasta).flatMap(p=>ids.map(u=>datosDashboard(u, p)));
   const fs = filtro ? filtro.split('|').map(x=>{ const i = x.indexOf(':'); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i+1)]; }) : [];
@@ -1034,10 +1034,10 @@ function informesDatos(){
   R.push({id:'acu', titulo:'Acuerdos por asesor', desc:'Acuerdos creados en el mes, modalidad y cómo van', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Acuerdos', num:1, tipo:'num'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'tot', t:'Pago total', num:1, tipo:'num'}, {k:'cuo', t:'A cuotas', num:1, tipo:'num'}, {k:'abo', t:'Abono', num:1, tipo:'num'}, {k:'exc', t:'Por excepción', num:1, tipo:'num'},
-    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}, {k:'ree', t:'Reemplazados', num:1, tipo:'num'}],
-    filas: [...gestores, {id:'SISTEMA', nombre:'Sistema (acuerdo automático de SMS promo)', casa:cId}].map(u=>{ const as = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts) && (u.id!=='SISTEMA' || !cId || a.casa===cId)), c = f => as.filter(f).length;
+    {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'cum', t:'Cumplidos', num:1, tipo:'num'}, {k:'inc', t:'Incumplidos', num:1, tipo:'num'}, {k:'ree', t:'Renegociados (no suman)', num:1, tipo:'num'}],
+    filas: [...gestores, {id:'SISTEMA', nombre:'Sistema (acuerdo automático de SMS promo)', casa:cId}].map(u=>{ const as0 = S.acuerdos.filter(a=>a.u===u.id && enMes(a.ts) && (u.id!=='SISTEMA' || !cId || a.casa===cId)), as = as0.filter(cuentaComoLogrado), c = f => as.filter(f).length;
       return {casa:cn(u.casa), asesor:u.nombre, n:as.length, valor:sum(as,a=>a.valor), tot:c(a=>a.modalidad==='TOTAL'), cuo:c(a=>a.modalidad==='CUOTAS'), abo:c(a=>a.modalidad==='ABONO'), exc:c(a=>a.origen==='EXCEPCION'),
-        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO'), ree:c(a=>a.estado==='REEMPLAZADO')}; }),
+        vig:c(a=>a.estado==='VIGENTE'), cum:c(a=>a.estado==='CUMPLIDO'), inc:c(a=>a.estado==='INCUMPLIDO'), ree:as0.filter(a=>a.estado==='REEMPLAZADO').length}; }),
     totales:['n','valor','tot','cuo','abo','exc','vig','cum','inc','ree']});
   R.at(-1).filas = R.at(-1).filas.filter(f=>f.n || !f.asesor.startsWith('Sistema'));
   // 3 · motivos de no pago (foto de la cartera, no del mes)

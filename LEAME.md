@@ -64,6 +64,20 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Cómo queda y cómo cuenta un acuerdo que se cambia** (regla de Mario).
+  - **Si el cliente ya pagó al menos una cuota completa:** el acuerdo anterior queda **"Renegociado"** (estado
+    interno `REEMPLAZADO`) y **solo cuenta el vigente**. El renegociado no suma como acuerdo logrado ni suma su valor
+    (`cuentaComoLogrado`) en Mi dashboard, Mi cartera, productividad, indicadores ni informes.
+  - **Si no ha pagado ninguna cuota completa:** el anterior queda **Incumplido** (`incumplidoPorCambio`) y queda en
+    el registro del cliente. **Cuentan los dos**: el incumplido y el nuevo.
+  - En los dos casos queda ligado al nuevo, y los pagos con su referencia van al nuevo.
+  - La ventana y el simulador avisan, antes de cambiar, cuál de los dos va a pasar.
+  - La tarjeta del comité muestra cuántos acuerdos incumplidos tiene el cliente.
+  - El informe de acuerdos por asesor muestra "Renegociados (no suman)" aparte.
+  - **Pruebas:** con cuota completa, el anterior quedó "Renegociado" y no cuenta; sin cuota completa, quedó
+    Incumplido y cuentan los dos; el pago con la referencia vieja fue al nuevo; clics del asesor (87) sin errores.
+    Verificación independiente en curso.
+
 - **2026-10-22** · **Cambio de acuerdo de pago** (pedido de Mario; decisiones: el anterior queda "Reemplazado", lo
   cambia el asesor con motivo, y los pagos con la referencia vieja van al nuevo).
   - **Ventana de aviso:** al intentar negociar una obligación con acuerdo vigente, aparece "Ya tiene un acuerdo de pago

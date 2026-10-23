@@ -121,7 +121,7 @@ function carteraAsesor(){
       obs.push({ced, nombre:t.nombre, genero:t.genero || '', ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
         franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
-        acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Reemplazado' : a.estado,
+        acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Renegociado' : a.estado,
         acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
         promesa: !pr ? 'No tiene' : pr.estado==='vigente' ? (pr.fecha===hoy ? 'Paga hoy' : 'Por pagar') : pr.estado==='incumplida' ? 'No pagó' : pr.estado==='parcial' ? 'Pagó una parte' : pr.estado==='porconfirmar' ? 'Pendiente de confirmación' : 'Pagó',
         promesaF: pr ? pr.fecha : '',
@@ -131,7 +131,7 @@ function carteraAsesor(){
   });
   /* indicadores: acuerdos que se trabajan en el mes (creados en el mes o con cuotas que vencen en el mes) y promesas
      registradas en el mes, sobre la cartera del asesor */
-  const acsMes = filas.flatMap(f=>f.acs.filter(a=>iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per))).map(a=>({a, ced:f.ced})));
+  const acsMes = filas.flatMap(f=>f.acs.filter(a=>cuentaComoLogrado(a) && (iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per)))).map(a=>({a, ced:f.ced})));   // un renegociado no suma
   const promsMes = filas.flatMap(f=>f.proms.filter(p=>p.g.u===SES.id && iso(p.g.ts).startsWith(per)).map(p=>({p, ced:f.ced})));
   return {filas, obs, acsMes, promsMes, rec:recaudoPeriodo(per, p=>p.asesor===SES.id), meta:metaAsesor(SES.id).recaudo};
 }
@@ -144,7 +144,6 @@ function filtrosCartera(d){
     acCumplido:['Acuerdos cumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='CUMPLIDO'))],
     acIncumplido:['Acuerdos incumplidos', ceds(d.acsMes.filter(x=>x.a.estado==='INCUMPLIDO'))],
     acVigente:['Acuerdos vigentes', ceds(d.acsMes.filter(x=>x.a.estado==='VIGENTE'))],
-    acReemplazado:['Acuerdos reemplazados', ceds(d.acsMes.filter(x=>x.a.estado==='REEMPLAZADO'))],
     proTodas:['Promesas del mes', ceds(d.promsMes)],
     proCumplida:['Promesas cumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='cumplida' || x.p.estado==='parcial'))],
     proIncumplida:['Promesas incumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='incumplida'))],
@@ -164,7 +163,7 @@ const CARA = {
   '':`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13.5" r="5.8" fill="var(--c)" opacity=".75"/><path d="M7.5 30c.8-4.8 4.2-7.4 8.5-7.4s7.7 2.6 8.5 7.4" fill="var(--c)"/></svg>`};
 const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
-const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia', 'Reemplazado':'gris'};
+const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia', 'Renegociado':'gris'};
 const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
 function tablaCartera(){
   const d = R._cart; if(!d) return '';
@@ -194,7 +193,7 @@ function tablaCartera(){
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
   const F = filtrosCartera(d), saldo = sum(d.filas, f=>f.saldo);
-  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length, ree = acs.filter(x=>x.a.estado==='REEMPLAZADO').length;
+  const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length, pcf = ps.filter(x=>x.p.estado==='porconfirmar').length;
   const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
   const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
@@ -213,7 +212,7 @@ function inicioAsesor(){
     ${tile(3, {clase:'tile-alerta', k:'sinGestion', c:'fucsia', ic:'alerta', anim:'balanceo', tit:'Sin gestión', v:`${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small>`, s:`Más de ${SIN_GESTION_ALERTA} días o nunca gestionados`, click:"filtrarCartera('sinGestion')"})}
     ${tile(4, {c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoy[1].size,'num')} <small>para hoy</small>`, chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
     ${tile(5, {clase:'tile-ancho', k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>x.a.valor))}</small>`, click:"filtrarCartera('acTodos')",
-      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul') + (ree ? chip('acReemplazado', ree, ree === 1 ? 'reemplazado' : 'reemplazados', 'suave') : '')})}
+      chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul')})}
     ${tile(6, {clase:'tile-ancho', k:'proTodas', c:'azul', ic:'calendario', anim:'late', tit:'Promesas de pago del mes', v:`${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small>`, click:"filtrarCartera('proTodas')",
       chips:chip('proCumplida', pc, 'cumplidas', 'menta') + chip('proIncumplida', pi, 'incumplidas', 'fucsia') + chip('proVigente', pv, 'por vencer', 'azul') + (pcf ? chip('proConfirmar', pcf, 'por confirmar', 'marca') : '')})}
   </div>
@@ -582,7 +581,7 @@ function verIndicador(tipo, quien, rango){
     tot = ['valor'];
   } else if(tipo==='acuerdos'){
     titulo = 'Acuerdos';
-    filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts))).map(a=>{ const av = avanceAcuerdo(a);
+    filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts)) && cuentaComoLogrado(a)).map(a=>{ const av = avanceAcuerdo(a);
       return {ts:a.ts, id:a.id, ced:a.ced, nombre:tit(a.ced).nombre, ob:a.ob, modalidad:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad], valor:a.valor, avance:av.texto, estado:estadoAcuerdoTxt(a), asesor:usr(a.u).nombre}; })
       .sort((a,b)=>b.ts-a.ts);
     cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];

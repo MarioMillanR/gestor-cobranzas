@@ -105,7 +105,7 @@ function avanceAcuerdo(a){
 }
 /** Estado del acuerdo para leerlo de un vistazo: vigente al día, vigente con cuota caída, cumplido o incumplido. */
 function estadoAcuerdoTxt(a){
-  if(a.estado!=='VIGENTE') return ({CUMPLIDO:'Cumplido', INCUMPLIDO:'Incumplido', REEMPLAZADO:'Reemplazado'})[a.estado] || a.estado.toLowerCase();
+  if(a.estado!=='VIGENTE') return ({CUMPLIDO:'Cumplido', INCUMPLIDO:'Incumplido', REEMPLAZADO:'Renegociado'})[a.estado] || a.estado.toLowerCase();
   const v = avanceAcuerdo(a).vencidas;
   if(!v) return 'Vigente · al día';
   const caidas = `${v} cuota${v>1?'s':''} caída${v>1?'s':''}`, rompen = typeof cuotasQueRompen==='function' ? cuotasQueRompen(a) : v;
@@ -139,13 +139,24 @@ function cumplimientoAcuerdos(lista){
 function reemplazarAcuerdo(viejoId, nuevoId, motivo, uId){
   const v = S.acuerdos.find(a=>a.id===viejoId), n = S.acuerdos.find(a=>a.id===nuevoId);
   if(!v || !n || !(v.estado === 'VIGENTE' || v.estado === 'INCUMPLIDO')) return false;   // roto mientras su cambio esperaba aprobación: el cliente ya había renegociado
-  v.estado = 'REEMPLAZADO'; v.reemplazadoPor = nuevoId; v.reemplazoMotivo = motivo; v.reemplazoTs = ahora(); v.reemplazoU = uId;
+  const conCuota = cuotaCompletaPagada(v);
+  /* Mario 2026-10-22: con al menos una cuota completa pagada el anterior queda "Renegociado" (estado interno
+     REEMPLAZADO) y solo cuenta el vigente; sin ninguna cuota completa queda Incumplido (cuenta en el registro del
+     cliente) y cuentan los dos. */
+  if(conCuota) v.estado = 'REEMPLAZADO';
+  else { v.estado = 'INCUMPLIDO'; v.incumplidoTs = v.incumplidoTs || ahora(); v.incumplidoPorCambio = true; }
+  delete v.rotoPorSistema;                                          // ligado al nuevo: un pago no lo revive
+  v.reemplazadoPor = nuevoId; v.reemplazoMotivo = motivo; v.reemplazoTs = ahora(); v.reemplazoU = uId;
   n.reemplazaA = viejoId;
-  auditar(uId, 'Acuerdo reemplazado', `${viejoId} → ${nuevoId} · ${motivo}`);
+  auditar(uId, conCuota ? 'Acuerdo renegociado' : 'Acuerdo incumplido por cambio', `${viejoId} → ${nuevoId} · ${motivo}`);
   return true;
 }
+/** ¿El acuerdo tiene al menos una cuota pagada completa? (umbral de Mario para renegociar sin contarlo como incumplido) */
+const cuotaCompletaPagada = a => (a.cuotas || []).some(c=>c.pagado >= c.valor && c.valor > 0);
+/** Un acuerdo renegociado no suma como acuerdo logrado ni suma su valor: solo cuenta el vigente (Mario 2026-10-22). */
+const cuentaComoLogrado = a => a.estado !== 'REEMPLAZADO';
 /** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
-function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado==='REEMPLAZADO' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
+function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado!=='VIGENTE' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
 /** El acuerdo y todos los que reemplazó (A→B→C: para C son C, B y A). */
 function cadenaAcuerdo(a){ const s = new Set(); let x = a, n = 0; while(x && n++ < 20){ s.add(x.id); x = x.reemplazaA ? S.acuerdos.find(y=>y.id===x.reemplazaA) : null; } return s; }
 function nuevoIdAcuerdo(){ const n = S.seq.ac++; return {id:`AC-2026-${String(n).padStart(6,'0')}`, ref:'REF'+String(700000+n*7)}; }
@@ -374,7 +385,7 @@ function alertasDelDia(uId){
 function productividad(uId, per=PER_ACTUAL){
   const gs = S.gestiones.filter(g=>g.u===uId && iso(g.ts).startsWith(per));
   const directos = gs.filter(esContactoDirecto).length, efectivos = gs.filter(esEfectivo).length;
-  const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per));
+  const acs = S.acuerdos.filter(a=>a.u===uId && iso(a.ts).startsWith(per) && cuentaComoLogrado(a));
   const rec = recaudoPeriodo(per, p=>p.asesor===uId);
   return {gestiones:gs.length, directos, efectivos, contactabilidad: gs.length ? directos/gs.length*100 : 0,
     efectividad: directos ? efectivos/directos*100 : 0, acuerdos:acs.length, valorAcuerdos:sum(acs,a=>a.valor), recaudo:rec,
