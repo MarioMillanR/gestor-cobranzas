@@ -12,7 +12,7 @@ VISTAS.conciliacion = function(){
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
   const enRev = S.movimientos.filter(m=>m.estado==='REVISION').length;
-  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -31,9 +31,7 @@ VISTAS.conciliacion = function(){
         ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${l.fecha}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
     cuerpo += soportesPorConfirmar(sops);
   }else if(tab==='sin'){
-    cuerpo = card('Plata sin dueño', 'Entró al banco sin saber de quién es · busca al cliente y asígnasela: queda aplicada de una vez', sinId.length ? sinId.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map((m,i)=>`<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
-      <div class="item-b"><b>${money(m.valor)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}</b><p>${fecha(m.fecha)} · ${esc(m.desc)} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
-      <button class="btn btn-sec btn-sm" onclick="modalIdentificar('${m.id}')">${svg('buscar')} Identificar</button></div>`).join('') : vacio('No hay plata sin dueño'));
+    cuerpo = vistaPlataSinDueno();   // solicitudes de asesores con comprobante y plata sin dueño con pistas (Mario 2026-10-23)
   }else if(tab==='nollego'){
     const filasNo = [...rech.map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced)?.nombre||'—', ob:p.ob, valor:p.valor, como:'Pasarela', motivo:(p.motivoRechazo||'No llegó').replace('No llegó al banco', 'No llegó'), cuando:p.rechazoTs})),
       ...sopNo.map(s=>({fecha:s.fecha, ced:s.ced, nombre:tit(s.ced)?.nombre||'—', ob:s.ob, valor:s.valor, como:'Soporte del asesor', motivo:s.motivoNoLlego||'', cuando:s.noLlegoTs}))].sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -87,19 +85,32 @@ async function ejecutarCruce(){
   R.tab = r.no ? 'sin' : 'cruce'; render();
 }
 function modalIdentificar(movId){
-  const m = S.movimientos.find(x=>x.id===movId);
-  const cand = S.soportes.filter(s=>s.estado==='PENDIENTE' && Math.abs(s.valor-m.valor) <= m.valor*.02).slice(0,4);
-  modal(`<div class="modal-h"><div><h3>Identificar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))} · ${esc(m.desc)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
-    <div class="modal-b">${cand.length?`<div class="ante" style="margin-bottom:8px">Soportes con valor parecido</div>${cand.map((s,i)=>`<div class="item click" style="--i:${i}" onclick="confirmarIdentificar('${movId}','${s.ob}','${s.id}')"><div class="item-ic">${svg('documento')}</div><div class="item-b"><b>${esc(tit(s.ced).nombre)}</b><p>${s.ob} · soporte de ${money(s.valor)} del ${fecha(s.fecha)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>`:''}
+  const m = S.movimientos.find(x=>x.id===movId); if(!m) return;
+  const pistas = pistasPago(m);   // cuota de acuerdo, promesa o comprobante por el mismo valor, y solicitudes de asesores (11)
+  modal(`<div class="modal-h"><div><h3>Identificar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))} · ${esc(m.desc||'')}${m.ref?` · ref. ${esc(m.ref)}`:''}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b">${pistas.length?`<div class="ante" style="margin-bottom:8px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pistas.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="pasoIdentificar('${movId}','${x.ob}','${x.spId||''}')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>`:`<p class="mini" style="margin-bottom:8px">No hay pistas por el valor: ningún comprobante, cuota de acuerdo ni promesa por ${money(m.valor)} cerca de esa fecha. Busca al cliente a mano.</p>`}
     <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="idQ" placeholder="Cédula, nombre u obligación" oninput="buscarParaIdentificar('${movId}', this.value)"></div><div id="idRes" style="margin-top:10px"></div></div>`, 'ancho');
 }
 function buscarParaIdentificar(movId, q){
-  q = q.toLowerCase().trim(); if(q.length < 3){ $('#idRes').innerHTML = ''; return; }
-  const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && (o.ced.includes(q) || o.id.toLowerCase()===q || tit(o.ced).nombre.toLowerCase().includes(q))).slice(0,12);
-  $('#idRes').innerHTML = obs.map((o,i)=>`<div class="item click" style="--i:${i}" onclick="confirmarIdentificar('${movId}','${o.id}')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)}</p></div><div class="item-v"><b>${money(o.saldo)}</b><span>saldo</span></div></div>`).join('') || vacio('Sin resultados');
+  if(normTxt(q).trim().length < 3){ $('#idRes').innerHTML = ''; return; }
+  const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA' && coincideBusqueda(o.ced, q)).slice(0,12);
+  $('#idRes').innerHTML = obs.map((o,i)=>`<div class="item click" style="--i:${i}" onclick="pasoIdentificar('${movId}','${o.id}','')"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)}</p></div><div class="item-v"><b>${money(o.saldo)}</b><span>saldo</span></div></div>`).join('') || vacio('Sin resultados');
 }
-function confirmarIdentificar(movId, obId, spId){ const p = identificarManual(movId, obId, SES.id, spId); cerrarModal(); render();
-  if(!p) return toast('err','No se pudo asignar','Ese movimiento ya tiene dueño.'); toast('ok','Pago aplicado','Se descontó del saldo del cliente'); }
+/** Segundo paso: confirmar antes de aplicar (un clic equivocado aplicaba el pago a otro cliente). */
+function pasoIdentificar(movId, obId, spId){
+  const m = S.movimientos.find(x=>x.id===movId), o = ob(obId); if(!m || !o) return; const a = asigDe(obId), ac = acuerdoVigente(obId);
+  modal(`<div class="modal-h"><div><h3>Aplicar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div></div>
+      <p class="mini" style="margin-top:10px">El pago se descuenta del saldo de esta obligación y queda a nombre de su asesor.</p></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="modalIdentificar('${movId}')">${svg('atras')} Volver</button><button class="btn" onclick="confirmarIdentificar('${movId}','${obId}'${spId?`,'${spId}'`:''})">${svg('check')} Aplicar el pago</button></div>`);
+}
+function confirmarIdentificar(movId, obId, spId){
+  if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
+  const rp = reclamoPendiente(movId);
+  const p = identificarManual(movId, obId, SES.id, spId); cerrarModal();
+  if(!p){ render(); return toast('err','No se pudo asignar','Ese movimiento ya tiene dueño.'); }
+  if(rp){ if(rp.ob===obId){ rp.estado = 'APLICADO'; rp.pago = p.id; p.origen = 'SOLICITUD'; p.reclamo = rp.id; } else { rp.estado = 'RECHAZADO'; rp.motivo = `Cartera aplicó el pago a otra obligación (${obId})`; } rp.decTs = ahora(); rp.decU = SES.id; guardar(); }
+  render(); toast('ok','Pago aplicado','Se descontó del saldo del cliente'); }
 /** Pestaña Por confirmar: soportes cargados que esperan aparecer en el extracto; recaudo puede marcar los que no llegaron. */
 function soportesPorConfirmar(sops){
   const puede = ['recaudo','direccion','admin'].includes(SES.rol);

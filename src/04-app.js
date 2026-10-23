@@ -18,7 +18,7 @@ const MENUS = {
     {g:'Seguimiento', items:[['comite','Excepciones por aprobar','comite','excPend'],['acuerdos','Acuerdos de pago','acuerdo'],['productividad','Productividad','productividad'],['informes','Informes de un clic','descargar'],['reparto','Asignación de asesores','reparto'],['campanas','Campañas SMS','sms'],['usuarios','Asesores de la casa','usuarios']]},
   ],
   asesor: [
-    {g:'Mi trabajo', items:[['gestion','Gestión de cobro','telefono','cola'],['acuerdos','Mis acuerdos','acuerdo'],['productividad','Mi dashboard','productividad']]},
+    {g:'Mi trabajo', items:[['gestion','Gestión de cobro','telefono','cola'],['acuerdos','Mis acuerdos','acuerdo'],['sinaplicar','Pagos sin aplicar','recaudo','sinApl'],['productividad','Mi dashboard','productividad']]},
   ],
   recaudo: [
     {g:'Recaudo', items:[['conciliacion','Conciliación de pagos','conciliar','sinId'],['pazysalvos','Paz y salvos','pazysalvo']]},
@@ -36,6 +36,7 @@ const puedeVer = v => v==='cliente' || v==='gestion' || (MENUS[SES.rol]||[]).som
 function contador(clave){
   if(clave==='excPend') return excepcionesPara(SES).length;
   if(clave==='sinId') return S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE').length;
+  if(clave==='sinApl') return plataSinDueno().filter(m=>!reclamoPendiente(m.id)).length;   // lo que el asesor todavía puede pedir
   if(clave==='cola') return (colaConsola()||[]).filter(x=>x.prio>=70 && !gestionadoHoy(x.o.ced)).length;
   return 0;
 }
@@ -144,7 +145,7 @@ let HEAD = {t:'', s:'', acc:''};
 const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };
 /* color por módulo (pedido de la directora, 2026-10-21) */
 const MODULO_DE = {tablero:'inicio', gestion:'cobranza', comite:'cobranza', acuerdos:'cobranza', productividad:'cobranza', informes:'cobranza',
-  cartera:'cartera', reparto:'cartera', conciliacion:'recaudo', pazysalvos:'recaudo', politicas:'config', campanas:'config', usuarios:'config', auditoria:'config'};
+  cartera:'cartera', reparto:'cartera', conciliacion:'recaudo', pazysalvos:'recaudo', sinaplicar:'recaudo', politicas:'config', campanas:'config', usuarios:'config', auditoria:'config'};
 const modDe = id => MODULO_DE[id] || 'inicio';
 function render(){
   if(!SES) return vPortada();

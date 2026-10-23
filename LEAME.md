@@ -64,6 +64,27 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-23** · **Pagos sin aplicar: el asesor los pide con comprobante y cartera los aplica** (pedido de Mario).
+  - **Asesor:** menú nuevo **"Pagos sin aplicar"** (`VISTAS.sinaplicar`, `src/11-pagos-sin-aplicar.js`).
+    - Muestra la plata sin dueño de todos los bancos, por cuenta (pestañas con la cantidad).
+    - El asesor pulsa "Es de mi cliente", busca la obligación (solo salen las de su cartera) y **anexa el comprobante,
+      que es obligatorio**: sin comprobante no se puede enviar.
+    - "Mis solicitudes" muestra la respuesta de cartera (en revisión, aplicado o rechazado con motivo).
+  - **Cartera** (recaudo, dirección y administrador), pestaña **Plata sin dueño** de Conciliación:
+    - arriba, las solicitudes de los asesores, con el comprobante para revisarlo, y los botones "Aplicar" y
+      "Rechazar" (con motivo);
+    - abajo, la plata sin dueño con "Identificar y aplicar": pistas de posibles dueños (`pistasPago`: comprobante,
+      cuota de acuerdo o promesa por el mismo valor y fecha cercana) y búsqueda a mano;
+    - antes de aplicar hay un paso de confirmación (`pasoIdentificar`); antes, un clic aplicaba de una vez.
+  - Todo se aplica con `identificarManual`: el saldo baja el valor exacto, el pago queda a nombre del asesor de la
+    obligación y entra al recaudo del mes. El pago de una solicitud lleva `origen:'SOLICITUD'`.
+  - Datos: `S.reclamos` (SP-####, `S.seqReclamo`); adjuntos con `ref.tipo:'reclamo'`.
+  - Pruebas: solicitud con y sin comprobante, obligación ajena, solicitud repetida, aplicar ($ 167.600: el saldo bajó
+    lo mismo y el recaudo del mes también), rechazar con y sin motivo, identificar a mano con confirmación. Revisión de
+    botones: Asesor 72 clics y Recaudo 51 clics, 0 errores.
+  - En los datos de la demo ninguna plata sin dueño tiene pistas (no hay comprobante, cuota ni promesa por el mismo
+    valor); se identifica con la búsqueda.
+
 - **2026-10-22** · **Conciliación: tarjetas completas y pestañas que caben** (Mario lo vio en su pantalla y aprobó el
   arreglo).
   - **Tarjetas cortadas:** con el zoom del navegador la página quedaba un poco más alta que la ventana; si estaba
