@@ -173,6 +173,10 @@ function render(){
     </main>
   </div>`;
   document.addEventListener('click', cerrarMenuFuera, {once:true});
+  /* conciliación: al cambiar de pestaña o de paso la página vuelve arriba (pedido de Mario 2026-10-22: las tarjetas quedaban debajo del título fijo) */
+  const llave = R.vista === 'conciliacion' ? R.tab + '|' + (R.conc?.paso || 1) : null;
+  if(llave && R._llaveConc && llave !== R._llaveConc) scrollTo({top:0, behavior:'instant'});
+  R._llaveConc = llave;
   requestAnimationFrame(()=>{ animarCifras($('#cont')); R._post?.(); R._post = null; });
 }
 /* el visor de Artifacts no muestra confirm(): la confirmación vive en la página */

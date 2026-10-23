@@ -64,6 +64,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Conciliación: tarjetas completas y pestañas que caben** (Mario lo vio en su pantalla y aprobó el
+  arreglo).
+  - **Tarjetas cortadas:** con el zoom del navegador la página quedaba un poco más alta que la ventana; si estaba
+    desplazada, las tarjetas pasaban debajo del título fijo. Ahora, al cambiar de pestaña o de paso en Conciliación, la
+    página vuelve arriba (`render` en 04, `R._llaveConc` = pestaña + paso). Abrir el menú de cuentas no mueve la página.
+  - **Pestañas:** cuando no caben pasan a otra fila, en todo el aplicativo (`.tabs` con `flex-wrap` desde 761 px). En
+    celular siguen en una fila con desplazamiento lateral.
+  - Pruebas: a 1280 px las 6 pestañas quedan en 2 filas sin barra; en celular, 1 fila sin desbordar la página;
+    revisión de botones de Recaudo (74 clics) y Dirección (251 clics), 0 errores. La demo con los tres archivos vuelve
+    a dar las mismas cifras. Publicado como versión 44.
+
 - **2026-10-22** · **Archivos para la demostración en vivo de la conciliación** (pedido de Mario, demo del 2026-10-23).
   - En `C:\Users\mario\Downloads\Demo conciliacion\` quedaron tres extractos simulados (Bancolombia ****4821,
     Bancolombia ****1093 y BBVA ****7752) y el `GUION DE LA DEMO.txt`. Datos ficticios; no se versionan (`*.csv` está

@@ -310,6 +310,8 @@ table.t tfoot td{font-weight:700;border-top:1px solid var(--linea);background:va
 
 /* pestañas */
 .tabs{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto;padding:2px 2px 6px}   /* pestañas en cajitas (pedido de Mario 2026-10-22) */
+/* si no caben, pasan a otra fila; en celular siguen en una fila con desplazamiento lateral (Mario 2026-10-22) */
+@media (min-width:761px){ .tabs{flex-wrap:wrap;overflow-x:visible} }
 .tab{padding:8px 14px;font-size:14px;font-weight:600;color:var(--tit-gris);position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;
   background:var(--sup);border:1px solid var(--linea);border-radius:11px;transition:border-color var(--t-rapida),transform var(--t-rapida),box-shadow var(--t-rapida)}
 .tab:hover{border-color:color-mix(in srgb,var(--marca) 35%,var(--linea));transform:translateY(-1px)}

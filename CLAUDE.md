@@ -115,6 +115,8 @@ trivial: poner `[trivial]` en su mensaje.
 - **Títulos grandes, en negrilla y en gris** (`--tit-gris`, pedido de Mario 2026-10-22) en toda el área clara.
 - **Notas de ayuda** (`GLOSARIO`, `ayuda(html, clave)` en 01, 2026-10-22): todo concepto que la gente pueda no entender lleva
   una nota al pasar el mouse. Agregar la clave al glosario y envolver el estado con `ayuda()`.
+- **Pestañas que no caben pasan a otra fila** (desde 761 px; en celular, una fila con desplazamiento lateral). En
+  Conciliación, cambiar de pestaña o de paso vuelve la página arriba (`R._llaveConc` en `render`). Mario 2026-10-22.
 - **Pestañas en cajitas** (`.tab` con borde y fondo; la activa en magenta; en la ficha con ícono animado `ICO_TAB`) y
   **títulos de tabla** de 12,5 px en negrilla y en gris sobre una franja suave (2026-10-22).
 - **Tipografía**: Barlow Condensed (títulos), **Poppins (texto)** y **Barlow (cifras, con números de igual ancho)**. Pedidos de
