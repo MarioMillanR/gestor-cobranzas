@@ -52,6 +52,9 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ⏳ **Propuesta v2** (2026-10-22) en `02_propuesta/v2/`: 20 láminas, modelo de Libranzas (compra con código fuente por
   $32 M, suscripción desde $1,8 M con opción de compra en el mes 12) y precios más competitivos. Mario compara la v1
   y la v2.
+- ⏳ **Propuesta v3** (2026-10-23) en `02_propuesta/v3/`, con los precios que decidió Mario: compra $40 M; suscripción
+  hasta 50 usuarios $2,4 / 3,1 / 3,6 M y de 51 a 100 usuarios $3,3 / 4,2 / 5,0 M; código en el mes 12 proporcional
+  al plan. Presentación en **HTML animado** y en PDF. Falta la propuesta escrita v3.
 - ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
 - ✅ Fase 3 (2026-10-18): adjuntos reales, PDF del acuerdo, sugerencia de oferta (supuesto), guiones de llamada e
   informes de un clic. Ver bitácora.
@@ -63,6 +66,21 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-10-23** · **Propuesta v3, urgente para una reunión** (decisiones de Mario; detalle en
+  `02_propuesta/v3/LEAME.md`).
+  - Precios:
+    - compra $40 M con todas las funcionalidades;
+    - suscripción hasta 50 usuarios: $2,4 / 3,1 / 3,6 M;
+    - suscripción de 51 a 100 usuarios: $3,3 / 4,2 / 5,0 M;
+    - precios a la vista en la lámina de planes.
+  - Opción de quedarse con el código en el mes 12, proporcional al plan: de $13,5 M a $28 M.
+  - "Marcación y control de campañas" reemplaza "SMS promo".
+  - Banda de la calidad de la información en la lámina de tiempos.
+  - Seguridad explicada técnicamente en 9 tarjetas.
+  - Nuevo: presentación en HTML animado de un solo archivo, que genera `presentacion_animada` en
+    `v3/herramientas/generar_salidas.py`. Trae navegación por teclado, clic y toque, entradas escalonadas, barras que
+    crecen y círculos que flotan.
 
 - **2026-10-23** · **Plata sin dueño en tabla, botón "Aplicar pago" con registro en el historial y "No llegó" a los 3 días
   hábiles** (pedido y decisiones de Mario).

@@ -87,6 +87,10 @@ trivial: poner `[trivial]` en su mensaje.
   versión en línea https://claude.ai/artifact/1tu6pvpLV6YfzvRb6xa1Dd), la propuesta (`.md`, PDF y Word) y
   `INTERNO-costeo-y-supuestos.md`, que **nunca va al cliente**. Se regenera con
   `python 02_propuesta/herramientas/generar_salidas.py`. Los precios están pendientes de aprobación de Mario.
+- `02_propuesta/v3/` — **propuesta v3** (2026-10-23), la vigente. Tiene los precios que decidió Mario: compra $40 M;
+  suscripción hasta 50 usuarios $2,4 / 3,1 / 3,6 M y de 51 a 100 usuarios $3,3 / 4,2 / 5,0 M; código en el mes 12
+  proporcional al plan (supuesto por validar). La presentación sale en **HTML animado de un solo archivo** y en PDF,
+  con `v3/herramientas/generar_salidas.py`. Falta la propuesta escrita v3.
 - `02_propuesta/v2/` — **propuesta v2**, aparte de la v1 (Mario: "no me quites las que ya están"). Tiene 20 láminas
   (https://claude.ai/artifact/VEDFXX5NJ9EC6pp8rgT1U5) y usa el modelo de la propuesta de Libranzas: compra con código
   fuente por $32 M, o suscripción desde $1,8 M con montaje sin costo, plazo de 24 meses y opción de compra en el mes 12
