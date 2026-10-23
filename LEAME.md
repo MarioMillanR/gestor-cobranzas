@@ -96,8 +96,9 @@ Una entrada por avance, la más reciente arriba.
     - al asesor le llegaba el número de obligación de otro cliente en el motivo del rechazo;
     - faltaba la auditoría "Solicitud de pago aplicada";
     - un comprobante de otra obligación ya no se cruza.
-  - **Pendiente de proponer:** en el historial, "Pago de" sale un día corrido (12 horas de más sobre `aFecha`). Ya
-    existía antes de este cambio.
+  - **Fecha del pago en el historial (aprobado por Mario, versión 49):** "Pago de" salía un día corrido (`aFecha` ya da
+    mediodía y se le sumaban 12 horas). Ahora se ordena al final de su día y se muestra solo la fecha real (`e.f` en
+    `panelHistorial`).
   - Botones: Recaudo 100 clics y Asesor 73 clics, 0 errores. El ensayo de la demo da las mismas cifras. Publicado como
     versión 48. Guion actualizado.
 
