@@ -51,7 +51,8 @@ trivial: poner `[trivial]` en su mensaje.
   `03-reglas.js` reglas de negocio puras · `04-app.js` sesión, portada, menús y enrutador ·
   `05-vistas-direccion.js` · `06-vistas-gestion.js` · `07-vistas-recaudo.js` ·
   `08-consola.js` **consola de gestión de cobro** (pantalla principal del asesor) ·
-  `09-base-maestra.js` descarga de la base en el formato del cliente y cargue de novedades · `99-arranque.js`.
+  `09-base-maestra.js` descarga de la base en el formato del cliente y cargue de novedades ·
+  `10-conciliacion.js` **conciliación paso a paso por cuenta** (Mario 2026-10-22): `cuentas()` (`S.cfg.cuentas`), `leerExtracto` (banco por columnas `FORMATOS_EXTRACTO` y número de cuenta; si no corresponde, rechaza), `cargarExtracto`, `conciliarCuenta` (usa `registrarCruce`; dos candidatos → `REVISION`; los no cruzados de esa cuenta → `s.alertaTs`), `vistaRevision`/`resolverRevision`, `avisoComprobantes` (Mi cartera) y `tarjetaCuentasBancarias` (Políticas). Los formatos son de ejemplo hasta tener los CSV reales · `99-arranque.js`.
 - `app/index.html` — **generado**: archivo único, sin internet, con las fuentes de marca embebidas.
   Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
 - `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
