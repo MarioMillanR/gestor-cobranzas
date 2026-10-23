@@ -64,6 +64,18 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-23** · **La lista de cuentas ya no queda montada** (Mario la vio en su pantalla y aprobó el arreglo).
+  - **Antes:** "Seleccionar cuenta ▾" abría una lista flotante. La lista se montaba sobre el texto y el recuadro de
+    la pasarela, y la tarjeta (`overflow:hidden`) la recortaba, así que solo se veían 2 de las 7 cuentas.
+  - **Ahora:** se abre dentro de la tarjeta y empuja el contenido (`.conc-sel`/`.conc-menu` en estilos, sin
+    `position:absolute`).
+  - **Pruebas:**
+    - se ven las 7 cuentas dentro de la tarjeta, sin montarse;
+    - al elegir una, la lista se cierra y la página vuelve arriba;
+    - en celular no desborda;
+    - la demo con los tres archivos da las mismas cifras.
+  - Solo cambió el estilo. Publicado como versión 47.
+
 - **2026-10-23** · **Tres pagos sin dueño con "posible dueño" para la demo** (aprobado por Mario).
   - `completarPistasDemo` en 02 (una sola vez, `S.demoPistas`; corre al arrancar y al reiniciar). Agrega 3
     consignaciones sin dueño, sin tocar saldos:

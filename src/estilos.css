@@ -876,8 +876,9 @@ details.ant .mini{margin-top:3px}
 .conc-card:hover{border-color:var(--marca);transform:translateY(-1px)}
 .conc-card.ok{border-color:color-mix(in srgb,var(--menta) 45%,var(--linea))}
 /* selector de cuenta desplegable (Mario 2026-10-22: sin tarjetas de cuentas) */
-.conc-sel{position:relative;display:inline-block}
-.conc-menu{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:320px;background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:0 14px 36px rgba(20,26,36,.16);padding:6px;display:flex;flex-direction:column;gap:2px}
+/* la lista de cuentas se abre dentro de la tarjeta y empuja el contenido: flotando se montaba encima y la tarjeta la recortaba (Mario 2026-10-23) */
+.conc-sel{display:block}
+.conc-menu{margin-top:8px;max-width:560px;background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:0 14px 36px rgba(20,26,36,.16);padding:6px;display:flex;flex-direction:column;gap:2px}
 .conc-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;cursor:pointer;color:var(--txt)}
 .conc-menu button:hover,.conc-menu button.on{background:var(--marca-bg)}
 
