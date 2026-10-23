@@ -7,6 +7,7 @@ __pycache__/
 .claude/estado/
 # Archivos intermedios de la propuesta (llevan las fuentes embebidas; se regeneran con generar_salidas.py)
 02_propuesta/herramientas/_*.html
+02_propuesta/*/herramientas/_*.html
 
 # Insumos del cliente (bases reales con datos personales, imágenes de marca): nunca al repositorio (2026-10-21)
 Videos Insumo Retroalimentacion/
