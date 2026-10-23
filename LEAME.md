@@ -64,6 +64,32 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-22** · **Recaudo: conciliación paso a paso por cuenta** (pedido de Mario; él decidió: cuentas
+  configurables, validar el extracto por el formato del banco y el número de cuenta, que lo dudoso vaya a revisión y
+  alertar al asesor apenas se concilia su cuenta).
+  - **Nuevo módulo `src/10-conciliacion.js`.** La pestaña "Conciliar por cuenta" tiene cuatro pasos: cuenta, extracto,
+    cruce y resultado. Arriba se ve qué cuentas ya se conciliaron hoy.
+  - **Extracto en CSV o Excel:**
+    - El banco se reconoce por sus columnas y la cuenta por el número que trae el archivo.
+    - Un extracto de otro banco o de otra cuenta se rechaza ("Este extracto es de BBVA, no de Bancolombia Ahorros
+      ****4821").
+    - Solo las consignaciones son pagos; los débitos se ignoran y lo ya cargado no se repite.
+    - Botón "Extracto de ejemplo" por cuenta, porque los formatos son de ejemplo (supuesto) hasta tener los reales.
+  - **Cruce contra los comprobantes por confirmar de los asesores** (valor exacto y fecha con ±3 días; se prefieren
+    los que dicen esa cuenta):
+    - lo que cruza se aplica solo, con saldo, cuotas, paz y salvo y cifras;
+    - dos comprobantes posibles van a la pestaña **"En revisión"**, donde recaudo escoge cuál es;
+    - lo que no tiene comprobante queda como plata sin dueño.
+  - **Alerta al asesor:** los comprobantes que decían la cuenta ya conciliada y no cruzaron le salen en Mi cartera
+    ("Tienes N comprobantes que no se han podido aplicar"). La alerta se mantiene hasta que se apliquen.
+  - **Cuentas bancarias en Configuración:** 7 cuentas de prueba más la pasarela. Se pueden agregar y desactivar.
+  - **Pruebas:**
+    - Extracto de otro banco y de otra cuenta: rechazados.
+    - Extracto correcto: 11 consignaciones cargadas y 1 débito ignorado.
+    - Cruce: 10 aplicados, 1 a revisión (resuelto) y quedan 8 de 18 comprobantes.
+    - La alerta llegó al asesor.
+    - Clics sin errores: recaudo 198 y asesor 56.
+
 - **2026-10-22** · **Paz y salvo automático, confirmación del correo y regla del valor de los acuerdos** (pedido de
   Mario; él decidió: generar ya y enviar a los 3 días hábiles como dijo la directora, retener lo que no pase la
   validación, que el incumplido por cambio no sume su valor y que el roto antes de aprobar siga incumplido).

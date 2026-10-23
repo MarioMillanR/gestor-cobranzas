@@ -858,3 +858,19 @@ details.ant .mini{margin-top:3px}
 /* tabla de la pestaña Datos: angosta y centrada (Mario 2026-10-22: con pocas columnas quedaba un vacío en la mitad) */
 .tx.tx-compacta{width:100%;max-width:940px;margin:0 auto}
 .tx.tx-compacta tfoot td{font-family:var(--f-dato);font-weight:700}
+/* conciliación paso a paso por cuenta (Mario 2026-10-22) */
+.conc-avance{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.conc-cta{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--linea);color:var(--suave);background:var(--sup)}
+.conc-cta.ok{color:var(--menta);border-color:color-mix(in srgb,var(--menta) 40%,var(--linea));background:var(--menta-bg)}
+.conc-cta.on{box-shadow:0 0 0 2px var(--marca)}
+.conc-pasos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}
+.conc-pasos .paso{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--suave);padding:6px 12px;border-radius:10px;border:1px solid var(--linea)}
+.conc-pasos .paso b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sup3);font-size:11px}
+.conc-pasos .paso.on{color:var(--marca);border-color:var(--marca);background:var(--marca-bg)}
+.conc-pasos .paso.on b{background:var(--marca);color:var(--sobre)}
+.conc-pasos .paso.hecho{color:var(--menta)}
+.conc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.conc-card{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--linea);border-radius:12px;cursor:pointer;background:var(--sup);transition:border-color .2s,transform .2s}
+.conc-card:hover{border-color:var(--marca);transform:translateY(-1px)}
+.conc-card.ok{border-color:color-mix(in srgb,var(--menta) 45%,var(--linea))}
+

@@ -11,7 +11,8 @@ VISTAS.conciliacion = function(){
   const recMes = recaudoPeriodo(per), identificado = recMes, total = identificado + sum([...sinId,...pend], m=>m.valor);
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
-  const tabs = `<div class="tabs">${[['cruce',`Cruce del día<span class="cnt">${pend.length}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const enRev = S.movimientos.filter(m=>m.estado==='REVISION').length;
+  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -20,16 +21,9 @@ VISTAS.conciliacion = function(){
   </div>`;
   let cuerpo = '';
   if(tab==='cruce'){
-    const pas = pend.filter(m=>m.cuenta==='PAS'), banc = pend.filter(m=>m.cuenta!=='PAS');
-    cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Así cruza el sistema</b><p><b>Plan A:</b> la pasarela trae la referencia del acuerdo y el pago se identifica solo. <b>Plan B:</b> el soporte que cargó el asesor o la casa se cruza con el extracto por cuenta, valor y fecha (±3 días). Lo que cruza se aplica solo al saldo; lo que no se sabe de quién es queda en "Plata sin dueño".</p></div></div>
-      ${card('Extracto del día frente a soportes y pasarela', `${pend.length} movimientos pendientes · ${sops.length} soportes cargados`, pend.length ? `
-        <div class="cruce" id="cruce">
-          <div class="cruce-col"><div class="ante" style="margin-bottom:4px">Movimientos del banco</div>${pend.slice(0,18).map(m=>`<div class="cruce-it" id="cm-${m.id}"><span>${esc((CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'').split(' ')[0])} · ${fechaCorta(m.fecha)}<div class="mini">${esc(m.desc)}</div></span><b>${money(m.valor)}</b></div>`).join('')}</div>
-          <div class="cruce-mid"><svg id="cruceSvg"></svg></div>
-          <div class="cruce-col"><div class="ante" style="margin-bottom:4px">Soportes y referencias</div>${[...sops.slice(0,14).sort((a,b)=>tit(a.ced).nombre.localeCompare(tit(b.ced).nombre)).map(s=>`<div class="cruce-it" id="cs-${s.id}"><span>${esc(tit(s.ced).nombre.split(' ').slice(0,2).join(' '))} · ${fechaCorta(s.fecha)}<div class="mini">Soporte · ${esc(casa(s.casa).nombre)}</div></span><b>${money(s.valor)}</b></div>`),
-            ...pas.slice(0,6).map(m=>{ const ref = (m.desc.match(/REF\d+/)||[''])[0], ac = S.acuerdos.find(a=>a.ref===ref); return `<div class="cruce-it" id="cr-${m.id}"><span>${ac?esc(tit(ac.ced).nombre.split(' ').slice(0,2).join(' ')):'—'}<div class="mini">Acuerdo ${ac?ac.id:''} · ${ref}</div></span><b>${ac?money(proximaCuota(ac)?.valor||0):''}</b></div>`; })].join('')}</div>
-        </div>
-        <div class="fila" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="btnCruce" onclick="ejecutarCruce()">${svg('conciliar')} Ejecutar cruce automático</button></div>` : vacio('No hay movimientos pendientes', 'El extracto del día ya se cruzó.'))}`;
+    cuerpo = vistaConciliarPorCuenta();   // paso a paso por cuenta (Mario 2026-10-22)
+  }else if(tab==='revision'){
+    cuerpo = vistaRevision();
   }else if(tab==='confirmar'){
     cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Lo de la pasarela no se aplica hasta verlo en el banco</b><p>La pasarela reporta el pago, pero el dinero llega después (supuesto: ${cfg().pasarela.diasCaida} día(s) hábil(es), configurable en Políticas). Confirma el abono de cada día cuando lo veas en el extracto; si no cuadra, queda la diferencia para revisarla con la pasarela.</p></div></div>
       ${card('Pagos de la pasarela por confirmar', `${lotes.length} lote(s) · ${money(sum(lotes,l=>l.total))}`, lotes.length ? lotes.map((l,i)=>`<div class="item" style="--i:${i};--c:${l.dif?'var(--fucsia)':l.atrasado?'var(--fucsia)':'var(--azul)'}"><div class="item-ic">${svg(l.dif||l.atrasado?'alerta':'reloj')}</div>
@@ -38,7 +32,7 @@ VISTAS.conciliacion = function(){
     cuerpo += soportesPorConfirmar(sops);
   }else if(tab==='sin'){
     cuerpo = card('Plata sin dueño', 'Entró al banco sin saber de quién es · busca al cliente y asígnasela: queda aplicada de una vez', sinId.length ? sinId.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map((m,i)=>`<div class="item" style="--i:${i};--c:var(--fucsia)"><div class="item-ic">${svg('recaudo')}</div>
-      <div class="item-b"><b>${money(m.valor)} · ${esc(CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'')}</b><p>${fecha(m.fecha)} · ${esc(m.desc)} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
+      <div class="item-b"><b>${money(m.valor)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}</b><p>${fecha(m.fecha)} · ${esc(m.desc)} · lleva ${Math.max(0,Math.round((HOY-aFecha(m.fecha))/DIA))} días</p></div>
       <button class="btn btn-sec btn-sm" onclick="modalIdentificar('${m.id}')">${svg('buscar')} Identificar</button></div>`).join('') : vacio('No hay plata sin dueño'));
   }else if(tab==='nollego'){
     const filasNo = [...rech.map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced)?.nombre||'—', ob:p.ob, valor:p.valor, como:'Pasarela', motivo:(p.motivoRechazo||'No llegó').replace('No llegó al banco', 'No llegó'), cuando:p.rechazoTs})),
@@ -66,7 +60,7 @@ VISTAS.conciliacion = function(){
 };
 function verDatosMovs(){
   verDatos(`Extracto bancario de ${mesNombre(PER_ACTUAL)}`, [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Movimiento'}, {k:'cuentaN', t:'Cuenta'}, {k:'desc', t:'Descripción'}, {k:'estadoN', t:'Estado'}, {k:'pago', t:'Pago'}, {k:'valor', t:'Valor', num:1, tipo:'money'}],
-    S.movimientos.map(m=>({...m, cuentaN:CUENTAS.find(c=>c.id===m.cuenta)?.nombre, estadoN: m.pago ? estadoPago(S.pagos.find(x=>x.id===m.pago) || {estado:'APLICADO'}) : ({PENDIENTE:'Por cruzar', SIN_IDENTIFICAR:'Plata sin dueño'})[m.estado] || m.estado, pago:m.pago||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {totales:['valor']});
+    S.movimientos.map(m=>({...m, cuentaN:nombreCuenta(cuentaDe(m.cuenta)), estadoN: m.pago ? estadoPago(S.pagos.find(x=>x.id===m.pago) || {estado:'APLICADO'}) : ({PENDIENTE:'Por cruzar', SIN_IDENTIFICAR:'Plata sin dueño', REVISION:'En revisión'})[m.estado] || m.estado, pago:m.pago||'—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {totales:['valor']});
 }
 /** Cruce con animación: escanea cada movimiento, dibuja la línea con su par y lo marca. */
 async function ejecutarCruce(){
@@ -95,7 +89,7 @@ async function ejecutarCruce(){
 function modalIdentificar(movId){
   const m = S.movimientos.find(x=>x.id===movId);
   const cand = S.soportes.filter(s=>s.estado==='PENDIENTE' && Math.abs(s.valor-m.valor) <= m.valor*.02).slice(0,4);
-  modal(`<div class="modal-h"><div><h3>Identificar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(CUENTAS.find(c=>c.id===m.cuenta)?.nombre||'')} · ${esc(m.desc)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+  modal(`<div class="modal-h"><div><h3>Identificar ${money(m.valor)}</h3><p>${fecha(m.fecha)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))} · ${esc(m.desc)}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${cand.length?`<div class="ante" style="margin-bottom:8px">Soportes con valor parecido</div>${cand.map((s,i)=>`<div class="item click" style="--i:${i}" onclick="confirmarIdentificar('${movId}','${s.ob}','${s.id}')"><div class="item-ic">${svg('documento')}</div><div class="item-b"><b>${esc(tit(s.ced).nombre)}</b><p>${s.ob} · soporte de ${money(s.valor)} del ${fecha(s.fecha)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>`:''}
     <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="idQ" placeholder="Cédula, nombre u obligación" oninput="buscarParaIdentificar('${movId}', this.value)"></div><div id="idRes" style="margin-top:10px"></div></div>`, 'ancho');
 }
@@ -112,7 +106,7 @@ function soportesPorConfirmar(sops){
   return card('Soportes cargados que esperan aparecer en el banco', 'Normal: la plata se ve en el extracto al día hábil siguiente · si nunca aparece, márcalo como "No llegó"', sops.length ? tablaX('sopPend', [
       {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
       {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalNoLlego('${f.id}')">No llegó</button>`}] : [])],
-      sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:CUENTAS.find(c=>c.id===s.cuenta)?.nombre, dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA))})),
+      sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA))})),
       {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('No hay soportes esperando'), {flush:true});
 }
 function modalNoLlego(spId){
@@ -172,7 +166,7 @@ function cerrarMes(per){
   if(S.cierres.some(c=>c.periodo===per)) return toast('warn','Ya está cerrado', mesNombre(per));
   const [y, m] = per.split('-').map(Number), finMes = iso(new Date(y, m, 0));
   if(iso(HOY) <= finMes) return toast('err','El mes no ha terminado', `${mesNombre(per)} se cierra después del ${fecha(finMes)}, hasta el día 3 hábil del mes siguiente.`);
-  const pend = S.movimientos.filter(x=>x.estado==='PENDIENTE').length, sinId = S.movimientos.filter(x=>x.estado==='SIN_IDENTIFICAR'),
+  const pend = S.movimientos.filter(x=>x.estado==='PENDIENTE' || x.estado==='REVISION').length, sinId = S.movimientos.filter(x=>x.estado==='SIN_IDENTIFICAR'),
         porAplicar = S.pagos.filter(p=>p.estado==='IDENTIFICADO' || p.estado==='EN_TRANSITO').length, ret = S.pys.filter(p=>p.estado==='RETENIDO').length;
   if(pend || sinId.length || porAplicar || ret) return toast('err','Faltan puntos para cerrar', `${pend} sin cruzar · ${sinId.length} de plata sin dueño · ${porAplicar} por confirmar · ${ret} paz y salvos retenidos`);
   const ps = pagosPeriodo(per), vivas = S.obligaciones.filter(o=>o.estado!=='DEVUELTA');

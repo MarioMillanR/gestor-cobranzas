@@ -604,7 +604,8 @@ VISTAS.politicas = function(){
   ${tarjetaAlertas(editable)}
   ${tarjetaReglas(editable)}
   ${tarjetaOferta(editable)}
-  ${tarjetaGuiones(editable)}`;
+  ${tarjetaGuiones(editable)}
+  ${tarjetaCuentasBancarias()}`;
 };
 function guardarPolitica(){
   $$('.pol').forEach(i=>{ S.politica.matriz[+i.dataset.i][+i.dataset.j] = clamp(+i.value||0, 0, 100); });

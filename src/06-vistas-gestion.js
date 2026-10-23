@@ -440,10 +440,10 @@ function panelPagos(ced, obs){
     ${card('Cargar soporte de pago', 'Plan B: el titular pagó por fuera de la pasarela', SES.rol==='admin' ? vacio('Tu perfil no carga soportes') : `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="spOb">${obs.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.banco)}</option>`).join('')}</select></div>
       <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>
-      <div class="campo span2"><label>Cuenta donde consignó</label><select class="inp" id="spC">${CUENTAS.filter(c=>c.id!=='PAS').map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}</select></div>
+      <div class="campo span2"><label>Cuenta donde consignó</label><select class="inp" id="spC">${cuentasBanco().map(c=>`<option value="${c.id}">${esc(nombreCuenta(c))}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Comprobante</label><input class="inp" type="file" id="spA" accept="image/*,application/pdf"></div></div>
       <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${ced}')">${svg('subir')} Cargar soporte</button>
-      ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':s.estado==='NO_LLEGO'?'var(--fucsia)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(CUENTAS.find(c=>c.id===s.cuenta)?.nombre||'')}</p></div><span class="bdg ${BDG_PAGO[estadoSoporte(s)]}">${ayuda(estadoSoporte(s), estadoSoporte(s))}</span></div>`).join('')}`:''}`)}
+      ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':s.estado==='NO_LLEGO'?'var(--fucsia)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</p></div><span class="bdg ${BDG_PAGO[estadoSoporte(s)]}">${ayuda(estadoSoporte(s), estadoSoporte(s))}</span>${s.estado==='PENDIENTE' && s.alertaTs ? '<div class="mini neg">No se pudo aplicar: verifica con el cliente</div>' : ''}</div>`).join('')}`:''}`)}
   </div>`;
 }
 function cargarSoporte(ced){

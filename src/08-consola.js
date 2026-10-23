@@ -203,7 +203,7 @@ function inicioAsesor(){
       <div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}${o.chips ? `<div class="t-chips">${o.chips}</div>` : ''}</div></div>`;
   head('Mi cartera', 'Tus indicadores del mes y toda tu asignación. Pulsa un indicador para filtrar la tabla y una fila para gestionar al cliente');
   setTimeout(revisarAlertas, 400);
-  return `${avisoAlertas()}
+  return `${avisoComprobantes()}${avisoAlertas()}
   <div class="tiles">
     ${tile(0, {clase:'tile-destacado', k:'pagoMes', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del mes', v:cuenta(d.rec), click:"filtrarCartera('pagoMes')", title:'Ver los clientes que pagaron este mes',
       s:`${d.meta ? pct(d.rec/d.meta*100,0)+' de tu meta' : 'Sin meta'} · ${num(F.pagoMes[1].size)} clientes con pago`})}
@@ -434,7 +434,7 @@ function contenidoGestion(ced){
       d.push(`<div class="campo"><label>Valor que dice haber pagado${G.sp?' *':''}</label><input class="inp num" id="gcVal" value="${G.valor?money(G.valor):''}" placeholder="$ 0" oninput="G.valor=soloNum(this.value)"></div>
       <label class="tx-chk"><input type="checkbox" id="gcSp" ${G.sp?'checked':''} onchange="G.sp=this.checked;pintarPanel()"> Cargar el soporte del pago para que recaudo lo cruce con el extracto</label>
       ${G.sp ? `<div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="gcSpF" value="${G.spF||iso(HOY)}" max="${iso(HOY)}" onchange="G.spF=this.value"></div>
-      <div class="campo"><label>Cuenta donde consignó</label><select class="inp" id="gcSpC" onchange="G.spC=this.value">${CUENTAS.filter(c=>c.id!=='PAS').map(c=>`<option value="${c.id}" ${G.spC===c.id?'selected':''}>${c.nombre}</option>`).join('')}</select></div>
+      <div class="campo"><label>Cuenta donde consignó</label><select class="inp" id="gcSpC" onchange="G.spC=this.value">${cuentasBanco().map(c=>`<option value="${c.id}" ${G.spC===c.id?'selected':''}>${esc(nombreCuenta(c))}</option>`).join('')}</select></div>
       <div class="campo"><label>Comprobante</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''; G.spFile=this.files[0]||null">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
     }
     if(G.contacto==='DIRECTO' && !neg && !t.conf && !t.esp) d.push(`<div class="campo"><label>Motivo de no pago</label><select class="inp" id="gcMnp" onchange="G.mnp=this.value||null"><option value="">No lo informa</option>${motivosNP().map(m=>`<option ${G.mnp===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`);
@@ -525,7 +525,7 @@ function guardarGestionConsola(siguiente){
   }
   if(t.conf && G.sp && G.valor > 0){                       // soporte del pago cargado desde la gestión: recaudo lo cruza
     const a = S.asig[o.id], sp = {id:'SP'+String(S.seq.sop++).padStart(6,'0'), ob:o.id, ced, valor:G.valor, fecha:G.spF||iso(HOY),
-      cuenta:G.spC || CUENTAS.find(c=>c.id!=='PAS').id, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:g.ts,
+      cuenta:G.spC || cuentasBanco()[0]?.id, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:g.ts,
       archivo:G.spA || `soporte_${ced}.jpg`, gestion:g.id};
     S.soportes.push(sp); g.soporte = sp.id; auditar(SES.id, 'Soporte cargado', `${ced} · ${money(G.valor)} · desde la gestión`);
     if(G.spFile) guardarAdjuntos([G.spFile], {tipo:'soporte', id:sp.id}, ced, 'Comprobante de pago').then(()=>guardar());
@@ -668,7 +668,7 @@ function detallePromo(obs){
 /* ---------------------------------------------------------------- CUENTAS DE PAGO PARA EL CLIENTE (fase 2, 2026-10-17) */
 function verCuentasPago(ced){
   const t = tit(ced), obs = IX.obsDe[ced] || [], acs = obs.map(o=>acuerdoVigente(o.id)).filter(Boolean), ac = acs[0];
-  const ref = acs.length ? acs.map(a=>a.ref).join(' / ') : ced, cuentas = CUENTAS.filter(c=>c.id!=='PAS');
+  const ref = acs.length ? acs.map(a=>a.ref).join(' / ') : ced, cuentas = cuentasBanco().map(c=>({...c, nombre:nombreCuenta(c)}));
   const texto = `${t.nombre}, puede realizar su pago en:\n${cuentas.map(c=>'• '+c.nombre).join('\n')}\n• Pago en línea por la pasarela de pagos\nReferencia de pago: ${ref}\nCuando pague, envíenos el comprobante para aplicarlo de inmediato.`;
   modal(`<div class="modal-h"><div><h3>Cuentas de pago</h3><p>${esc(t.nombre)} · referencia ${esc(ref)}${acs.length ? ` (acuerdo${acs.length>1?'s':''} ${esc(acs.map(a=>a.id).join(', '))})` : ' (cédula: sin acuerdo vigente, el pago se identifica con el comprobante)'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${cuentas.map((c,i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg('recaudo')}</div><div class="item-b"><b>${esc(c.nombre)}</b><p>Consignación o transferencia</p></div></div>`).join('')}
