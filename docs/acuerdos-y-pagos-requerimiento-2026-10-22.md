@@ -136,3 +136,23 @@ Estado: **entendido y registrado; no se ha programado nada.** Falta la propuesta
 - **Siguiente paso anunciado por Mario:** pasar a los módulos de gerente y coordinador para definir cómo se hacen los
   cargues de cartera y de asignación.
 
+## 5. Conciliación paso a paso (Mario, 2026-10-22, módulo de recaudo)
+
+1. **Elegir la cuenta** del extracto que se va a cargar. La empresa tiene varias (por ejemplo siete: Bancolombia
+   ****544, BBVA ****622…).
+2. **Cargar el extracto** de esa cuenta en CSV o Excel.
+   - El sistema debe reconocer si el archivo corresponde a esa cuenta, por el formato del banco y el número de cuenta.
+   - Si se carga un extracto de BBVA en la cuenta de Bancolombia, se rechaza y no deja seguir.
+3. **Juntar los comprobantes de pago sin aplicar:** los que cargaron los asesores desde la gestión y siguen por
+   confirmar.
+4. **Actualizar o cruzar:** concilia los movimientos del banco contra los comprobantes.
+   - Lo que cruza **queda aplicado**: baja el saldo (por ahora a capital, porque las reglas de imputación están
+     pendientes), el asesor lo ve como pago aplicado y suben sus cifras.
+   - Si fue pago total, se genera el paz y salvo.
+   - Se mueven las cifras de toda la empresa.
+   - Ejemplo: había 100 comprobantes, la cuenta Bancolombia aplicó 50 y quedan 50.
+5. **Seguir con la siguiente cuenta** (BBVA aplica 30 y quedan 20…) hasta que no quede nada.
+6. **Los comprobantes que sigan sin aplicar generan una alerta automática al asesor que los cargó:** "tu comprobante no
+   ha podido ser aplicado, verifica con tu cliente". La alerta se mantiene hasta que quede aplicado.
+7. **Pendiente para después** (Mario): lo que está en el banco sin comprobante, es decir, la plata sin dueño.
+
