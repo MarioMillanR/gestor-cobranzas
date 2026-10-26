@@ -67,6 +67,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-10-26** · **Paquete de transferencia para el aplicativo de bandas** (pedido de Mario).
+  - `docs/paquete-para-bandas-2026-10-26.md`: reglas de trabajo con Mario, mapa funcional por perfil, decisiones de
+    negocio con su razón, reglas de cálculo, dicho por la directora frente a supuestos, estándares de pantalla,
+    26 errores corregidos con su lección, rutina de pruebas, qué cambiaría en bandas y dónde está cada cosa.
+  - Sin datos, sin nombres de personas ni de clientes, y sin nada de otros proyectos (revisado con búsqueda).
+  - **No se pudo subir al Drive del puente:** el conector respondió "The caller does not have permission" al crear el
+    archivo en la carpeta "DATAMARK360 · Puente cobranzas", también con texto plano. Mario lo sube a mano o se
+    reconecta el conector de Drive.
+  - Este chat no se puede comunicar con el chat de bandas: el otro equipo no comparte contexto con este.
+
 - **2026-10-23** · **Propuesta v3, urgente para una reunión** (decisiones de Mario; detalle en
   `02_propuesta/v3/LEAME.md`).
   - Precios:

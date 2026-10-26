@@ -76,6 +76,9 @@ trivial: poner `[trivial]` en su mensaje.
   aparte. Solo estructura: las fotos del insumo traen datos reales.
 - `docs/propuesta-cargues-cartera-asignacion-2026-10-22.md` — propuesta (por aprobar) del cargue de cartera nueva y del
   cargue de asignación por archivo, para dirección y coordinador, con preguntas para Mario.
+- `docs/paquete-para-bandas-2026-10-26.md` — paquete de transferencia para el chat del aplicativo de bandas: decisiones,
+  reglas de cálculo, estándares de pantalla, errores corregidos con su lección, rutina de pruebas y qué cambiaría allá.
+  Sin datos ni nombres. Pendiente de subir al Drive del puente (el conector no tuvo permiso el 2026-10-26).
 - `docs/competencia-moonflow-2026-10-18.md` — competencia (Moonflow): qué ofrece, precios, huecos frente al
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
