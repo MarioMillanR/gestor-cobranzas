@@ -67,6 +67,23 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-12** · **Base ADA real a corte de septiembre: análisis** (pedido de Mario: "antes de cualquier cosa,
+  analízala y conócela en detalle"). Detalle en `docs/ada-corte-septiembre-analisis-2026-11-12.md`. **No se programó
+  nada.**
+  - 4 hojas: ADA_Consolidada (152.973 obligaciones, 164 columnas), Recaudo (19.314 pagos), Politicas_Condonacion (la
+    política real) y Consulta_Cliente (su calculadora actual).
+  - Relaciones exactas en todas las filas: total = componentes; saldo actual = capital − variación; variación =
+    pagado + condonado (la ecuación de la auditoría de saldos); precio de compra = % fijo por lote; Valor Pagado =
+    suma de Recaudo.
+  - Hallazgos graves:
+    - 1.169 obligaciones con identificación "-";
+    - 6 obligaciones con $ 30.000.000 de pagos en Recaudo que no figuran en ADA;
+    - la mora está calculada al 06/11/2026 y no al corte de septiembre;
+    - 3 pagos con año 5026.
+  - La política de condonación real (pago único con mínimo, máximo y especial; plazos de 2 a 6 cuotas por franja de
+    saldo) reemplazará los supuestos cuando Mario lo apruebe.
+  - Los datos reales se leyeron solo con copias temporales fuera del proyecto; el documento no lleva nombres reales.
+
 - **2026-10-26** · **Paquete de transferencia para el aplicativo de bandas** (pedido de Mario).
   - `docs/paquete-para-bandas-2026-10-26.md`: reglas de trabajo con Mario, mapa funcional por perfil, decisiones de
     negocio con su razón, reglas de cálculo, dicho por la directora frente a supuestos, estándares de pantalla,

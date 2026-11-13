@@ -67,6 +67,9 @@ trivial: poner `[trivial]` en su mensaje.
 - `docs/base-maestra-estructura-2026-10-21.md` — estructura de la base de gestión real del cliente (159 columnas en
   16 bloques), cruce con el aplicativo y colores del logo del cliente. **Solo estructura**: la base trae datos reales
   de personas, que nunca se copian. La carpeta `Videos Insumo Retroalimentacion/` y los `.xlsx` están en `.gitignore`.
+- `docs/ada-corte-septiembre-analisis-2026-11-12.md` — **base ADA real completa** (corte septiembre 2026: 152.973
+  obligaciones, recaudo, política de condonación real y su calculadora). Estructura, cifras agregadas, relaciones exactas,
+  hallazgos de calidad y qué cambia en el aplicativo. Sin datos ni nombres reales; el Excel está en la carpeta ignorada.
 - `docs/base-maestra-descarga-y-cargue-2026-10-21.md` — descarga de la base en el formato del cliente y cargue de
   novedades: qué hace el aplicativo con cada una de las 159 columnas, reglas, supuestos y pruebas.
 - `docs/acuerdos-y-pagos-requerimiento-2026-10-22.md` — requerimiento de Mario sobre acuerdos de pago (descuento por
