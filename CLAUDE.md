@@ -86,22 +86,16 @@ trivial: poner `[trivial]` en su mensaje.
   aplicativo, debilidades y opciones de precio. Sin la empresa destinataria, sin contactos y sin datos de VANTAGE.
 - `docs/propuesta-prioridades-2026-10-17.md` — los 32 pendientes ordenados en 4 fases (propuesta; no se programa
   una fase sin aprobación de Mario).
-- `02_propuesta/` — **propuesta comercial** (2026-10-22), con el formato de la de Operaciones. Suscripción con tres
-  planes (Gestión, Gestión + Recaudo y Completo; "Integral" se cambió por "Completo" porque no se entendía) y precios
-  por paquete de 25, 50 y 100 usuarios, más una **opción de compra** (Mario la pidió en la revisión: al cliente ya le
-  llegaron propuestas de compra de unos $50 M). Incluye la presentación (láminas en `presentacion_fuente/`,
-  versión en línea https://claude.ai/artifact/1tu6pvpLV6YfzvRb6xa1Dd), la propuesta (`.md`, PDF y Word) y
-  `INTERNO-costeo-y-supuestos.md`, que **nunca va al cliente**. Se regenera con
-  `python 02_propuesta/herramientas/generar_salidas.py`. Los precios están pendientes de aprobación de Mario.
-- `02_propuesta/v3/` — **propuesta v3** (2026-10-23), la vigente. Tiene los precios que decidió Mario: compra $40 M;
-  suscripción hasta 50 usuarios $2,4 / 3,1 / 3,6 M y de 51 a 100 usuarios $3,3 / 4,2 / 5,0 M; código en el mes 12
-  proporcional al plan (supuesto por validar). La presentación sale en **HTML animado de un solo archivo** y en PDF,
-  con `v3/herramientas/generar_salidas.py`. Falta la propuesta escrita v3.
-- `02_propuesta/v2/` — **propuesta v2**, aparte de la v1 (Mario: "no me quites las que ya están"). Tiene 20 láminas
-  (https://claude.ai/artifact/VEDFXX5NJ9EC6pp8rgT1U5) y usa el modelo de la propuesta de Libranzas: compra con código
-  fuente por $32 M, o suscripción desde $1,8 M con montaje sin costo, plazo de 24 meses y opción de compra en el mes 12
-  por $14 M. Los precios son más competitivos (el cliente recibe ofertas de unos $30 M). Se regenera con su propio
-  `v2/herramientas/generar_salidas.py`.
+- `02_propuesta/` — **propuesta comercial, UNA SOLA versión vigente** (2026-11-17). **Regla de Mario: nunca dejar
+  versiones viejas guardadas al lado**, porque confunden. Para cambiar algo se edita esta y se regenera; el historial
+  queda en git.
+  - Contenido: presentación animada en HTML y en PDF (20 láminas) y propuesta escrita (`.md`, PDF y Word), que es la
+    base del contrato. Se regenera con `python 02_propuesta/herramientas/generar_salidas.py`.
+  - **Compra:** $40 M, pagos 40/30/30, mantenimiento opcional de $900.000 al mes (solo mantenimiento).
+  - **Alquiler:** mes anticipado (prepago). Gestión / Gestión + Recaudo / Completo cuestan $2,4 / 3,1 / 3,6 M hasta
+    50 usuarios y $3,3 / 4,2 / 5,0 M de 51 a 100. Plazo de 24 meses y montaje sin costo.
+  - **Compra del código desde el mes 12:** $20 M × mensualidad ÷ $3,6 M.
+  - **Cambios y funciones nuevas:** $90.000 la hora, siempre.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
   Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar
   **siempre** `publicar/gestor-cobranzas.html` (mismo archivo = mismo enlace). El visor no muestra `confirm()`,

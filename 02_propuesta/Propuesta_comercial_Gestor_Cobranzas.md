@@ -1,149 +1,147 @@
 # Gestor de Cobranzas · Propuesta comercial
 
-DATAMARK360 · 22 de octubre de 2026 · Mario Alejandro Millán, Socio Director
+DATAMARK360 · Noviembre de 2026 · Mario Alejandro Millán, Socio Director
 
 ## Una pregunta antes de empezar
 
 **¿Cuánta plata entró este mes a sus cuentas que todavía no sabe de quién es?**
 
-Si para responder hay que puntear extractos a mano, esperar al cierre o preguntarle a cada casa de cobranza, la empresa está recaudando a ciegas. Esta propuesta es para que esa pregunta se responda sola, todos los días, con una cifra en la que todos confíen.
+Si para responder hay que puntear extractos a mano, esperar al cierre o preguntarle a cada casa de cobranza, la empresa está recaudando a ciegas. Esta propuesta es para que esa pregunta se responda sola, todos los días.
 
 ## Qué es, en una frase
 
 **El Gestor de Cobranzas es la plataforma de su cobranza: ordena quién gestiona a quién, controla cada descuento, identifica cada peso que entra y muestra cómo va a cerrar el mes.**
 
-Para la dirección significa tres cosas:
+1. **Cada peso con nombre propio.** Cada consignación se cruza con su deudor y se aplica al saldo, sin Excel de por medio.
+2. **Ningún descuento sin firma.** Nadie negocia por fuera de la política sin pasar por comité, y cada decisión queda registrada.
+3. **El cierre, visto todos los días.** Recaudo, casas de cobranza y asesores frente a la meta, con la proyección del mes.
 
-1. **Recaudo identificado.** Cada consignación se cruza con su deudor y se aplica al saldo, sin Excel de por medio.
-2. **Descuentos con control.** Nadie negocia por fuera de la política sin pasar por comité, y cada decisión queda registrada.
-3. **Dirección en línea.** Recaudo del día, casas de cobranza y asesores frente a la meta, con la proyección de cierre.
+## Quiénes somos
 
-## Lo que hoy se escapa
+**15 años convirtiendo datos en decisiones.** DATAMARK360 construye plataformas útiles, versátiles e intuitivas que le dan a la empresa cifras claras para decidir.
 
-En las compradoras de cartera castigada los mismos problemas se repiten, y casi nunca aparecen en el estado de resultados:
+- **Operadores, no consultores.** Cierres de cobranza y tableros de recaudo funcionando en compañías de crédito reales.
+- **Primero lo ve, después lo paga.** Un demo navegable antes de firmar; el sistema real se construye sobre esa misma base.
+- **Hecho con quien cobra.** Diseñado con una directora de cobranza de cartera castigada y revisado por asesoras expertas.
+- **La información es suya.** Siempre se descarga completa, en Excel y en base de datos.
 
-| Lo que pasa | Lo que le cuesta a la empresa |
+## Los planes
+
+Cada plan incluye todo lo del anterior:
+
+- **Gestión**, para que asesores y casas trabajen ordenados: Mi cartera y consola del asesor; tipificación, agenda y alertas; política de descuentos, atribuciones y comité de excepciones; acuerdos de pago y cuotas; reparto a casas y asesores; productividad, metas e informes; cargue y descarga de la base maestra.
+- **Gestión + Recaudo**, para que cada peso que entra quede identificado. Agrega: conciliación de extractos bancarios, lectura de comprobantes con inteligencia artificial (hasta 3.000 al mes), pagos sin identificar con responsable, aplicación al saldo y auditoría de saldos, paz y salvos automáticos y cierre de mes.
+- **Completo**, para que la dirección vea y actúe en línea. Agrega: tablero de dirección, proyección de cierre, retorno por portafolio comprado, marcación y control de campañas, y envío de acuerdos y paz y salvos por correo.
+
+## La inversión: comprarlo o alquilarlo
+
+### Opción 1 · Comprarlo
+
+| Concepto | Condición |
 | --- | --- |
-| **Recaudo sin dueño.** Entran consignaciones que nadie sabe a qué deudor aplicar. | Plata que no se refleja en el saldo, deudores que reclaman y cifras de recaudo que no cuadran. |
-| **Cierres que tardan semanas.** Varias cuentas bancarias se puntean a mano contra Excel. | La dirección conoce el resultado del mes cuando ya va a mitad del siguiente. |
-| **Saldos que no cuadran con lo comprado.** Rebajas de saldo sin recaudo que se descubren tarde, o nunca. | Pérdida directa sobre el precio que se pagó por la cartera. |
-| **Descuentos sin control.** Condonaciones por encima de la política, sin saber quién las aprobó. | Margen que se va en cada acuerdo y riesgo de fraude interno. |
-| **Casas de cobranza a ciegas.** Cada casa trabaja en su propio sistema. | La dirección no ve el consolidado ni puede comparar desempeño. |
-| **Paz y salvos tarde.** El deudor pagó y espera su certificado. | Quejas, PQR y desgaste de la relación con el cliente. |
+| **Valor** | **40.000.000 COP**, un solo pago, antes de IVA |
+| Qué incluye | El aplicativo completo (plan Completo: gestión, recaudo y tablero de dirección) con su **código fuente**, el montaje en la nube de la empresa, la migración de la cartera y la base maestra, la configuración de políticas, usuarios y casas, los formatos de extracto de sus bancos y la capacitación por perfil |
+| Cómo se paga | **40 %** al firmar (16.000.000), **30 %** al entregar el piloto (12.000.000) y **30 %** al salir en vivo (12.000.000) |
+| Garantía | 60 días después de salir en vivo: los errores del aplicativo se corrigen sin costo |
+| Nube | Queda a nombre de la empresa y la paga directo a Microsoft: cerca de 860.000 COP al mes para 50 usuarios (precio de lista, se confirma al crear la cuenta) |
+| Mantenimiento (opcional) | Si la empresa quiere que DATAMARK360 lo mantenga: **900.000 COP al mes**. Ver "Qué es el mantenimiento" |
+| Cambios y funciones nuevas | **90.000 COP la hora**, con estimado aprobado antes de empezar |
+| Qué se entrega | Código fuente completo, manual de instalación y manual de usuario. La empresa puede modificarlo con quien quiera. DATAMARK360 conserva el derecho de usar la base genérica del producto con otros clientes. Los datos, la configuración y las bases de la empresa son solo suyos |
 
-Ninguno de estos costos se resuelve con un aplicativo que solo registra llamadas: se resuelve con un sistema que también controla, identifica y cuadra.
+### Opción 2 · Alquilarlo (suscripción)
 
-## Las cuatro maneras de resolverlo
+La empresa no compra servidores ni contrata a nadie de sistemas: nosotros ponemos la nube y la seguridad, mantenemos el aplicativo y damos el soporte.
 
-Toda empresa de cobranza termina en una de estas cuatro opciones. La más barata en factura no es la más barata en total.
-
-| Opción | Costo mensual aproximado | Lo que obtiene | Lo que sigue sin resolver |
-| --- | --- | --- | --- |
-| Excel y personas | 9 millones: quien concilia y quien consolida, con prestaciones | Un cierre manual, semanas después del corte | Recaudo sin identificar, errores sin control, todo depende de esas personas |
-| Software genérico de cobranza | En dólares, por número de deudores, con módulos y consumos aparte | Llamadas y recordatorios | Lo propio de cartera castigada (auditoría de saldos, condonación, casas) va aparte o no existe |
-| Equipo propio de datos y desarrollo | Más de 23 millones: analista, desarrollador y conciliador con prestaciones, más servidores | Una solución a la medida, en 9 a 12 meses | Costo fijo alto y riesgo de que el equipo se vaya con el conocimiento |
-| **Gestor de Cobranzas** | **Desde 2,2 millones; completo para 50 usuarios, 4,4 millones** | **Gestión, control, recaudo y tablero: operando en la semana 9 y completo en la 14, con infraestructura, seguridad y soporte incluidos** | — |
-
-**La cuenta real:** un aplicativo que solo registra llamadas no reemplaza a quien concilia y consolida. El Gestor de Cobranzas sí libera ese trabajo manual, y cuesta una quinta parte de montar el equipo por dentro.
-
-Referencias de mercado 2026: analista de datos semi senior 4,5 a 6,5 millones ([Coderhouse](https://www.coderhouse.com/co/sueldos/sueldo-analista-datos-colombia-2025), [Colombiamove](https://colombiamove.com/blog/es/average-salaries-colombia-by-industry/)); desarrollador senior desde 7 millones; carga prestacional del empleador cercana al 50 %. Se ajustan con los salarios reales de la empresa.
-
-## Cómo funciona
-
-Tres pasos, y cada persona del equipo ve solo lo que le corresponde: dirección, coordinador de casa, asesor, recaudo y administrador.
-
-1. **Se asigna.** La cartera entra auditada desde la compra: capital comprado, pagos y condonaciones contra la base del vendedor. Se reparte a casas de cobranza y asesores, con historial de cada asignación.
-2. **Se gestiona.** Cada asesor arranca de su cartera priorizada: promesas del día, agendas vencidas y clientes sin gestión. Tipifica cada llamada en tres clics con el árbol de la empresa y negocia con un simulador que ya conoce la política del mes y su atribución. Lo que se sale de la política va al comité de excepciones, con soportes.
-3. **Se recauda y se cierra.** La inteligencia artificial lee la foto o el PDF de cada comprobante; el sistema lo cruza con el extracto del banco por cuenta, valor y fecha, y lo aplica al saldo. Nada se aplica hasta verlo en el banco. El paz y salvo sale solo, y el tablero de dirección muestra cómo va a cerrar el mes.
-
-Hay un demo navegable con datos de demostración que se puede recorrer con cada perfil de usuario.
-
-## Seguridad y cumplimiento
-
-Los datos de los deudores se protegen como en un banco:
-
-- Datos en Microsoft Azure, con certificaciones ISO 27001 y SOC 2.
-- Base de datos exclusiva de su empresa: sus deudores nunca se mezclan con los de otro cliente.
-- Doble factor de autenticación para todos los usuarios, y cada perfil ve solo su cartera.
-- Auditoría completa: quién, cuándo y qué cambió, con el valor anterior y el nuevo.
-- Firewall de aplicación y protección contra ataques.
-- Respaldos con recuperación a cualquier punto de los últimos 35 días y copias mensuales por un año.
-- Prueba de seguridad externa antes de salir en vivo.
-- Acuerdo de tratamiento de datos según la Ley 1581 de 2012: DATAMARK360 actúa como encargado y la empresa como responsable.
-
-## Por qué nosotros
-
-- **Somos operadores, no consultores.** Quien construye este sistema ya automatizó los cierres de cobranza y los tableros de recaudo de una compañía de crédito con decenas de miles de obligaciones. En producción, no en diapositiva.
-- **Hecho con quien cobra.** El producto se diseñó con una directora de cobranza de cartera castigada y lo revisaron asesoras expertas en cobranza.
-- **La información es suya.** Si algún día deciden irse, se entrega completa en Excel y en copia de base de datos.
-
-## La inversión
-
-Dos maneras de tenerlo: **por suscripción** (recomendada: todo incluido y siempre actualizado) o **comprándolo** e instalándolo en la nube de la empresa.
-
-### Los planes de la suscripción
-
-Tres planes; cada uno incluye todo lo del anterior y agrega algo:
-
-- **Gestión**, para que asesores y casas trabajen ordenados: Mi cartera y consola del asesor; tipificación, agenda y alertas; política de descuentos, atribuciones por cargo y comité de excepciones; acuerdos de pago y cuotas; reparto a casas y asesores; productividad, metas e informes; cargue y descarga de la base maestra.
-- **Gestión + Recaudo**, para que cada peso que entra quede identificado. Agrega: conciliación de extractos bancarios; lectura de comprobantes con inteligencia artificial (hasta 3.000 al mes); pagos sin identificar con responsable; aplicación al saldo y auditoría de saldos desde la compra; paz y salvos automáticos y cierre de mes.
-- **Completo**, para que la dirección vea y actúe en línea. Agrega: tablero de dirección; proyección de cierre del mes; retorno por portafolio comprado; campañas de SMS promo conectadas al proveedor; envío de acuerdos y paz y salvos por correo.
-
-### La mensualidad según el tamaño del equipo
+**Mensualidad, antes de IVA, con deudores ilimitados:**
 
 | Usuarios | Gestión | Gestión + Recaudo | **Completo** |
 | --- | --- | --- | --- |
-| Hasta 25 | 2.200.000 · 8 h de soporte | 2.900.000 · 12 h de soporte | **3.500.000 · 15 h de soporte** |
-| Hasta 50 | 2.900.000 · 10 h de soporte | 3.700.000 · 15 h de soporte | **4.400.000 · 20 h de soporte** |
-| Hasta 100 | 3.900.000 · 15 h de soporte | 5.000.000 · 22 h de soporte | **6.000.000 · 30 h de soporte** |
+| Hasta 50 | 2.400.000 · 8 h de soporte | 3.100.000 · 10 h de soporte | **3.600.000 · 12 h de soporte** |
+| De 51 a 100 | 3.300.000 · 12 h de soporte | 4.200.000 · 15 h de soporte | **5.000.000 · 20 h de soporte** |
 
-Valores mensuales en COP antes de IVA, con deudores ilimitados. Más de 100 usuarios, a convenir. Si la empresa supera el límite de su paquete, pasa al siguiente desde el mes siguiente.
-
-**La mensualidad incluye todo lo necesario para operar:** servidores en la nube de Microsoft, base de datos, almacenamiento de soportes y comprobantes, seguridad, respaldos, monitoreo, ambiente de pruebas, actualizaciones del producto y horas de soporte cada mes. La empresa no compra servidores ni licencias y no necesita personal de sistemas.
-
-**Lo que se paga por uso a terceros, directo con su proveedor:** mensajes de texto, comisiones de la pasarela de pagos y telefonía o marcador.
-
-### Dos formas de arrancar la suscripción
-
-La implementación cubre el levantamiento, la migración de la cartera y la base maestra, la configuración de políticas, usuarios y casas, los formatos de extracto de sus bancos, la prueba de seguridad externa y la capacitación por perfil.
-
-| | A · Con pago inicial | B · Sin pago inicial |
-| --- | --- | --- |
-| Implementación | **12.000.000 COP** (valor de referencia 16.000.000) | **0 COP** de entrada |
-| Cómo se paga | 50 % a la firma y 50 % al salir en vivo | 600.000 COP adicionales a la mensualidad durante los primeros 24 meses |
-| Permanencia | 12 meses | 24 meses |
-
-**Condición de lanzamiento:** precio congelado durante los primeros 12 meses; después, ajuste anual por IPC.
-
-**Lo que reduce su riesgo:**
-
-- No se paga mensualidad hasta que el sistema sale en vivo.
-- La mensualidad arranca con el plan Gestión y sube al plan contratado cuando se entrega cada módulo.
-- Si en el primer mes en vivo el sistema no cumple lo acordado en el levantamiento, se puede terminar sin penalidad.
-- La información siempre es de la empresa.
-
-Horas adicionales a las incluidas: 90.000 COP la hora, o bolsa de 10 horas por 800.000 COP.
-
-### Si prefieren comprarlo
-
-| | Compra del aplicativo · plan Completo |
+| Concepto | Condición |
 | --- | --- |
-| Valor | **55.000.000 COP** |
-| Qué incluye | Licencia de uso perpetua sin límite de usuarios, instalación en la nube de la empresa, implementación, migración de la cartera, prueba de seguridad externa, capacitación por perfil y 90 días de garantía |
-| Cómo se paga | 40 % a la firma, 30 % al entregar el piloto y 30 % al salir en vivo |
-| Nube | A nombre de la empresa, pagada directo a Microsoft: cerca de 860.000 COP al mes para 50 usuarios |
-| Mantenimiento opcional | 1.500.000 COP al mes con 15 horas, actualizaciones de seguridad, monitoreo y atención de caídas; o por horas, a 90.000 COP |
+| **Forma de pago** | **Mes anticipado (prepago).** El primer mes se paga al firmar y con ese pago arranca el proyecto. Cada mes siguiente se paga antes de empezar el mes |
+| Montaje e implementación | Sin costo |
+| Plazo | 24 meses |
+| Qué incluye | Nube, seguridad, respaldos, monitoreo, actualizaciones del producto y las horas de soporte de su plan |
+| Precio | Congelado los primeros 12 meses; después, ajuste anual por IPC |
+| Cambio de paquete | Si la empresa pasa de 50 usuarios, pasa al paquete de 51 a 100 desde el mes siguiente. Más de 100 usuarios, a convenir |
+| Cambios y funciones nuevas | **90.000 COP la hora**, con estimado aprobado antes de empezar |
 
-Con la compra, la empresa administra su propia nube y decide si contrata el mantenimiento. Con la suscripción, todo eso va incluido y el producto se actualiza sin costo.
+**Opción de compra desde el mes 12.** Si la empresa alquila y después quiere quedarse con el aplicativo, desde el mes 12 puede comprar el código de su plan por:
+
+| Usuarios | Gestión | Gestión + Recaudo | Completo |
+| --- | --- | --- | --- |
+| Hasta 50 | 13.500.000 | 17.000.000 | 20.000.000 |
+| De 51 a 100 | 18.500.000 | 23.500.000 | 28.000.000 |
+
+Al comprarlo, la nube pasa a nombre de la empresa y termina la mensualidad. Desde ahí aplican las mismas dos condiciones de la compra: **mantenimiento opcional a 900.000 COP al mes** y **cambios o funciones nuevas a 90.000 COP la hora**.
+
+### Qué es el mantenimiento (900.000 COP al mes)
+
+Aplica solo cuando la empresa compró el aplicativo, de entrada o desde el mes 12. Es **única y exclusivamente mantenimiento**:
+
+- corregir errores del aplicativo;
+- aplicar actualizaciones de seguridad;
+- vigilar que el sistema esté en línea y atender caídas;
+- verificar los respaldos y restaurarlos si hace falta.
+
+**No incluye** cambios, campos, indicadores, informes, módulos nuevos ni integraciones: esos se cobran a 90.000 COP la hora, con estimado previo.
+
+## Herramientas de terceros
+
+Ninguna opción incluye herramientas de terceros. DATAMARK360 no vende esos servicios: los contrata y los paga la empresa directamente al proveedor que elija.
+
+| Herramienta | Quién la contrata y la paga | Qué hacemos nosotros |
+| --- | --- | --- |
+| SMS, WhatsApp o correo masivo | La empresa, con su proveedor | Conectarlo con el aplicativo, con cotización previa |
+| Pasarela de pagos (PSE, tarjeta) | La empresa; la comisión la cobra la pasarela | Conectarla para identificar los pagos solos, con cotización previa |
+| Telefonía, marcador o grabación | La empresa, con su proveedor | Conectarla con el aplicativo, con cotización previa |
+| Prueba de seguridad externa (pentest) | La empresa, si la requiere | Acompañarla y corregir lo que encuentre |
+
+## Tarifas y referencia de horas
+
+| Servicio | Valor (COP, antes de IVA) |
+| --- | --- |
+| Hora de desarrollo, ajuste o cambio | **90.000** |
+| Mantenimiento mensual (solo si compró el aplicativo) | **900.000** |
+| Visita presencial (Bogotá), además de las horas | 120.000 |
+| Atención | Máximo 2 días hábiles para empezar; urgencias según disponibilidad |
+
+| Trabajo | Horas estimadas | Valor estimado |
+| --- | --- | --- |
+| Cambiar tipificaciones, políticas de descuento, metas o listas | 0: lo hace el administrador desde el aplicativo | Sin costo |
+| Cambiar un campo, un texto o una validación | 1 a 2 | 90.000 a 180.000 |
+| Agregar un indicador o una columna a un tablero | 3 a 6 | 270.000 a 540.000 |
+| Configurar el formato de extracto de otro banco | 4 a 8 | 360.000 a 720.000 |
+| Crear un informe nuevo descargable | 4 a 8 | 360.000 a 720.000 |
+| Conectar una herramienta de terceros | Según el proveedor | Cotización previa |
+
+## Seguridad y tecnología
+
+- **Nube Microsoft Azure:** servidor web administrado y base de datos SQL Server administrada. Microsoft tiene certificaciones ISO 27001 y SOC 2.
+- **Base exclusiva:** una base de datos solo para la empresa; sus deudores nunca comparten servidor de datos con otro cliente.
+- **Doble factor:** además de la clave, un código de 6 dígitos que cambia cada 30 segundos en el celular del usuario (Google o Microsoft Authenticator).
+- **Permisos por perfil:** el servidor revisa en cada consulta qué cartera puede ver cada usuario.
+- **Auditoría:** quién, cuándo, desde qué equipo, valor anterior y valor nuevo; el registro no se puede borrar.
+- **Firewall de aplicación (Cloudflare):** bloquea robots, ataques de saturación e intentos de robar datos antes de llegar al servidor.
+- **Vigilancia (Microsoft Defender):** alerta accesos extraños a la base y revisa que los archivos subidos no traigan virus.
+- **Cifrado:** HTTPS en todo el recorrido y datos cifrados mientras están guardados.
+- **Respaldos:** recuperación a cualquier minuto de los últimos 35 días, más una copia mensual guardada por un año.
+- **Ley 1581 de 2012:** DATAMARK360 actúa como encargado del tratamiento de datos y la empresa como responsable; se firma un acuerdo de tratamiento.
 
 ## Cómo arrancamos
 
-1. **Recorrido del demo, 45 minutos.** Con dirección, un asesor y recaudo.
-2. **Levantamiento, semanas 1 y 2.** Validamos la estructura de la base maestra, las tablas de condonación, las tipificaciones, el interés y la mora, y los extractos de cada banco.
-3. **Operando en la semana 9.** Asesores y casas ya gestionan en el sistema.
-4. **Completo en la semana 14.** Llegan la conciliación, los paz y salvos automáticos y el tablero de dirección, después de pasar la prueba de seguridad externa.
+Arrancamos con ventaja: el demo y la estructura de la base ya están construidos.
 
-Para confirmar el plan y el precio solo necesitamos cuatro datos: cuántos usuarios y casas de cobranza tienen, cuántas obligaciones gestionan, cuántos pagos reciben al mes y en cuántas cuentas bancarias.
+1. **Firma y primer pago.** En la compra, el 40 %; en el alquiler, el primer mes.
+2. **Levantamiento, semana 1.** Validamos la estructura de la base maestra, las tablas de condonación, las tipificaciones, el interés y la mora, y los extractos de cada banco.
+3. **Ajuste y migración, semanas 2 a 5.** El demo se ajusta a su operación y se carga la cartera real.
+4. **En operación, semana 6.** Asesores y casas ya gestionan en el sistema.
+5. **Completo, semana 10.** Llegan la conciliación, los paz y salvos automáticos, el tablero de dirección y los canales.
+
+**El éxito del proyecto depende de la calidad de la información que entregue la empresa:** la base de cartera, los extractos, las tablas de condonación y las reglas, completas y a tiempo. Si esa información se demora o llega incompleta, el calendario se corre lo mismo.
 
 Propuesta válida por 30 días.
 

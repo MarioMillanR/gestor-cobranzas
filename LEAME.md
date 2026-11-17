@@ -46,15 +46,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 - ✅ Productividad (asesor, casa y dirección), políticas editables, usuarios y casas, auditoría.
 - ✅ Vista de celular sin desbordes.
 - ✅ Publicado como enlace privado: https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go (se comparte desde el menú Compartir de claude.ai).
-- ⏳ Propuesta comercial (2026-10-22) en `02_propuesta/`: presentación de 22 láminas, propuesta en PDF y Word y nota
-  interna de costeo. Suscripción por paquetes de usuarios y opción de compra. **Precios pendientes de aprobación de
-  Mario.**
-- ⏳ **Propuesta v2** (2026-10-22) en `02_propuesta/v2/`: 20 láminas, modelo de Libranzas (compra con código fuente por
-  $32 M, suscripción desde $1,8 M con opción de compra en el mes 12) y precios más competitivos. Mario compara la v1
-  y la v2.
-- ⏳ **Propuesta v3** (2026-10-23) en `02_propuesta/v3/`, con los precios que decidió Mario: compra $40 M; suscripción
-  hasta 50 usuarios $2,4 / 3,1 / 3,6 M y de 51 a 100 usuarios $3,3 / 4,2 / 5,0 M; código en el mes 12 proporcional
-  al plan. Presentación en **HTML animado** y en PDF. Falta la propuesta escrita v3.
+- ✅ **Propuesta comercial: una sola versión vigente** (2026-11-17) en `02_propuesta/`.
+  - Compra: $40 M, con mantenimiento opcional de $900.000 al mes.
+  - Alquiler: prepago, desde $2,4 M al mes.
+  - Compra del código desde el mes 12.
+  - Cambios a $90.000 la hora.
+  - Presentación animada en HTML y en PDF; propuesta escrita en PDF y Word, que es la base del contrato.
+  - Las versiones anteriores se borraron (quedan en git).
 - ✅ Fases 1 y 2 de las retroalimentaciones (consola, acuerdos, metas, indicadores y seguimiento), ver bitácora del 2026-10-17.
 - ✅ Fase 3 (2026-10-18): adjuntos reales, PDF del acuerdo, sugerencia de oferta (supuesto), guiones de llamada e
   informes de un clic. Ver bitácora.
@@ -66,6 +64,19 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-11-17** · **Propuesta comercial: una sola versión y condiciones claras para el contrato** (la lámina
+  vieja de "Dos formas de arrancar", con pago inicial o sin él, confundió a todos).
+  - **Se borraron la v1 y la v2** (archivos y presentaciones en línea). Lo vigente quedó en la raíz de
+    `02_propuesta/`, con nombres sin número de versión.
+  - Condiciones de Mario:
+    - compra $40 M (40/30/30) y luego mantenimiento opcional de **$900.000 al mes**, solo mantenimiento;
+    - cambios y funciones nuevas a **$90.000 la hora**;
+    - alquiler con **mes anticipado**: con el primer pago arranca el proyecto;
+    - al comprar el código desde el mes 12, aplican el mismo mantenimiento de $900.000 y las mismas horas.
+  - Lámina "Comprarlo o alquilarlo" reescrita en lenguaje simple, con "Cómo se paga" y "Después".
+  - Propuesta escrita nueva, con tablas de condiciones, para redactar el contrato.
+  - Se revisaron las 20 láminas y la propuesta escrita.
 
 - **2026-11-12** · **Base ADA real a corte de septiembre: análisis** (pedido de Mario: "antes de cualquier cosa,
   analízala y conócela en detalle"). Detalle en `docs/ada-corte-septiembre-analisis-2026-11-12.md`. **No se programó

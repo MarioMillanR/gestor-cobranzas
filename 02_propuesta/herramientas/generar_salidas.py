@@ -1,4 +1,4 @@
-"""Genera las salidas comerciales de Cobranzas en PDF y Word a partir de sus fuentes.
+"""Genera las salidas comerciales de Cobranzas (versión vigente; las anteriores se borraron el 2026-11-17) en PDF y Word a partir de sus fuentes.
 
   - Propuesta: ../Propuesta_comercial_Gestor_Cobranzas.md  ->  .pdf y .docx
   - Presentación: ../presentacion_fuente/ (las láminas del artifact)  ->  .pdf
@@ -108,7 +108,8 @@ ICONOS = {
  'Activity':'M3 12h4l3-8 4 16 3-8h4', 'Tool':'M14.7 6.3a4 4 0 0 0 5 5L11 20l-3-3 8.7-8.7a4 4 0 0 0-2-2z',
  'Star':'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z',
  'Users':'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
- 'Search':'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5', 'Lightning':'M13 2L4 14h7l-1 8 9-12h-7z',
+ 'Search':'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5', 'Play':'M7 4l13 8-13 8z',
+ 'Warning':'M12 3l10 18H2zM12 10v5M12 18h.01', 'Chat':'M4 5h16v11H9l-5 4z', 'Globe':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', 'Lightning':'M13 2L4 14h7l-1 8 9-12h-7z',
 }
 def lamina(html, imagenes):
     html = re.sub(r'<aside>.*?</aside>', '', html, flags=re.S)
@@ -130,12 +131,12 @@ def lamina(html, imagenes):
 def presentacion_pdf(css_fuentes):
     F = SAL / 'presentacion_fuente'
     orden = json.loads((F / 'deck.json').read_text(encoding='utf-8'))['order']
-    img = F / 'imagenes'
-    imagenes = {'6c5ac92b5fd326ea36a7d8f388f42726':'logo-oscuro.svg', '8c4f22d0839edeeb9394399b1e86f591':'logo-claro.svg',
-                '41a3998d1f8415097623a6dfa3e25fa0':'tablero.png', 'ad9726ce45cc82e9e3f728840661729c':'micartera.png',
-                '491cfac688a78aae81ed12b43d90309e':'ficha.png', '05bc53d4c0e85c1f126b45104953291a':'gestion.png',
-                '79e70235e67552385d00b8d1d48f853e':'comite.png', '3d1fc3328326117e19f3e356161630a3':'politicas.png',
-                '2c8c9c70ee097a73e66f25677bcaa855':'conciliacion.png', 'e35ef58bd5058c651bae6fd43e974e0b':'cartera.png'}
+    img = SAL / 'presentacion_fuente' / 'imagenes'          # las imágenes son las mismas de la v1
+    imagenes = {'229c45ac381468df60cb492f275805c8':'logo-oscuro.svg', '72f7d4978571cd4a98cc34b05422398f':'logo-claro.svg',
+                '698eaa5ab00a1057469015906e933e13':'tablero.png', '4a0d89d3ce3e187ca024023420f8c813':'micartera.png',
+                '81df5b86901d6437841051945caff61f':'ficha.png', 'dab454cabf681b3c62da9a855d646a50':'gestion.png',
+                '494eb6c55bd763559ebb51c57efe7469':'comite.png', '1c1bf0d4bfc770ac1fdd72717cb54864':'politicas.png',
+                'a613a1505cd3e026b4f411a4e0d0479c':'conciliacion.png', 'c08846b9478c4bb0f5675031e2a3ec36':'cartera.png'}
     imagenes = {k: (img / v).as_uri() for k, v in imagenes.items()}
     laminas = '\n'.join(lamina((F / 'slides' / f'{s}.html').read_text(encoding='utf-8'), imagenes) for s in orden)
     html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><style>{css_fuentes}
@@ -154,6 +155,74 @@ table{{border-collapse:collapse}} th,td{{padding:.35em .6em;border-bottom:1px so
     h = SAL / 'herramientas' / '_presentacion.html'; h.write_text(html, encoding='utf-8')
     imprimir_pdf(h, SAL / f'{NOMBRE_D}.pdf')
 
+# ------------------------------------------------------------------ presentación: HTML ANIMADO (un solo archivo)
+CSS_BASE = """*{box-sizing:border-box;margin:0}
+section > :not([style*="position:absolute"]){position:relative}
+section div:not([style*="display"]){display:flex;flex-direction:column}
+section div[style*="flex-direction:column"]{display:flex}
+h1,h2,h3,p{margin:0} ul{padding-left:34px;margin:0} hr{border:none;width:100%}"""
+ANIM = """html,body{margin:0;height:100%;background:#05070B;overflow:hidden;font-family:Inter,sans-serif}
+#lienzo{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+section{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .55s ease}
+section.on{opacity:1;visibility:visible}
+@keyframes sube{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes entra{from{opacity:0;transform:translateX(80px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes crece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+@keyframes late{0%,100%{box-shadow:0 20px 60px rgba(0,229,160,.25)}50%{box-shadow:0 20px 90px rgba(0,229,160,.55)}}
+.on .a{animation:sube .75s cubic-bezier(.2,.7,.2,1) both}
+.on .ai{animation:entra .9s cubic-bezier(.2,.7,.2,1) both}
+.on .ab{animation:crece .9s cubic-bezier(.2,.7,.2,1) both;transform-origin:left center}
+.on .af{animation:flota 6s ease-in-out infinite}
+.on .al{animation:late 2.8s ease-in-out infinite}
+#barra{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08)}
+#avance{height:100%;width:0;background:linear-gradient(90deg,#00E5A0,#5B8CFF,#FF3D9A);transition:width .5s}
+#ctrl{position:fixed;right:18px;bottom:14px;display:flex;gap:8px;align-items:center;font:600 13px Inter,sans-serif;color:#8B94A6;opacity:.35;transition:opacity .3s}
+#ctrl:hover{opacity:1} #ctrl button{background:#161A23;color:#E8EBF0;border:1px solid #2A3140;border-radius:8px;padding:6px 11px;cursor:pointer;font:600 13px Inter,sans-serif}
+@media (prefers-reduced-motion:reduce){.on .a,.on .ai,.on .ab,.on .af,.on .al{animation:none}}"""
+JS = """const L=document.getElementById('lienzo'),S=[...L.querySelectorAll('section')];let i=0;
+function ajustar(){const s=Math.min(innerWidth/1920,innerHeight/1080);L.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+function marcar(sec){sec.querySelectorAll('.a,.ai,.ab').forEach(e=>{e.classList.remove('a','ai','ab');e.style.animationDelay=''});
+ void sec.offsetWidth;let n=0;const d=()=>Math.min(n++*85,1500)+'ms';
+ sec.querySelectorAll('*').forEach(e=>{const st=e.getAttribute('style')||'';
+  if(st.includes('position:absolute')&&st.includes('border-radius:50%')){e.classList.add('af');return}
+  if(st.includes('position:absolute'))return;
+  if(e.tagName==='IMG'){e.classList.add('ai');e.style.animationDelay=d();return}
+  if(e.tagName==='DIV'&&st.includes('border-radius:10px')&&st.includes('background')){e.classList.add('ab');e.style.animationDelay=d();return}
+  if(e.closest('.a'))return;
+  if(/^(H1|H2|H3|P|SVG)$/.test(e.tagName)||(e.tagName==='DIV'&&/(background|border)/.test(st))){e.classList.add('a');e.style.animationDelay=d()}});}
+function ir(n){i=Math.max(0,Math.min(n,S.length-1));S.forEach((s,k)=>s.classList.toggle('on',k===i));marcar(S[i]);
+ document.getElementById('avance').style.width=((i+1)/S.length*100)+'%';document.getElementById('num').textContent=(i+1)+' / '+S.length;history.replaceState(null,'','#'+(i+1))}
+addEventListener('resize',ajustar);
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();ir(i+1)}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();ir(i-1)}
+ else if(e.key==='Home')ir(0);else if(e.key==='End')ir(S.length-1);else if(e.key==='f'||e.key==='F')pantalla()});
+document.addEventListener('click',e=>{if(e.target.closest('#ctrl'))return;ir(e.clientX>innerWidth/3?i+1:i-1)});
+let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX);addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)ir(dx<0?i+1:i-1);x0=null});
+function pantalla(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+ajustar();ir((parseInt(location.hash.slice(1))||1)-1);"""
+def presentacion_animada(css_fuentes):
+    F = SAL / 'presentacion_fuente'
+    orden = json.loads((F / 'deck.json').read_text(encoding='utf-8'))['order']
+    img = SAL / 'presentacion_fuente' / 'imagenes'
+    nombres = {'229c45ac381468df60cb492f275805c8':'logo-oscuro.svg', '72f7d4978571cd4a98cc34b05422398f':'logo-claro.svg',
+               '698eaa5ab00a1057469015906e933e13':'tablero.png', '4a0d89d3ce3e187ca024023420f8c813':'micartera.png',
+               '81df5b86901d6437841051945caff61f':'ficha.png', 'dab454cabf681b3c62da9a855d646a50':'gestion.png',
+               '494eb6c55bd763559ebb51c57efe7469':'comite.png', '1c1bf0d4bfc770ac1fdd72717cb54864':'politicas.png',
+               'a613a1505cd3e026b4f411a4e0d0479c':'conciliacion.png', 'c08846b9478c4bb0f5675031e2a3ec36':'cartera.png'}
+    tipo = lambda n: 'image/svg+xml' if n.endswith('.svg') else 'image/png'
+    imagenes = {k: f"data:{tipo(v)};base64,{base64.b64encode((img / v).read_bytes()).decode()}" for k, v in nombres.items()}
+    laminas = '\n'.join(lamina((F / 'slides' / f'{s}.html').read_text(encoding='utf-8'), imagenes) for s in orden)
+    html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestor de Cobranzas · DATAMARK360</title><style>{css_fuentes}
+{CSS_BASE}
+{ANIM}</style></head><body><div id="lienzo">{laminas}</div>
+<div id="barra"><div id="avance"></div></div>
+<div id="ctrl"><button onclick="ir(i-1)">&#8592;</button><span id="num"></span><button onclick="ir(i+1)">&#8594;</button><button onclick="pantalla()">Pantalla completa</button></div>
+<script>{JS}</script></body></html>"""
+    (SAL / f'{NOMBRE_D}.html').write_text(html, encoding='utf-8'); print('ok ' + NOMBRE_D + '.html')
+
 if __name__ == '__main__':
     css = fuentes_css()
-    propuesta_pdf(css); propuesta_docx(); presentacion_pdf(css)
+    if (SAL / f'{NOMBRE_P}.md').exists(): propuesta_pdf(css); propuesta_docx()
+    presentacion_pdf(css); presentacion_animada(css)
