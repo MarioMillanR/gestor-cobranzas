@@ -72,8 +72,16 @@ Una entrada por avance, la más reciente arriba.
     todo y no menciona nada de lo recibido.
   - Cronograma de 10 semanas, alineado con la propuesta: arranque el 30/11; salida a producción del 11 al 15 de enero
     (semana 7, por los festivos); completo del 1 al 5 de febrero.
-  - PDF de la presentación (6 páginas 16:9, fuentes de marca incrustadas), generado con Edge desde
-    `presentacion-imprimible.html`; copia en Descargas.
+  - **Rediseño** (Mario: "no veo logos, muy plana, muy básica"):
+    - logo real de DATAMARK360, paleta exacta de la marca, Barlow Condensed e Inter;
+    - portada oscura con una red de datos alrededor del bombillo;
+    - la meta como línea de tiempo;
+    - íconos en cada bloque y cronograma con colores por etapa;
+    - se quitó la barra con degradado, porque la marca solo permite el degradado dentro del logo;
+    - las láminas claras se agrandaron para que no queden con espacio vacío.
+  - **PDF:** en la carpeta principal del proyecto, `Gestor de Cobranzas - Plan de arranque.pdf`, con copia en Descargas.
+    Sale de `03_reunion_arranque_2026-11-25/armar_imprimible.py`, que pone los logos locales y los íconos como dibujo,
+    y luego Edge imprime el PDF.
 
 - **2026-11-17** · **Propuesta comercial: una sola versión y condiciones claras para el contrato** (la lámina
   vieja de "Dos formas de arrancar", con pago inicial o sin él, confundió a todos).
