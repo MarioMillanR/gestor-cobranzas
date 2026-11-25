@@ -91,6 +91,14 @@ Una entrada por avance, la más reciente arriba.
     - íconos en cada bloque y cronograma con colores por etapa;
     - se quitó la barra con degradado, porque la marca solo permite el degradado dentro del logo;
     - las láminas claras se agrandaron para que no queden con espacio vacío.
+  - **Ajuste a lo que pidió la directora por WhatsApp a las 12:15:**
+    - Sus 5 módulos: 1 Pagos y conciliación bancaria, 2 Conciliación de saldos, 3 Gestión de cobranza (3.1 acuerdos de
+      pago, 3.2 manejo de excepciones), 4 Paz y salvo y 5 Tableros BI en línea.
+    - Aparte, "por ahora", la integración de telefonía y correo corporativo.
+    - **Salen 1, 2 y 3 en la segunda semana de enero.** El resto depende del resultado de la salida: primero se
+      ajusta y luego se pasa a 4 y 5.
+    - La presentación quedó con 7 láminas: lámina nueva "Cinco módulos" con cuándo sale cada uno, y cronograma con
+      "Ajustes con el resultado de la salida" en la semana del 18 de enero y 4 y 5 tentativos ("a confirmar").
   - **PDF:** en la carpeta principal del proyecto, `Gestor de Cobranzas - Plan de arranque.pdf`, sin copias fuera del proyecto.
     Sale de `03_reunion_arranque_2026-11-25/armar_imprimible.py`, que pone los logos locales y los íconos como dibujo,
     y luego Edge imprime el PDF.

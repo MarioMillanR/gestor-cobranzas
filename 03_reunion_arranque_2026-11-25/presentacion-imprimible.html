@@ -69,13 +69,28 @@ h2.titulo { font-size: 88px; font-weight: 700; line-height: 1.0; margin: 0 0 44p
 .req-grid.cuatro .req h3 { font-size: 48px; }
 .req-grid.cuatro .req li { font-size: 28px; margin-bottom: 4px; }
 
+/* módulos */
+.mods { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 26px; }
+.mod { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 26px; padding: 28px 32px; position: relative; }
+.mod .ico { width: 64px; height: 64px; border-radius: 18px; }
+.mod .ico x-icon { width: 34px; height: 34px; }
+.mod-cuando { position: absolute; right: 28px; top: 34px; font-size: 22px; font-weight: 600; border-radius: 20px; padding: 6px 18px; margin: 0; background: var(--menta-bg); color: #00704F; }
+.mod-cuando.feb { background: var(--azul-bg); color: #2A55B8; }
+.mod-cuando.apar { background: #E1E5EB; color: var(--tx2); }
+.mod.aparte { background: #ECEFF3; border-style: dashed; border-color: #B9C1CC; }
+.mod-n { position: absolute; right: 36px; top: 22px; font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif; font-size: 80px; font-weight: 700; color: #D5DBE3; margin: 0; line-height: 1; }
+.mod-t { font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif; font-size: 42px; font-weight: 700; color: var(--tx); margin: 16px 0 8px 0; line-height: 1.05; }
+.mod-d { font-size: 24px; line-height: 1.4; color: var(--tx2); margin: 0; }
+
 /* cronograma */
-.gantt { display: flex; flex-direction: column; gap: 9px; background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 26px; padding: 26px 32px; }
+.gantt { display: flex; flex-direction: column; gap: 5px; background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 26px; padding: 26px 32px; }
 .g-fila { display: grid; grid-template-columns: 500px repeat(10, 1fr); gap: 6px; align-items: center; }
 .g-cab p { font-size: 24px; font-weight: 600; color: var(--tx2); margin: 0; text-align: center; }
 .g-cab p.g-mod { text-align: left; }
 .g-mod { font-size: 26px; color: var(--tx); margin: 0; }
-.g-barra { height: 38px; border-radius: 19px; background: var(--azul); }
+.g-barra { height: 32px; border-radius: 16px; background: var(--azul); }
+.g-barra.gris { background: #9AA4B2; }
+.g-sub { padding-left: 34px; }
 .g-barra.menta { background: var(--menta); }
 .g-barra.fucsia { background: var(--fucsia); }
 .g-meta p.g-mod { font-weight: 700; color: var(--fucsia); }
@@ -86,6 +101,11 @@ h2.titulo { font-size: 88px; font-weight: 700; line-height: 1.0; margin: 0 0 44p
 .g1 { grid-column: 2 / 3; } .g1-3 { grid-column: 2 / 4; } .g2-4 { grid-column: 3 / 5; }
 .g3 { grid-column: 4 / 5; } .g4 { grid-column: 5 / 6; } .g5 { grid-column: 6 / 7; }
 .g6 { grid-column: 7 / 8; } .g7 { grid-column: 8 / 9; } .g8-10 { grid-column: 9 / 11; } .g10 { grid-column: 11 / 12; }
+.g5-6 { grid-column: 6 / 8; } .g8-9 { grid-column: 9 / 11; } .g8 { grid-column: 9 / 10; } .g9 { grid-column: 10 / 11; } .g9-11 { grid-column: 10 / 12; }
+.g-barra.tent { background: #E2EAFB; border: 3px dashed #3D6FE0; box-sizing: border-box; }
+.g-barra.fucsia-s { background: #F2A3C8; }
+.g-ley .pt.tent { background: #E2EAFB; border: 3px dashed #3D6FE0; box-sizing: border-box; }
+.tent-t { color: #79828F; } .g8-11 { grid-column: 9 / 12; }
 
 /* arranque */
 .pasos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
@@ -165,19 +185,34 @@ section:last-of-type { break-after:auto; }
 <div class="punto fu"><x-icon name="Star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></x-icon></div>
 <p class="fecha">11 – 15 ene</p>
 <p class="que">Salida a producción</p>
-<p class="det">Asesores y casas gestionando en el sistema</p>
+<p class="det">Módulos 1, 2 y 3: pagos y conciliación bancaria, saldos y gestión de cobranza</p>
 </div>
 <div class="hito entra3" style="left:1244px">
 <div class="punto az"><x-icon name="Verified"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><circle cx="12" cy="12" r="10"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></x-icon></div>
-<p class="fecha">1 – 5 feb</p>
-<p class="que">Sistema completo</p>
-<p class="det">Conciliación bancaria, paz y salvos, tablero y canales</p>
+<p class="fecha">Febrero</p>
+<p class="que">Módulos 4 y 5</p>
+<p class="det">Paz y salvo y tableros BI, después de ajustar la salida</p>
 </div>
 </div>
 <div class="condicion entra4">
 <x-icon name="Warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></x-icon>
 <p><b>Condición:</b> la información y las reglas de la lista de requerimientos, entregadas en la primera semana.</p>
 </div>
+
+</section>
+<section id="modulos" data-transition="fade">
+<img class="logo-esq" src="file:///C:/Users/mario/Documents/DATAMARK360/Logo/Principal-degradado/datamark360-horizontal-fondo-claro.svg" alt="DATAMARK360">
+<p class="ceja">EL SISTEMA</p>
+<h2 class="titulo">Cinco módulos: 1, 2 y 3 salen en enero</h2>
+<div class="mods">
+<div class="mod entra"><div class="ico"><x-icon name="Chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></x-icon></div><p class="mod-cuando ene">Enero</p><p class="mod-t">1 · Pagos y conciliación bancaria</p><p class="mod-d">Extractos por cuenta, cruce con los soportes y pagos sin dueño</p></div>
+<div class="mod entra2"><div class="ico az"><x-icon name="Database"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></x-icon></div><p class="mod-cuando ene">Enero</p><p class="mod-t">2 · Conciliación de saldos</p><p class="mod-d">Saldo de cada obligación desde la compra: pagado y condonado</p></div>
+<div class="mod entra3"><div class="ico fu"><x-icon name="Users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></x-icon></div><p class="mod-cuando ene">Enero</p><p class="mod-t">3 · Gestión de cobranza</p><p class="mod-d">3.1 Acuerdos de pago · 3.2 Manejo de excepciones</p></div>
+<div class="mod entra2"><div class="ico"><x-icon name="Verified"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><circle cx="12" cy="12" r="10"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></x-icon></div><p class="mod-cuando feb">Después de la salida</p><p class="mod-t">4 · Paz y salvo</p><p class="mod-d">Automático al quedar en cero, con validación antes de enviar</p></div>
+<div class="mod entra3"><div class="ico az"><x-icon name="Activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></x-icon></div><p class="mod-cuando feb">Después de la salida</p><p class="mod-t">5 · Tableros BI en línea</p><p class="mod-d">Recaudo, metas, casas y asesores al día</p></div>
+<div class="mod aparte entra4"><div class="ico gr"><x-icon name="Link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></x-icon></div><p class="mod-cuando apar">Por definir</p><p class="mod-t">Integraciones aparte</p><p class="mod-d">Telefonía y correo corporativo para acuerdos de pago y paz y salvos</p></div>
+</div>
+<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>3</p></div>
 
 </section>
 <section id="req-info" data-transition="fade">
@@ -206,7 +241,7 @@ section:last-of-type { break-after:auto; }
 </ul>
 </div>
 </div>
-<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>3</p></div>
+<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>4</p></div>
 
 </section>
 <section id="req-oper" data-transition="fade">
@@ -233,8 +268,8 @@ section:last-of-type { break-after:auto; }
 <div class="req entra3">
 <div class="req-cab"><div class="ico az"><x-icon name="Lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></x-icon></div><h3>Tecnología</h3></div>
 <ul>
-<li>Dominio y correo para los envíos</li>
-<li>Proveedor de SMS</li>
+<li>Correo corporativo para acuerdos y paz y salvos</li>
+<li>Telefonía actual y proveedor de SMS</li>
 <li>Responsable de seguridad y protección de datos</li>
 </ul>
 </div>
@@ -247,7 +282,7 @@ section:last-of-type { break-after:auto; }
 </ul>
 </div>
 </div>
-<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>4</p></div>
+<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>5</p></div>
 
 </section>
 <section id="cronograma" data-transition="fade">
@@ -261,20 +296,23 @@ section:last-of-type { break-after:auto; }
 </div>
 <div class="g-fila crece" style="--i:0"><p class="g-mod">Arranque y levantamiento de reglas</p><div class="g-barra menta g1"></div></div>
 <div class="g-fila crece" style="--i:1"><p class="g-mod">Infraestructura y seguridad</p><div class="g-barra menta g1-3"></div></div>
-<div class="g-fila crece" style="--i:2"><p class="g-mod">Cargue de cartera y auditoría de saldos</p><div class="g-barra g2-4"></div></div>
-<div class="g-fila crece" style="--i:3"><p class="g-mod">Gestión de cobro y tipificación</p><div class="g-barra g3"></div></div>
-<div class="g-fila crece" style="--i:4"><p class="g-mod">Negociación, acuerdos y excepciones</p><div class="g-barra g4"></div></div>
-<div class="g-fila crece" style="--i:5"><p class="g-mod">Recaudo y aplicación de pagos</p><div class="g-barra g5"></div></div>
-<div class="g-fila crece" style="--i:6"><p class="g-mod">Pruebas con usuarios y capacitación</p><div class="g-barra g6"></div></div>
-<div class="g-fila g-meta crece" style="--i:7"><p class="g-mod">Salida a producción</p><div class="g-barra fucsia g7"></div></div>
-<div class="g-fila crece" style="--i:8"><p class="g-mod">Conciliación bancaria y paz y salvos</p><div class="g-barra g8-10"></div></div>
-<div class="g-fila crece" style="--i:9"><p class="g-mod">Tablero de dirección, informes y canales</p><div class="g-barra g10"></div></div>
+<div class="g-fila crece" style="--i:2"><p class="g-mod"><b>2 ·</b> Conciliación de saldos</p><div class="g-barra g2-4"></div></div>
+<div class="g-fila crece" style="--i:3"><p class="g-mod"><b>3 ·</b> Gestión de cobranza</p><div class="g-barra g3"></div></div>
+<div class="g-fila crece" style="--i:4"><p class="g-mod g-sub">3.1 Acuerdos de pago</p><div class="g-barra g4"></div></div>
+<div class="g-fila crece" style="--i:5"><p class="g-mod g-sub">3.2 Manejo de excepciones</p><div class="g-barra g4"></div></div>
+<div class="g-fila crece" style="--i:6"><p class="g-mod"><b>1 ·</b> Pagos y conciliación bancaria</p><div class="g-barra g5-6"></div></div>
+<div class="g-fila crece" style="--i:8"><p class="g-mod">Pruebas con usuarios y capacitación</p><div class="g-barra menta g6"></div></div>
+<div class="g-fila g-meta crece" style="--i:9"><p class="g-mod">Salida a producción: módulos 1, 2 y 3</p><div class="g-barra fucsia g7"></div></div>
+<div class="g-fila crece" style="--i:10"><p class="g-mod">Ajustes con el resultado de la salida</p><div class="g-barra fucsia-s g8"></div></div>
+<div class="g-fila crece" style="--i:11"><p class="g-mod"><b>4 ·</b> Paz y salvo <span class="tent-t">(a confirmar)</span></p><div class="g-barra tent g9"></div></div>
+<div class="g-fila crece" style="--i:12"><p class="g-mod"><b>5 ·</b> Tableros BI en línea <span class="tent-t">(a confirmar)</span></p><div class="g-barra tent g9-11"></div></div>
 </div>
 <div class="g-ley">
 <div><div class="pt" style="background:#00A876"></div><p>Preparación</p></div>
-<div><div class="pt" style="background:#3D6FE0"></div><p>Construcción y ajuste</p></div>
+<div><div class="pt" style="background:#3D6FE0"></div><p>Módulos</p></div>
 <div><div class="pt" style="background:#E01A7C"></div><p>Producción</p></div>
-<p>· Festivos: 8 dic, 25 dic, 1 ene y 11 ene · Entrega y revisión cada viernes</p>
+<div><div class="pt tent"></div><p>Según el resultado de la salida</p></div>
+<p>· Telefonía y correo: aparte</p>
 </div>
 
 </section>
@@ -292,9 +330,9 @@ section:last-of-type { break-after:auto; }
 </div>
 <div class="cierre entra4">
 <x-icon name="CheckCircle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></x-icon>
-<p>Con esto completo, la salida a producción queda en la semana del 11 de enero de 2027.</p>
+<p>Con esto completo, los módulos 1, 2 y 3 salen a producción la semana del 11 de enero de 2027.</p>
 </div>
-<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>6</p></div>
+<div class="pie"><p>Gestor de Cobranzas · Plan de arranque</p><p>7</p></div>
 
 </section>
 
