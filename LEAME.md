@@ -65,6 +65,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-25** · **Todo lo de la reunión de arranque en una sola carpeta**, `REUNION ARRANQUE 25 NOV/` (pedido de Mario).
+  - A la vista: el PDF y la presentación en HTML.
+  - En `fuente/`: las láminas y `armar_imprimible.py`.
+  - Antes estaba en `03_reunion_arranque_2026-11-25/` y el PDF en la raíz; las rutas viejas de esta bitácora apuntan
+    ahí.
+
 - **2026-11-25** · **Todo en la carpeta del proyecto** (regla de Mario: "almacena todo en la carpeta del proyecto, no en
   descargas"). Lo que había quedado en Descargas pasó a `04_entregables/`:
   - `Demo conciliacion/` (3 extractos y el guion de la demo);
