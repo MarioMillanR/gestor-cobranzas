@@ -71,6 +71,11 @@ Una entrada por avance, la más reciente arriba.
   - `paquete-para-bandas-2026-10-26.zip`;
   - `fuente-gestor-cobranzas-2026-10-26.zip`.
   Se borró la copia repetida del PDF de la presentación; el original está en la raíz del proyecto.
+  Con el visto bueno de Mario también se movieron sus 3 descargas de cobranzas:
+  - el PDF del aplicativo del 17/10 y el deck de la competencia, a `Videos Insumo Retroalimentacion/` (carpeta
+    ignorada por git);
+  - el Excel de conciliación de la demo, a `04_entregables/`.
+  - Los `.zip` de `04_entregables` están en `.gitignore`.
 
 - **2026-11-25** · **Presentación para la reunión de arranque con la empresa** (pedido urgente de Mario; la directora
   pidió: 1. lista de requerimientos y 2. cronograma por módulos en semanas, con salida la segunda semana de enero de 2027).

@@ -1,0 +1,84 @@
+GUION DE LA DEMO · CONCILIACIÓN POR CUENTA (Gestor de Cobranzas)
+Datos 100 % ficticios. Fecha de la demo dentro del aplicativo: 15/10/2026.
+
+ARCHIVOS DE ESTA CARPETA
+  1_Bancolombia_Ahorros_4821.csv     → cuenta Bancolombia Ahorros ****4821
+  2_Bancolombia_Corriente_1093.csv   → cuenta Bancolombia Corriente ****1093
+  3_BBVA_Ahorros_7752.csv            → cuenta BBVA Ahorros ****7752
+
+ANTES DE EMPEZAR (MUY IMPORTANTE)
+  1. Abrir el aplicativo (enlace o archivo local).
+  2. Pulsar "Reiniciar datos de demostración" (barra superior). Así los datos
+     quedan iguales a los del ensayo y las cifras de abajo salen exactas.
+     Si ya se cargó algún extracto antes, sin reiniciar las cifras cambian.
+  3. Entrar con el perfil Recaudo (usuario recaudo / clave REC1234).
+
+PASO A PASO
+  1. Menú Recaudo → Conciliación de pagos → pestaña "Conciliar por cuenta".
+  2. "Seleccionar cuenta ▾" → Bancolombia Ahorros ****4821.
+  3. Cargar el archivo 1 → "Cargar y seguir" → "Ejecutar cruce".
+     Se ven las líneas extracto ↔ comprobante y al final la ventana "Pagos aplicados".
+  4. En la ventana: descargar el Excel (3 hojas: Pagos aplicados, Extracto sin
+     aplicar, Comprobantes sin aplicar).
+  5. Repetir con la cuenta ****1093 y el archivo 2, y con BBVA ****7752 y el archivo 3.
+
+RESULTADOS ESPERADOS (ensayados con estos mismos archivos)
+  Cuenta                  Nuevas  Ya cargadas  Aplicados  Valor aplicado  Sin comprobante  Comprobantes que quedan
+  Bancolombia ****4821      5         10           9       $ 5.370.000         6                  7
+  Bancolombia ****1093      3          5           4       $ 1.004.000         4                  3
+  BBVA ****7752             5          0           2       $ 2.042.000         3                  1
+  - En cada archivo hay una comisión del banco (valor negativo): el aplicativo
+    la ignora porque no es un pago.
+  - "Ya cargadas": son consignaciones que ya estaban en el sistema; el aplicativo
+    no las duplica.
+
+PRUEBA DE RECHAZO (mostrar que no deja cargar el extracto equivocado)
+  - Elegir Bancolombia ****4821 y cargar el archivo 3 (BBVA):
+    "Este extracto es de BBVA, no de Bancolombia Ahorros ****4821."
+  - Elegir Bancolombia ****4821 y cargar el archivo 2:
+    "El extracto es de la cuenta terminada en 1093 ..."
+  Hacer esta prueba ANTES de cargar los archivos buenos (o después; no cambia nada,
+  porque el archivo rechazado no se carga).
+
+ALERTA AL ASESOR (después de cargar el archivo 3)
+  - Queda 1 comprobante de la cuenta BBVA sin pago en el extracto
+    ($ 1.842.000 del 13/10/2026): el aplicativo avisa a su asesora.
+  - Cerrar sesión y entrar como la asesora Viviana: usuario ase.int3 / clave ASE1234.
+    En "Mi cartera" sale el aviso del comprobante que no se ha podido aplicar.
+  - Ojo: el usuario de demostración "asesor" no tiene comprobantes pendientes;
+    por eso se entra con ase.int3.
+
+QUÉ DECIR SOBRE LA IA
+  En la demo, los datos del comprobante salen de lo que registró el asesor al
+  cargar el soporte. En producción los lee la IA desde la imagen o el PDF. La
+  pantalla lo indica.
+
+PAGOS SIN APLICAR (nuevo, versión 45)
+  A. El asesor pide un pago con su comprobante
+     1. Entrar como asesor (usuario asesor / clave ASE1234).
+     2. Menú "Pagos sin aplicar": se ve la plata que llegó a los bancos sin dueño,
+        separada por cuenta, en una tabla que se filtra por fecha, días, cuenta y tipo.
+     3. En una fila, "Es de mi cliente" → buscar el cliente (solo salen los de su
+        cartera) → anexar el comprobante (PDF o foto; es obligatorio) → "Enviar a cartera".
+        Mostrar que sin comprobante no deja enviar.
+     4. Abajo, "Mis solicitudes": queda "En revisión de cartera".
+  B. Cartera la revisa y la aplica
+     1. Cerrar sesión y entrar como recaudo (recaudo / REC1234).
+     2. Conciliación de pagos → pestaña "Plata sin dueño".
+     3. Arriba, "Solicitudes de asesores con comprobante": "Comprobante" para verlo,
+        luego "Aplicar" (o "Rechazar" con motivo, que el asesor ve).
+  C. Cartera aplica a mano un pago que el sistema no pudo cruzar
+     1. En la misma pestaña, la tabla "Plata sin dueño": se filtra por fecha, días,
+        cuenta o tipo (clic en el título de cada columna) o con las pestañas por cuenta.
+     2. En la fila, "Aplicar pago" → elegir el posible dueño sugerido o buscar al cliente
+        → escribir la observación (obligatoria) → comprobante opcional → "Aplicar y registrar".
+     3. Abrir el cliente → pestaña Histórico: sale "Aplicación de pago" con quién, cuándo,
+        la cuenta y la observación.
+     Hay 3 pagos con "posible dueño" sugerido (aparecen con la etiqueta azul):
+       - $ 2.225.000 · Bancolombia ****4821 · 13/10: cuota del acuerdo de Viviana Bermúdez
+         Pérez (cliente del asesor de la demo).
+       - $ 1.329.000 · BBVA ****7752 · 11/10: cuota del acuerdo de Daniela Mejía Jiménez.
+       - $ 1.420.000 · Bancolombia ****1093 · 12/10: promesa de Fernando Rodríguez Arango
+         (cliente del asesor de la demo).
+     Los de Viviana y Fernando también sirven para que el asesor los pida en el paso A.
+  Para que el comprobante se vea, cargue un PDF o una foto desde el mismo navegador.
