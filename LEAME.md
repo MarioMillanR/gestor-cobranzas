@@ -72,6 +72,8 @@ Una entrada por avance, la más reciente arriba.
     todo y no menciona nada de lo recibido.
   - Cronograma de 10 semanas, alineado con la propuesta: arranque el 30/11; salida a producción del 11 al 15 de enero
     (semana 7, por los festivos); completo del 1 al 5 de febrero.
+  - PDF de la presentación (6 páginas 16:9, fuentes de marca incrustadas), generado con Edge desde
+    `presentacion-imprimible.html`; copia en Descargas.
 
 - **2026-11-17** · **Propuesta comercial: una sola versión y condiciones claras para el contrato** (la lámina
   vieja de "Dos formas de arrancar", con pago inicial o sin él, confundió a todos).
