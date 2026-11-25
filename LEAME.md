@@ -65,6 +65,14 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-25** · **Presentación para la reunión de arranque con la empresa** (pedido urgente de Mario; la directora
+  pidió: 1. lista de requerimientos y 2. cronograma por módulos en semanas, con salida la segunda semana de enero de 2027).
+  - Deck de 6 láminas: https://claude.ai/artifact/HAWQ9tUWgyVGs5ECRsXUd8 (copia en `03_reunion_arranque_2026-11-25/`).
+  - **Se plantea desde cero:** la empresa no sabe que la directora ya nos pasó base y documentos, así que el deck pide
+    todo y no menciona nada de lo recibido.
+  - Cronograma de 10 semanas, alineado con la propuesta: arranque el 30/11; salida a producción del 11 al 15 de enero
+    (semana 7, por los festivos); completo del 1 al 5 de febrero.
+
 - **2026-11-17** · **Propuesta comercial: una sola versión y condiciones claras para el contrato** (la lámina
   vieja de "Dos formas de arrancar", con pago inicial o sin él, confundió a todos).
   - **Se borraron la v1 y la v2** (archivos y presentaciones en línea). Lo vigente quedó en la raíz de
