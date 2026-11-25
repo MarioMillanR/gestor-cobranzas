@@ -65,6 +65,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-25** · **Todo en la carpeta del proyecto** (regla de Mario: "almacena todo en la carpeta del proyecto, no en
+  descargas"). Lo que había quedado en Descargas pasó a `04_entregables/`:
+  - `Demo conciliacion/` (3 extractos y el guion de la demo);
+  - `paquete-para-bandas-2026-10-26.zip`;
+  - `fuente-gestor-cobranzas-2026-10-26.zip`.
+  Se borró la copia repetida del PDF de la presentación; el original está en la raíz del proyecto.
+
 - **2026-11-25** · **Presentación para la reunión de arranque con la empresa** (pedido urgente de Mario; la directora
   pidió: 1. lista de requerimientos y 2. cronograma por módulos en semanas, con salida la segunda semana de enero de 2027).
   - Deck de 6 láminas: https://claude.ai/artifact/HAWQ9tUWgyVGs5ECRsXUd8 (copia en `03_reunion_arranque_2026-11-25/`).
@@ -79,7 +86,7 @@ Una entrada por avance, la más reciente arriba.
     - íconos en cada bloque y cronograma con colores por etapa;
     - se quitó la barra con degradado, porque la marca solo permite el degradado dentro del logo;
     - las láminas claras se agrandaron para que no queden con espacio vacío.
-  - **PDF:** en la carpeta principal del proyecto, `Gestor de Cobranzas - Plan de arranque.pdf`, con copia en Descargas.
+  - **PDF:** en la carpeta principal del proyecto, `Gestor de Cobranzas - Plan de arranque.pdf`, sin copias fuera del proyecto.
     Sale de `03_reunion_arranque_2026-11-25/armar_imprimible.py`, que pone los logos locales y los íconos como dibujo,
     y luego Edge imprime el PDF.
 
@@ -230,7 +237,7 @@ Una entrada por avance, la más reciente arriba.
   - Queda sin hacer: al pulsar "Cambiar" se pierde el archivo elegido (el envío lo exige otra vez); el archivo de un
     envío fallido queda en IndexedDB.
   - Ensayo de la demo de conciliación otra vez: mismas cifras. Publicado como versión 45. Guion actualizado en
-    `Downloads\Demo conciliacion`.
+    `04_entregables/Demo conciliacion`.
 
 - **2026-10-22** · **Conciliación: tarjetas completas y pestañas que caben** (Mario lo vio en su pantalla y aprobó el
   arreglo).
@@ -244,7 +251,7 @@ Una entrada por avance, la más reciente arriba.
     a dar las mismas cifras. Publicado como versión 44.
 
 - **2026-10-22** · **Archivos para la demostración en vivo de la conciliación** (pedido de Mario, demo del 2026-10-23).
-  - En `C:\Users\mario\Downloads\Demo conciliacion\` quedaron tres extractos simulados (Bancolombia ****4821,
+  - En `04_entregables/Demo conciliacion/` (antes en Descargas) quedaron tres extractos simulados (Bancolombia ****4821,
     Bancolombia ****1093 y BBVA ****7752) y el `GUION DE LA DEMO.txt`. Datos ficticios; no se versionan (`*.csv` está
     en `.gitignore`).
   - Cómo se armaron: con los datos recién reiniciados, cada archivo lleva los movimientos pendientes que ya tenía esa

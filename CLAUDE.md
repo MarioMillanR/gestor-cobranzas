@@ -96,6 +96,10 @@ trivial: poner `[trivial]` en su mensaje.
     50 usuarios y $3,3 / 4,2 / 5,0 M de 51 a 100. Plazo de 24 meses y montaje sin costo.
   - **Compra del código desde el mes 12:** $20 M × mensualidad ÷ $3,6 M.
   - **Cambios y funciones nuevas:** $90.000 la hora, siempre.
+- `04_entregables/` — archivos entregados o para demos (extractos y guion de la demo de conciliación, comprimidos). **Regla de
+  Mario (2026-11-25): todo archivo del proyecto se guarda en la carpeta del proyecto, nunca en Descargas.**
+- `03_reunion_arranque_2026-11-25/` — presentación de la reunión de arranque (láminas y `armar_imprimible.py`); el PDF
+  está en la raíz del proyecto.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
   Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar
   **siempre** `publicar/gestor-cobranzas.html` (mismo archivo = mismo enlace). El visor no muestra `confirm()`,
