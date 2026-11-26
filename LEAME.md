@@ -71,8 +71,9 @@ Una entrada por avance, la más reciente arriba.
   - Comparado con la carpeta DRA LILIANA de Drive: de cobranzas solo faltan en el equipo las 3 retroalimentaciones
     (18/10, 23/10 y 07/11); Mario las descarga a `INSUMO/videos`. Los videos de Six One van al proyecto XisOne.
   - Transcripción local con faster-whisper (CPU) a `INSUMO/transcripciones/*.txt`, con marcas de tiempo.
-    Lista: VID_20261017_101049. En curso: VID_20261017_115028, VID_20261125_123214 y VID_20261114_091712.
-    Pendiente: VID_20261125_175803, que sigue en la carpeta vieja porque está abierto en Filmora.
+    Lista: VID_20261017_101049. En curso, los otros 4 `VID_` (modo por lotes, beam 1: unas 2,8 veces más rápido que
+    el audio; con beam 5 iba a la mitad de la velocidad del audio).
+    La carpeta vieja quedó vacía; no se deja borrar mientras esté abierta en el Explorador.
   - Rutas actualizadas en CLAUDE.md, `.gitignore` y los docs.
 
 - **2026-11-25** · **Todo lo de la reunión de arranque en una sola carpeta**, `REUNION ARRANQUE 25 NOV/` (pedido de Mario).
