@@ -1,7 +1,7 @@
 # Gestor de Cobranzas · DATAMARK360
 
 Aplicativo de cobranza construido desde cero por DATAMARK360 con lo que pidió la Dra. Liliana Niño (directora de
-cobranza, conversación del 2026-10-14, transcripción en `INSUMO/transcripciones/DRA LILIANA COBRANZAS_20261014.pdf`). Empresa objetivo:
+cobranza, conversación del 2026-10-14, transcripción en `01_insumo/transcripciones/DRA LILIANA COBRANZAS_20261014.pdf`). Empresa objetivo:
 una compradora de cartera castigada que hoy opera en Excel. **En la demo el cliente es ficticio** (Zenit
 Recuperaciones S.A.S.); el nombre real solo se pone si hay contrato. Nombre del producto provisional:
 "Gestor de Cobranzas" (luego se busca uno de marketing).
@@ -66,8 +66,8 @@ trivial: poner `[trivial]` en su mensaje.
   de pagos, metas en ranking y Excel, jurídico) y la advertencia de no volverlo complicado.
 - `docs/base-maestra-estructura-2026-10-21.md` — estructura de la base de gestión real del cliente (159 columnas en
   16 bloques), cruce con el aplicativo y colores del logo del cliente. **Solo estructura**: la base trae datos reales
-  de personas, que nunca se copian. La carpeta `INSUMO/` y los `.xlsx` están en `.gitignore`.
-- `INSUMO/` — **único lugar de los insumos** (2026-11-26, decisión de Mario: su equipo es la fuente; Drive solo
+  de personas, que nunca se copian. La carpeta `01_insumo/` y los `.xlsx` están en `.gitignore`.
+- `01_insumo/` — **único lugar de los insumos** (2026-11-26, decisión de Mario: su equipo es la fuente; Drive solo
   respaldo, no se trabaja desde Drive). Ignorada por git porque trae datos reales. Subcarpetas: `videos/` (reunión del
   14/10, retroalimentaciones, grabaciones `VID_`), `transcripciones/` (PDF del 14/10 y `.txt` automáticos con
   faster-whisper small en local, con marcas de tiempo), `documentos de la Dra/` (ADA, políticas, base de gestión,
@@ -104,7 +104,7 @@ trivial: poner `[trivial]` en su mensaje.
   - **Cambios y funciones nuevas:** $90.000 la hora, siempre.
 - `04_entregables/` — archivos entregados o para demos (extractos y guion de la demo de conciliación, comprimidos). **Regla de
   Mario (2026-11-25): todo archivo del proyecto se guarda en la carpeta del proyecto, nunca en Descargas.**
-- `REUNION ARRANQUE 25 NOV/` — reunión de arranque: el PDF y la presentación (HTML) a la vista, y en `fuente/` las
+- `03_reunion_arranque_25nov/` — reunión de arranque: el PDF y la presentación (HTML) a la vista, y en `fuente/` las
   láminas y `armar_imprimible.py`. Presentación en línea: https://claude.ai/artifact/HAWQ9tUWgyVGs5ECRsXUd8.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
   Para actualizar: `python herramientas/construir.py && python herramientas/publicar.py` y publicar

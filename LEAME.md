@@ -65,6 +65,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-26** · **Carpetas numeradas otra vez** (regla de Mario): `01_insumo` (antes `INSUMO`), `02_propuesta`,
+  `03_reunion_arranque_25nov` (antes `REUNION ARRANQUE 25 NOV`) y `04_entregables`. Las carpetas del código no llevan
+  número porque los scripts y el hook dependen de ellas. Las rutas viejas de las entradas de abajo apuntan a los nombres
+  anteriores. `Videos Insumo Retroalimentacion/` quedó vacía y Windows no la deja borrar; Mario la borra a mano.
+
 - **2026-11-26** · **Insumo unificado en `INSUMO/`** (decisión de Mario: el equipo es la fuente, Drive solo respaldo).
   - Reemplaza a `Videos Insumo Retroalimentacion/`. Subcarpetas: `videos/`, `transcripciones/`, `documentos de la Dra/`
     y `referencias/`. El video y el PDF del 14/10 salieron de la raíz del proyecto hacia `INSUMO`.
