@@ -1,6 +1,6 @@
 # Base ADA real a corte de septiembre de 2026: análisis
 
-Análisis del 2026-11-12 de `Videos Insumo Retroalimentacion/ADA_Consolidada_corte sep/ADA_Consolidada_corte sep.xlsx`
+Análisis del 2026-11-12 de `INSUMO/documentos de la Dra/ADA_Consolidada_corte sep/ADA_Consolidada_corte sep.xlsx`
 (165 MB). Es la primera base **completa** del cliente. La del 2026-10-21 era una muestra de 9 filas.
 
 **Cómo se trata:**

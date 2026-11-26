@@ -10,6 +10,7 @@ __pycache__/
 02_propuesta/*/herramientas/_*.html
 
 # Insumos del cliente (bases reales con datos personales, imágenes de marca): nunca al repositorio (2026-10-21)
+INSUMO/
 Videos Insumo Retroalimentacion/
 *.xlsx
 *.xls

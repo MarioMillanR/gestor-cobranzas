@@ -65,6 +65,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-26** · **Insumo unificado en `INSUMO/`** (decisión de Mario: el equipo es la fuente, Drive solo respaldo).
+  - Reemplaza a `Videos Insumo Retroalimentacion/`. Subcarpetas: `videos/`, `transcripciones/`, `documentos de la Dra/`
+    y `referencias/`. El video y el PDF del 14/10 salieron de la raíz del proyecto hacia `INSUMO`.
+  - Comparado con la carpeta DRA LILIANA de Drive: de cobranzas solo faltan en el equipo las 3 retroalimentaciones
+    (18/10, 23/10 y 07/11); Mario las descarga a `INSUMO/videos`. Los videos de Six One van al proyecto XisOne.
+  - Transcripción local con faster-whisper (CPU) a `INSUMO/transcripciones/*.txt`, con marcas de tiempo.
+    Lista: VID_20261017_101049. En curso: VID_20261017_115028, VID_20261125_123214 y VID_20261114_091712.
+    Pendiente: VID_20261125_175803, que sigue en la carpeta vieja porque está abierto en Filmora.
+  - Rutas actualizadas en CLAUDE.md, `.gitignore` y los docs.
+
 - **2026-11-25** · **Todo lo de la reunión de arranque en una sola carpeta**, `REUNION ARRANQUE 25 NOV/` (pedido de Mario).
   - A la vista: el PDF y la presentación en HTML.
   - En `fuente/`: las láminas y `armar_imprimible.py`.

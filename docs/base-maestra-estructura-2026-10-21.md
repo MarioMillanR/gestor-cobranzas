@@ -2,7 +2,7 @@
 
 Análisis del 2026-10-21. Es la base que la directora llamó "base maestra" (ADA).
 
-**Fuente:** `Videos Insumo Retroalimentacion/Base Gestion Original.xlsx`, una hoja con 9 obligaciones y 159
+**Fuente:** `INSUMO/documentos de la Dra/Base Gestion Original.xlsx`, una hoja con 9 obligaciones y 159
 columnas. Mario la entregó como muestra de **estructura**: qué mira y qué captura el cliente.
 
 **Cómo se trata:**
@@ -73,7 +73,7 @@ Convención: ✅ ya existe · 🟡 existe a medias · ❌ no existe.
 
 ## 3. Colores de marca del cliente (para el aplicativo)
 
-Sacados del logo en `Videos Insumo Retroalimentacion/Imagen con colores marca.jpeg`. El logo es un infinito con
+Sacados del logo en `INSUMO/documentos de la Dra/Imagen con colores marca.jpeg`. El logo es un infinito con
 degradado arcoíris y el texto en negro.
 
 Colores más presentes en el logo:
