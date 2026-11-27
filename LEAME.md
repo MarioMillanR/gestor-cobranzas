@@ -70,8 +70,10 @@ Una entrada por avance, la más reciente arriba.
     `VID_20261125_123214` (reunión de arranque).
   - Que NO son de cobranzas: `VID_20261114_091712` (reunión de libranzas con José León, la misma del audio de ese día)
     se movió con su transcripción a `GESTOR_LIBRANZAS/04_recursos/reuniones-2026-11-14/`. `VID_20261125_175803`
-    (marketing en redes para otro cliente) sigue aquí hasta que Mario diga a dónde va.
-  - Faltan las 3 retroalimentaciones de Drive (18/10, 23/10 y 07/11), que Mario descarga a `01_insumo/videos`.
+    (marketing en redes para otro cliente) se movió a `DATAMARK360/Prospectos/MARKETING POLARIZADOS/`, un prospecto
+    aparte que no es el marketing de DATAMARK360.
+  - Las 3 retroalimentaciones de Drive (18/10, 23/10 y 07/11) ya están en `01_insumo/videos`, completas (el tamaño
+    coincide con Drive). Están en transcripción.
 
 - **2026-11-26** · **Carpetas numeradas otra vez** (regla de Mario): `01_insumo` (antes `INSUMO`), `02_propuesta`,
   `03_reunion_arranque_25nov` (antes `REUNION ARRANQUE 25 NOV`) y `04_entregables`. Las carpetas del código no llevan
