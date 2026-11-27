@@ -106,7 +106,10 @@ function ingresar(){
   R.vista = inicioDe(x.rol); R.sel = null; R.tab = null; render();
   toast('ok', `Hola, ${x.nombre.split(' ')[0]}`, ROLES[x.rol].nombre);
 }
-function salir(){ SES = null; R.reemplazo = null; R.neg = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
+function salir(){
+  if(GC_API){ clearTimeout(SRV.timer); const fin = () => fetch(GC_API + '/salir', {method:'POST', credentials:'same-origin'}).finally(() => { location.href = '/ingreso'; });
+    return SRV.sucio || SRV.enVuelo ? srvEnviar().then(fin, fin) : fin(); }
+  SES = null; R.reemplazo = null; R.neg = null; try{ sessionStorage.removeItem('gc_ses'); }catch(e){} vPortada(); }
 
 /* fondo animado de la portada: red de datos que fluye (puntos y enlaces en los tres acentos) */
 let FONDO = null;
@@ -189,6 +192,7 @@ function cerrarMenuFuera(e){ const app = $('.app'); if(app?.classList.contains('
 
 /* ================================================================ ARRANQUE */
 function arrancar(){
+  if(GC_API) return arrancarServidor();
   cargarEstado(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo(); revisarVigencias(); emitirPysVencidos();
   let id = null; try{ id = sessionStorage.getItem('gc_ses'); }catch(e){}
   const directo = (location.hash||'').replace('#','');
@@ -196,4 +200,22 @@ function arrancar(){
   if(porHash){ SES = S.usuarios.find(u=>u.usuario===porHash[0] && activo(u)) || null; }
   else if(id) SES = S.usuarios.find(u=>u.id===id && activo(u)) || null;
   if(SES){ R.vista = inicioDe(SES.rol); render(); } else vPortada();
+}
+/* Modo servidor (ver SRV en 02-datos.js): sin portada de perfiles; el usuario llega con sesión de la Plataforma. */
+async function arrancarServidor(){
+  const aviso = (t, d) => { $('#raiz').innerHTML = `<div class="portada oscuro" style="display:grid;place-items:center;text-align:center"><div>${isotipo(56, true)}<h2 style="margin:18px 0 6px">${esc(t)}</h2><p class="mini">${esc(d)}</p></div></div>`; };
+  aviso('Cargando la cartera…', 'Conectando con la base de datos.');
+  let sembrar;
+  try{ sembrar = await srvCargar(); }
+  catch(e){ if(e.message !== 'sin sesión') aviso('No se pudo cargar', 'Revise su conexión y vuelva a abrir la página. (' + e.message + ')'); return; }
+  indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo();
+  if(sembrar){ revisarVigencias(); emitirPysVencidos(); S.sembrado = true; }   // después, vigencias y paz y salvos son tareas del servidor
+  indexar();
+  SRV.listo = true;
+  if(sembrar){ SRV.sucio = true; srvEnviar(); }
+  SES = S.usuarios.find(u => u.id === SRV.yo.referencia && activo(u)) || null;
+  if(!SES) return aviso('Usuario sin perfil en Cobranzas', `Su usuario (${SRV.yo.usuario}) no está ligado a un perfil del aplicativo. Pida al administrador que lo configure.`);
+  auditar(SES.id, 'Ingreso', 'Inicio de sesión (Plataforma)'); guardar();
+  R.vista = inicioDe(SES.rol); render();
+  toast('ok', `Hola, ${SES.nombre.split(' ')[0]}`, ROLES[SES.rol].nombre);
 }

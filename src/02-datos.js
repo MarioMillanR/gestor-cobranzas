@@ -5,6 +5,9 @@
    acuerdos, excepciones, campañas, movimientos, soportes, pagos, paz y salvos, cierres, auditoría.
    TODO es ficticio: empresas, bancos, personas y cifras. Determinista (semilla fija).
    ============================================================================ */
+/* GC_API: ruta de la API de la Plataforma. null = modo local (localStorage), que es el de siempre.
+   construir.py --api /api la fija para la versión en vivo. */
+const GC_API = (typeof window !== 'undefined' && window.GC_API) || null;
 const CONFIG = {
   producto: 'Gestor de Cobranzas',
   empresa: 'Zenit Recuperaciones S.A.S.',      // cliente ficticio de la demo (configurable)
@@ -79,12 +82,65 @@ let S = null;
 const B1_OB = new Set(['pagBase','centBase','judBase','dueno','lote','valorCompra','desembolso','fDesembolso','fUltPagoBanco','intCte','intMora','seguros','otros','numTarjeta','pagaduria','sector','subsector']);
 const B1_TIT = new Set(['tipoDoc','genero','fNac','depto']);
 function sinBloque1(k, v){ if(this && typeof this === 'object' && !Array.isArray(this) && !this.deCargue){ if('capital' in this && 'port' in this && B1_OB.has(k)) return undefined; if('tels' in this && 'ced' in this && B1_TIT.has(k)) return undefined; } return v; }
-const guardar = () => { try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
+const guardar = () => {
+  if(GC_API) return srvProgramar();   // modo servidor: el estado vive en la base compartida (ver SRV abajo)
+  try{ localStorage.setItem(CONFIG.LS_KEY, JSON.stringify(S, sinBloque1)); }catch(e){ if(!guardar._aviso){ guardar._aviso = 1; toast('warn','Sin guardado local','Los cambios viven solo en esta pestaña.'); } } };
 function cargarEstado(){
   try{ const t = localStorage.getItem(CONFIG.LS_KEY); if(t){ S = JSON.parse(t); if(S && S.version===1) return; } }catch(e){}
   S = construirEstado(); guardar();
 }
-function reiniciarDatos(){ try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo(); revisarVigencias(); emitirPysVencidos(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
+
+/* ---------------------------------------------------------------- MODO SERVIDOR (2026-11-26, demo en vivo)
+   Solo cuando el archivo se construye con `construir.py --api /api` (GC_API no es null). Sin eso, todo sigue igual que
+   siempre: localStorage. En modo servidor:
+   · el ingreso lo hace la Plataforma (cookie de sesión); /api/yo dice quién es y su `referencia` = id en S.usuarios.
+   · GET /api/estado/cobranzas al abrir; si la base está vacía, este navegador siembra la demo UNA vez (PUT versión 0).
+   · cada guardar() programa un PUT del S completo (espera 1,5 s para juntar cambios), con el número de versión.
+   · 409 = otra persona guardó antes: se toma el estado vigente, se repinta y se avisa. */
+const SRV = {version: 0, listo: false, timer: null, enVuelo: false, sucio: false, yo: null};
+async function srvPedir(ruta, opc = {}){
+  const r = await fetch(GC_API + ruta, {credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, ...opc});
+  if(r.status === 401){ location.href = '/ingreso?volver=' + encodeURIComponent(location.pathname); throw new Error('sin sesión'); }
+  return r;
+}
+function srvProgramar(){
+  if(!SRV.listo) return;              // durante el arranque y la siembra no se envía nada
+  SRV.sucio = true; clearTimeout(SRV.timer); SRV.timer = setTimeout(srvEnviar, 1500);
+}
+async function srvEnviar(){
+  SRV.timer = null;
+  if(SRV.enVuelo){ SRV.sucio = true; return; }
+  if(!SRV.sucio) return;
+  SRV.enVuelo = true; SRV.sucio = false;
+  try{
+    const cuerpo = `{"version":${SRV.version},"estado":${JSON.stringify(S, sinBloque1)}}`;
+    const r = await srvPedir('/estado/cobranzas', {method: 'PUT', body: cuerpo});
+    if(r.ok){ SRV.version = (await r.json()).version; marcarGuardado(true); }
+    else if(r.status === 409){
+      const d = (await r.json()).detail || {};
+      SRV.version = d.version; S = d.estado; srvRehidratar();
+      toast('warn', 'Otra persona guardó antes', 'Se cargaron los datos más recientes. Si su último cambio no aparece, vuelva a hacerlo.');
+      if(typeof render === 'function' && SES) render();
+    } else { SRV.sucio = true; marcarGuardado(false); toast('err', 'No se pudo guardar', `El servidor respondió ${r.status}. Se reintenta en unos segundos.`); clearTimeout(SRV.timer); SRV.timer = setTimeout(srvEnviar, 8000); }
+  }catch(e){ if(e.message !== 'sin sesión'){ SRV.sucio = true; marcarGuardado(false); clearTimeout(SRV.timer); SRV.timer = setTimeout(srvEnviar, 8000); } }
+  finally{ SRV.enVuelo = false; if(SRV.sucio && !SRV.timer) srvProgramar(); }
+}
+function marcarGuardado(ok){ document.documentElement.dataset.guardado = ok ? 'ok' : 'pendiente'; }
+/* El estado que llega del servidor no trae los campos deterministas del bloque 1: se recalculan, como en el arranque local. */
+function srvRehidratar(){ const l = SRV.listo; SRV.listo = false; indexar(); completarBloque1Demo(); indexar(); SRV.listo = l; }
+/* Arranque en modo servidor: devuelve true si hay sesión y estado. */
+async function srvCargar(){
+  const ry = await srvPedir('/yo'); if(!ry.ok) throw new Error('yo ' + ry.status);
+  SRV.yo = await ry.json();
+  const re = await srvPedir('/estado/cobranzas'); if(!re.ok) throw new Error('estado ' + re.status);
+  const d = await re.json();
+  SRV.version = d.version;
+  if(d.estado){ S = d.estado; return false; }       // false = ya estaba sembrado
+  S = construirEstado(); return true;                // true = la base estaba vacía: este navegador siembra
+}
+window.addEventListener('beforeunload', e => { if(GC_API && (SRV.sucio || SRV.enVuelo)){ e.preventDefault(); e.returnValue = ''; } });
+
+function reiniciarDatos(){ if(GC_API) return toast('warn','No disponible en la versión en línea','Los datos son compartidos por todos los usuarios.'); try{ localStorage.removeItem(CONFIG.LS_KEY); }catch(e){} S = construirEstado(); guardar(); indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo(); revisarVigencias(); emitirPysVencidos(); toast('ok','Datos de demostración reiniciados'); R.vista = inicioDe(SES.rol); render(); }
 
 /* índices en memoria (no se guardan) */
 let IX = {};

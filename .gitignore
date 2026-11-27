@@ -19,3 +19,6 @@ Videos Insumo Retroalimentacion/
 
 # Comprimidos entregados (copias de la fuente y de docs que ya están en git)
 04_entregables/*.zip
+
+# Versión en vivo (construir.py --api): se regenera y se entrega a Plataforma/apps/cobranzas/
+app/servidor/

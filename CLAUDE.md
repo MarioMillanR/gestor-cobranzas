@@ -56,6 +56,16 @@ trivial: poner `[trivial]` en su mensaje.
   `10-conciliacion.js` **conciliación paso a paso por cuenta** (Mario 2026-10-22): `cuentas()` (`S.cfg.cuentas`), `leerExtracto` (banco por columnas `FORMATOS_EXTRACTO` y número de cuenta; si no corresponde, rechaza), `cargarExtracto`, `conciliarCuenta` (usa `registrarCruce`; dos candidatos → `REVISION`; los no cruzados de esa cuenta → `s.alertaTs`), `vistaRevision`/`resolverRevision`, `avisoComprobantes` (Mi cartera) y `tarjetaCuentasBancarias` (Políticas). Los formatos son de ejemplo hasta tener los CSV reales · `99-arranque.js`.
 - `app/index.html` — **generado**: archivo único, sin internet, con las fuentes de marca embebidas.
   Se arma con `python herramientas/construir.py`. Nunca editar `app/index.html` a mano.
+- `app/servidor/index.html` — **versión en vivo** (2026-11-26; Mario: "tú controlas el aplicativo", la Plataforma da la
+  infraestructura). Se genera con `python herramientas/construir.py --api /api` (en Git Bash, anteponer
+  `MSYS_NO_PATHCONV=1`). Está fuera de git; se copia a `../../Plataforma/apps/cobranzas/index.html`, y el commit allá
+  lo hace el chat de Plataforma. Modo servidor (`GC_API`, `SRV` en `02-datos.js`; `arrancarServidor` en `04-app.js`):
+  - sin portada de perfiles; el usuario llega con la sesión de la Plataforma, y `/api/yo.referencia` es su id en `S.usuarios`;
+  - `GET /api/estado/cobranzas` al abrir; el primero que entra con la base vacía siembra la demo una sola vez;
+  - cada `guardar()` hace un PUT del S completo con versión, esperando 1,5 s para juntar cambios;
+  - un 409 toma el estado vigente y avisa;
+  - "reiniciar datos" está apagado; vigencias y paz y salvos programados pasan a tareas del servidor.
+  - Sin `--api`, todo funciona igual que siempre (localStorage).
 - `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
 - `docs/infraestructura.md` — qué se necesita para llevarlo a producción (Azure) y costos.
 - `docs/retroalimentacion-2026-10-17.md` — lo GENERAL de la revisión de una asesora experta en cobranzas: 20
