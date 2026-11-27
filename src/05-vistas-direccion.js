@@ -212,7 +212,7 @@ VISTAS.cartera = function(){
         {k:'esperado', t:'Saldo esperado', num:1, tipo:'money'}, {k:'ada', t:'Saldo base maestra', num:1, tipo:'money'},
         {k:'dif', t:'Diferencia', num:1, tipo:'money', html:f=>`<b class="${f.dif<0?'neg':'azul'}">${money(f.dif)}</b>`}],
         dif.map(x=>({tipo:x.o.difTipo || 'Diferencia sin clasificar', id:x.o.id, ced:x.o.ced, nombre:tit(x.o.ced).nombre, banco:x.o.banco, capital:x.o.capital,
-          pagos:x.o.pagadoAntes + sum((IX.pagDe[x.o.id]||[]).filter(p=>p.estado==='APLICADO'),p=>p.valor), condonado:x.o.condonado, esperado:x.esperado, ada:x.ada, dif:x.dif})).sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif)),
+          pagos:x.o.pagadoAntes + sum((IX.pagDe[x.o.id]||[]).filter(p=>p.estado==='APLICADO'),p=>desglosePago(p).sol), condonado:x.o.condonado, esperado:x.esperado, ada:x.ada, dif:x.dif})).sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif)),
         {click:f=>`verTitular('${f.ced}')`, totales:['esperado','ada','dif'], alto:460}), {flush:true})}`;
   }
   return kpis + tabs + cuerpo;

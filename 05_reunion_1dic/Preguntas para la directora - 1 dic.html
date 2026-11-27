@@ -8,20 +8,20 @@
   @page { size: letter; margin: 11mm 13mm; }
   :root { --txt:#39424F; --suave:#79828F; --linea:#E1E5EB; --menta:#00A876; --azul:#3D6FE0; --fucsia:#E01A7C; --osc:#0B0E15; }
   * { box-sizing: border-box; }
-  body { margin:0; background:#fff; color:var(--txt); font-family:Inter, Arial, sans-serif; font-size:11.5px; line-height:1.4; }
+  body { margin:0; background:#fff; color:var(--txt); font-family:Inter, Arial, sans-serif; font-size:11px; line-height:1.35; }
   .hoja { max-width: 760px; margin: 0 auto; padding: 8px 4px; }
   header { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid var(--osc); padding-bottom:8px; margin-bottom:12px; }
   .ante { font-family:'Barlow Condensed', sans-serif; font-weight:500; text-transform:uppercase; letter-spacing:.14em; font-size:11px; color:var(--suave); }
   h1 { font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:32px; line-height:1; margin:4px 0 0; color:var(--osc); }
   .marca { font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:16px; color:var(--osc); text-align:right; }
   .marca span { display:block; font-weight:500; font-size:11px; color:var(--suave); letter-spacing:.1em; }
-  h2 { font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:18px; margin:9px 0 3px; color:var(--osc); display:flex; align-items:center; gap:8px; }
+  h2 { font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:18px; margin:7px 0 2px; color:var(--osc); display:flex; align-items:center; gap:8px; }
   h2 i { width:10px; height:10px; border-radius:3px; display:inline-block; }
   .q { display:grid; grid-template-columns: 26px 1fr; gap:2px 8px; padding:4px 0; border-bottom:1px solid var(--linea); break-inside: avoid; }
   .n { font-family:'JetBrains Mono', monospace; font-weight:700; font-size:13px; color:var(--azul); }
   .q b { color:var(--osc); font-weight:600; font-size:12px; }
   .q p { margin:2px 0 0; color:var(--suave); font-size:10.5px; }
-  .resp { grid-column:2; height:13px; border-bottom:1px dashed #C9D0DA; margin-top:4px; }
+  .resp { grid-column:2; height:10px; border-bottom:1px dashed #C9D0DA; margin-top:4px; }
   .nota { margin-top:12px; padding:8px 10px; border-left:3px solid var(--menta); background:#F3F5F8; font-size:10.5px; }
   .mono { font-family:'JetBrains Mono', monospace; }
 </style>
@@ -35,24 +35,25 @@
 <h2><i style="background:var(--menta)"></i>Pago desagregado (ya programado)</h2>
 <div class="q"><span class="n">1</span><div><b>¿Los honorarios del 25 % se calculan sobre la solución y el IVA del 19 % sobre los honorarios?</b><p>Así quedó: solución $800.000 + honorarios $200.000 + IVA $38.000 = el cliente paga $1.038.000. Cada casa puede tener su propio %.</p></div><div class="resp"></div></div>
 <div class="q"><span class="n">2</span><div><b>¿El equipo interno cobra honorarios?</b><p>Hoy quedó en 0 %: lo que paga el cliente del equipo interno es todo solución.</p></div><div class="resp"></div></div>
-<div class="q"><span class="n">3</span><div><b>El valor del SMS promo, ¿es lo que paga el cliente o la solución?</b><p>Hoy se toma como solución; el cliente paga ese valor más honorarios e IVA.</p></div><div class="resp"></div></div>
+<div class="q"><span class="n">3</span><div><b>El valor del SMS promo, ¿es lo que paga el cliente o la solución?</b><p>Hoy es lo que paga el cliente: los honorarios y el IVA salen de ese valor.</p></div><div class="resp"></div></div>
+<div class="q"><span class="n">4</span><div><b>Si el cliente de una casa externa paga sin acuerdo, ¿ese pago lleva honorarios?</b><p>Hoy no: todo se aplica al saldo.</p></div><div class="resp"></div></div>
 
 <h2><i style="background:var(--azul)"></i>Políticas y descuentos</h2>
-<div class="q"><span class="n">4</span><div><b>De las dos tablas de POLITICAS1, ¿cuál está vigente? ¿Cuál es de noviembre y cuál de diciembre?</b><p>Y el plazo máximo: ¿6 o 24 cuotas?</p></div><div class="resp"></div></div>
-<div class="q"><span class="n">5</span><div><b>"La empresa" (60 % o más), ¿es el comité de excepciones?</b></div><div class="resp"></div></div>
-<div class="q"><span class="n">6</span><div><b>Su ejemplo de $800 mil sobre $2 millones es 60 % de descuento, pero dijo "máximo 40 %". ¿Es especial o excepción?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">5</span><div><b>De las dos tablas de POLITICAS1, ¿cuál está vigente? ¿Cuál es de noviembre y cuál de diciembre?</b><p>Y el plazo máximo: ¿6 o 24 cuotas?</p></div><div class="resp"></div></div>
+<div class="q"><span class="n">6</span><div><b>"La empresa" (60 % o más), ¿es el comité de excepciones?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">7</span><div><b>Su ejemplo de $800 mil sobre $2 millones es 60 % de descuento, pero dijo "máximo 40 %". ¿Es especial o excepción?</b></div><div class="resp"></div></div>
 
 <h2><i style="background:var(--fucsia)"></i>Gestión del asesor</h2>
-<div class="q"><span class="n">7</span><div><b>"Promesa de pago": ¿se elimina o se une con "abono"? ¿Cómo quedan "voluntad de pago" y "renuente"?</b></div><div class="resp"></div></div>
-<div class="q"><span class="n">8</span><div><b>¿El asesor puede descargar algo, o solo el líder?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">8</span><div><b>"Promesa de pago": ¿se elimina o se une con "abono"? ¿Cómo quedan "voluntad de pago" y "renuente"?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">9</span><div><b>¿El asesor puede descargar algo, o solo el líder?</b></div><div class="resp"></div></div>
 
 <h2><i style="background:var(--menta)"></i>Pagos y saldos</h2>
-<div class="q"><span class="n">9</span><div><b>Interés de mora: ¿qué tasa, desde cuándo y a qué cartera?</b><p>También: en qué orden se aplica un pago, cuándo se rompe un acuerdo y cuándo sale el paz y salvo.</p></div><div class="resp"></div></div>
-<div class="q"><span class="n">10</span><div><b>El enlace para el cliente, ¿es solo para subir el comprobante o también para pagar?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">10</span><div><b>Interés de mora: ¿qué tasa, desde cuándo y a qué cartera?</b><p>También: en qué orden se aplica un pago, cuándo se rompe un acuerdo y cuándo sale el paz y salvo.</p></div><div class="resp"></div></div>
+<div class="q"><span class="n">11</span><div><b>El enlace para el cliente, ¿es solo para subir el comprobante o también para pagar?</b></div><div class="resp"></div></div>
 
 <h2><i style="background:var(--azul)"></i>Casas, salida y alcance</h2>
-<div class="q"><span class="n">11</span><div><b>¿Las casas tendrán usuarios en el aplicativo o su información se carga por lotes?</b></div><div class="resp"></div></div>
-<div class="q"><span class="n">12</span><div><b>¿Sale un tablero básico en enero? ¿Se mantiene el piloto con los asesores internos en diciembre?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">12</span><div><b>¿Las casas tendrán usuarios en el aplicativo o su información se carga por lotes?</b></div><div class="resp"></div></div>
+<div class="q"><span class="n">13</span><div><b>¿Sale un tablero básico en enero? ¿Se mantiene el piloto con los asesores internos en diciembre?</b></div><div class="resp"></div></div>
 <div class="nota"><b>Ese día ella entrega:</b> la base ADA, los comprobantes de agosto a octubre, los 3 extractos y los formatos reales de acuerdo y de paz y salvo.</div>
 </div></body>
 </html>

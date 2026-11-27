@@ -177,7 +177,9 @@ function calcNegociacion(reset){
   $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
   let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
   if(promo && mod==='TOTAL' && Math.abs(valor - promo.valor) < 1000) valor = promo.valor;
-  const nv = nivelAprobacion(o, mod, n, d, SES.rol), {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
+  const nv = nivelAprobacion(o, mod, n, d, SES.rol); let {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
+  if(promo && mod==='TOTAL' && valor === promo.valor){   // el SMS dice "pague $X": ese es lo que paga el titular; honorarios e IVA salen de ahí
+    dz = desglosarBruto(promo.valor, honDeCasa(S.asig[o.id]?.casa || SES.casa)); plan = [{n:1, fecha:$('#ngF').value, valor:promo.valor, pagado:0}]; valor = dz.sol; }
   const cuotaBaja = mod==='CUOTAS' && planCuotas(valor, n, $('#ngF').value)[0].valor < S.politica.cuotaMin;   // la cuota mínima es de la solución (sin honorarios ni IVA)
   const colN = {asesor:'var(--menta)', coordinador:'var(--azul)', direccion:'var(--fucsia)'};
   $('#ngRes').innerHTML = `<div class="sim-res">
@@ -580,7 +582,7 @@ function decidirExcepcion(id, estado){
   const o = ob(e.ob);
   const vig = acuerdoVigente(o.id);
   if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
-    const a = S.asig[o.id], {dz, plan} = planDesagregado(e.propuesta.valor, e.propuesta.modalidad, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2), a?.casa || e.casa);
+    const a = S.asig[o.id], {dz, plan} = planDesagregado(e.propuesta.valor, e.propuesta.modalidad, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2), a?.casa || e.casa, e.propuesta.desg);   // con el % con que se radicó
     const {id:aid, ref} = nuevoIdAcuerdo(); e.acuerdo = aid;
     S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:dz.total, desg:desgGuardado(dz), cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';

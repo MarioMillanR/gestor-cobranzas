@@ -207,10 +207,19 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Pantallas: desglose en el simulador, el documento y el PDF del acuerdo y la tarjeta de comité; pestaña
   **Liquidación a casas** en Recaudo (por casa y por pago, descargable); tarjeta **Pago desagregado** en Políticas
   (IVA y % por casa; solo dirección o admin; se audita). En Reparto, la columna de comisión pasó a honorarios + IVA.
-- Supuestos por confirmar (en la hoja del 1/12): equipo interno 0 %; el valor del SMS promo es solución; el abono
-  digitado es solución. Los % de las casas de la demo (20 a 30) son ficticios; ella dijo 25 % por defecto.
-- Efecto en datos de demostración: los ya guardados no cambian. Con datos nuevos, 32 obligaciones de casas externas
-  quedan con el saldo un poco más alto (solo se les aplica la solución); ningún estado cambia.
+- **Solo llevan honorarios los pagos de acuerdos pactados con el desagregado** (y la promo automática). Un pago sin
+  acuerdo, de un acuerdo anterior o con saldo a favor es todo solución: así bajó el saldo, y la auditoría de saldos
+  (`saldoEsperado`) resta la solución. Por eso la liquidación de los datos de demostración actuales da $0: se llena
+  con los acuerdos nuevos. Corregido tras la verificación independiente del 2026-11-27.
+- `desglosarBruto` calcula el IVA siempre como % de los honorarios y deja el residuo en la solución (nunca IVA
+  negativo). El ajuste al cumplir el acuerdo tolera 2 pesos por cuota y sigue la cadena de acuerdos reemplazados.
+- SMS promo: el valor del SMS es lo que paga el titular ("pague $X"); honorarios e IVA salen de ahí.
+- Supuestos por confirmar (en la hoja del 1/12): equipo interno 0 %; valor del SMS promo = lo que paga el titular;
+  pago sin acuerdo sin honorarios; el abono digitado es solución. Los % de las casas de la demo (20 a 30) son ficticios.
+- Hallado al probar, **sin corregir (pide aprobación de Mario)**: en el simulador, el SMS promo a veces no se reconoce
+  como promo y pide aprobación de dirección, porque el descuento inicial se redondea al entero (`calcNegociacion` reset
+  + `nivelAprobacion`). Viene de antes del desagregado.
+- Efecto en datos de demostración: los ya guardados no cambian; las aplicaciones quedan como antes.
 - Falta (siguiente paso): metas por casa sobre el recaudo neto, la planilla tipo `Libro4.xlsx` que descarga cada
   casa y los escenarios mínimo, mediano y máximo por cédula en el simulador.
 
