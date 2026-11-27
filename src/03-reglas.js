@@ -91,6 +91,53 @@ function planCuotas(valor, n, f0){
   return out;
 }
 
+/* ---------------------------------------------------------------- pago desagregado (la directora, 07/11 y POLITICAS1)
+   Lo que paga el titular = solución para la empresa + honorarios de la casa (% sobre la solución) + IVA sobre los honorarios.
+   Ejemplo de ella: solución $800.000 + honorarios 25 % $200.000 + IVA 19 % $38.000 = el titular paga $1.038.000.
+   Configurable por empresa, nada quemado: el % de honorarios es de cada casa (casa.comision; el equipo interno no cobra)
+   y el IVA es un parámetro de Políticas. La política de descuentos se valida sobre la solución y al saldo solo se
+   aplica la solución; los honorarios y el IVA se liquidan a la casa. Un acuerdo guarda el % con que se pactó (desg). */
+function desg(){ cfg(); return S.cfg.desagregado ||= {activo:true, iva:19}; }
+const honDeCasa = casaId => desg().activo ? (+(IX.casa?.[casaId]?.comision) || 0) : 0;
+/** Desde la solución: cuánto paga el titular. */
+function desglosar(solucion, pctHon, pctIva = desg().iva){
+  const hon = Math.round(solucion*pctHon/100), iva = Math.round(hon*pctIva/100);
+  return {sol:solucion, hon, iva, total:solucion + hon + iva, pctHon, pctIva};
+}
+/** Desde lo que pagó el titular (lo que llega al banco): qué parte es solución, honorarios e IVA. Suma exacta. */
+function desglosarBruto(bruto, pctHon, pctIva = desg().iva){
+  if(!pctHon) return {sol:bruto, hon:0, iva:0, total:bruto, pctHon:0, pctIva};
+  const sol = Math.round(bruto/(1 + pctHon/100*(1 + pctIva/100))), hon = Math.round(sol*pctHon/100);
+  return {sol, hon, iva:bruto - sol - hon, total:bruto, pctHon, pctIva};
+}
+/** Desglose de un pago: el guardado al aplicarlo o, si no lo tiene, con el % del acuerdo o el de la casa. */
+function desglosePago(p, ac){
+  if(p.desg) return p.desg;
+  ac ||= p.acuerdo ? IX.acPorId?.[p.acuerdo] || S.acuerdos.find(a=>a.id===p.acuerdo) : null;
+  return ac?.desg ? desglosarBruto(p.valor, ac.desg.pctHon, ac.desg.pctIva) : desglosarBruto(p.valor, honDeCasa(p.casa));
+}
+/** Solución de un acuerdo (lo que se le condona y suma a la meta); los acuerdos anteriores al desagregado valen lo pactado. */
+const solucionDe = a => a?.desg ? a.desg.sol : (a?.valor || 0);
+/** Plan de pagos con el desagregado: las cuotas son lo que paga el titular. */
+function planDesagregado(solucion, mod, n, f0, casaId){
+  const dz = desglosar(solucion, honDeCasa(casaId));
+  return {dz, plan: mod==='CUOTAS' ? planCuotas(dz.total, n, f0) : [{n:1, fecha:f0, valor:dz.total, pagado:0}]};
+}
+const desgGuardado = dz => ({sol:dz.sol, hon:dz.hon, iva:dz.iva, pctHon:dz.pctHon, pctIva:dz.pctIva});
+/** Liquidación a casas del mes: de lo recaudado, qué es de la empresa (solución) y qué se le paga a cada casa
+    (honorarios + IVA). Hoy se hace a mano y tarda unos 30 días (la directora, 07/11). */
+function liquidacionCasas(per){
+  const acs = Object.fromEntries(S.acuerdos.map(a=>[a.id,a]));
+  const filas = S.casas.map(c=>({id:c.id, casa:c.nombre, tipo:c.tipo, pctHon:+c.comision || 0, n:0, bruto:0, sol:0, hon:0, iva:0, pagar:0}));
+  const ixf = Object.fromEntries(filas.map(f=>[f.id,f])), detalle = [];
+  pagosPeriodo(per).forEach(p=>{
+    const d = desglosePago(p, p.acuerdo ? acs[p.acuerdo] : null), f = ixf[p.casa] || ixf.INT; if(!f) return;
+    f.n++; f.bruto += p.valor; f.sol += d.sol; f.hon += d.hon; f.iva += d.iva; f.pagar += d.hon + d.iva;
+    detalle.push({id:p.id, fecha:p.fecha, ced:p.ced, ob:p.ob, casa:f.casa, asesor:p.asesor, acuerdo:p.acuerdo || '', bruto:p.valor, sol:d.sol, pctHon:d.pctHon, hon:d.hon, iva:d.iva, pagar:d.hon + d.iva});
+  });
+  return {filas, detalle};
+}
+
 /* ---------------------------------------------------------------- acuerdos */
 const acuerdosDe = id => IX.acDe[id] || [];
 const acuerdoVigente = id => acuerdosDe(id).find(a=>a.estado==='VIGENTE') || null;
@@ -179,7 +226,7 @@ const cuotaCompletaPagada = a => (a.cuotas || []).some(c=>c.pagado >= c.valor &&
 /** Un acuerdo renegociado no suma como acuerdo logrado ni suma su valor: solo cuenta el vigente (Mario 2026-10-22). */
 const cuentaComoLogrado = a => a.estado !== 'REEMPLAZADO';
 /** Valor que suma un acuerdo logrado: el incumplido por cambio cuenta en cantidad, pero no suma su valor (Mario 2026-10-22). */
-const valorLogrado = a => a.incumplidoPorCambio ? 0 : (a.valor || 0);
+const valorLogrado = a => a.incumplidoPorCambio ? 0 : solucionDe(a);   // con el desagregado, cuenta la solución (no honorarios ni IVA)
 /** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
 function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado!=='VIGENTE' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
 /** El acuerdo y todos los que reemplazó (A→B→C: para C son C, B y A). */
@@ -270,17 +317,23 @@ function aplicarPago(p, uId){
   if(!ac) ac = acuerdosDe(o.id).filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema).sort((a,b)=>b.ts-a.ts)[0] || null;
   let reactivado = false;
   if(ac && ac.estado==='INCUMPLIDO' && ac.rotoPorSistema && !acuerdoVigente(o.id)){ ac.estado = 'VIGENTE'; reactivado = true; }   // se re-evalúa abajo
+  /* pago desagregado: al saldo va solo la solución; honorarios e IVA son de la casa (quedan guardados en el pago) */
+  p.desg = desgGuardado(desglosePago(p, ac)); let neto = p.desg.sol;
   let resto = p.valor, cerrado = false; const saldoAntes = o.saldo;
   if(ac && ac.estado==='VIGENTE'){
     for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
     if(ac.cuotas.every(c=>c.pagado >= c.valor)){
       ac.estado = 'CUMPLIDO';
+      if(ac.desg){   // el pago que cumple el acuerdo absorbe el redondeo: la solución y los honorarios suman exacto lo pactado
+        const ant = S.pagos.filter(x=>x!==p && x.acuerdo===ac.id && x.estado==='APLICADO' && x.desg), sU = ac.desg.sol - sum(ant, x=>x.desg.sol), hU = ac.desg.hon - sum(ant, x=>x.desg.hon);
+        if(sU >= 0 && hU >= 0 && sU + hU <= p.valor && Math.abs(sU - p.desg.sol) <= 5 && Math.abs(hU - p.desg.hon) <= 5){ p.desg = {...p.desg, sol:sU, hon:hU, iva:p.valor - sU - hU}; neto = sU; }
+      }
       /* el abono es un pago parcial sin descuento: cumplirlo no condona el resto de la deuda (verificación 2026-10-22) */
-      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - p.valor); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
+      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - neto); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
       else if(o.estado === 'ACUERDO' && !acuerdoVigente(o.id)) o.estado = 'ACTIVA';   // abono cumplido: vuelve a gestión con el saldo que queda
     }
   }
-  if(!cerrado){ o.saldo = Math.max(0, o.saldo - p.valor); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  if(!cerrado){ o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
     if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }

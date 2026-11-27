@@ -58,12 +58,25 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
   informes de un clic. Ver bitácora.
 - ⏳ Por aprobar: fase 4 de los 20 + 12 pendientes de las dos retroalimentaciones del 2026-10-17
   (`docs/retroalimentacion-2026-10-17.md` y `-b.md`), entre ellos el error del correo y la dirección que se sobrescriben.
+- ✅ Pago desagregado (solución + honorarios + IVA) y liquidación a casas (2026-11-27). Faltan metas sobre el neto y
+  la planilla para las casas.
 - ⏳ Por validar con la directora: estructura de ADA, política de saldos (interés y mora), tablas reales de
   condonación, tipificaciones del CRM actual, pasarela y extractos.
 
 ## Bitácora
 
 Una entrada por avance, la más reciente arriba.
+
+- **2026-11-27** · **Pago desagregado programado** y **hoja de preguntas para el 1/12**.
+  - Lo que paga el titular = solución + honorarios de la casa (% de cada casa) + IVA sobre los honorarios. Cuadra con el
+    ejemplo de la directora ($800.000 + $200.000 + $38.000 = $1.038.000).
+  - Simulador, acuerdo (documento y PDF) y comité muestran los 3 valores; la política y la condonación van sobre la
+    solución; al saldo solo se aplica la solución, exacto al peso al cumplir el acuerdo.
+  - Nueva pestaña "Liquidación a casas" en Recaudo y tarjeta "Pago desagregado" en Políticas (IVA y % por casa).
+  - Probado en el navegador: acuerdo a 6 cuotas pagado completo (solución, honorarios e IVA exactos; condonación
+    exacta), excepción aprobada, liquidación y políticas sin errores. Datos guardados intactos; con datos nuevos solo
+    cambian 32 saldos de casas externas.
+  - `05_reunion_1dic/`: hoja de una página con 12 preguntas (HTML y PDF). Versión en vivo reconstruida.
 
 - **2026-11-26** · **Levantamiento completo de lo que pide la directora** en `docs/levantamiento-directora-2026-11-26.md`.
   Cruza los 5 videos, los correos y sus Excel contra lo hecho. Lo central nuevo es el pago desagregado: solución,

@@ -177,24 +177,33 @@ function calcNegociacion(reset){
   $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
   let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
   if(promo && mod==='TOTAL' && Math.abs(valor - promo.valor) < 1000) valor = promo.valor;
-  const nv = nivelAprobacion(o, mod, n, d, SES.rol), plan = mod==='CUOTAS' ? planCuotas(valor, n, $('#ngF').value) : [{n:1, fecha:$('#ngF').value, valor}];
-  const cuotaBaja = mod==='CUOTAS' && plan[0].valor < S.politica.cuotaMin;
+  const nv = nivelAprobacion(o, mod, n, d, SES.rol), {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
+  const cuotaBaja = mod==='CUOTAS' && planCuotas(valor, n, $('#ngF').value)[0].valor < S.politica.cuotaMin;   // la cuota mínima es de la solución (sin honorarios ni IVA)
   const colN = {asesor:'var(--menta)', coordinador:'var(--azul)', direccion:'var(--fucsia)'};
   $('#ngRes').innerHTML = `<div class="sim-res">
-      <span class="ante">${mod==='TOTAL'?'El titular paga':mod==='CUOTAS'?`Valor del acuerdo en ${n} cuotas`:'Abono a capital'}</span>
-      <div class="grande" style="color:var(--menta)">${money(valor)}</div>
+      <span class="ante">${mod==='TOTAL'?'El titular paga':mod==='CUOTAS'?`El titular paga en ${n} cuotas`:'El titular abona'}</span>
+      <div class="grande" style="color:var(--menta)">${money(dz.total)}</div>
       <div class="fila" style="margin-top:8px;gap:14px"><span class="mini">Saldo ${money(o.saldo)}</span>${mod!=='ABONO'?`<span class="mini">Condonación <b class="neg dato">${money(o.saldo-valor)}</b></span>`:''}</div>
+      ${cajaDesglose(dz, mod==='ABONO' ? 'Abono a capital' : 'Solución para la empresa')}
       <div class="ante" style="margin-top:16px">Quién aprueba</div>
       <div class="nivel">${['asesor','coordinador','direccion'].map(k=>`<span class="${nv.nivel===k?'on':''}" style="--c:${colN[k]}">${{asesor:'Asesor (en línea)',coordinador:'Coordinador',direccion:'Comité de dirección'}[k]}</span>`).join('')}</div>
       <div class="alerta ${nv.promo?'al-menta':nv.enLinea?'al-menta':nv.fueraPolitica?'al-fucsia':'al-azul'}" style="margin:12px 0 0">${svg(nv.enLinea?'check':'comite')}<div><b>${nv.promo?'SMS promo vigente':nv.enLinea?'Aprobación en línea':'Requiere aprobación'}</b><p>${nv.motivo}</p></div></div>
       ${cuotaBaja?`<div class="alerta al-fucsia" style="margin:10px 0 0">${svg('alerta')}<div><b>Cuota por debajo del mínimo</b><p>La cuota mínima es ${money(S.politica.cuotaMin)}.</p></div></div>`:''}
-      ${mod==='CUOTAS'?`<table class="t" style="margin-top:12px"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th></tr></thead><tbody>${plan.map((c,i)=>`<tr class="anim" style="--i:${i}"><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td></tr>`).join('')}</tbody></table>`:''}
+      ${mod==='CUOTAS'?`<table class="t" style="margin-top:12px"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">El titular paga</th></tr></thead><tbody>${plan.map((c,i)=>`<tr class="anim" style="--i:${i}"><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td></tr>`).join('')}</tbody></table>`:''}
       ${!nv.enLinea?`<div class="campo" style="margin-top:12px"><label>Soportes que acompañan la excepción</label><div style="display:grid;gap:4px">${SOPORTES_EXC.map(s=>`<label class="tx-chk"><input type="checkbox" class="ngSop" value="${esc(s)}"> ${esc(s)}</label>`).join('')}</div></div>
         <div class="campo" style="margin-top:10px"><label>Adjuntar los soportes (PDF o imagen, máx. 5 MB c/u)</label><input class="inp" type="file" id="ngArch" multiple accept="image/*,application/pdf" onchange="R._negArch=[...this.files]">${R._negArch?.length?`<span class="mini">Elegidos: ${R._negArch.map(f=>esc(f.name)).join(', ')}</span>`:''}</div>
         <div class="campo" style="margin-top:10px"><label>Justificación</label><textarea class="inp" id="ngJus" placeholder="Por qué se pide este descuento"></textarea></div>`:''}
       <button class="btn btn-bloque ${nv.enLinea?'':'btn-az'}" style="margin-top:14px" ${cuotaBaja||valor<=0?'disabled':''} onclick="confirmarNegociacion()">${nv.enLinea ? svg('acuerdo')+' Crear acuerdo y enviar al correo' : svg('comite')+' Enviar a '+(nv.nivel==='coordinador'?'coordinador':'comité de dirección')}</button>
     </div>`;
-  R._negCalc = {o, mod, n, d, valor, plan, nv};
+  R._negCalc = {o, mod, n, d, valor, plan, nv, dz};
+}
+/** Pago desagregado: solución + honorarios de la casa + IVA = lo que paga el titular (la directora, 07/11). */
+function cajaDesglose(dz, etiqueta='Solución para la empresa'){
+  if(!dz?.hon) return `<div class="mini" style="margin-top:8px">Sin honorarios de casa: todo lo que paga el titular es ${etiqueta.toLowerCase()}.</div>`;
+  const f = (t, v, c) => `<div class="fila-sp" style="padding:5px 0;border-bottom:1px solid var(--linea)"><span>${t}</span><b class="dato" ${c?`style="color:${c}"`:''}>${money(v)}</b></div>`;
+  return `<div class="desg" style="margin-top:12px;font-size:13px">${f(etiqueta, dz.sol, 'var(--menta)')}${f(`Honorarios de la casa (${pct(dz.pctHon,0)})`, dz.hon)}${f(`IVA (${pct(dz.pctIva,0)} de los honorarios)`, dz.iva)}
+    <div class="fila-sp" style="padding:6px 0 0"><b>El titular paga</b><b class="dato">${money(dz.total)}</b></div>
+    <p class="mini" style="margin-top:4px">La política y la condonación se calculan sobre la solución; al saldo solo se aplica la solución.</p></div>`;
 }
 /** Caja "Sugerencia de oferta" del simulador (fase 3.4). Es un supuesto: lo dice en pantalla. */
 function cajaSugerencia(o, promo){
@@ -217,28 +226,29 @@ function aplicarSugerencia(){
   toast('info','Sugerencia aplicada', s.mod==='ABONO' ? `Abono de ${money(s.abono)}` : `Empieza por ${pct(s.dMin,0)}; puedes subir hasta ${pct(s.dMax,1)}`);
 }
 function confirmarNegociacion(){
-  const {o, mod, n, d, valor, plan, nv} = R._negCalc, rp = R.reemplazo?.ob === o.id ? R.reemplazo : null;
-  if(nv.enLinea){ R._crear = {o, mod, d, valor, plan, origen: nv.promo ? 'SMS_PROMO' : 'POLITICA'}; return elegirCorreo(o.ced, 'crear'); }   // antes de enviar: confirmar el correo con el cliente
+  const {o, mod, n, d, valor, plan, nv, dz} = R._negCalc, rp = R.reemplazo?.ob === o.id ? R.reemplazo : null;
+  if(nv.enLinea){ R._crear = {o, mod, d, valor, plan, dz, origen: nv.promo ? 'SMS_PROMO' : 'POLITICA'}; return elegirCorreo(o.ced, 'crear'); }   // antes de enviar: confirmar el correo con el cliente
   const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim(), archivos = $('#ngArch')?.files?.length ? $('#ngArch').files : R._negArch;
   if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
   const a = S.asig[o.id];
   const e = {id:'EXC-'+String(S.seq.exc++).padStart(5,'0'), ob:o.id, ced:o.ced, u:SES.id, casa:a?.casa||SES.casa, ts:ahora(), nivel:nv.nivel,
-    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[],
+    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha, desg:desgGuardado(dz)}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[],
     ...(rp ? {reemplaza:rp.ac, reemplazoMotivo:rp.motivo} : {})};   // cambio de acuerdo: el anterior sigue vigente hasta que se apruebe
   S.excepciones.push(e); R.reemplazo = null;
   if(archivos?.length) guardarAdjuntos(archivos, {tipo:'excepcion', id:e.id}, o.ced, 'Soporte de excepción').then(()=>{ guardar(); if(R.vista==='comite') render(); });
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (solución ${money(valor)}${dz.total !== valor ? `; el titular paga ${money(dz.total)}` : ''}). ${jus}`});
   auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
   R.neg = null; R._negArch = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
 }
-function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio){
+function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio, dz){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
-  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
+  dz ||= desglosar(valor, 0);   // valor = solución; el acuerdo vale lo que paga el titular (suma de las cuotas)
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor:dz.total, desg:desgGuardado(dz), cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
   if(R.reemplazo?.ob === o.id){ reemplazarAcuerdo(R.reemplazo.ac, id, R.reemplazo.motivo, SES.id); R.reemplazo = null; }   // cambio de acuerdo
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${correoEnvio ? "Enviado a "+correoEnvio+" (correo confirmado con el cliente)." : "No se envió por correo."}`});
-  auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(dz.total)}${dz.hon ? ` (solución ${money(dz.sol)} + honorarios ${money(dz.hon)} + IVA ${money(dz.iva)})` : ''}. Referencia de pago ${ref}. ${correoEnvio ? "Enviado a "+correoEnvio+" (correo confirmado con el cliente)." : "No se envió por correo."}`});
+  auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(dz.total)} (solución ${money(dz.sol)}) · origen ${origen}`); indexar(); guardar();
   R.neg = null; R._negArch = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
 
@@ -249,7 +259,7 @@ function panelAcuerdos(obs){
   return acs.map((a,i)=>{ const pag = sum(a.cuotas,c=>c.pagado), p = pag/a.valor*100, av = avanceAcuerdo(a);
     return card(`${a.id} · ${a.ob} · ${a.modalidad==='TOTAL'?'Pago total':a.modalidad==='CUOTAS'?a.cuotas.length+' cuotas de '+money(a.cuotas[0].valor):'Abono'}`, `${fechaHora(a.ts)} · ${esc(usr(a.u).nombre)} · origen ${({POLITICA:'política',EXCEPCION:'excepción aprobada',SMS_PROMO:'SMS promo'})[a.origen]} · referencia ${a.ref}`, `
       <div class="dl"><div class="dt"><div class="dt-l">Saldo base</div><div class="dt-v">${money(a.saldoBase)}</div></div><div class="dt"><div class="dt-l">Descuento</div><div class="dt-v">${pct(a.descPct,0)}</div></div>
-        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div></div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div>
+        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div>${a.desg?.hon ? `<div class="dt-s">solución ${money(a.desg.sol)} + honorarios ${money(a.desg.hon)} + IVA ${money(a.desg.iva)}</div>` : ''}</div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div>
         <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''} sin pago` : 'sin cuotas vencidas'}</div></div></div>
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
@@ -307,6 +317,7 @@ function verDocAcuerdo(id, recien){
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
       <p><b>Titular:</b> ${esc(t.nombre)} · ${docCorto(t.ced)}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
+      ${a.desg?.hon ? `<p>Este valor se compone de <b>${money(a.desg.sol)}</b> de solución de la obligación, <b>${money(a.desg.hon)}</b> de honorarios de cobranza (${pct(a.desg.pctHon,0)}) y <b>${money(a.desg.iva)}</b> de IVA sobre los honorarios (${pct(a.desg.pctIva,0)}).</p>` : ''}
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#F0559E"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
@@ -361,6 +372,7 @@ function pdfAcuerdo(id){
   if(exc) parrafo(`Acuerdo por excepción: ${exc}.`, 10, MENTA, 'bold');
   y += 2;
   parrafo(`El titular se compromete a pagar ${money(a.valor)} ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.`);
+  if(a.desg?.hon) parrafo(`Este valor se compone de ${money(a.desg.sol)} de solución de la obligación, ${money(a.desg.hon)} de honorarios de cobranza (${pct(a.desg.pctHon,0)}) y ${money(a.desg.iva)} de IVA sobre los honorarios (${pct(a.desg.pctIva,0)}).`);
   // plan de pagos
   y += 2; salto(10);
   doc.setFillColor(...OSC); doc.rect(M, y, ancho, 8, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(240,85,158);
@@ -427,7 +439,7 @@ function confirmarCorreo(sinEnviar){
     } else correo = v;
   }
   R._correo = null;
-  if(c.accion === 'crear'){ const k = R._crear; R._crear = null; if(!k) return cerrarModal(); return crearAcuerdo(k.o, k.mod, k.d, k.valor, k.plan, k.origen, SES.id, correo); }
+  if(c.accion === 'crear'){ const k = R._crear; R._crear = null; if(!k) return cerrarModal(); return crearAcuerdo(k.o, k.mod, k.d, k.valor, k.plan, k.origen, SES.id, correo, k.dz); }
   if(c.accion === 'acuerdo'){ const a = S.acuerdos.find(x=>x.id===c.id); if(a){ a.correoEnvio = correo; a.correo = true; (a.reenvios ||= []).push({ts:ahora(), correo, u:SES.id}); auditar(SES.id, 'Acuerdo reenviado', `${a.id} · ${correo}`); guardar(); } cerrarModal(); render(); return toast('ok','Acuerdo reenviado', correo); }
   if(c.accion === 'pys'){ const p = S.pys.find(x=>x.id===c.id); if(p){ enviarPys(p, correo, SES.id); guardar(); } cerrarModal(); render(); return toast('ok','Paz y salvo reenviado', correo); }
 }
@@ -543,7 +555,7 @@ function tarjetaExcepcion(e, i){
       <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
     <div class="card-b"><div class="dl">
       <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
-      <div class="dt"><div class="dt-l">Propuesta</div><div class="dt-v pos">${money(e.propuesta.valor)}</div><div class="dt-s">${e.propuesta.modalidad==='TOTAL'?'pago total':e.propuesta.cuotas+' cuotas'}</div></div>
+      <div class="dt"><div class="dt-l">Propuesta (solución)</div><div class="dt-v pos">${money(e.propuesta.valor)}</div><div class="dt-s">${e.propuesta.modalidad==='TOTAL'?'pago total':e.propuesta.cuotas+' cuotas'}${e.propuesta.desg?.hon ? ` · el titular paga ${money(e.propuesta.valor + e.propuesta.desg.hon + e.propuesta.desg.iva)}` : ''}</div></div>
       <div class="dt"><div class="dt-l">Descuento pedido</div><div class="dt-v ${e.propuesta.descPct>max?'neg':''}">${pct(e.propuesta.descPct,0)}</div><div class="dt-s">política permite ${pct(max,1)}</div></div>
       <div class="dt"><div class="dt-l">Historial del titular</div><div class="dt-v" style="font-size:13px">${prom} promesas · ${(IX.obsDe[e.ced]||[]).flatMap(x=>acuerdosDe(x.id)).filter(x=>x.estado==='INCUMPLIDO').length} acuerdos incumplidos</div><div class="dt-s">${prev.length} excepciones previas · ${money(pagos12)} pagados</div></div>
     </div>
@@ -568,9 +580,9 @@ function decidirExcepcion(id, estado){
   const o = ob(e.ob);
   const vig = acuerdoVigente(o.id);
   if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
-    const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
-    const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
-    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
+    const a = S.asig[o.id], {dz, plan} = planDesagregado(e.propuesta.valor, e.propuesta.modalidad, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2), a?.casa || e.casa);
+    const {id:aid, ref} = nuevoIdAcuerdo(); e.acuerdo = aid;
+    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:dz.total, desg:desgGuardado(dz), cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
     if(e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
   }
@@ -608,7 +620,7 @@ function aprobadasSinPago(dir){
 }
 function tarjetaAprobadasSinPago(dir){
   const l = aprobadasSinPago(dir); if(!l.length) return '';
-  return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - x.a.valor)))} de condonación aprobada sin recaudo`,
+  return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - solucionDe(x.a))))} de condonación aprobada sin recaudo`,
     tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
       l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,

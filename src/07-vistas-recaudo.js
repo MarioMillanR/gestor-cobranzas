@@ -12,7 +12,7 @@ VISTAS.conciliacion = function(){
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
   const enRev = S.movimientos.filter(m=>m.estado==='REVISION').length;
-  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['liquidacion','Liquidación a casas'],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -38,6 +38,8 @@ VISTAS.conciliacion = function(){
     cuerpo = card('Pagos que no llegaron', 'Se reportaron pero nunca aparecieron en el banco · revisar con el cliente o con la pasarela', filasNo.length ? tablaX('noLlego', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'},
       {k:'ob', t:'Obligación'}, {k:'como', t:'Cómo se reportó'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'motivo', t:'Motivo'}, {k:'cuando', t:'Marcado', tipo:'fechahora', txt:f=>f.cuando ? fechaHora(f.cuando) : '—', val:f=>f.cuando||0}],
       filasNo, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
+  }else if(tab==='liquidacion'){
+    cuerpo = vistaLiquidacion(per);
   }else{
     const checks = [
       ['Extracto del mes cruzado', pend.length===0, pend.length ? `${pend.length} movimientos sin cruzar` : 'Todo cruzado'],
@@ -181,4 +183,27 @@ function confirmarAbonoUI(fechaLote){
   if(r.ok){ toast('ok','Abono confirmado', `${r.n} pago(s) por ${money(r.total)} quedan aplicados al saldo${r.noLlego ? ` · ${r.noLlego} quedan como "No llegó" para reclamar a la pasarela` : ''}`); R.tab = r.noLlego ? 'nollego' : 'confirmar'; }
   else toast('err','El abono no cuadra', r.motivo);
   render();
+}
+
+/* ---------------------------------------------------------------- liquidación a casas (pago desagregado, la directora 07/11)
+   De cada pago del mes: solución para la empresa, honorarios de la casa e IVA. Se descarga para pagarle a cada casa. */
+function vistaLiquidacion(per){
+  const {filas, detalle} = liquidacionCasas(per), ext = filas.filter(f=>f.n), tot = k => sum(ext, f=>f[k]);
+  const c = R._liqCasa && filas.find(f=>f.id===R._liqCasa), l = c ? detalle.filter(d=>d.casa===c.casa) : detalle;
+  return `<div class="alerta al-azul">${svg('balanza')}<div><b>Lo que paga el titular se parte en tres</b><p>Solución para la empresa (baja el saldo) + honorarios de la casa (${desg().activo ? '% de cada casa, en Políticas' : 'apagado'}) + IVA del ${pct(desg().iva,0)} sobre los honorarios. A cada casa se le liquidan honorarios + IVA.</p></div></div>
+    <div class="kpis k4">
+      ${kpi(0,'Recaudo bruto del mes', cuenta(tot('bruto')), `${num(tot('n'))} pagos`, {ic:'recaudo'})}
+      ${kpi(1,'Solución para la empresa', cuenta(tot('sol')), `${pct(tot('sol')/Math.max(tot('bruto'),1)*100)} del bruto · baja el saldo`, {ic:'check'})}
+      ${kpi(2,'Honorarios de casas', cuenta(tot('hon')), 'sobre la solución', {ic:'casa', c:'var(--azul)'})}
+      ${kpi(3,'IVA de los honorarios', cuenta(tot('iva')), `a pagar a casas: ${money(tot('pagar'))}`, {ic:'balanza', c:'var(--fucsia)'})}
+    </div>
+    ${card(`Liquidación de ${mesNombre(per)} por casa`, 'Lo que se le paga a cada casa · clic para ver sus pagos', tablaX('liqCasas', [
+      {k:'casa', t:'Casa', html:f=>`<b>${esc(f.casa)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'pctHon', t:'Honorarios', num:1, txt:f=>f.pctHon+' %'}, {k:'n', t:'Pagos', num:1, tipo:'num'},
+      {k:'bruto', t:'Pagó el titular', num:1, tipo:'money'}, {k:'sol', t:'Solución empresa', num:1, tipo:'money'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'},
+      {k:'pagar', t:'A pagar a la casa', num:1, tipo:'money'}], ext, {totales:['n','bruto','sol','hon','iva','pagar'], click:f=>`R._liqCasa='${f.id}';render()`}), {flush:true})}
+    ${card(c ? `Pagos de ${esc(c.casa)}` : 'Detalle por pago', `${num(l.length)} pagos de ${mesNombre(per)}`, tablaX('liqDet', [
+      {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ob', t:'Obligación'}, {k:'casa', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
+      {k:'bruto', t:'Pagó', num:1, tipo:'money'}, {k:'sol', t:'Solución', num:1, tipo:'money'}, {k:'pctHon', t:'% hon.', num:1, txt:f=>f.pctHon+' %'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'}, {k:'pagar', t:'A la casa', num:1, tipo:'money'}],
+      l.map(d=>({...d, nombre:tit(d.ced)?.nombre || '—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {alto:420, totales:['bruto','sol','hon','iva','pagar'], click:f=>`verTitular('${f.ced}')`}),
+      {flush:true, acc: c ? `<button class="btn btn-sec btn-xs" onclick="R._liqCasa=null;render()">${svg('x')} Ver todas</button>` : ''})}`;
 }

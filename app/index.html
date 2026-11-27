@@ -2850,6 +2850,53 @@ function planCuotas(valor, n, f0){
   return out;
 }
 
+/* ---------------------------------------------------------------- pago desagregado (la directora, 07/11 y POLITICAS1)
+   Lo que paga el titular = solución para la empresa + honorarios de la casa (% sobre la solución) + IVA sobre los honorarios.
+   Ejemplo de ella: solución $800.000 + honorarios 25 % $200.000 + IVA 19 % $38.000 = el titular paga $1.038.000.
+   Configurable por empresa, nada quemado: el % de honorarios es de cada casa (casa.comision; el equipo interno no cobra)
+   y el IVA es un parámetro de Políticas. La política de descuentos se valida sobre la solución y al saldo solo se
+   aplica la solución; los honorarios y el IVA se liquidan a la casa. Un acuerdo guarda el % con que se pactó (desg). */
+function desg(){ cfg(); return S.cfg.desagregado ||= {activo:true, iva:19}; }
+const honDeCasa = casaId => desg().activo ? (+(IX.casa?.[casaId]?.comision) || 0) : 0;
+/** Desde la solución: cuánto paga el titular. */
+function desglosar(solucion, pctHon, pctIva = desg().iva){
+  const hon = Math.round(solucion*pctHon/100), iva = Math.round(hon*pctIva/100);
+  return {sol:solucion, hon, iva, total:solucion + hon + iva, pctHon, pctIva};
+}
+/** Desde lo que pagó el titular (lo que llega al banco): qué parte es solución, honorarios e IVA. Suma exacta. */
+function desglosarBruto(bruto, pctHon, pctIva = desg().iva){
+  if(!pctHon) return {sol:bruto, hon:0, iva:0, total:bruto, pctHon:0, pctIva};
+  const sol = Math.round(bruto/(1 + pctHon/100*(1 + pctIva/100))), hon = Math.round(sol*pctHon/100);
+  return {sol, hon, iva:bruto - sol - hon, total:bruto, pctHon, pctIva};
+}
+/** Desglose de un pago: el guardado al aplicarlo o, si no lo tiene, con el % del acuerdo o el de la casa. */
+function desglosePago(p, ac){
+  if(p.desg) return p.desg;
+  ac ||= p.acuerdo ? IX.acPorId?.[p.acuerdo] || S.acuerdos.find(a=>a.id===p.acuerdo) : null;
+  return ac?.desg ? desglosarBruto(p.valor, ac.desg.pctHon, ac.desg.pctIva) : desglosarBruto(p.valor, honDeCasa(p.casa));
+}
+/** Solución de un acuerdo (lo que se le condona y suma a la meta); los acuerdos anteriores al desagregado valen lo pactado. */
+const solucionDe = a => a?.desg ? a.desg.sol : (a?.valor || 0);
+/** Plan de pagos con el desagregado: las cuotas son lo que paga el titular. */
+function planDesagregado(solucion, mod, n, f0, casaId){
+  const dz = desglosar(solucion, honDeCasa(casaId));
+  return {dz, plan: mod==='CUOTAS' ? planCuotas(dz.total, n, f0) : [{n:1, fecha:f0, valor:dz.total, pagado:0}]};
+}
+const desgGuardado = dz => ({sol:dz.sol, hon:dz.hon, iva:dz.iva, pctHon:dz.pctHon, pctIva:dz.pctIva});
+/** Liquidación a casas del mes: de lo recaudado, qué es de la empresa (solución) y qué se le paga a cada casa
+    (honorarios + IVA). Hoy se hace a mano y tarda unos 30 días (la directora, 07/11). */
+function liquidacionCasas(per){
+  const acs = Object.fromEntries(S.acuerdos.map(a=>[a.id,a]));
+  const filas = S.casas.map(c=>({id:c.id, casa:c.nombre, tipo:c.tipo, pctHon:+c.comision || 0, n:0, bruto:0, sol:0, hon:0, iva:0, pagar:0}));
+  const ixf = Object.fromEntries(filas.map(f=>[f.id,f])), detalle = [];
+  pagosPeriodo(per).forEach(p=>{
+    const d = desglosePago(p, p.acuerdo ? acs[p.acuerdo] : null), f = ixf[p.casa] || ixf.INT; if(!f) return;
+    f.n++; f.bruto += p.valor; f.sol += d.sol; f.hon += d.hon; f.iva += d.iva; f.pagar += d.hon + d.iva;
+    detalle.push({id:p.id, fecha:p.fecha, ced:p.ced, ob:p.ob, casa:f.casa, asesor:p.asesor, acuerdo:p.acuerdo || '', bruto:p.valor, sol:d.sol, pctHon:d.pctHon, hon:d.hon, iva:d.iva, pagar:d.hon + d.iva});
+  });
+  return {filas, detalle};
+}
+
 /* ---------------------------------------------------------------- acuerdos */
 const acuerdosDe = id => IX.acDe[id] || [];
 const acuerdoVigente = id => acuerdosDe(id).find(a=>a.estado==='VIGENTE') || null;
@@ -2938,7 +2985,7 @@ const cuotaCompletaPagada = a => (a.cuotas || []).some(c=>c.pagado >= c.valor &&
 /** Un acuerdo renegociado no suma como acuerdo logrado ni suma su valor: solo cuenta el vigente (Mario 2026-10-22). */
 const cuentaComoLogrado = a => a.estado !== 'REEMPLAZADO';
 /** Valor que suma un acuerdo logrado: el incumplido por cambio cuenta en cantidad, pero no suma su valor (Mario 2026-10-22). */
-const valorLogrado = a => a.incumplidoPorCambio ? 0 : (a.valor || 0);
+const valorLogrado = a => a.incumplidoPorCambio ? 0 : solucionDe(a);   // con el desagregado, cuenta la solución (no honorarios ni IVA)
 /** El acuerdo vigente de la cadena: si el que se pide fue reemplazado, el que lo reemplazó (y así sucesivamente). */
 function acuerdoFinal(ac){ let n = 0; while(ac && ac.estado!=='VIGENTE' && ac.reemplazadoPor && n++ < 20) ac = S.acuerdos.find(a=>a.id===ac.reemplazadoPor); return ac; }
 /** El acuerdo y todos los que reemplazó (A→B→C: para C son C, B y A). */
@@ -3029,17 +3076,23 @@ function aplicarPago(p, uId){
   if(!ac) ac = acuerdosDe(o.id).filter(a=>a.estado==='INCUMPLIDO' && a.rotoPorSistema).sort((a,b)=>b.ts-a.ts)[0] || null;
   let reactivado = false;
   if(ac && ac.estado==='INCUMPLIDO' && ac.rotoPorSistema && !acuerdoVigente(o.id)){ ac.estado = 'VIGENTE'; reactivado = true; }   // se re-evalúa abajo
+  /* pago desagregado: al saldo va solo la solución; honorarios e IVA son de la casa (quedan guardados en el pago) */
+  p.desg = desgGuardado(desglosePago(p, ac)); let neto = p.desg.sol;
   let resto = p.valor, cerrado = false; const saldoAntes = o.saldo;
   if(ac && ac.estado==='VIGENTE'){
     for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
     if(ac.cuotas.every(c=>c.pagado >= c.valor)){
       ac.estado = 'CUMPLIDO';
+      if(ac.desg){   // el pago que cumple el acuerdo absorbe el redondeo: la solución y los honorarios suman exacto lo pactado
+        const ant = S.pagos.filter(x=>x!==p && x.acuerdo===ac.id && x.estado==='APLICADO' && x.desg), sU = ac.desg.sol - sum(ant, x=>x.desg.sol), hU = ac.desg.hon - sum(ant, x=>x.desg.hon);
+        if(sU >= 0 && hU >= 0 && sU + hU <= p.valor && Math.abs(sU - p.desg.sol) <= 5 && Math.abs(hU - p.desg.hon) <= 5){ p.desg = {...p.desg, sol:sU, hon:hU, iva:p.valor - sU - hU}; neto = sU; }
+      }
       /* el abono es un pago parcial sin descuento: cumplirlo no condona el resto de la deuda (verificación 2026-10-22) */
-      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - p.valor); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
+      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - neto); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
       else if(o.estado === 'ACUERDO' && !acuerdoVigente(o.id)) o.estado = 'ACTIVA';   // abono cumplido: vuelve a gestión con el saldo que queda
     }
   }
-  if(!cerrado){ o.saldo = Math.max(0, o.saldo - p.valor); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  if(!cerrado){ o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
     if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
@@ -3952,8 +4005,9 @@ VISTAS.reparto = function(){
   head('Reparto del mes', `Asignación de apertura de ${mesNombre(per)} a casas y asesores`,
     `<button class="btn btn-sec btn-sm" onclick="modalCargueAsignacion()">${svg('subir')} Cargue de asignación</button><button class="btn btn-sec btn-sm" onclick="modalReasignar()">${svg('reparto')} Reasignación masiva</button><button class="btn btn-sm" onclick="modalPropuestaReparto()">${svg('rayo')} Proponer reparto</button>`);
   const sinA = sinAsignar();
+  const liq = Object.fromEntries(liquidacionCasas(per).filas.map(f=>[f.id,f]));   // pago desagregado: honorarios + IVA de cada casa
   const filas = S.casas.map(c=>{ const os = vivas.filter(o=>S.asig[o.id]?.casa===c.id), rec = recaudoPeriodo(per,p=>p.casa===c.id), m = metaDe(per,c.id);
-    return {id:c.id, casa:c.nombre, tipo:c.tipo, enfoque:c.enfoque, comision:c.comision, asesores:asesoresDe(c.id).length, n:os.length, tit:unico(os.map(o=>o.ced)).length, saldo:sum(os,o=>o.saldo), rec, meta:m, avance:m?rec/m*100:0, comisionV:Math.round(rec*c.comision/100)}; });
+    return {id:c.id, casa:c.nombre, tipo:c.tipo, enfoque:c.enfoque, comision:c.comision, asesores:asesoresDe(c.id).length, n:os.length, tit:unico(os.map(o=>o.ced)).length, saldo:sum(os,o=>o.saldo), rec, meta:m, avance:m?rec/m*100:0, comisionV:liq[c.id]?.pagar || 0}; });
   const tot = sum(filas,f=>f.saldo);
   const bandejaSinA = sinA.length ? card('Cartera sin asignar', `${num(sinA.length)} obligaciones · ${money(sum(sinA, o=>o.saldo))} · entraron por el cargue de cartera nueva`, tablaX('sinAsig', [
       {k:'numOrig', t:'No. Operación'}, {k:'nombre', t:'Cliente', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'banco', t:'Cartera'}, {k:'producto', t:'Producto'}, {k:'saldo', t:'Saldo', num:1, tipo:'money'},
@@ -3964,14 +4018,14 @@ VISTAS.reparto = function(){
       ${kpi(0,'Obligaciones repartidas', cuenta(sum(filas,f=>f.n),'num'), `${num(sum(filas,f=>f.tit))} titulares`, {ic:'reparto'})}
       ${kpi(1,'Saldo repartido', cuenta(tot), `${S.casas.length} casas · ${S.usuarios.filter(u=>u.rol==='asesor' && activo(u)).length} asesores`, {ic:'cartera', c:'var(--azul)'})}
       ${kpi(2,'Recaudo de casas externas', cuenta(sum(filas.filter(f=>f.tipo==='Externa'),f=>f.rec)), `${pct(sum(filas.filter(f=>f.tipo==='Externa'),f=>f.rec)/Math.max(recaudoPeriodo(per),1)*100)} del recaudo del mes`, {ic:'casa'})}
-      ${kpi(3,'Comisiones causadas del mes', cuenta(sum(filas,f=>f.comisionV)), 'sobre recaudo identificado', {ic:'balanza', c:'var(--fucsia)'})}
+      ${kpi(3,'Honorarios + IVA a casas', cuenta(sum(filas,f=>f.comisionV)), 'del mes, sobre la solución del recaudo', {ic:'balanza', c:'var(--fucsia)', click:`ir('conciliacion',null,'liquidacion')`})}
     </div>
     <div class="g-21">
       ${card('Casas de cobranza', 'Reparto, avance y comisión del mes · clic para ver su cartera', tablaX('repCasas', [
         {k:'casa', t:'Casa', html:f=>`<b>${esc(f.casa)}</b><div class="mini">${esc(f.enfoque)}</div>`}, {k:'tipo', t:'Tipo'}, {k:'asesores', t:'Asesores', num:1, tipo:'num'},
         {k:'n', t:'Obligaciones', num:1, tipo:'num'}, {k:'saldo', t:'Saldo asignado', num:1, tipo:'money'}, {k:'rec', t:'Recaudo del mes', num:1, tipo:'money'},
         {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'avance', t:'% meta', num:1, tipo:'pct', html:f=>f.meta?`<div style="min-width:90px">${barra(f.avance, f.avance>=45?'var(--menta)':'var(--fucsia)')}<span class="mini">${pct(f.avance)}</span></div>`:'<span class="mini">—</span>'},
-        {k:'comision', t:'Comisión', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Comisión causada', num:1, tipo:'money'}], filas,
+        {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Honorarios + IVA del mes', num:1, tipo:'money'}], filas,
         {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${f.id}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
       ${card('Participación del saldo', 'Cómo quedó repartido', `${grafDona(filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>({l:f.casa, v:f.saldo, c:i<3?SERIES[i]:COL.gris})), `<div style="font-size:10px;color:var(--suave)">Repartido</div><div style="font-size:12px;font-weight:700">${money(tot)}</div>`)}
         <div class="leyenda" style="justify-content:center">${filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>`<span><i style="background:${i<3?SERIES[i]:COL.gris}"></i>${esc(f.casa)}</span>`).join('')}</div>
@@ -4321,12 +4375,33 @@ VISTAS.politicas = function(){
       <div class="alerta al-azul" style="margin:6px 0 0">${svg('info')}<div><b>Nunca por encima de la política</b><p>Aunque el cargo tenga atribución, si el descuento supera la tabla va a comité de dirección. Hoy, ${pct(enLinea/muestra.length*100)} de los pagos totales posibles quedan dentro de la atribución del asesor.</p></div></div>
       <div class="alerta al-menta" style="margin:12px 0 0">${svg('sms')}<div><b>SMS promo salta la tabla</b><p>Si el titular paga el valor exacto de una campaña vigente, el acuerdo se crea directo, sin escalar. Fuera de la vigencia vuelve la política.</p></div></div>`)}
   </div>
+  ${tarjetaDesagregado(editable)}
   ${tarjetaAlertas(editable)}
   ${tarjetaReglas(editable)}
   ${tarjetaOferta(editable)}
   ${tarjetaGuiones(editable)}
   ${tarjetaCuentasBancarias()}`;
 };
+/** Pago desagregado (la directora, 07/11): % de honorarios de cada casa e IVA. Solo lo cambia la dirección o el administrador. */
+function tarjetaDesagregado(editable){
+  const D = desg(), ej = desglosar(800000, 25, D.iva);
+  return card('Pago desagregado', 'Lo que paga el titular = solución para la empresa + honorarios de la casa + IVA sobre los honorarios', `
+    <div class="alerta ${D.activo?'al-menta':'al-azul'}" style="margin:0 0 14px">${svg('balanza')}<div><b>${D.activo ? 'Activo' : 'Apagado: el titular paga solo la solución'}</b><p>Ejemplo con honorarios del 25 %: solución ${money(ej.sol)} + honorarios ${money(ej.hon)} + IVA ${money(ej.iva)} = el titular paga <b>${money(ej.total)}</b>. La política y la condonación se miden sobre la solución.</p></div>
+      ${editable?`<button class="btn ${D.activo?'btn-sec':''} btn-sm" style="margin-left:auto" onclick="desg().activo=!desg().activo;auditar(SES.id,'Pago desagregado',desg().activo?'Encendido':'Apagado');guardar();render()">${D.activo?'Apagar':'Encender'}</button>`:''}</div>
+    <div class="form-g">
+      <div class="campo"><label>IVA sobre los honorarios (%)</label><input class="inp num" id="dgIva" type="number" min="0" max="100" step="1" value="${D.iva}" ${editable?'':'disabled'}></div>
+      ${S.casas.map(c=>`<div class="campo"><label>Honorarios · ${esc(c.nombre)} (%)</label><input class="inp num dgHon" data-c="${c.id}" type="number" min="0" max="100" step="0.5" value="${+c.comision || 0}" ${editable?'':'disabled'}></div>`).join('')}
+    </div>
+    <p class="mini" style="margin-top:10px">Cada acuerdo guarda el % con que se pactó: un cambio aplica a los acuerdos nuevos y a los pagos sin acuerdo.</p>
+    ${editable?`<button class="btn btn-sm" style="margin-top:10px" onclick="guardarDesagregado()">${svg('check')} Guardar honorarios e IVA</button>`:''}`);
+}
+function guardarDesagregado(){
+  const D = desg(), antes = S.casas.map(c=>`${c.id} ${c.comision}`).join(', ') + ` · IVA ${D.iva}`;
+  D.iva = clamp(+$('#dgIva').value || 0, 0, 100);
+  $$('.dgHon').forEach(i=>{ const c = S.casas.find(x=>x.id===i.dataset.c); if(c) c.comision = clamp(+i.value || 0, 0, 100); });
+  auditar(SES.id, 'Pago desagregado', `Antes: ${antes} · ahora: ${S.casas.map(c=>`${c.id} ${c.comision}`).join(', ')} · IVA ${D.iva}`);
+  indexar(); guardar(); render(); toast('ok','Honorarios e IVA guardados','Aplican a los acuerdos nuevos');
+}
 function guardarPolitica(){
   $$('.pol').forEach(i=>{ S.politica.matriz[+i.dataset.i][+i.dataset.j] = clamp(+i.value||0, 0, 100); });
   $$('.polf').forEach(i=>{ S.politica.factor[i.dataset.k] = clamp(+i.value||0, 0, 1); });
@@ -4404,7 +4479,7 @@ VISTAS.usuarios = function(){
     lista.map(u=>({id:u.id, nombre:u.nombre, usuario:u.usuario, doc:u.doc || '', rolN:ROLES[u.rol].nombre, casaN:casa(u.casa)?.nombre||'—', cargaN:Object.values(S.asig).filter(a=>a.asesor===u.id).length,
       activo:activo(u), estadoN:activo(u)?'Activo':'Desactivado', editable: puedeEditarUsuario(u)}))), {flush:true});
   if(coord) return tabla;
-  return `<div class="grid2">${card('Casas de cobranza', 'Comisión sobre el recaudo identificado', tablaX('casas', [{k:'nombre', t:'Casa', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'enfoque', t:'Enfoque'}, {k:'comision', t:'Comisión', num:1, txt:f=>f.comision+' %'}, {k:'participacion', t:'Participación en el reparto', num:1, txt:f=>f.participacion? f.participacion+' %':'—'}], S.casas), {flush:true})}
+  return `<div class="grid2">${card('Casas de cobranza', 'Honorarios sobre la solución del recaudo (más IVA)', tablaX('casas', [{k:'nombre', t:'Casa', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'enfoque', t:'Enfoque'}, {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'participacion', t:'Participación en el reparto', num:1, txt:f=>f.participacion? f.participacion+' %':'—'}], S.casas), {flush:true})}
     ${card('Perfiles', 'Cada perfil ve solo lo suyo', Object.entries(ROLES).map(([k,r],i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg(r.ic)}</div><div class="item-b"><b>${r.nombre}</b><p>${num(S.usuarios.filter(u=>u.rol===k && activo(u)).length)} usuario(s) activo(s)</p></div></div>`).join(''))}</div>
     ${tabla}`;
 };
@@ -5005,24 +5080,33 @@ function calcNegociacion(reset){
   $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
   let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
   if(promo && mod==='TOTAL' && Math.abs(valor - promo.valor) < 1000) valor = promo.valor;
-  const nv = nivelAprobacion(o, mod, n, d, SES.rol), plan = mod==='CUOTAS' ? planCuotas(valor, n, $('#ngF').value) : [{n:1, fecha:$('#ngF').value, valor}];
-  const cuotaBaja = mod==='CUOTAS' && plan[0].valor < S.politica.cuotaMin;
+  const nv = nivelAprobacion(o, mod, n, d, SES.rol), {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
+  const cuotaBaja = mod==='CUOTAS' && planCuotas(valor, n, $('#ngF').value)[0].valor < S.politica.cuotaMin;   // la cuota mínima es de la solución (sin honorarios ni IVA)
   const colN = {asesor:'var(--menta)', coordinador:'var(--azul)', direccion:'var(--fucsia)'};
   $('#ngRes').innerHTML = `<div class="sim-res">
-      <span class="ante">${mod==='TOTAL'?'El titular paga':mod==='CUOTAS'?`Valor del acuerdo en ${n} cuotas`:'Abono a capital'}</span>
-      <div class="grande" style="color:var(--menta)">${money(valor)}</div>
+      <span class="ante">${mod==='TOTAL'?'El titular paga':mod==='CUOTAS'?`El titular paga en ${n} cuotas`:'El titular abona'}</span>
+      <div class="grande" style="color:var(--menta)">${money(dz.total)}</div>
       <div class="fila" style="margin-top:8px;gap:14px"><span class="mini">Saldo ${money(o.saldo)}</span>${mod!=='ABONO'?`<span class="mini">Condonación <b class="neg dato">${money(o.saldo-valor)}</b></span>`:''}</div>
+      ${cajaDesglose(dz, mod==='ABONO' ? 'Abono a capital' : 'Solución para la empresa')}
       <div class="ante" style="margin-top:16px">Quién aprueba</div>
       <div class="nivel">${['asesor','coordinador','direccion'].map(k=>`<span class="${nv.nivel===k?'on':''}" style="--c:${colN[k]}">${{asesor:'Asesor (en línea)',coordinador:'Coordinador',direccion:'Comité de dirección'}[k]}</span>`).join('')}</div>
       <div class="alerta ${nv.promo?'al-menta':nv.enLinea?'al-menta':nv.fueraPolitica?'al-fucsia':'al-azul'}" style="margin:12px 0 0">${svg(nv.enLinea?'check':'comite')}<div><b>${nv.promo?'SMS promo vigente':nv.enLinea?'Aprobación en línea':'Requiere aprobación'}</b><p>${nv.motivo}</p></div></div>
       ${cuotaBaja?`<div class="alerta al-fucsia" style="margin:10px 0 0">${svg('alerta')}<div><b>Cuota por debajo del mínimo</b><p>La cuota mínima es ${money(S.politica.cuotaMin)}.</p></div></div>`:''}
-      ${mod==='CUOTAS'?`<table class="t" style="margin-top:12px"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th></tr></thead><tbody>${plan.map((c,i)=>`<tr class="anim" style="--i:${i}"><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td></tr>`).join('')}</tbody></table>`:''}
+      ${mod==='CUOTAS'?`<table class="t" style="margin-top:12px"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">El titular paga</th></tr></thead><tbody>${plan.map((c,i)=>`<tr class="anim" style="--i:${i}"><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td></tr>`).join('')}</tbody></table>`:''}
       ${!nv.enLinea?`<div class="campo" style="margin-top:12px"><label>Soportes que acompañan la excepción</label><div style="display:grid;gap:4px">${SOPORTES_EXC.map(s=>`<label class="tx-chk"><input type="checkbox" class="ngSop" value="${esc(s)}"> ${esc(s)}</label>`).join('')}</div></div>
         <div class="campo" style="margin-top:10px"><label>Adjuntar los soportes (PDF o imagen, máx. 5 MB c/u)</label><input class="inp" type="file" id="ngArch" multiple accept="image/*,application/pdf" onchange="R._negArch=[...this.files]">${R._negArch?.length?`<span class="mini">Elegidos: ${R._negArch.map(f=>esc(f.name)).join(', ')}</span>`:''}</div>
         <div class="campo" style="margin-top:10px"><label>Justificación</label><textarea class="inp" id="ngJus" placeholder="Por qué se pide este descuento"></textarea></div>`:''}
       <button class="btn btn-bloque ${nv.enLinea?'':'btn-az'}" style="margin-top:14px" ${cuotaBaja||valor<=0?'disabled':''} onclick="confirmarNegociacion()">${nv.enLinea ? svg('acuerdo')+' Crear acuerdo y enviar al correo' : svg('comite')+' Enviar a '+(nv.nivel==='coordinador'?'coordinador':'comité de dirección')}</button>
     </div>`;
-  R._negCalc = {o, mod, n, d, valor, plan, nv};
+  R._negCalc = {o, mod, n, d, valor, plan, nv, dz};
+}
+/** Pago desagregado: solución + honorarios de la casa + IVA = lo que paga el titular (la directora, 07/11). */
+function cajaDesglose(dz, etiqueta='Solución para la empresa'){
+  if(!dz?.hon) return `<div class="mini" style="margin-top:8px">Sin honorarios de casa: todo lo que paga el titular es ${etiqueta.toLowerCase()}.</div>`;
+  const f = (t, v, c) => `<div class="fila-sp" style="padding:5px 0;border-bottom:1px solid var(--linea)"><span>${t}</span><b class="dato" ${c?`style="color:${c}"`:''}>${money(v)}</b></div>`;
+  return `<div class="desg" style="margin-top:12px;font-size:13px">${f(etiqueta, dz.sol, 'var(--menta)')}${f(`Honorarios de la casa (${pct(dz.pctHon,0)})`, dz.hon)}${f(`IVA (${pct(dz.pctIva,0)} de los honorarios)`, dz.iva)}
+    <div class="fila-sp" style="padding:6px 0 0"><b>El titular paga</b><b class="dato">${money(dz.total)}</b></div>
+    <p class="mini" style="margin-top:4px">La política y la condonación se calculan sobre la solución; al saldo solo se aplica la solución.</p></div>`;
 }
 /** Caja "Sugerencia de oferta" del simulador (fase 3.4). Es un supuesto: lo dice en pantalla. */
 function cajaSugerencia(o, promo){
@@ -5045,28 +5129,29 @@ function aplicarSugerencia(){
   toast('info','Sugerencia aplicada', s.mod==='ABONO' ? `Abono de ${money(s.abono)}` : `Empieza por ${pct(s.dMin,0)}; puedes subir hasta ${pct(s.dMax,1)}`);
 }
 function confirmarNegociacion(){
-  const {o, mod, n, d, valor, plan, nv} = R._negCalc, rp = R.reemplazo?.ob === o.id ? R.reemplazo : null;
-  if(nv.enLinea){ R._crear = {o, mod, d, valor, plan, origen: nv.promo ? 'SMS_PROMO' : 'POLITICA'}; return elegirCorreo(o.ced, 'crear'); }   // antes de enviar: confirmar el correo con el cliente
+  const {o, mod, n, d, valor, plan, nv, dz} = R._negCalc, rp = R.reemplazo?.ob === o.id ? R.reemplazo : null;
+  if(nv.enLinea){ R._crear = {o, mod, d, valor, plan, dz, origen: nv.promo ? 'SMS_PROMO' : 'POLITICA'}; return elegirCorreo(o.ced, 'crear'); }   // antes de enviar: confirmar el correo con el cliente
   const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim(), archivos = $('#ngArch')?.files?.length ? $('#ngArch').files : R._negArch;
   if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
   const a = S.asig[o.id];
   const e = {id:'EXC-'+String(S.seq.exc++).padStart(5,'0'), ob:o.id, ced:o.ced, u:SES.id, casa:a?.casa||SES.casa, ts:ahora(), nivel:nv.nivel,
-    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[],
+    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha, desg:desgGuardado(dz)}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[],
     ...(rp ? {reemplaza:rp.ac, reemplazoMotivo:rp.motivo} : {})};   // cambio de acuerdo: el anterior sigue vigente hasta que se apruebe
   S.excepciones.push(e); R.reemplazo = null;
   if(archivos?.length) guardarAdjuntos(archivos, {tipo:'excepcion', id:e.id}, o.ced, 'Soporte de excepción').then(()=>{ guardar(); if(R.vista==='comite') render(); });
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (${money(valor)}). ${jus}`});
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', tip:'EXC', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, nota:`Trámite de excepción ${e.id}: ${pct(d,0)} de descuento (solución ${money(valor)}${dz.total !== valor ? `; el titular paga ${money(dz.total)}` : ''}). ${jus}`});
   auditar(SES.id, 'Excepción radicada', `${e.id} · ${o.id} · ${pct(d,0)} · nivel ${nv.nivel}`); indexar(); guardar();
   R.neg = null; R._negArch = null; R.tab = 'historial'; G = {}; cerrarModal(); render(); toast('ok','Excepción enviada', `${e.id} queda en estudio`);
 }
-function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio){
+function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio, dz){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
-  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor, cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
+  dz ||= desglosar(valor, 0);   // valor = solución; el acuerdo vale lo que paga el titular (suma de las cuotas)
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor:dz.total, desg:desgGuardado(dz), cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
   if(R.reemplazo?.ob === o.id){ reemplazarAcuerdo(R.reemplazo.ac, id, R.reemplazo.motivo, SES.id); R.reemplazo = null; }   // cambio de acuerdo
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
-  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(valor)}. Referencia de pago ${ref}. ${correoEnvio ? "Enviado a "+correoEnvio+" (correo confirmado con el cliente)." : "No se envió por correo."}`});
-  auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(valor)} · origen ${origen}`); indexar(); guardar();
+  S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(dz.total)}${dz.hon ? ` (solución ${money(dz.sol)} + honorarios ${money(dz.hon)} + IVA ${money(dz.iva)})` : ''}. Referencia de pago ${ref}. ${correoEnvio ? "Enviado a "+correoEnvio+" (correo confirmado con el cliente)." : "No se envió por correo."}`});
+  auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(dz.total)} (solución ${money(dz.sol)}) · origen ${origen}`); indexar(); guardar();
   R.neg = null; R._negArch = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
 }
 
@@ -5077,7 +5162,7 @@ function panelAcuerdos(obs){
   return acs.map((a,i)=>{ const pag = sum(a.cuotas,c=>c.pagado), p = pag/a.valor*100, av = avanceAcuerdo(a);
     return card(`${a.id} · ${a.ob} · ${a.modalidad==='TOTAL'?'Pago total':a.modalidad==='CUOTAS'?a.cuotas.length+' cuotas de '+money(a.cuotas[0].valor):'Abono'}`, `${fechaHora(a.ts)} · ${esc(usr(a.u).nombre)} · origen ${({POLITICA:'política',EXCEPCION:'excepción aprobada',SMS_PROMO:'SMS promo'})[a.origen]} · referencia ${a.ref}`, `
       <div class="dl"><div class="dt"><div class="dt-l">Saldo base</div><div class="dt-v">${money(a.saldoBase)}</div></div><div class="dt"><div class="dt-l">Descuento</div><div class="dt-v">${pct(a.descPct,0)}</div></div>
-        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div></div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div>
+        <div class="dt"><div class="dt-l">Valor acordado</div><div class="dt-v pos">${money(a.valor)}</div>${a.desg?.hon ? `<div class="dt-s">solución ${money(a.desg.sol)} + honorarios ${money(a.desg.hon)} + IVA ${money(a.desg.iva)}</div>` : ''}</div><div class="dt"><div class="dt-l">Pagado</div><div class="dt-v">${money(pag)}</div><div class="dt-s">${pct(p)}</div></div>
         <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''} sin pago` : 'sin cuotas vencidas'}</div></div></div>
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
@@ -5135,6 +5220,7 @@ function verDocAcuerdo(id, recien){
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
       <p><b>Titular:</b> ${esc(t.nombre)} · ${docCorto(t.ced)}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
+      ${a.desg?.hon ? `<p>Este valor se compone de <b>${money(a.desg.sol)}</b> de solución de la obligación, <b>${money(a.desg.hon)}</b> de honorarios de cobranza (${pct(a.desg.pctHon,0)}) y <b>${money(a.desg.iva)}</b> de IVA sobre los honorarios (${pct(a.desg.pctIva,0)}).</p>` : ''}
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#F0559E"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
       <p><b>Referencia de pago:</b> <span class="dato" style="font-size:14px;color:#0B0E15">${a.ref}</span> · pague en línea en el portal de pagos con su cédula o consigne citando la referencia.</p>
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
@@ -5189,6 +5275,7 @@ function pdfAcuerdo(id){
   if(exc) parrafo(`Acuerdo por excepción: ${exc}.`, 10, MENTA, 'bold');
   y += 2;
   parrafo(`El titular se compromete a pagar ${money(a.valor)} ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.`);
+  if(a.desg?.hon) parrafo(`Este valor se compone de ${money(a.desg.sol)} de solución de la obligación, ${money(a.desg.hon)} de honorarios de cobranza (${pct(a.desg.pctHon,0)}) y ${money(a.desg.iva)} de IVA sobre los honorarios (${pct(a.desg.pctIva,0)}).`);
   // plan de pagos
   y += 2; salto(10);
   doc.setFillColor(...OSC); doc.rect(M, y, ancho, 8, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(240,85,158);
@@ -5255,7 +5342,7 @@ function confirmarCorreo(sinEnviar){
     } else correo = v;
   }
   R._correo = null;
-  if(c.accion === 'crear'){ const k = R._crear; R._crear = null; if(!k) return cerrarModal(); return crearAcuerdo(k.o, k.mod, k.d, k.valor, k.plan, k.origen, SES.id, correo); }
+  if(c.accion === 'crear'){ const k = R._crear; R._crear = null; if(!k) return cerrarModal(); return crearAcuerdo(k.o, k.mod, k.d, k.valor, k.plan, k.origen, SES.id, correo, k.dz); }
   if(c.accion === 'acuerdo'){ const a = S.acuerdos.find(x=>x.id===c.id); if(a){ a.correoEnvio = correo; a.correo = true; (a.reenvios ||= []).push({ts:ahora(), correo, u:SES.id}); auditar(SES.id, 'Acuerdo reenviado', `${a.id} · ${correo}`); guardar(); } cerrarModal(); render(); return toast('ok','Acuerdo reenviado', correo); }
   if(c.accion === 'pys'){ const p = S.pys.find(x=>x.id===c.id); if(p){ enviarPys(p, correo, SES.id); guardar(); } cerrarModal(); render(); return toast('ok','Paz y salvo reenviado', correo); }
 }
@@ -5371,7 +5458,7 @@ function tarjetaExcepcion(e, i){
       <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
     <div class="card-b"><div class="dl">
       <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
-      <div class="dt"><div class="dt-l">Propuesta</div><div class="dt-v pos">${money(e.propuesta.valor)}</div><div class="dt-s">${e.propuesta.modalidad==='TOTAL'?'pago total':e.propuesta.cuotas+' cuotas'}</div></div>
+      <div class="dt"><div class="dt-l">Propuesta (solución)</div><div class="dt-v pos">${money(e.propuesta.valor)}</div><div class="dt-s">${e.propuesta.modalidad==='TOTAL'?'pago total':e.propuesta.cuotas+' cuotas'}${e.propuesta.desg?.hon ? ` · el titular paga ${money(e.propuesta.valor + e.propuesta.desg.hon + e.propuesta.desg.iva)}` : ''}</div></div>
       <div class="dt"><div class="dt-l">Descuento pedido</div><div class="dt-v ${e.propuesta.descPct>max?'neg':''}">${pct(e.propuesta.descPct,0)}</div><div class="dt-s">política permite ${pct(max,1)}</div></div>
       <div class="dt"><div class="dt-l">Historial del titular</div><div class="dt-v" style="font-size:13px">${prom} promesas · ${(IX.obsDe[e.ced]||[]).flatMap(x=>acuerdosDe(x.id)).filter(x=>x.estado==='INCUMPLIDO').length} acuerdos incumplidos</div><div class="dt-s">${prev.length} excepciones previas · ${money(pagos12)} pagados</div></div>
     </div>
@@ -5396,9 +5483,9 @@ function decidirExcepcion(id, estado){
   const o = ob(e.ob);
   const vig = acuerdoVigente(o.id);
   if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
-    const plan = e.propuesta.modalidad==='CUOTAS' ? planCuotas(e.propuesta.valor, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2)) : [{n:1, fecha:e.propuesta.f0 || sumarHabiles(iso(HOY),2), valor:e.propuesta.valor, pagado:0}];
-    const {id:aid, ref} = nuevoIdAcuerdo(), a = S.asig[o.id]; e.acuerdo = aid;
-    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:e.propuesta.valor, cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
+    const a = S.asig[o.id], {dz, plan} = planDesagregado(e.propuesta.valor, e.propuesta.modalidad, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2), a?.casa || e.casa);
+    const {id:aid, ref} = nuevoIdAcuerdo(); e.acuerdo = aid;
+    S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:dz.total, desg:desgGuardado(dz), cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
     if(e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
   }
@@ -5436,7 +5523,7 @@ function aprobadasSinPago(dir){
 }
 function tarjetaAprobadasSinPago(dir){
   const l = aprobadasSinPago(dir); if(!l.length) return '';
-  return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - x.a.valor)))} de condonación aprobada sin recaudo`,
+  return card('Aprobadas que no se están pagando', `${l.length} acuerdo(s) por excepción incumplido(s) o con cuotas vencidas · ${money(sum(l,x=>Math.max(0, x.a.saldoBase - solucionDe(x.a))))} de condonación aprobada sin recaudo`,
     tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
       l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,
@@ -5490,7 +5577,7 @@ VISTAS.conciliacion = function(){
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
   const enRev = S.movimientos.filter(m=>m.estado==='REVISION').length;
-  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['liquidacion','Liquidación a casas'],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -5516,6 +5603,8 @@ VISTAS.conciliacion = function(){
     cuerpo = card('Pagos que no llegaron', 'Se reportaron pero nunca aparecieron en el banco · revisar con el cliente o con la pasarela', filasNo.length ? tablaX('noLlego', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'},
       {k:'ob', t:'Obligación'}, {k:'como', t:'Cómo se reportó'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'motivo', t:'Motivo'}, {k:'cuando', t:'Marcado', tipo:'fechahora', txt:f=>f.cuando ? fechaHora(f.cuando) : '—', val:f=>f.cuando||0}],
       filasNo, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
+  }else if(tab==='liquidacion'){
+    cuerpo = vistaLiquidacion(per);
   }else{
     const checks = [
       ['Extracto del mes cruzado', pend.length===0, pend.length ? `${pend.length} movimientos sin cruzar` : 'Todo cruzado'],
@@ -5659,6 +5748,29 @@ function confirmarAbonoUI(fechaLote){
   if(r.ok){ toast('ok','Abono confirmado', `${r.n} pago(s) por ${money(r.total)} quedan aplicados al saldo${r.noLlego ? ` · ${r.noLlego} quedan como "No llegó" para reclamar a la pasarela` : ''}`); R.tab = r.noLlego ? 'nollego' : 'confirmar'; }
   else toast('err','El abono no cuadra', r.motivo);
   render();
+}
+
+/* ---------------------------------------------------------------- liquidación a casas (pago desagregado, la directora 07/11)
+   De cada pago del mes: solución para la empresa, honorarios de la casa e IVA. Se descarga para pagarle a cada casa. */
+function vistaLiquidacion(per){
+  const {filas, detalle} = liquidacionCasas(per), ext = filas.filter(f=>f.n), tot = k => sum(ext, f=>f[k]);
+  const c = R._liqCasa && filas.find(f=>f.id===R._liqCasa), l = c ? detalle.filter(d=>d.casa===c.casa) : detalle;
+  return `<div class="alerta al-azul">${svg('balanza')}<div><b>Lo que paga el titular se parte en tres</b><p>Solución para la empresa (baja el saldo) + honorarios de la casa (${desg().activo ? '% de cada casa, en Políticas' : 'apagado'}) + IVA del ${pct(desg().iva,0)} sobre los honorarios. A cada casa se le liquidan honorarios + IVA.</p></div></div>
+    <div class="kpis k4">
+      ${kpi(0,'Recaudo bruto del mes', cuenta(tot('bruto')), `${num(tot('n'))} pagos`, {ic:'recaudo'})}
+      ${kpi(1,'Solución para la empresa', cuenta(tot('sol')), `${pct(tot('sol')/Math.max(tot('bruto'),1)*100)} del bruto · baja el saldo`, {ic:'check'})}
+      ${kpi(2,'Honorarios de casas', cuenta(tot('hon')), 'sobre la solución', {ic:'casa', c:'var(--azul)'})}
+      ${kpi(3,'IVA de los honorarios', cuenta(tot('iva')), `a pagar a casas: ${money(tot('pagar'))}`, {ic:'balanza', c:'var(--fucsia)'})}
+    </div>
+    ${card(`Liquidación de ${mesNombre(per)} por casa`, 'Lo que se le paga a cada casa · clic para ver sus pagos', tablaX('liqCasas', [
+      {k:'casa', t:'Casa', html:f=>`<b>${esc(f.casa)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'pctHon', t:'Honorarios', num:1, txt:f=>f.pctHon+' %'}, {k:'n', t:'Pagos', num:1, tipo:'num'},
+      {k:'bruto', t:'Pagó el titular', num:1, tipo:'money'}, {k:'sol', t:'Solución empresa', num:1, tipo:'money'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'},
+      {k:'pagar', t:'A pagar a la casa', num:1, tipo:'money'}], ext, {totales:['n','bruto','sol','hon','iva','pagar'], click:f=>`R._liqCasa='${f.id}';render()`}), {flush:true})}
+    ${card(c ? `Pagos de ${esc(c.casa)}` : 'Detalle por pago', `${num(l.length)} pagos de ${mesNombre(per)}`, tablaX('liqDet', [
+      {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ob', t:'Obligación'}, {k:'casa', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
+      {k:'bruto', t:'Pagó', num:1, tipo:'money'}, {k:'sol', t:'Solución', num:1, tipo:'money'}, {k:'pctHon', t:'% hon.', num:1, txt:f=>f.pctHon+' %'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'}, {k:'pagar', t:'A la casa', num:1, tipo:'money'}],
+      l.map(d=>({...d, nombre:tit(d.ced)?.nombre || '—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {alto:420, totales:['bruto','sol','hon','iva','pagar'], click:f=>`verTitular('${f.ced}')`}),
+      {flush:true, acc: c ? `<button class="btn btn-sec btn-xs" onclick="R._liqCasa=null;render()">${svg('x')} Ver todas</button>` : ''})}`;
 }
 
 /* ===== 08-consola.js ===== */

@@ -45,7 +45,9 @@ Las marcas de tiempo son del video; la transcripción puede tener errores.
 **Fórmula.** Cada pago del cliente = solución para la empresa + honorarios de la casa (25 %) + IVA (19 % sobre los honorarios). Es decir, pago = solución × 1,2975.
 Ejemplo de ella: capital $2.000.000, solución $800.000, honorarios $200.000, IVA $38.000. El cliente paga $1.038.000.
 
-**NUEVO**: no existe en `src`. Implica:
+**PARCIAL** (2026-11-27): ya están el simulador con los 3 valores, el acuerdo guardado con el desagregado, la aplicación
+de solo la solución al saldo, la liquidación a casas y los % por casa en Políticas (ver CLAUDE.md). Faltan las metas
+sobre el neto, la planilla de `Libro4.xlsx` y los escenarios por cédula. Implica:
 - **Simulador:**
   - valida la política sobre la solución, no sobre lo que paga el cliente;
   - muestra los 3 valores separados;

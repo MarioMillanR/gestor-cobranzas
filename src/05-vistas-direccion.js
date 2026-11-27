@@ -232,8 +232,9 @@ VISTAS.reparto = function(){
   head('Reparto del mes', `Asignación de apertura de ${mesNombre(per)} a casas y asesores`,
     `<button class="btn btn-sec btn-sm" onclick="modalCargueAsignacion()">${svg('subir')} Cargue de asignación</button><button class="btn btn-sec btn-sm" onclick="modalReasignar()">${svg('reparto')} Reasignación masiva</button><button class="btn btn-sm" onclick="modalPropuestaReparto()">${svg('rayo')} Proponer reparto</button>`);
   const sinA = sinAsignar();
+  const liq = Object.fromEntries(liquidacionCasas(per).filas.map(f=>[f.id,f]));   // pago desagregado: honorarios + IVA de cada casa
   const filas = S.casas.map(c=>{ const os = vivas.filter(o=>S.asig[o.id]?.casa===c.id), rec = recaudoPeriodo(per,p=>p.casa===c.id), m = metaDe(per,c.id);
-    return {id:c.id, casa:c.nombre, tipo:c.tipo, enfoque:c.enfoque, comision:c.comision, asesores:asesoresDe(c.id).length, n:os.length, tit:unico(os.map(o=>o.ced)).length, saldo:sum(os,o=>o.saldo), rec, meta:m, avance:m?rec/m*100:0, comisionV:Math.round(rec*c.comision/100)}; });
+    return {id:c.id, casa:c.nombre, tipo:c.tipo, enfoque:c.enfoque, comision:c.comision, asesores:asesoresDe(c.id).length, n:os.length, tit:unico(os.map(o=>o.ced)).length, saldo:sum(os,o=>o.saldo), rec, meta:m, avance:m?rec/m*100:0, comisionV:liq[c.id]?.pagar || 0}; });
   const tot = sum(filas,f=>f.saldo);
   const bandejaSinA = sinA.length ? card('Cartera sin asignar', `${num(sinA.length)} obligaciones · ${money(sum(sinA, o=>o.saldo))} · entraron por el cargue de cartera nueva`, tablaX('sinAsig', [
       {k:'numOrig', t:'No. Operación'}, {k:'nombre', t:'Cliente', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'banco', t:'Cartera'}, {k:'producto', t:'Producto'}, {k:'saldo', t:'Saldo', num:1, tipo:'money'},
@@ -244,14 +245,14 @@ VISTAS.reparto = function(){
       ${kpi(0,'Obligaciones repartidas', cuenta(sum(filas,f=>f.n),'num'), `${num(sum(filas,f=>f.tit))} titulares`, {ic:'reparto'})}
       ${kpi(1,'Saldo repartido', cuenta(tot), `${S.casas.length} casas · ${S.usuarios.filter(u=>u.rol==='asesor' && activo(u)).length} asesores`, {ic:'cartera', c:'var(--azul)'})}
       ${kpi(2,'Recaudo de casas externas', cuenta(sum(filas.filter(f=>f.tipo==='Externa'),f=>f.rec)), `${pct(sum(filas.filter(f=>f.tipo==='Externa'),f=>f.rec)/Math.max(recaudoPeriodo(per),1)*100)} del recaudo del mes`, {ic:'casa'})}
-      ${kpi(3,'Comisiones causadas del mes', cuenta(sum(filas,f=>f.comisionV)), 'sobre recaudo identificado', {ic:'balanza', c:'var(--fucsia)'})}
+      ${kpi(3,'Honorarios + IVA a casas', cuenta(sum(filas,f=>f.comisionV)), 'del mes, sobre la solución del recaudo', {ic:'balanza', c:'var(--fucsia)', click:`ir('conciliacion',null,'liquidacion')`})}
     </div>
     <div class="g-21">
       ${card('Casas de cobranza', 'Reparto, avance y comisión del mes · clic para ver su cartera', tablaX('repCasas', [
         {k:'casa', t:'Casa', html:f=>`<b>${esc(f.casa)}</b><div class="mini">${esc(f.enfoque)}</div>`}, {k:'tipo', t:'Tipo'}, {k:'asesores', t:'Asesores', num:1, tipo:'num'},
         {k:'n', t:'Obligaciones', num:1, tipo:'num'}, {k:'saldo', t:'Saldo asignado', num:1, tipo:'money'}, {k:'rec', t:'Recaudo del mes', num:1, tipo:'money'},
         {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'avance', t:'% meta', num:1, tipo:'pct', html:f=>f.meta?`<div style="min-width:90px">${barra(f.avance, f.avance>=45?'var(--menta)':'var(--fucsia)')}<span class="mini">${pct(f.avance)}</span></div>`:'<span class="mini">—</span>'},
-        {k:'comision', t:'Comisión', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Comisión causada', num:1, tipo:'money'}], filas,
+        {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Honorarios + IVA del mes', num:1, tipo:'money'}], filas,
         {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${f.id}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
       ${card('Participación del saldo', 'Cómo quedó repartido', `${grafDona(filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>({l:f.casa, v:f.saldo, c:i<3?SERIES[i]:COL.gris})), `<div style="font-size:10px;color:var(--suave)">Repartido</div><div style="font-size:12px;font-weight:700">${money(tot)}</div>`)}
         <div class="leyenda" style="justify-content:center">${filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>`<span><i style="background:${i<3?SERIES[i]:COL.gris}"></i>${esc(f.casa)}</span>`).join('')}</div>
@@ -601,12 +602,33 @@ VISTAS.politicas = function(){
       <div class="alerta al-azul" style="margin:6px 0 0">${svg('info')}<div><b>Nunca por encima de la política</b><p>Aunque el cargo tenga atribución, si el descuento supera la tabla va a comité de dirección. Hoy, ${pct(enLinea/muestra.length*100)} de los pagos totales posibles quedan dentro de la atribución del asesor.</p></div></div>
       <div class="alerta al-menta" style="margin:12px 0 0">${svg('sms')}<div><b>SMS promo salta la tabla</b><p>Si el titular paga el valor exacto de una campaña vigente, el acuerdo se crea directo, sin escalar. Fuera de la vigencia vuelve la política.</p></div></div>`)}
   </div>
+  ${tarjetaDesagregado(editable)}
   ${tarjetaAlertas(editable)}
   ${tarjetaReglas(editable)}
   ${tarjetaOferta(editable)}
   ${tarjetaGuiones(editable)}
   ${tarjetaCuentasBancarias()}`;
 };
+/** Pago desagregado (la directora, 07/11): % de honorarios de cada casa e IVA. Solo lo cambia la dirección o el administrador. */
+function tarjetaDesagregado(editable){
+  const D = desg(), ej = desglosar(800000, 25, D.iva);
+  return card('Pago desagregado', 'Lo que paga el titular = solución para la empresa + honorarios de la casa + IVA sobre los honorarios', `
+    <div class="alerta ${D.activo?'al-menta':'al-azul'}" style="margin:0 0 14px">${svg('balanza')}<div><b>${D.activo ? 'Activo' : 'Apagado: el titular paga solo la solución'}</b><p>Ejemplo con honorarios del 25 %: solución ${money(ej.sol)} + honorarios ${money(ej.hon)} + IVA ${money(ej.iva)} = el titular paga <b>${money(ej.total)}</b>. La política y la condonación se miden sobre la solución.</p></div>
+      ${editable?`<button class="btn ${D.activo?'btn-sec':''} btn-sm" style="margin-left:auto" onclick="desg().activo=!desg().activo;auditar(SES.id,'Pago desagregado',desg().activo?'Encendido':'Apagado');guardar();render()">${D.activo?'Apagar':'Encender'}</button>`:''}</div>
+    <div class="form-g">
+      <div class="campo"><label>IVA sobre los honorarios (%)</label><input class="inp num" id="dgIva" type="number" min="0" max="100" step="1" value="${D.iva}" ${editable?'':'disabled'}></div>
+      ${S.casas.map(c=>`<div class="campo"><label>Honorarios · ${esc(c.nombre)} (%)</label><input class="inp num dgHon" data-c="${c.id}" type="number" min="0" max="100" step="0.5" value="${+c.comision || 0}" ${editable?'':'disabled'}></div>`).join('')}
+    </div>
+    <p class="mini" style="margin-top:10px">Cada acuerdo guarda el % con que se pactó: un cambio aplica a los acuerdos nuevos y a los pagos sin acuerdo.</p>
+    ${editable?`<button class="btn btn-sm" style="margin-top:10px" onclick="guardarDesagregado()">${svg('check')} Guardar honorarios e IVA</button>`:''}`);
+}
+function guardarDesagregado(){
+  const D = desg(), antes = S.casas.map(c=>`${c.id} ${c.comision}`).join(', ') + ` · IVA ${D.iva}`;
+  D.iva = clamp(+$('#dgIva').value || 0, 0, 100);
+  $$('.dgHon').forEach(i=>{ const c = S.casas.find(x=>x.id===i.dataset.c); if(c) c.comision = clamp(+i.value || 0, 0, 100); });
+  auditar(SES.id, 'Pago desagregado', `Antes: ${antes} · ahora: ${S.casas.map(c=>`${c.id} ${c.comision}`).join(', ')} · IVA ${D.iva}`);
+  indexar(); guardar(); render(); toast('ok','Honorarios e IVA guardados','Aplican a los acuerdos nuevos');
+}
 function guardarPolitica(){
   $$('.pol').forEach(i=>{ S.politica.matriz[+i.dataset.i][+i.dataset.j] = clamp(+i.value||0, 0, 100); });
   $$('.polf').forEach(i=>{ S.politica.factor[i.dataset.k] = clamp(+i.value||0, 0, 1); });
@@ -684,7 +706,7 @@ VISTAS.usuarios = function(){
     lista.map(u=>({id:u.id, nombre:u.nombre, usuario:u.usuario, doc:u.doc || '', rolN:ROLES[u.rol].nombre, casaN:casa(u.casa)?.nombre||'—', cargaN:Object.values(S.asig).filter(a=>a.asesor===u.id).length,
       activo:activo(u), estadoN:activo(u)?'Activo':'Desactivado', editable: puedeEditarUsuario(u)}))), {flush:true});
   if(coord) return tabla;
-  return `<div class="grid2">${card('Casas de cobranza', 'Comisión sobre el recaudo identificado', tablaX('casas', [{k:'nombre', t:'Casa', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'enfoque', t:'Enfoque'}, {k:'comision', t:'Comisión', num:1, txt:f=>f.comision+' %'}, {k:'participacion', t:'Participación en el reparto', num:1, txt:f=>f.participacion? f.participacion+' %':'—'}], S.casas), {flush:true})}
+  return `<div class="grid2">${card('Casas de cobranza', 'Honorarios sobre la solución del recaudo (más IVA)', tablaX('casas', [{k:'nombre', t:'Casa', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'enfoque', t:'Enfoque'}, {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'participacion', t:'Participación en el reparto', num:1, txt:f=>f.participacion? f.participacion+' %':'—'}], S.casas), {flush:true})}
     ${card('Perfiles', 'Cada perfil ve solo lo suyo', Object.entries(ROLES).map(([k,r],i)=>`<div class="item" style="--i:${i}"><div class="item-ic">${svg(r.ic)}</div><div class="item-b"><b>${r.nombre}</b><p>${num(S.usuarios.filter(u=>u.rol===k && activo(u)).length)} usuario(s) activo(s)</p></div></div>`).join(''))}</div>
     ${tabla}`;
 };

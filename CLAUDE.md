@@ -114,6 +114,9 @@ trivial: poner `[trivial]` en su mensaje.
   - **Cambios y funciones nuevas:** $90.000 la hora, siempre.
 - `04_entregables/` — archivos entregados o para demos (extractos y guion de la demo de conciliación, comprimidos). **Regla de
   Mario (2026-11-25): todo archivo del proyecto se guarda en la carpeta del proyecto, nunca en Descargas.**
+- `05_reunion_1dic/` — hoja de una página con las preguntas para la directora en la reunión del 1/12 (HTML y PDF;
+  el PDF se imprime con Edge sin encabezados). La pregunta comercial (30 vs 50 usuarios, telefonía) no va en la hoja:
+  es solo para Mario.
 - `03_reunion_arranque_25nov/` — reunión de arranque: el PDF y la presentación (HTML) a la vista, y en `fuente/` las
   láminas y `armar_imprimible.py`. Presentación en línea: https://claude.ai/artifact/HAWQ9tUWgyVGs5ECRsXUd8.
 - **Publicado** (privado): https://claude.ai/artifact/EYD2TExthq3wZ85FC2x8go · capacidad `downloads` (Excel).
@@ -190,6 +193,26 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - Contacto con tercero: nombre y parentesco obligatorios. Las confirmaciones no cuentan doble como contacto efectivo
   (p31-32).
 - Necesita causar interés corriente y calcular días de mora (p24): hoy el prototipo aplica todo a capital (supuesto).
+
+### Pago desagregado (directora, video del 07/11 y POLITICAS1; programado 2026-11-27)
+- Lo que paga el titular = **solución** para la empresa + **honorarios de la casa** (% sobre la solución) + **IVA**
+  sobre los honorarios. Ejemplo de ella: $800.000 + $200.000 (25 %) + $38.000 (19 %) = $1.038.000.
+- Código en `03-reglas.js` (bloque "pago desagregado"): `desg()` (config `S.cfg.desagregado` = {activo, iva}),
+  `honDeCasa` (el % es `casa.comision`), `desglosar` (desde la solución), `desglosarBruto` (desde lo que llegó al banco,
+  suma exacta), `desglosePago`, `solucionDe`, `planDesagregado`, `liquidacionCasas`.
+- **Política, atribución, cuota mínima y condonación se calculan sobre la solución.** Al saldo solo se aplica la
+  solución (`aplicarPago` guarda `p.desg`); el pago que cumple el acuerdo absorbe el redondeo para que sume exacto.
+- Acuerdo nuevo: `valor` = lo que paga el titular (suma de cuotas) y `desg` = {sol, hon, iva, pctHon, pctIva} con el
+  % con que se pactó. Acuerdos anteriores (sin `desg`) valen lo pactado. `valorLogrado` cuenta la solución.
+- Pantallas: desglose en el simulador, el documento y el PDF del acuerdo y la tarjeta de comité; pestaña
+  **Liquidación a casas** en Recaudo (por casa y por pago, descargable); tarjeta **Pago desagregado** en Políticas
+  (IVA y % por casa; solo dirección o admin; se audita). En Reparto, la columna de comisión pasó a honorarios + IVA.
+- Supuestos por confirmar (en la hoja del 1/12): equipo interno 0 %; el valor del SMS promo es solución; el abono
+  digitado es solución. Los % de las casas de la demo (20 a 30) son ficticios; ella dijo 25 % por defecto.
+- Efecto en datos de demostración: los ya guardados no cambian. Con datos nuevos, 32 obligaciones de casas externas
+  quedan con el saldo un poco más alto (solo se les aplica la solución); ningún estado cambia.
+- Falta (siguiente paso): metas por casa sobre el recaudo neto, la planilla tipo `Libro4.xlsx` que descarga cada
+  casa y los escenarios mínimo, mediano y máximo por cédula en el simulador.
 
 ### Supuestos del prototipo (POR VALIDAR con la directora; no son reglas suyas)
 - Atribuciones 15 % asesor / 35 % coordinador / dirección hasta la política (ella dio 10 % y 60 %).
