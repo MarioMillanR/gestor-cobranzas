@@ -65,6 +65,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-26** · **Transcritos los 4 videos locales** en `01_insumo/transcripciones/` (todos terminan en `[FIN]`).
+  - De cobranzas: `VID_20261017_115028` (retroalimentación de la app; habla hasta el minuto 13 y luego silencio) y
+    `VID_20261125_123214` (reunión de arranque).
+  - Que NO son de cobranzas (por mover, pendiente de que Mario decida): `VID_20261114_091712` (operaciones y
+    libranzas: Pichincha, Normalízate, contact center) y `VID_20261125_175803` (marketing en redes para otro cliente).
+  - Faltan las 3 retroalimentaciones de Drive (18/10, 23/10 y 07/11), que Mario descarga a `01_insumo/videos`.
+
 - **2026-11-26** · **Carpetas numeradas otra vez** (regla de Mario): `01_insumo` (antes `INSUMO`), `02_propuesta`,
   `03_reunion_arranque_25nov` (antes `REUNION ARRANQUE 25 NOV`) y `04_entregables`. Las carpetas del código no llevan
   número porque los scripts y el hook dependen de ellas. Las rutas viejas de las entradas de abajo apuntan a los nombres
