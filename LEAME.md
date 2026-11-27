@@ -88,7 +88,7 @@ Una entrada por avance, la más reciente arriba.
     (marketing en redes para otro cliente) se movió a `DATAMARK360/Prospectos/MARKETING POLARIZADOS/`, un prospecto
     aparte que no es el marketing de DATAMARK360.
   - Las 3 retroalimentaciones de Drive (18/10, 23/10 y 07/11) ya están en `01_insumo/videos`, completas (el tamaño
-    coincide con Drive). Están en transcripción.
+    coincide con Drive). Transcritas: 18/10 (2:19:50, 23 mil palabras), 23/10 (26 min) y 07/11 (1:07).
 
 - **2026-11-26** · **Carpetas numeradas otra vez** (regla de Mario): `01_insumo` (antes `INSUMO`), `02_propuesta`,
   `03_reunion_arranque_25nov` (antes `REUNION ARRANQUE 25 NOV`) y `04_entregables`. Las carpetas del código no llevan
