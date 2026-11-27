@@ -82,6 +82,7 @@ Una entrada por avance, la más reciente arriba.
     Ahora solo llevan honorarios los acuerdos nuevos: la liquidación de la demo actual da $0 hasta que se paguen.
   - Sin corregir (por aprobar): el SMS promo a veces pide aprobación en el simulador por un redondeo, de antes.
   - `05_reunion_1dic/`: hoja de una página con 13 preguntas (HTML y PDF). Versión en vivo reconstruida.
+  - Build entregado a Plataforma; la API ya corre en Azure y lo sube en su próximo despliegue.
 
 - **2026-11-26** · **Levantamiento completo de lo que pide la directora** en `docs/levantamiento-directora-2026-11-26.md`.
   Cruza los 5 videos, los correos y sus Excel contra lo hecho. Lo central nuevo es el pago desagregado: solución,
