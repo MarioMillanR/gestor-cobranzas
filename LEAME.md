@@ -65,6 +65,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-11-26** · **Levantamiento completo de lo que pide la directora** en `docs/levantamiento-directora-2026-11-26.md`.
+  Cruza los 5 videos, los correos y sus Excel contra lo hecho. Lo central nuevo es el pago desagregado: solución,
+  honorarios de la casa (25 %) e IVA (19 %), con metas, liquidación a casas y la planilla de proyección.
+  También: atribuciones reales por cargo, política por mes, portal del cliente, IA de comprobantes y 12 dudas para ella.
+
 - **2026-11-26** · **Versión en vivo conectada a la base de la Plataforma** (infraestructura primero; la demo del
   sábado 29/11 es la de TELEMERCADEO, no esta. Cobranzas va a corto plazo con lo que pidió la Dra. en videos y correos). Mario: "tú controlas el aplicativo"; el chat de Plataforma pone Azure, la API, el ingreso y las
   tareas programadas.
