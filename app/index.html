@@ -3708,11 +3708,11 @@ async function arrancarServidor(){
   indexar(); completarPromesasDemo(); completarGestionesDemo(); completarNotasDemo(); completarDocUsuariosDemo(); completarAcuerdosDemo(); completarBloque1Demo(); completarBloque2Demo(); completarBloque3Demo(); completarBloque4Demo(); completarBloque5Demo(); completarAplicacionAutoDemo(); completarPistasDemo();
   if(sembrar){ revisarVigencias(); emitirPysVencidos(); S.sembrado = true; }   // después, vigencias y paz y salvos son tareas del servidor
   indexar();
-  SRV.listo = true;
-  if(sembrar){ SRV.sucio = true; srvEnviar(); }
   SES = S.usuarios.find(u => u.id === SRV.yo.referencia && activo(u)) || null;
+  if(SES) auditar(SES.id, 'Ingreso', 'Inicio de sesión (Plataforma)');
+  SRV.listo = true;
+  if(sembrar || SES){ SRV.sucio = true; srvEnviar(); }   // un solo PUT: siembra e ingreso juntos
   if(!SES) return aviso('Usuario sin perfil en Cobranzas', `Su usuario (${SRV.yo.usuario}) no está ligado a un perfil del aplicativo. Pida al administrador que lo configure.`);
-  auditar(SES.id, 'Ingreso', 'Inicio de sesión (Plataforma)'); guardar();
   R.vista = inicioDe(SES.rol); render();
   toast('ok', `Hola, ${SES.nombre.split(' ')[0]}`, ROLES[SES.rol].nombre);
 }
