@@ -65,8 +65,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
-- **2026-11-26** · **Versión en vivo conectada a la base de la Plataforma** para la demo del sábado 29/11 en
-  datamark360.com. Mario: "tú controlas el aplicativo"; el chat de Plataforma pone Azure, la API, el ingreso y las
+- **2026-11-26** · **Versión en vivo conectada a la base de la Plataforma** (infraestructura primero; la demo del
+  sábado 29/11 es la de TELEMERCADEO, no esta. Cobranzas va a corto plazo con lo que pidió la Dra. en videos y correos). Mario: "tú controlas el aplicativo"; el chat de Plataforma pone Azure, la API, el ingreso y las
   tareas programadas.
   - `construir.py --api /api` genera `app/servidor/index.html`. Lee y guarda contra `/api/estado/cobranzas` con
     control de versión; el ingreso y el perfil vienen de la Plataforma. Sin `--api`, todo queda igual (localStorage).
@@ -78,7 +78,7 @@ Una entrada por avance, la más reciente arriba.
     - la salida cierra la sesión.
   - El modo local se probó después del cambio y sigue igual.
   - Entregado en `Plataforma/apps/cobranzas/index.html`; el commit allá lo hace su chat.
-  - Por decidir con Mario: qué perfiles se muestran el sábado y si la fecha de la demo (15 oct 2026) pasa a la fecha real.
+  - Siguiente: con las transcripciones, levantar todo lo que pidió la Dra. y planear las fases sobre esta base.
 
 - **2026-11-26** · **Transcritos los 4 videos locales** en `01_insumo/transcripciones/` (todos terminan en `[FIN]`).
   - De cobranzas: `VID_20261017_115028` (retroalimentación de la app; habla hasta el minuto 13 y luego silencio) y
