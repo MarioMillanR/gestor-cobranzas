@@ -68,8 +68,9 @@ Una entrada por avance, la más reciente arriba.
 - **2026-11-26** · **Transcritos los 4 videos locales** en `01_insumo/transcripciones/` (todos terminan en `[FIN]`).
   - De cobranzas: `VID_20261017_115028` (retroalimentación de la app; habla hasta el minuto 13 y luego silencio) y
     `VID_20261125_123214` (reunión de arranque).
-  - Que NO son de cobranzas (por mover, pendiente de que Mario decida): `VID_20261114_091712` (operaciones y
-    libranzas: Pichincha, Normalízate, contact center) y `VID_20261125_175803` (marketing en redes para otro cliente).
+  - Que NO son de cobranzas: `VID_20261114_091712` (reunión de libranzas con José León, la misma del audio de ese día)
+    se movió con su transcripción a `GESTOR_LIBRANZAS/04_recursos/reuniones-2026-11-14/`. `VID_20261125_175803`
+    (marketing en redes para otro cliente) sigue aquí hasta que Mario diga a dónde va.
   - Faltan las 3 retroalimentaciones de Drive (18/10, 23/10 y 07/11), que Mario descarga a `01_insumo/videos`.
 
 - **2026-11-26** · **Carpetas numeradas otra vez** (regla de Mario): `01_insumo` (antes `INSUMO`), `02_propuesta`,
