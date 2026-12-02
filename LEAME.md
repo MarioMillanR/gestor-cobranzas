@@ -67,6 +67,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-02** · **SMS promo corregido en el simulador** (aprobado por Mario). Por el redondeo del % del descuento, a
+  veces no se reconocía la promoción y pedía aprobación de dirección. Ahora el valor es exactamente el del SMS y pasa en
+  línea: probado en las 95 obligaciones con promo vigente; un punto más de descuento ya no cuenta como promo.
+
 - **2026-11-27** · **Pago desagregado programado** y **hoja de preguntas para el 1/12**.
   - Lo que paga el titular = solución + honorarios de la casa (% de cada casa) + IVA sobre los honorarios. Cuadra con el
     ejemplo de la directora ($800.000 + $200.000 + $38.000 = $1.038.000).
@@ -80,7 +84,6 @@ Una entrada por avance, la más reciente arriba.
     de saldos, redondeo con 24 cuotas, IVA negativo con 0 %, saldo a favor, promo). Corregidas y vueltas a probar:
     8.190 combinaciones de fórmula sin error, 24 cuotas exactas al peso y la auditoría sin diferencias nuevas.
     Ahora solo llevan honorarios los acuerdos nuevos: la liquidación de la demo actual da $0 hasta que se paguen.
-  - Sin corregir (por aprobar): el SMS promo a veces pide aprobación en el simulador por un redondeo, de antes.
   - `05_reunion_1dic/`: hoja de una página con 13 preguntas (HTML y PDF). Versión en vivo reconstruida.
   - Build entregado a Plataforma; la API ya corre en Azure y lo sube en su próximo despliegue.
 

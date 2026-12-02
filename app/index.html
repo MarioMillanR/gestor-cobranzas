@@ -2826,10 +2826,10 @@ const NIVELES = ['asesor','coordinador','direccion'];
 const tieneCoordinador = casaId => !!casaId && S.usuarios.some(u=>u.rol==='coordinador' && u.casa===casaId && u.activo !== false);
 /** Quién puede aprobar una negociación. Atribución por cargo y nunca por encima de la política,
     salvo dirección (comité). Devuelve {nivel, enLinea, fueraPolitica, motivo}. */
-function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual){
+function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual, valorPropuesto){   // valorPropuesto: el valor exacto del simulador (el % del deslizador es entero)
   const max = descuentoMaxPolitica(o, modalidad, cuotas), a = S.atrib;
   const promo = promoVigente(o.id);
-  if(promo && modalidad==='TOTAL' && Math.round(o.saldo*(1-descPct/100)) >= promo.valor)
+  if(promo && modalidad==='TOTAL' && (valorPropuesto ?? Math.round(o.saldo*(1-descPct/100))) >= promo.valor)
     return {nivel:'asesor', enLinea:true, fueraPolitica:false, promo:true, max, motivo:'SMS promo vigente: el valor respeta la promoción y no pasa por la tabla de política.'};
   if(descPct <= 0) return {nivel:'asesor', enLinea:true, max, motivo:'Sin descuento.'};
   const fuera = descPct > max;
@@ -5082,8 +5082,9 @@ function calcNegociacion(reset){
   const d = mod==='ABONO' ? 0 : +$('#ngD').value;
   $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
   let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
-  if(promo && mod==='TOTAL' && Math.abs(valor - promo.valor) < 1000) valor = promo.valor;
-  const nv = nivelAprobacion(o, mod, n, d, SES.rol); let {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
+  /* el deslizador va en % enteros y no siempre cae exacto en el valor del SMS: si está en el % de la promoción, el valor es el de la promoción (Mario 2026-12-02) */
+  if(promo && mod==='TOTAL' && (Math.abs(valor - promo.valor) < 1000 || d === Math.round((1-promo.valor/o.saldo)*100))) valor = promo.valor;
+  const nv = nivelAprobacion(o, mod, n, d, SES.rol, valor); let {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
   if(promo && mod==='TOTAL' && valor === promo.valor){   // el SMS dice "pague $X": ese es lo que paga el titular; honorarios e IVA salen de ahí
     dz = desglosarBruto(promo.valor, honDeCasa(S.asig[o.id]?.casa || SES.casa)); plan = [{n:1, fecha:$('#ngF').value, valor:promo.valor, pagado:0}]; valor = dz.sol; }
   const cuotaBaja = mod==='CUOTAS' && planCuotas(valor, n, $('#ngF').value)[0].valor < S.politica.cuotaMin;   // la cuota mínima es de la solución (sin honorarios ni IVA)

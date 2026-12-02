@@ -216,9 +216,9 @@ separadas. **Nunca presentar un supuesto como regla de un cliente.**
 - SMS promo: el valor del SMS es lo que paga el titular ("pague $X"); honorarios e IVA salen de ahí.
 - Supuestos por confirmar (en la hoja del 1/12): equipo interno 0 %; valor del SMS promo = lo que paga el titular;
   pago sin acuerdo sin honorarios; el abono digitado es solución. Los % de las casas de la demo (20 a 30) son ficticios.
-- Hallado al probar, **sin corregir (pide aprobación de Mario)**: en el simulador, el SMS promo a veces no se reconoce
-  como promo y pide aprobación de dirección, porque el descuento inicial se redondea al entero (`calcNegociacion` reset
-  + `nivelAprobacion`). Viene de antes del desagregado.
+- SMS promo en el simulador (corregido 2026-12-02 con aprobación de Mario): el deslizador va en % enteros; si está en
+  el % de la promoción, el valor es exactamente el del SMS, y `nivelAprobacion` recibe ese valor exacto
+  (`valorPropuesto`). Antes, por el redondeo, a veces pedía aprobación de dirección. Probado: 95 de 95 en línea.
 - Efecto en datos de demostración: los ya guardados no cambian; las aplicaciones quedan como antes.
 - Falta (siguiente paso): metas por casa sobre el recaudo neto, la planilla tipo `Libro4.xlsx` que descarga cada
   casa y los escenarios mínimo, mediano y máximo por cédula en el simulador.
