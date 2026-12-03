@@ -67,6 +67,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Proyecto en GitHub** (aprobado por Mario). Repo privado `datamark360/gestor-cobranzas` y respaldo
+  `MarioMillanR/gestor-cobranzas`; un solo `git push` actualiza las dos cuentas. Antes de subir se revisaron las 129
+  versiones: ninguna tiene bases, Excel, CSV, PDF ni videos. La rama pasó de `master` a `main`, como en Plataforma.
+
 - **2026-12-02** · **SMS promo corregido en el simulador** (aprobado por Mario). Por el redondeo del % del descuento, a
   veces no se reconocía la promoción y pedía aprobación de dirección. Ahora el valor es exactamente el del SMS y pasa en
   línea: probado en las 95 obligaciones con promo vigente; un punto más de descuento ya no cuenta como promo.

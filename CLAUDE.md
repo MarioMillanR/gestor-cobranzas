@@ -497,4 +497,11 @@ admin/ADM1234. Acceso directo: `index.html#direccion` (o el usuario).
 ## Cómo trabaja Mario aquí
 
 Itera sobre el prototipo: proponer, mostrar en el navegador, esperar su indicación antes de cambios grandes.
-Tras cada avance: bitácora en `LEAME.md`, este archivo al día y commit.
+Tras cada avance: bitácora en `LEAME.md`, este archivo al día, commit y `git push`.
+
+## GitHub (2026-12-03)
+
+Repo privado `datamark360/gestor-cobranzas` y respaldo privado `MarioMillanR/gestor-cobranzas`. Rama `main`.
+`origin` tiene las dos URL de push: un solo `git push` actualiza ambas cuentas (`respaldo` sirve para leer la copia
+personal). Credenciales en el Git Credential Manager de este PC; si el navegador no autoriza,
+`git -c credential.gitHubAuthModes=device push`. Nunca subir datos reales ni archivos pesados (ver `.gitignore`).
