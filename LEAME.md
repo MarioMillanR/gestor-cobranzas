@@ -67,6 +67,15 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Documento de entrega de la sesión 1 (v1, para revisión de Mario).** Se tomó el informe que escribió
+  Mario (Word) y, sin reescribirlo, se agregó la sección 11 "Información recibida y lo que falta" (8 grupos recibidos,
+  7 pendientes del cliente y la regla de intereses por definir con desarrollo). También se actualizaron los estados de
+  los compromisos (contrato firmado el 2/12, canal SharePoint, gestión histórica y repartos recibidos; base maestra y
+  extractos en parcial) y se agregó la decisión de intereses. Salida: `05_reunion_1dic/Entrega_Sesion1_Aplicativo_Cobranzas_v1.docx`
+  y `…_DATAMARK360.pdf` (11 páginas, marca DATAMARK360, mismo método que el acta de Telemercadeo). **Decisión de Mario:
+  se causarán intereses propios desde la fecha en que se recibió cada cartera; la regla (tasa, base de cálculo y fecha)
+  la construimos nosotros.** Se quitó esa pregunta del mensaje de WhatsApp.
+
 - **2026-12-03** · **Asignaciones por casa verificadas contra la general.** Mario les quitó la clave (no era la del correo).
   Las 5 asignaciones iniciales de noviembre son la asignación general partida por casa: las 111.305 operaciones están
   en la general con la misma casa, y en una muestra de 500 filas por archivo solo cambia "Edad Calculada". La general

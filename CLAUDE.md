@@ -117,7 +117,11 @@ trivial: poner `[trivial]` en su mensaje.
   - **Cambios y funciones nuevas:** $90.000 la hora, siempre.
 - `04_entregables/` — archivos entregados o para demos (extractos y guion de la demo de conciliación, comprimidos). **Regla de
   Mario (2026-11-25): todo archivo del proyecto se guarda en la carpeta del proyecto, nunca en Descargas.**
-- `05_reunion_1dic/` — hoja de una página con las preguntas para la directora en la reunión del 1/12 (HTML y PDF;
+- `05_reunion_1dic/` — **documento de entrega de la sesión 1**: `Entrega_Sesion1_Aplicativo_Cobranzas_vN.docx` (el informe de Mario
+  más "información recibida y lo que falta") y su PDF con marca `…_DATAMARK360.pdf`, que genera
+  `python -X utf8 herramientas/generar_entrega_sesion1.py` (mismo método que el acta de Telemercadeo; usa
+  `herramientas/marca_pdf.py`, copiado de GESTOR_LIBRANZAS). También el informe y el correo originales de Mario y el
+  mensaje de WhatsApp para la directora. Los docx y txt están fuera de git porque traen nombres reales. Además, la hoja de una página con las preguntas para la directora en la reunión del 1/12 (HTML y PDF;
   el PDF se imprime con Edge sin encabezados). La pregunta comercial (30 vs 50 usuarios, telefonía) no va en la hoja:
   es solo para Mario.
 - `03_reunion_arranque_25nov/` — reunión de arranque: el PDF y la presentación (HTML) a la vista, y en `fuente/` las

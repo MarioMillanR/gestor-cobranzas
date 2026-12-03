@@ -114,7 +114,7 @@ El SharePoint compartido solo tiene la carpeta OCTUBRE (comprobantes de 2 casas 
 2. **El libro de conciliación** que la directora mostró en pantalla (Conciliacion_Movimientos_y_Recaudo_Nuevo). No llegó.
 3. **Archivos de aplicación** de meses anteriores (solo llegó noviembre) y comprobantes de noviembre.
 4. **Teléfonos comprados** e **información de insolvencias** (se mencionaron en la reunión; no llegaron).
-5. Respuestas: qué significan las marcas NO_REGISTRA, NO_ES y "sin marca" de los comprobantes, y si se van a causar intereses propios (#5).
+5. Respuestas: qué significan las marcas NO_REGISTRA, NO_ES y "sin marca" de los comprobantes. **Intereses (#5): decisión de Mario del 3/12: sí se causan intereses propios desde la entrega de cada cartera; la regla la construye DATAMARK360.**
 
 ## Siguiente paso propuesto
 
