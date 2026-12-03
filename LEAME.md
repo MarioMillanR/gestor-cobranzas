@@ -67,6 +67,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Consolidados, asignaciones y plantillas de noviembre en el proyecto.** Mario bajó de Drive los ZIP de
+  02-Datos Adicionales y 11-Noviembre; quedaron en `03_bases/consolidados` (agosto, septiembre y octubre),
+  `05_asignaciones/2026-11` (6 asignaciones y Cuadros) y `04_politicas_y_plantillas/plantillas_informes` (5 plantillas,
+  entre ellas la de pagos diaria y el formato de excepciones). Los 15 archivos se verificaron por hash. Los ZIP de
+  Descargas fueron a la papelera (regla de Mario: no dejar copias en Descargas). Pendiente: borrar de Mi unidad las
+  copias de ENTREGA OFICIAL, 02-Datos Adicionales y 11-Noviembre cuando termine el respaldo y con el sí de Mario.
+
 - **2026-12-03** · **Análisis por fotogramas del video del 1/12.** Salieron 527 fotogramas, uno cada 10 s. Hallazgos para
   aplicación de pagos (detalle en `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`): la directora concilia con un
   libro "Conciliacion_Movimientos_y_Recaudo_Nuevo" (~35.600 movimientos desde enero de 2025, con hojas de movimientos,
