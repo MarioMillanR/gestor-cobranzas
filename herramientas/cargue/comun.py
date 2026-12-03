@@ -184,7 +184,7 @@ PREFIJOS_INTERNOS = tuple(clave(x) for x in CONFIG.get('prefijos_internos', []))
 
 
 def casa_normal(s):
-    k = clave(s)
+    k = clave(txt(s))                # "-" y vacíos -> None
     if not k:
         return None
     k = re.sub(r'\s*-\s*', ' - ', k)

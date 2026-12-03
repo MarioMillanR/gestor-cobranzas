@@ -169,7 +169,7 @@ def cargar(cur, emp, aviso=print):
         if clave(r['Codeudor']) == 'SI' or txt(r['Identificacion Codeudor']):
             cod.append((emp, o, ident(r['Identificacion Codeudor']), txt(r['Nombre Codeudor'], 200),
                         txt(r['Telefono Codeudor'], 40), txt(r['Correo Codeudor'], 160)))
-        if txt(r['Judicializacion']) or txt(r['Número De Radicado']):
+        if clave(r['Judicializacion']) in ('SI', 'REVISAR') or txt(r['Número De Radicado']):
             jur.append((o, emp, txt(r['Judicializacion'], 20), txt(r['Tipo De Proceso'], 80), txt(r['Etapa Del Proceso Judicial'], 120),
                         txt(r['Número De Radicado'], 60), txt(r['Numero Del Juzgado'], 120), txt(r['Tipo De Juzgado'], 80),
                         txt(r['Ciudad Del Juzgado'], 80), txt(r['Abogado Apoderado'], 160), txt(r['Telefono Abogado Apoderado'], 40),
