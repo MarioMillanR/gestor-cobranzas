@@ -67,6 +67,10 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Verificación independiente de la carga: las cifras cuadran.** Ver `docs/verificacion-carga-2026-12-03.md`.
+  Se corrigieron 4 errores del cargador (gestión de agosto por 15 dígitos y tarjeta, casa vigente, casas especiales,
+  tipo de teléfono) y se recarga todo. Las dudas sobre los datos del cliente quedaron listadas para la directora.
+
 - **2026-12-03** · **Carga completa del insumo real en la base local (en verificación).** `cargar_todo.py` tardó unos
   15 minutos. Quedó cargado:
   - **ADA:** 152.973 obligaciones; 128.782 titulares; 175.859 teléfonos; 71.854 correos; 4.918 procesos jurídicos;
