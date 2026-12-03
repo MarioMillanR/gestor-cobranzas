@@ -6,7 +6,7 @@ import pathlib, re, pyodbc
 
 AQUI = pathlib.Path(__file__).resolve().parent
 PLATAFORMA = AQUI.parents[2] / 'Plataforma' / 'db' / 'migraciones' / '0001_plataforma.sql'   # se lee, no se modifica
-PROPIAS = sorted((AQUI.parent / 'db' / 'migraciones').glob('cb_*.sql'))
+PROPIAS = sorted((AQUI.parent / 'db' / 'migraciones').glob('cb_*.sql')) + sorted((AQUI.parent / 'db' / 'local').glob('local_*.sql'))
 CONEXION = 'DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;Trusted_Connection=yes;TrustServerCertificate=yes'
 BASE = 'cobranzas_dev'
 

@@ -3,7 +3,7 @@ casas (PAGOS_<casa>) y el índice de comprobantes (archivo, hash, cédula, marca
 Los comprobantes no se copian: se registra la ruta dentro de 01_insumo."""
 import collections, datetime as dt, re
 import pandas as pd
-from comun import (ident, txt, num, entero, fecha, fechahora, clave, casa_normal, columnas, md5, registrar_cargue,
+from comun import (ident, txt, num, entero, fecha, fechahora, clave, casa_normal, columnas, huella, registrar_cargue,
                    actualizar_cargue, insertar, INSUMO, RAIZ)
 from cargar_ada import asegurar_casas
 
@@ -14,7 +14,17 @@ NO_RECAUDO = ('ABONO INTERESES',)            # créditos de la cuenta que no son
 EXT_SOPORTE = {'.jpg', '.jpeg', '.png', '.pdf'}
 
 
+def vaciar(cur, emp):
+    """Permite volver a correr esta parte sin duplicar (solo borra lo del recaudo, no el histórico del ADA)."""
+    cur.execute("DELETE FROM cb_cruces WHERE empresa_id=?", emp)
+    cur.execute("DELETE FROM cb_pagos WHERE empresa_id=? AND origen <> 'HISTORICO'", emp)
+    for t in ('cb_comprobantes', 'cb_reportes_pago', 'cb_movimientos', 'cb_cuenta_carteras', 'cb_cuentas_recaudo'):
+        cur.execute(f'DELETE FROM {t} WHERE empresa_id=?', emp)
+    cur.execute("DELETE FROM cb_cargues WHERE empresa_id=? AND tipo IN ('EXTRACTO','REPORTE_PAGO','COMPROBANTES')", emp)
+
+
 def cargar(cur, emp, aviso=print):
+    vaciar(cur, emp)
     extracto(cur, emp, aviso)
     reportes(cur, emp, aviso)
     comprobantes(cur, emp, aviso)
@@ -106,7 +116,7 @@ def comprobantes(cur, emp, aviso):
                 if arch.is_file():
                     rech['no_es_soporte'] += 1
                 continue
-            h = md5(arch)
+            h = huella(arch)
             if h in hashes:
                 rech['duplicado_exacto'] += 1
                 continue

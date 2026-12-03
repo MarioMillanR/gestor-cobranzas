@@ -67,6 +67,21 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Migración endurecida según la revisión de Plataforma.**
+  - **Copia cruda del ADA:** sale de la migración de Azure; queda en `db/local/local_cb_original.sql`, solo local y
+    comprimida.
+  - **Índices:** todas las tablas tienen un índice que empieza por `empresa_id`, más los de las consultas pesadas.
+  - **Validaciones:** estado, tipo de cargue, novedades, marcas, lectura y origen solo admiten valores permitidos.
+  - **Aislamiento:** llaves foráneas compuestas por empresa en obligaciones, pagos y asignaciones.
+  - **Huella:** SHA-256, y cargue único por archivo.
+  - **Pagos:** un pago que no es histórico exige su movimiento.
+  - **Otros:** día 1 en periodos y meses; política única y entre 0 y 100.
+  - **Cargadores:** cada parte se puede volver a correr sin duplicar; el estado "Cancelado <casa>" pasa a
+    CANCELADO_CASA_EXTERNA.
+  - **API:** el plan suma `GET /salud/conteos` para que Plataforma contravalide.
+
+  La recarga completa con la estructura nueva está corriendo.
+
 - **2026-12-03** · **Mario confirmó en el chat de Infraestructura: Cobranzas pasa a real ya** (D10 en ARQUITECTURA), en
   instancia propia y con los datos reales. Reglas D8/D9: cada aplicativo es un producto aparte y no se combina con
   nada. Infraestructura le pide hoy a Mario la clave, el subdominio, la talla (S1), la seguridad y el acuerdo 1581.

@@ -3,6 +3,12 @@
 -- los comprobantes (docs/modelo-de-datos.md). Convenciones de la Plataforma: toda tabla con empresa_id e índice que
 -- empieza por empresa_id, fechas DATETIME2 en UTC, dinero DECIMAL(18,2), idempotente. Prefijo cb_ = Cobranzas.
 -- Requiere 0001_plataforma.sql. Nunca datos reales en el repositorio: esto es solo la estructura.
+-- Aislamiento por empresa: la API filtra siempre por empresa_id; además, en las tablas críticas (obligaciones, pagos,
+-- asignaciones) las llaves foráneas son compuestas (empresa_id, x_id) contra UNIQUE (empresa_id, id) del padre, para
+-- que la base impida cruzar datos de dos empresas.
+-- Los campos sí/no del cliente se guardan como texto "como llega" (Si, No, Revisar…) para no perder valores.
+-- El índice filtrado de cb_titulares requiere QUOTED_IDENTIFIER ON (pyodbc y migrar.py lo traen por defecto).
+-- La fila cruda del ADA NO va en esta migración: vive solo en la base local (db/local/local_cb_original.sql).
 
 ------------------------------------------------------------------ catálogos de la cartera
 IF OBJECT_ID('cb_duenos') IS NULL
@@ -31,7 +37,8 @@ CREATE TABLE cb_compras (                              -- lote de compra ("Compr
     nombre       NVARCHAR(120) NOT NULL,
     fecha_compra DATE NULL,                            -- base para causar intereses propios (regla por definir)
     precio_pct   DECIMAL(7,4) NULL,                    -- % del capital pagado en la compra (confidencial)
-    CONSTRAINT uq_cb_compras UNIQUE (empresa_id, cartera_id, nombre)
+    CONSTRAINT uq_cb_compras UNIQUE (empresa_id, cartera_id, nombre),
+    CONSTRAINT uq_cb_compras_emp UNIQUE (empresa_id, id)
 );
 
 IF OBJECT_ID('cb_cuentas_recaudo') IS NULL
@@ -52,6 +59,8 @@ CREATE TABLE cb_cuenta_carteras (                      -- qué carteras recaudan
     empresa_id  INT NOT NULL REFERENCES empresas(id),
     PRIMARY KEY (cuenta_id, cartera_id)
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_cuenta_carteras_empresa')
+CREATE INDEX ix_cb_cuenta_carteras_empresa ON cb_cuenta_carteras (empresa_id, cartera_id);
 
 IF OBJECT_ID('cb_casas') IS NULL
 CREATE TABLE cb_casas (                                -- casas de cobranza y operación interna
@@ -60,7 +69,8 @@ CREATE TABLE cb_casas (                                -- casas de cobranza y op
     nombre      NVARCHAR(120) NOT NULL,                -- nombre normalizado
     tipo        NVARCHAR(10)  NOT NULL DEFAULT 'EXTERNA' CHECK (tipo IN ('EXTERNA','INTERNA','ESPECIAL')),
     activa      BIT NOT NULL DEFAULT 1,
-    CONSTRAINT uq_cb_casas UNIQUE (empresa_id, nombre)
+    CONSTRAINT uq_cb_casas UNIQUE (empresa_id, nombre),
+    CONSTRAINT uq_cb_casas_emp UNIQUE (empresa_id, id)
 );
 
 IF OBJECT_ID('cb_casa_alias') IS NULL
@@ -76,9 +86,9 @@ IF OBJECT_ID('cb_cargues') IS NULL
 CREATE TABLE cb_cargues (                              -- todo archivo que entra queda registrado y se puede reversar
     id           INT IDENTITY PRIMARY KEY,
     empresa_id   INT NOT NULL REFERENCES empresas(id),
-    tipo         NVARCHAR(30)  NOT NULL,               -- ADA, ASIGNACION, GESTION, EXTRACTO, REPORTE_PAGO, COMPROBANTES, MODIFICACION
+    tipo         NVARCHAR(30)  NOT NULL CHECK (tipo IN ('ADA','ASIGNACION','REPARTO','GESTION','EXTRACTO','REPORTE_PAGO','COMPROBANTES','MODIFICACION')),
     archivo      NVARCHAR(260) NOT NULL,
-    hash_archivo CHAR(32)      NULL,                   -- md5: evita cargar dos veces el mismo archivo
+    hash_archivo CHAR(64)      NULL,                   -- SHA-256 (como el núcleo): evita cargar dos veces el mismo archivo
     fecha_corte  DATE NULL,
     filas        INT NOT NULL DEFAULT 0,
     nuevos       INT NOT NULL DEFAULT 0,
@@ -91,6 +101,8 @@ CREATE TABLE cb_cargues (                              -- todo archivo que entra
 );
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_cargues_empresa')
 CREATE INDEX ix_cb_cargues_empresa ON cb_cargues (empresa_id, tipo, cargado_en);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ux_cb_cargues_hash')
+CREATE UNIQUE INDEX ux_cb_cargues_hash ON cb_cargues (empresa_id, tipo, hash_archivo) WHERE hash_archivo IS NOT NULL AND estado = 'APLICADO';
 
 IF OBJECT_ID('cb_cambios') IS NULL
 CREATE TABLE cb_cambios (                              -- valor anterior y nuevo de cada campo modificado (reverso)
@@ -129,7 +141,8 @@ CREATE TABLE cb_titulares (
     nivel_estudio   NVARCHAR(80)  NULL,
     actividad       NVARCHAR(120) NULL,
     profesion       NVARCHAR(120) NULL,
-    creado_en       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    creado_en       DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT uq_cb_titulares_emp UNIQUE (empresa_id, id)
 );
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ux_cb_titulares_doc')
 CREATE UNIQUE INDEX ux_cb_titulares_doc ON cb_titulares (empresa_id, tipo_doc, identificacion) WHERE identificacion IS NOT NULL;
@@ -170,11 +183,13 @@ CREATE TABLE cb_correos (
     empresa_id  INT NOT NULL REFERENCES empresas(id),
     titular_id  INT NOT NULL REFERENCES cb_titulares(id),
     correo      NVARCHAR(250) NOT NULL,
-    origen      NVARCHAR(12)  NOT NULL DEFAULT 'BASE',
+    origen      NVARCHAR(12)  NOT NULL DEFAULT 'BASE' CHECK (origen IN ('BASE','COMPRADO','ASESOR')),
     activo      BIT NOT NULL DEFAULT 1,
     orden       TINYINT NULL,
     CONSTRAINT uq_cb_correos UNIQUE (titular_id, correo)
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_correos_empresa')
+CREATE INDEX ix_cb_correos_empresa ON cb_correos (empresa_id, titular_id);
 
 ------------------------------------------------------------------ obligaciones (la base maestra)
 IF OBJECT_ID('cb_obligaciones') IS NULL
@@ -182,8 +197,8 @@ CREATE TABLE cb_obligaciones (
     id                     INT IDENTITY PRIMARY KEY,
     empresa_id             INT NOT NULL REFERENCES empresas(id),
     operacion              NVARCHAR(40)  NOT NULL,     -- "No. Operación": llave de todos los cargues
-    titular_id             INT NOT NULL REFERENCES cb_titulares(id),
-    compra_id              INT NOT NULL REFERENCES cb_compras(id),
+    titular_id             INT NOT NULL,
+    compra_id              INT NOT NULL,
     no_tarjeta             NVARCHAR(40)  NULL,
     ident_credito          NVARCHAR(20)  NULL,         -- consecutivo de la obligación dentro del cliente
     tipo_producto          NVARCHAR(80)  NULL,
@@ -214,7 +229,7 @@ CREATE TABLE cb_obligaciones (
     subsector              NVARCHAR(80)  NULL,
     otra_garantia          NVARCHAR(200) NULL,
     -- estado vivo (lo mueve la aplicación de pagos y las novedades)
-    estado                 NVARCHAR(30)  NOT NULL DEFAULT 'ACTIVO',  -- ACTIVO, ABONANDO, CANCELADO, CANCELADO_CASA_EXTERNA, FALLECIDO, INSOLVENCIA, RECOMPRA, VENDIDO
+    estado                 NVARCHAR(30)  NOT NULL DEFAULT 'ACTIVO' CHECK (estado IN ('ACTIVO','ABONANDO','CANCELADO','CANCELADO_CASA_EXTERNA','FALLECIDO','INSOLVENCIA','RECOMPRA','VENDIDO')),
     tipo_pago              NVARCHAR(20)  NULL CHECK (tipo_pago IN ('ABONO','ACUERDO_PAGO','ACUERDO_TERMINADO','PAGO_TOTAL','RECOMPRA')),
     valor_pagado           DECIMAL(18,2) NOT NULL DEFAULT 0,
     condonacion_capital    DECIMAL(18,2) NOT NULL DEFAULT 0,
@@ -225,24 +240,21 @@ CREATE TABLE cb_obligaciones (
     fecha_cancelacion      DATE NULL,
     cuotas_pactadas_acuerdo INT NULL,
     altura_cuota_acuerdo   INT NULL,
-    casa_id                INT NULL REFERENCES cb_casas(id),  -- casa vigente (el historial está en cb_asignaciones)
+    casa_id                INT NULL,                  -- casa vigente (el historial está en cb_asignaciones)
     fecha_corte            DATE NULL,                  -- corte de la base con la que se cargó
     actualizado_en         DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT uq_cb_obligaciones UNIQUE (empresa_id, operacion)
+    CONSTRAINT uq_cb_obligaciones UNIQUE (empresa_id, operacion),
+    CONSTRAINT uq_cb_obligaciones_emp UNIQUE (empresa_id, id),
+    CONSTRAINT fk_cb_oblig_titular FOREIGN KEY (empresa_id, titular_id) REFERENCES cb_titulares(empresa_id, id),
+    CONSTRAINT fk_cb_oblig_compra FOREIGN KEY (empresa_id, compra_id) REFERENCES cb_compras(empresa_id, id),
+    CONSTRAINT fk_cb_oblig_casa FOREIGN KEY (empresa_id, casa_id) REFERENCES cb_casas(empresa_id, id)
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_oblig_compra')
+CREATE INDEX ix_cb_oblig_compra ON cb_obligaciones (empresa_id, compra_id, estado);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_oblig_titular')
 CREATE INDEX ix_cb_oblig_titular ON cb_obligaciones (empresa_id, titular_id);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_oblig_casa')
 CREATE INDEX ix_cb_oblig_casa ON cb_obligaciones (empresa_id, casa_id, estado);
-
-IF OBJECT_ID('cb_obligaciones_original') IS NULL
-CREATE TABLE cb_obligaciones_original (                -- la fila completa tal como llegó (las 126/164 columnas), para no perder nada
-    obligacion_id INT NOT NULL REFERENCES cb_obligaciones(id),
-    cargue_id     INT NOT NULL REFERENCES cb_cargues(id),
-    empresa_id    INT NOT NULL REFERENCES empresas(id),
-    datos         NVARCHAR(MAX) NOT NULL,              -- JSON {columna original: valor}
-    PRIMARY KEY (obligacion_id, cargue_id)
-);
 
 IF OBJECT_ID('cb_documentos') IS NULL
 CREATE TABLE cb_documentos (                           -- pagaré, endoso y cesión (el asesor ve qué existe)
@@ -259,6 +271,8 @@ CREATE TABLE cb_documentos (                           -- pagaré, endoso y cesi
     codigo_endoso_fisico NVARCHAR(60)  NULL,
     notificacion_cesion  NVARCHAR(40)  NULL
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_documentos_empresa')
+CREATE INDEX ix_cb_documentos_empresa ON cb_documentos (empresa_id, obligacion_id);
 
 IF OBJECT_ID('cb_centrales') IS NULL
 CREATE TABLE cb_centrales (                            -- reporte a centrales de riesgo
@@ -270,6 +284,8 @@ CREATE TABLE cb_centrales (                            -- reporte a centrales de
     credito_datacredito NVARCHAR(60)  NULL,            -- número con que aparece (homologación)
     credito_transunion  NVARCHAR(60)  NULL
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_centrales_empresa')
+CREATE INDEX ix_cb_centrales_empresa ON cb_centrales (empresa_id, obligacion_id);
 
 IF OBJECT_ID('cb_centrales_mensual') IS NULL
 CREATE TABLE cb_centrales_mensual (                    -- marca mensual de reporte
@@ -277,8 +293,11 @@ CREATE TABLE cb_centrales_mensual (                    -- marca mensual de repor
     periodo       DATE NOT NULL,                       -- primer día del mes
     empresa_id    INT NOT NULL REFERENCES empresas(id),
     reportado     BIT NOT NULL,
-    PRIMARY KEY (obligacion_id, periodo)
+    PRIMARY KEY (obligacion_id, periodo),
+    CONSTRAINT ck_cb_centrales_mensual_periodo CHECK (DAY(periodo) = 1)
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_centrales_mensual_empresa')
+CREATE INDEX ix_cb_centrales_mensual_empresa ON cb_centrales_mensual (empresa_id, periodo);
 
 IF OBJECT_ID('cb_codeudores') IS NULL
 CREATE TABLE cb_codeudores (
@@ -290,6 +309,8 @@ CREATE TABLE cb_codeudores (
     telefono       NVARCHAR(40)  NULL,
     correo         NVARCHAR(160) NULL
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_codeudores_empresa')
+CREATE INDEX ix_cb_codeudores_empresa ON cb_codeudores (empresa_id, obligacion_id);
 
 IF OBJECT_ID('cb_procesos_judiciales') IS NULL
 CREATE TABLE cb_procesos_judiciales (                  -- lo actualiza el perfil jurídico
@@ -310,6 +331,8 @@ CREATE TABLE cb_procesos_judiciales (                  -- lo actualiza el perfil
     actualizado_por     INT NULL REFERENCES usuarios(id),
     actualizado_en      DATETIME2 NULL
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_judicial_empresa')
+CREATE INDEX ix_cb_judicial_empresa ON cb_procesos_judiciales (empresa_id, obligacion_id);
 
 IF OBJECT_ID('cb_insolvencias') IS NULL
 CREATE TABLE cb_insolvencias (                         -- seguimiento del proceso (hoy solo hay un sí/no)
@@ -333,7 +356,7 @@ CREATE TABLE cb_novedades (                            -- fallecido, suplantaci�
     id             INT IDENTITY PRIMARY KEY,
     empresa_id     INT NOT NULL REFERENCES empresas(id),
     obligacion_id  INT NOT NULL REFERENCES cb_obligaciones(id),
-    tipo           NVARCHAR(30)  NOT NULL,             -- FALLECIDO, SUPLANTACION, RECOMPRA, VENTA, PAZ_SALVO_TERCERO
+    tipo           NVARCHAR(30)  NOT NULL CHECK (tipo IN ('FALLECIDO','SUPLANTACION','RECOMPRA','VENTA','PAZ_SALVO_TERCERO')),
     fecha          DATE NULL,
     entidad        NVARCHAR(120) NULL,                 -- a quién se vendió / quién recompró
     pagada         BIT NULL,                           -- recompra: la entidad ya devolvió el dinero
@@ -349,14 +372,16 @@ IF OBJECT_ID('cb_asignaciones') IS NULL
 CREATE TABLE cb_asignaciones (
     id             BIGINT IDENTITY PRIMARY KEY,
     empresa_id     INT NOT NULL REFERENCES empresas(id),
-    obligacion_id  INT NOT NULL REFERENCES cb_obligaciones(id),
-    periodo        DATE NOT NULL,                      -- primer día del mes del reparto
-    casa_id        INT NOT NULL REFERENCES cb_casas(id),
+    obligacion_id  INT NOT NULL,
+    periodo        DATE NOT NULL CHECK (DAY(periodo) = 1),   -- primer día del mes del reparto
+    casa_id        INT NOT NULL,
     origen         NVARCHAR(14)  NOT NULL DEFAULT 'CARGUE' CHECK (origen IN ('CARGUE','REPARTO','REASIGNACION','HISTORICO')),
     desde          DATE NOT NULL,
     hasta          DATE NULL,                          -- nulo = vigente
     cargue_id      INT NULL REFERENCES cb_cargues(id),
-    motivo         NVARCHAR(200) NULL
+    motivo         NVARCHAR(200) NULL,
+    CONSTRAINT fk_cb_asig_oblig FOREIGN KEY (empresa_id, obligacion_id) REFERENCES cb_obligaciones(empresa_id, id),
+    CONSTRAINT fk_cb_asig_casa FOREIGN KEY (empresa_id, casa_id) REFERENCES cb_casas(empresa_id, id)
 );
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_asig_periodo')
 CREATE INDEX ix_cb_asig_periodo ON cb_asignaciones (empresa_id, periodo, casa_id);
@@ -379,7 +404,7 @@ CREATE TABLE cb_gestiones (
     cuotas         INT NULL,
     valor_pago     DECIMAL(18,2) NULL,                 -- valor prometido
     fecha_pago     DATE NULL,
-    observacion    NVARCHAR(MAX) NULL,
+    observacion    NVARCHAR(4000) NULL,               -- la más larga real tiene ~3.100 caracteres
     casa_id        INT NULL REFERENCES cb_casas(id),
     usuario_id     INT NULL REFERENCES usuarios(id),   -- nulo en el histórico
     origen         NVARCHAR(12)  NOT NULL DEFAULT 'HISTORICO' CHECK (origen IN ('HISTORICO','APLICATIVO')),
@@ -389,6 +414,10 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_gest_oblig')
 CREATE INDEX ix_cb_gest_oblig ON cb_gestiones (empresa_id, obligacion_id, fecha);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_gest_fecha')
 CREATE INDEX ix_cb_gest_fecha ON cb_gestiones (empresa_id, fecha, casa_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_gest_usuario')
+CREATE INDEX ix_cb_gest_usuario ON cb_gestiones (empresa_id, usuario_id, fecha);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_gest_ident')
+CREATE INDEX ix_cb_gest_ident ON cb_gestiones (empresa_id, identificacion);
 
 ------------------------------------------------------------------ recaudo: extracto, reportes de las casas, comprobantes, pagos
 IF OBJECT_ID('cb_movimientos') IS NULL
@@ -406,8 +435,13 @@ CREATE TABLE cb_movimientos (                          -- extracto bancario (sol
     estado         NVARCHAR(16)  NOT NULL DEFAULT 'SIN_IDENTIFICAR'
                    CHECK (estado IN ('SIN_IDENTIFICAR','IDENTIFICADO','APLICADO','BLOQUE','NO_RECAUDO','TRASLADO')),
     cargue_id      INT NULL REFERENCES cb_cargues(id),
-    CONSTRAINT uq_cb_movimientos UNIQUE (empresa_id, llave)
+    CONSTRAINT uq_cb_movimientos UNIQUE (empresa_id, llave),
+    CONSTRAINT uq_cb_movimientos_emp UNIQUE (empresa_id, id)
 );
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_mov_cuenta')
+CREATE INDEX ix_cb_mov_cuenta ON cb_movimientos (empresa_id, cuenta_id, fecha);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_mov_estado')
+CREATE INDEX ix_cb_mov_estado ON cb_movimientos (empresa_id, estado);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_mov_fecha')
 CREATE INDEX ix_cb_mov_fecha ON cb_movimientos (empresa_id, fecha, valor);
 
@@ -435,19 +469,19 @@ CREATE TABLE cb_comprobantes (                         -- imagen o PDF que sube 
     id               BIGINT IDENTITY PRIMARY KEY,
     empresa_id       INT NOT NULL REFERENCES empresas(id),
     archivo          NVARCHAR(400) NOT NULL,           -- ruta en el almacenamiento (nunca en el repo)
-    hash_archivo     CHAR(32)      NOT NULL,
+    hash_archivo     CHAR(64)      NOT NULL,             -- SHA-256
     casa_id          INT NULL REFERENCES cb_casas(id),
     subido_por       INT NULL REFERENCES usuarios(id),
     periodo          DATE NULL,
     identificacion   NVARCHAR(30)  NULL,               -- del nombre del archivo o leída
-    marca            NVARCHAR(16)  NULL,               -- OK, NO_REGISTRA, NO_ES, SIN_MARCA (como llega hoy)
-    tipo_soporte     NVARCHAR(20)  NULL,               -- CORRESPONSAL, TRANSFERENCIA, BILLETERA, OTRO
+    marca            NVARCHAR(16)  NULL CHECK (marca IN ('OK','NO_REGISTRA','NO_ES','SIN_MARCA')),   -- como llega hoy
+    tipo_soporte     NVARCHAR(20)  NULL CHECK (tipo_soporte IN ('CORRESPONSAL','TRANSFERENCIA','BILLETERA','OTRO')),
     valor_leido      DECIMAL(18,2) NULL,
-    fecha_leida      DATETIME2 NULL,
+    fecha_leida      DATETIME2 NULL,                   -- fecha y hora del soporte (el pago se aplica con DATE)
     referencia_leida NVARCHAR(60)  NULL,
     convenio_leido   NVARCHAR(30)  NULL,
     banco_leido      NVARCHAR(80)  NULL,
-    lectura          NVARCHAR(10)  NULL,               -- NOMBRE, IA, MANUAL
+    lectura          NVARCHAR(10)  NULL CHECK (lectura IN ('NOMBRE','IA','MANUAL')),
     confianza        DECIMAL(5,2)  NULL,
     estado           NVARCHAR(16)  NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE','CRUZADO','RECHAZADO','DUPLICADO')),
     cargue_id        INT NULL REFERENCES cb_cargues(id),
@@ -460,8 +494,8 @@ IF OBJECT_ID('cb_pagos') IS NULL
 CREATE TABLE cb_pagos (                                -- pago aplicado a una obligación (histórico del ADA o del motor)
     id                  BIGINT IDENTITY PRIMARY KEY,
     empresa_id          INT NOT NULL REFERENCES empresas(id),
-    obligacion_id       INT NOT NULL REFERENCES cb_obligaciones(id),
-    movimiento_id       BIGINT NULL REFERENCES cb_movimientos(id),   -- nunca un pago aplicado sin movimiento (salvo histórico)
+    obligacion_id       INT NOT NULL,
+    movimiento_id       BIGINT NULL,                   -- nunca un pago aplicado sin movimiento (salvo histórico)
     reporte_id          BIGINT NULL REFERENCES cb_reportes_pago(id),
     comprobante_id      BIGINT NULL REFERENCES cb_comprobantes(id),
     fecha_pago          DATE NOT NULL,
@@ -473,22 +507,36 @@ CREATE TABLE cb_pagos (                                -- pago aplicado a una ob
     condonacion_pct     DECIMAL(7,4)  NULL,
     cuota_numero        INT NULL,
     cuotas_pactadas     INT NULL,
-    casa_id             INT NULL REFERENCES cb_casas(id),
+    casa_id             INT NULL,
     canal_pago          NVARCHAR(60)  NULL,
     cuenta_id           INT NULL REFERENCES cb_cuentas_recaudo(id),
-    mes_recaudo         DATE NULL,
-    mes_factura         DATE NULL,
+    mes_recaudo         DATE NULL CHECK (DAY(mes_recaudo) = 1),
+    mes_factura         DATE NULL CHECK (DAY(mes_factura) = 1),
     origen              NVARCHAR(12)  NOT NULL CHECK (origen IN ('HISTORICO','MOTOR','MANUAL')),
     regla               NVARCHAR(60)  NULL,            -- qué regla del motor lo cruzó
     estado              NVARCHAR(12)  NOT NULL DEFAULT 'APLICADO' CHECK (estado IN ('PROPUESTO','APLICADO','REVERSADO')),
     aplicado_por        INT NULL REFERENCES usuarios(id),
     aplicado_en         DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-    cargue_id           INT NULL REFERENCES cb_cargues(id)
+    cargue_id           INT NULL REFERENCES cb_cargues(id),
+    CONSTRAINT fk_cb_pagos_oblig FOREIGN KEY (empresa_id, obligacion_id) REFERENCES cb_obligaciones(empresa_id, id),
+    CONSTRAINT fk_cb_pagos_mov FOREIGN KEY (empresa_id, movimiento_id) REFERENCES cb_movimientos(empresa_id, id),
+    CONSTRAINT fk_cb_pagos_casa FOREIGN KEY (empresa_id, casa_id) REFERENCES cb_casas(empresa_id, id),
+    CONSTRAINT ck_cb_pagos_movimiento CHECK (origen = 'HISTORICO' OR movimiento_id IS NOT NULL)
 );
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_oblig')
 CREATE INDEX ix_cb_pagos_oblig ON cb_pagos (empresa_id, obligacion_id, fecha_pago);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_mov')
 CREATE INDEX ix_cb_pagos_mov ON cb_pagos (empresa_id, movimiento_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_casa')
+CREATE INDEX ix_cb_pagos_casa ON cb_pagos (empresa_id, casa_id, fecha_pago);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_mes')
+CREATE INDEX ix_cb_pagos_mes ON cb_pagos (empresa_id, mes_recaudo);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_reporte')
+CREATE INDEX ix_cb_pagos_reporte ON cb_pagos (empresa_id, reporte_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_comprobante')
+CREATE INDEX ix_cb_pagos_comprobante ON cb_pagos (empresa_id, comprobante_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_cb_pagos_cuenta')
+CREATE INDEX ix_cb_pagos_cuenta ON cb_pagos (empresa_id, cuenta_id);
 
 IF OBJECT_ID('cb_cruces') IS NULL
 CREATE TABLE cb_cruces (                               -- rastro del motor: por qué casó cada movimiento
@@ -515,9 +563,10 @@ CREATE TABLE cb_politica_unico (                       -- pago único: % de cond
     vigente_desde DATE NOT NULL,
     saldo_desde   DECIMAL(18,2) NOT NULL,
     saldo_hasta   DECIMAL(18,2) NULL,
-    pct_minimo    DECIMAL(5,2) NOT NULL,
-    pct_maximo    DECIMAL(5,2) NOT NULL,
-    pct_especial  DECIMAL(5,2) NOT NULL
+    pct_minimo    DECIMAL(5,2) NOT NULL CHECK (pct_minimo BETWEEN 0 AND 100),
+    pct_maximo    DECIMAL(5,2) NOT NULL CHECK (pct_maximo BETWEEN 0 AND 100),
+    pct_especial  DECIMAL(5,2) NOT NULL CHECK (pct_especial BETWEEN 0 AND 100),
+    CONSTRAINT uq_cb_politica_unico UNIQUE (empresa_id, vigente_desde, saldo_desde)
 );
 IF OBJECT_ID('cb_politica_plazos') IS NULL
 CREATE TABLE cb_politica_plazos (                      -- pago a plazos: % por franja y número de cuotas (2 a 6)
@@ -527,7 +576,8 @@ CREATE TABLE cb_politica_plazos (                      -- pago a plazos: % por f
     saldo_desde   DECIMAL(18,2) NOT NULL,
     saldo_hasta   DECIMAL(18,2) NULL,
     cuotas        TINYINT NOT NULL,
-    pct           DECIMAL(5,2) NOT NULL
+    pct           DECIMAL(5,2) NOT NULL CHECK (pct BETWEEN 0 AND 100),
+    CONSTRAINT uq_cb_politica_plazos UNIQUE (empresa_id, vigente_desde, saldo_desde, cuotas)
 );
 
 IF NOT EXISTS (SELECT 1 FROM migraciones WHERE nombre = 'cb_0001_modelo')

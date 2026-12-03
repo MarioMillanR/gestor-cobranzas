@@ -33,7 +33,9 @@ descargas.
 | `GET /titular/{id}/historial` | Gestiones y pagos paginados, y asignaciones por mes |
 | `POST /gestion` | Registra la gestión con el árbol (contactabilidad → resultado → detalle; tercero obligatorio en contacto indirecto), compromiso de pago y próximo contacto |
 | `POST /telefono` · `PATCH /telefono/{id}` | Agrega teléfono (origen ASESOR); inactiva con motivo obligatorio y pasa a la lista negra; marca autorizado |
+| `GET /salud/conteos` | Solo dirección y admin: los mismos agregados de `conteos.py` (obligaciones, titulares, sumas de capital, asignaciones por periodo y por casa, gestiones, movimientos, pagos), para que Plataforma contravalide la carga desde la API |
 | `GET /tablero` | Indicadores de dirección calculados en SQL: cartera por estado, casa, franja y dueño; gestión del mes; recaudo histórico por mes |
+| Tiempos | Este chat: módulo 1, 2 a 3 días. Plataforma: instancia y base, medio día; carga con contravalidación, un día |
 | Pruebas | `prueba_api_cobranzas.py`: empresa al azar con datos ficticios; permisos por perfil (el asesor no ve otra casa, nadie ve el valor de compra salvo dirección), paginación, filtros y XSS |
 
 Front: se adapta el prototipo con una capa de servidor, como en Telemercadeo. Las vistas de cartera, ficha, gestión y

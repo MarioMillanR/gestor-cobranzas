@@ -5,7 +5,7 @@ armado sobre las **columnas reales** del insumo del cliente: ADA, asignación, g
 las casas y comprobantes. El perfil de columnas (tipos, vacíos y largos, sin datos) se sacó el 2026-12-03, y las
 relaciones exactas del ADA están en `docs/ada-corte-septiembre-analisis-2026-11-12.md`.
 
-- **Estructura:** `db/migraciones/cb_0001_modelo.sql` (31 tablas). Es idempotente y va sobre el núcleo de la
+- **Estructura:** `db/migraciones/cb_0001_modelo.sql` (30 tablas; revisada por Plataforma el 2026-12-03: índices por empresa_id en todas, validaciones de valores, llaves foráneas compuestas por empresa en obligaciones, pagos y asignaciones, SHA-256). La copia cruda del ADA va aparte en `db/local/local_cb_original.sql`: solo en la base local, comprimida, nunca a Azure. Es idempotente y va sobre el núcleo de la
   Plataforma (`empresas`, `usuarios`, `auditoria`…).
 - **Base local:** `cobranzas_dev`, en el SQL Server del equipo (`C:\SQLData`). Se crea o actualiza con
   `python -X utf8 herramientas/migrar_local.py`. Los datos reales viven solo ahí; el repo guarda solo la estructura.

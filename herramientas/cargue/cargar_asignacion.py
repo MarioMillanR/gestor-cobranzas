@@ -14,6 +14,9 @@ def cargar(cur, emp, aviso=print):
     df = columnas(pd.read_excel(ARCHIVO, engine='calamine', dtype=object,
                                 usecols=lambda c: str(c).strip().startswith(('No. Operaci', 'Casa de Cobro'))))
     col_casa = [c for c in df.columns if c.startswith('Casa de Cobro')][0]
+    # volver a correr sin duplicar: se quita la carga anterior de este periodo
+    cur.execute('DELETE FROM cb_asignaciones WHERE empresa_id=? AND periodo=?', emp, PERIODO)
+    cur.execute("DELETE FROM cb_cargues WHERE empresa_id=? AND tipo='ASIGNACION' AND fecha_corte=?", emp, PERIODO)
     cg = registrar_cargue(cur, emp, 'ASIGNACION', ARCHIVO, fecha_corte=PERIODO)
     casas = asegurar_casas(cur, emp, collections.Counter(txt(x) for x in df[col_casa] if txt(x)))
     oid = dict(cur.execute('SELECT operacion, id FROM cb_obligaciones WHERE empresa_id=?', emp).fetchall())

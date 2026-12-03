@@ -122,8 +122,9 @@ def columnas(df):
     return df
 
 
-def md5(ruta):
-    h = hashlib.md5()
+def huella(ruta):
+    """SHA-256 del archivo (como el núcleo de la Plataforma)."""
+    h = hashlib.sha256()
     with open(ruta, 'rb') as f:
         for b in iter(lambda: f.read(1 << 20), b''):
             h.update(b)
@@ -155,7 +156,7 @@ def registrar_cargue(cur, emp, tipo, ruta, fecha_corte=None, filas=0, nuevos=0, 
     cur.execute('INSERT INTO cb_cargues (empresa_id, tipo, archivo, hash_archivo, fecha_corte, filas, nuevos, rechazados, detalle) '
                 'OUTPUT INSERTED.id VALUES (?,?,?,?,?,?,?,?,?)',
                 emp, tipo, str(pathlib.Path(ruta).relative_to(RAIZ)) if str(ruta).startswith(str(RAIZ)) else str(ruta),
-                md5(ruta) if pathlib.Path(ruta).is_file() else None, fecha_corte, filas, nuevos, rechazados,
+                huella(ruta) if pathlib.Path(ruta).is_file() else None, fecha_corte, filas, nuevos, rechazados,
                 json.dumps(detalle, ensure_ascii=False, default=str) if detalle else None)
     return cur.fetchone()[0]
 

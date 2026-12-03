@@ -135,7 +135,7 @@ def cargar(cur, emp, aviso=print):
                     fecha(r['Fecha Desembolso']), fecha(r['Fecha Inicio Mora']), fecha(r['Fecha Vencimiento Final']),
                     fecha(r['Fecha Castigo']), fecha(r['Fecha Ultimo Pago']), entero(r['Dias Mora Entregados']),
                     txt(r['Cidudad Origen Credito'], 80), txt(r['Pagaduria'], 160), txt(r['Sector'], 80), txt(r['Subsector'], 80),
-                    txt(r['Otra Garantia'], 200), codigo(r['Estado']) or 'ACTIVO', tp, num(r['Valor Pagado']) or 0,
+                    txt(r['Otra Garantia'], 200), estado_normal(r['Estado']), tp, num(r['Valor Pagado']) or 0,
                     num(r['Valor Condonación Capital']) or 0, num(r['Condonado Fallecido']) or 0,
                     num(r['Saldo de Capital Actual']) or 0, fecha(r['Fecha Ultimo Pago Soluciona']),
                     fecha(r['Fecha Cancelacion']), entero(r['Cuotas Pactadas Soluciona']), entero(r['Altura Cuota Acuerdo']),
@@ -190,8 +190,12 @@ def cargar(cur, emp, aviso=print):
             nov.append((emp, o, 'RECOMPRA', fr, None, 1 if fr else 0))
         if clave(r['Vendido']) == 'SI':
             nov.append((emp, o, 'VENTA', fecha(r['Fecha Venta']), txt(r['Entidad'], 120), None))
-    if not SIN_ORIGINAL:
-        insertar(cur, 'cb_obligaciones_original', ['obligacion_id', 'cargue_id', 'empresa_id', 'datos'], orig, lote=2000)
+    if not SIN_ORIGINAL and cur.execute("SELECT OBJECT_ID('cb_obligaciones_original')").fetchone()[0]:
+        # solo en la base local (db/local): comprimida, una copia por obligación
+        cur.fast_executemany = True
+        for i in range(0, len(orig), 2000):
+            cur.executemany('INSERT INTO cb_obligaciones_original (obligacion_id, cargue_id, empresa_id, datos) '
+                            'VALUES (?, ?, ?, COMPRESS(?))', orig[i:i + 2000])
     insertar(cur, 'cb_documentos', ['obligacion_id', 'empresa_id', 'pagare', 'tipo_pagare', 'codigo_pagare_fisico', 'custodio_fisico',
                                     'codigo_pagare_desmat', 'custodio_desmat', 'carta_instrucciones', 'endoso',
                                     'codigo_endoso_fisico', 'notificacion_cesion'], docs)
@@ -259,6 +263,19 @@ def cargar(cur, emp, aviso=print):
                       {'rechazos': dict(rech), 'titulares': len(tit_filas), 'pagos_historicos': len(pagos),
                        'recaudo_filas': len(rec), 'asignaciones_historicas': len(asig)})
     return oid, casas
+
+
+ESTADOS = {'ACTIVO', 'ABONANDO', 'CANCELADO', 'CANCELADO_CASA_EXTERNA', 'FALLECIDO', 'INSOLVENCIA', 'RECOMPRA', 'VENDIDO'}
+
+
+def estado_normal(v):
+    """'Cancelado <nombre de casa>' es el cancelado por casa externa; el resto debe estar en la lista cerrada."""
+    e = codigo(v) or 'ACTIVO'
+    if e.startswith('CANCELADO_'):
+        return 'CANCELADO_CASA_EXTERNA'
+    if e not in ESTADOS:
+        raise ValueError(f'estado no previsto en la base: {e}')
+    return e
 
 
 def asegurar_casas(cur, emp, vistas):

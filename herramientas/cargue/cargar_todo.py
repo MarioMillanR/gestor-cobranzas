@@ -14,7 +14,8 @@ ORDEN_BORRADO = ['cb_cruces', 'cb_pagos', 'cb_comprobantes', 'cb_reportes_pago',
 
 def vaciar(cur, emp):
     for t in ORDEN_BORRADO:
-        cur.execute(f'DELETE FROM {t} WHERE empresa_id = ?', emp)
+        if cur.execute('SELECT OBJECT_ID(?)', t).fetchone()[0]:     # la copia cruda del ADA solo existe en local
+            cur.execute(f'DELETE FROM {t} WHERE empresa_id = ?', emp)
 
 
 def main(partes):
