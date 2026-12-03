@@ -18,11 +18,12 @@ No es fácil: hay que leer imágenes de distintos formatos y casarlas con movimi
 
 En `01_insumo/06_extractos_y_comprobantes/`, ignorado por git:
 
-- `01_comprobantes/2026-10`: 317 archivos (correo DOC_TXT1). La compradora ya los nombra con un patrón:
+- `01_comprobantes/2026-10_<casa A>`: 317 archivos. La compradora ya los nombra con un patrón:
   `cédula - $valor - asesor - banco - fecha - últimos dígitos - concepto (CUOTA / PAZ Y SALVO)__OK | __NO_REGISTRA`.
-  Hay 203 con OK, 6 con NO_REGISTRA y 108 sin marca. También hay duplicados ("(2)", el mismo nombre con otra
-  puntuación) y 2 descargas incompletas (.crdownload).
-- `01_comprobantes/2026-11`: 36 archivos (correo TXT_3), nombrados `CC <cédula>__OK` o `NO_REGISTRA__<cédula>`.
+  Hay 203 con OK, 6 con NO_REGISTRA y 108 sin marca, además de duplicados y 2 descargas incompletas.
+- `01_comprobantes/2026-10_<casa B>`: 250 archivos en subcarpetas por día de pago (`07__`, `21__OK`, `30__`…),
+  nombrados `CC <cédula>__OK | __NO_REGISTRA | __NO_ES`. Incluye páginas web guardadas de la consulta, 3 PDF y PAGO.xlsx.
+- `01_comprobantes/dup_TXT3`: 36 archivos, subconjunto exacto de la casa B (lo que llegó por correo).
 - `02_extractos_bancarios/PAGO.xlsx`: los extractos (correo TXT_2). Tiene clave.
 
 Hay tres tipos de soporte:
@@ -35,9 +36,9 @@ Hay tres tipos de soporte:
 
 ## Pendiente
 
-- Preguntar qué significa la marca NO_REGISTRA (¿no aparece en el extracto?) y qué significa no tener marca.
+- Preguntar qué significan las marcas NO_REGISTRA (¿no aparece en el extracto?) y NO_ES, qué significa no tener marca y qué indican las subcarpetas por día con y sin OK.
 - Abrir el extracto (Mario tiene la clave) y ver sus columnas.
-- Carpetas por mes en el SharePoint de la compradora (llegó "OCTUBRE" el 2026-12-03): Mario debe iniciar la sesión.
+- Carpetas por mes en el SharePoint de la compradora: OCTUBRE ya se bajó el 2026-12-03; falta noviembre.
 - Analizar por fotogramas el video del 1/12 en la parte de aplicación de pagos.
 - Después: diseñar el cruce (reglas, tolerancias y lectura de imágenes) y llevarlo al aplicativo. Requiere el
   sí de Mario.

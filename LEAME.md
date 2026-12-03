@@ -67,18 +67,22 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
-- **2026-12-03** · **Comprobantes de pago del correo (Mario lo pidió).** En el Zoho de Mario, la directora mandó
-  DOC_TXT1, TXT_2 y TXT_3 el 17 y 18/11 y los reenvió hoy. TXT_3 trae 36 comprobantes (34 "__OK", 2 "NO_REGISTRA"),
-  nombrados por la cédula del titular. Quedaron en `01_insumo/06_extractos_y_comprobantes/01_comprobantes/2026-11`.
-  DOC_TXT1 (LIAN.zip) también son comprobantes: 317 de octubre, en `01_comprobantes/2026-10`, cuyo nombre trae cédula,
-  valor, asesor, banco, fecha, últimos dígitos y concepto. Las carpetas se acortaron porque la ruta pasaba de 260
-  caracteres. Requisito de la bandeja de comprobantes y el cruce automático: `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`.
-  La directora compartió hoy la carpeta "OCTUBRE" de su SharePoint: falta que Mario inicie la sesión.
-  TXT_2 (PAGO.xlsx) son los extractos, según la directora, y tienen clave: quedaron en `02_extractos_bancarios`.
-  Hay 3 tipos de soporte: (1) recaudo en un corresponsal con convenio y referencia igual a la cédula, que se puede
-  cruzar solo; (2) transferencia desde la app a la cuenta de la compradora, sin referencia, que solo cruza por valor
-  y fecha; (3) pago desde otra billetera con un mensaje libre. Falta: abrir el extracto, preguntar qué significa
-  NO_REGISTRA y cruzar los comprobantes contra el extracto.
+- **2026-12-03** · **Comprobantes de pago de octubre (Mario lo pidió: "bájate todo lo que podamos").** Fuentes:
+  los correos de la directora en el Zoho de Mario (DOC_TXT1, TXT_2 y TXT_3, del 17 y 18/11, reenviados hoy) y la
+  carpeta "OCTUBRE" que compartió hoy desde su SharePoint (Mario inició la sesión). Todo es de **octubre** y viene
+  separado por casa. En `01_insumo/06_extractos_y_comprobantes/01_comprobantes/` quedaron:
+  - `2026-10_<casa A>`: 317 archivos (igual a DOC_TXT1). El nombre trae cédula, valor, asesor, banco, fecha,
+    últimos dígitos y concepto. Hay duplicados y 2 descargas incompletas.
+  - `2026-10_<casa B>`: 250 archivos en subcarpetas por día ("07__", "21__OK"…). Incluye páginas web guardadas,
+    3 PDF y PAGO.xlsx.
+  - `dup_TXT3`: los 36 de TXT_3, que son un subconjunto exacto de la casa B (verificado por hash). Pendiente de
+    que Mario decida si van a la papelera.
+  Marcas que aparecen: `__OK`, `__NO_REGISTRA`, `__NO_ES` y sin marca. Su significado está pendiente de preguntar.
+  PAGO.xlsx (TXT_2), "son los extractos" según la directora, tiene clave y quedó en `02_extractos_bancarios`.
+  Hay 3 tipos de soporte (ver `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`, donde también está el
+  requisito de la bandeja de comprobantes y el cruce automático). Todavía no se cruza nada: Mario lo pidió así.
+  Pendiente: los de noviembre (la directora los pide), el ADA que comparte Zayda (no ha llegado ni al Zoho ni al
+  Gmail) y el video del 1/12.
 
 - **2026-12-03** · **Duplicados del Drive a la papelera** (Mario: "Sí, a la papelera"). La carpeta 9 DUPLICADOS PARA
   REVISAR se mandó a la papelera con todo su contenido (se recupera desde la papelera de Drive por 30 días).

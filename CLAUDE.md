@@ -81,9 +81,9 @@ trivial: poner `[trivial]` en su mensaje.
   respaldo, no se trabaja desde Drive). Ignorada por git porque trae datos reales. Todo insumo de la directora va
   aquí (videos, transcripciones, bases, muestras, extractos, comprobantes). Subcarpetas numeradas (2026-12-03):
   `01_videos/` (reuniones, retroalimentaciones, grabaciones `VID_`, entrega oficial del 1/12), `02_transcripciones/`
-  (PDF del 14/10 y `.txt` con marcas de tiempo), `03_bases/` (ADA, base de gestión, consolidados, comprimidos PAGO y
-  LIAN), `04_politicas_y_plantillas/` (POLITICAS1, Libro4, plantillas de informes), `05_asignaciones/` (asignación
-  por casa de cada mes), `06_extractos_y_comprobantes/` (`01_comprobantes/AAAA-MM` y `02_extractos_bancarios`; ver `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`) y
+  (PDF del 14/10 y `.txt` con marcas de tiempo), `03_bases/` (ADA, base de gestión, consolidados, comprimidos de
+  los correos TXT), `04_politicas_y_plantillas/` (POLITICAS1, Libro4, plantillas de informes), `05_asignaciones/` (asignación
+  por casa de cada mes), `06_extractos_y_comprobantes/` (`01_comprobantes/AAAA-MM_<casa>` y `02_extractos_bancarios`; ver `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`) y
   `07_referencias/` (PDF del aplicativo, competencia, fotos de pantallas de otro sistema, imagen de colores).
   Lo de XisOne (Six One) no va aquí: vive en `C:\Users\mario\Documents\PROYECTO DRA LILIANA`.
 - `docs/ada-corte-septiembre-analisis-2026-11-12.md` — **base ADA real completa** (corte septiembre 2026: 152.973
