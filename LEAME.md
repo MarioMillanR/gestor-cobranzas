@@ -67,6 +67,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Recarga con las correcciones (16 min).** La gestión de agosto queda con 527.947 de 668.219 ligadas a
+  su obligación por evidencia (número, 15 dígitos o tarjeta). Antes eran 122.423, y la mayoría se ligaba por cédula.
+  Septiembre queda con 343.266 y octubre con 333.274. Las 25.188 obligaciones que no están en noviembre quedaron sin
+  casa vigente. Etapa A2 terminada; sigue A3, el motor de aplicación v0.
+
 - **2026-12-03** · **Verificación independiente de la carga: las cifras cuadran.** Ver `docs/verificacion-carga-2026-12-03.md`.
   Se corrigieron 4 errores del cargador (gestión de agosto por 15 dígitos y tarjeta, casa vigente, casas especiales,
   tipo de teléfono) y se recarga todo. Las dudas sobre los datos del cliente quedaron listadas para la directora.
