@@ -104,14 +104,14 @@ Corrección de la v1: varias cosas que aparecían "por pedir" ya estaban en el i
 | Archivos de aplicación de las casas | `06_extractos_y_comprobantes/03_aplicacion_casas/2026-11`: PAGOS de 3 casas (369 pagos, subidos al SharePoint el 3/12) | Identificación, fecha y valor del pago, cartera, tipo de pago, comprobante, revisado |
 | Comprobantes de octubre | `06_extractos_y_comprobantes/01_comprobantes` (2 casas, 567 archivos) | — |
 | Políticas y plantillas | `04_politicas_y_plantillas` (políticas, proyección, plantillas de informes, gestión diaria, pagos diaria, excepciones) | Cuadros.xlsx tiene la misma estructura que POLITICAS1 |
-| PAGO.xlsx | `02_extractos_bancarios` | **Tiene clave**; la directora dice que son los extractos |
+| Extractos (PAGO.xlsx) | `02_extractos_bancarios` (clave quitada por Mario el 3/12) | **Es el extracto bancario consolidado**: 1.894 créditos del 1/09 al 16/11, de 5 cuentas (4 carteras). Columnas: cuenta, referencia, fecha, valor, descripción, cartera, cédula, número de cuenta, llave, naturaleza, casa, marca manual. 416 movimientos traen cédula y 1.478 no; incluye abonos de intereses de la cuenta, que no son recaudo y hay que filtrar |
 
 ## Lo que de verdad falta (no está en Drive, ni en el SharePoint, ni en el correo)
 
 El SharePoint compartido solo tiene la carpeta OCTUBRE (comprobantes de 2 casas y PAGOS_NOVIEMBRE_CASAS).
 
-1. **Las claves** de PAGO.xlsx y de las 5 asignaciones iniciales por casa. Mario tiene la de PAGO.xlsx en el correo; hay que probar si es la misma.
-2. **Extractos del banco** en CSV o Excel, por cuenta, de los meses ya identificados (PAGO.xlsx puede ser parte de esto: confirmarlo cuando se abra).
+1. **Las claves** de las 5 asignaciones iniciales por casa (Mario las está quitando con la clave del correo).
+2. **Extractos de los meses anteriores** (marzo a agosto): PAGO.xlsx solo cubre del 1/09 al 16/11.
 3. **El libro de conciliación** que la directora mostró en pantalla (Conciliacion_Movimientos_y_Recaudo_Nuevo). No llegó.
 4. **Archivos de aplicación** de meses anteriores (solo llegó noviembre) y comprobantes de noviembre.
 5. **Teléfonos comprados** e **información de insolvencias** (se mencionaron en la reunión; no llegaron).

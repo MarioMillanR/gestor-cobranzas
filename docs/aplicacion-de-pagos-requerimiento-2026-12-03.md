@@ -79,7 +79,7 @@ En `01_insumo/06_extractos_y_comprobantes/`, ignorado por git:
 - `01_comprobantes/2026-10_<casa B>`: 250 archivos en subcarpetas por día de pago (`07__`, `21__OK`, `30__`…),
   nombrados `CC <cédula>__OK | __NO_REGISTRA | __NO_ES`. Incluye páginas web guardadas de la consulta, 3 PDF y PAGO.xlsx.
 - `01_comprobantes/dup_TXT3`: 36 archivos, subconjunto exacto de la casa B (lo que llegó por correo).
-- `02_extractos_bancarios/PAGO.xlsx`: los extractos (correo TXT_2). Tiene clave.
+- `02_extractos_bancarios/PAGO.xlsx`: **extracto bancario consolidado** (correo TXT_2): 1.894 créditos del 1/09 al 16/11, de 5 cuentas (4 carteras), con columnas de cartera, cédula (416 identificados, 1.478 sin cédula), casa y marca manual. Trae abonos de intereses de la cuenta que no son recaudo. Es la base para el cruce contra comprobantes y PAGOS de las casas.
 
 Hay tres tipos de soporte:
 
@@ -92,8 +92,7 @@ Hay tres tipos de soporte:
 ## Pendiente
 
 - Preguntar qué significan las marcas NO_REGISTRA (¿no aparece en el extracto?) y NO_ES, qué significa no tener marca y qué indican las subcarpetas por día con y sin OK.
-- Abrir PAGO.xlsx (Mario tiene la clave) y ver sus columnas. Venía también dentro de la carpeta de la casa B en el
-  SharePoint, así que puede ser el "archivo de aplicación" de esa casa y no el extracto del banco: hay que confirmarlo.
+- PAGO.xlsx confirmado como extracto bancario consolidado (3/12).
 - Pedir los **extractos del banco** (CSV) de los meses ya identificados y el **libro de conciliación**
   (Conciliacion_Movimientos_y_Recaudo_Nuevo), que es lo que la IA debe aprender a reproducir. También el ADA con
   corte a octubre.

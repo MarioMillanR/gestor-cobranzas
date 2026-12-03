@@ -67,6 +67,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **PAGO.xlsx abierto (Mario le quitó la clave): es el extracto bancario consolidado.** 1.894 créditos del
+  1/09 al 16/11, de 5 cuentas (4 carteras), con columnas de cartera, cédula (416 identificados, 1.478 sin cédula), casa
+  y marca manual; incluye abonos de intereses que no son recaudo. Faltan los extractos de marzo a agosto. Mario sigue
+  quitando la clave a las 5 asignaciones por casa, una por una.
+
 - **2026-12-03** · **Error corregido: el inventario pedía cosas que ya teníamos.** Mario lo señaló. La v1 se escribió sin
   abrir los consolidados ni las asignaciones que bajamos hoy, y sin revisar todo el SharePoint. Revisado archivo por
   archivo: la gestión histórica son los consolidados de agosto a octubre; el reparto y su historial están en el ADA de
