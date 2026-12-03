@@ -67,6 +67,15 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Inventario de solicitudes del 1/12 (v1, por revisar con Mario).** `docs/solicitudes-entrega-2026-12-01.md`:
+  48 puntos con su minuto, en 6 temas: carga del ADA y base maestra, jurídico e insolvencias, campos calculados y
+  estados, gestión y reparto, aplicación de pagos, y entrega de información y cronograma. Cada punto dice si el
+  prototipo ya lo tiene y qué falta. Lo grande que no existe: cuentas de recaudo por cartera visibles al asesor,
+  teléfonos con origen y lista negra, módulo de modificación de columnas con reverso, perfil jurídico con seguimiento
+  de insolvencias, historial mensual de asignaciones, aplicación por obligación con prorrateo y pagos en bloque.
+  Compromiso: beta a comienzos de enero. Incluye la lista de lo que hay que pedirle a la directora. El código sigue
+  congelado.
+
 - **2026-12-03** · **Consolidados, asignaciones y plantillas de noviembre en el proyecto.** Mario bajó de Drive los ZIP de
   02-Datos Adicionales y 11-Noviembre; quedaron en `03_bases/consolidados` (agosto, septiembre y octubre),
   `05_asignaciones/2026-11` (6 asignaciones y Cuadros) y `04_politicas_y_plantillas/plantillas_informes` (5 plantillas,
