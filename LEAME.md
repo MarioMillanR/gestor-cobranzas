@@ -67,6 +67,15 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Comprobantes de pago del correo (Mario lo pidió).** En el Zoho de Mario, la directora mandó
+  DOC_TXT1, TXT_2 y TXT_3 el 17 y 18/11 y los reenvió hoy. TXT_3 trae 36 comprobantes (34 "__OK", 2 "NO_REGISTRA"),
+  nombrados por la cédula del titular. Quedaron en `01_insumo/06_extractos_y_comprobantes/01_comprobantes_de_pago/2026-11_correo_TXT_3`.
+  TXT_2 (PAGO.xlsx) son los extractos, según la directora, y tienen clave: quedaron en `02_extractos_bancarios`.
+  Hay 3 tipos de soporte: (1) recaudo en un corresponsal con convenio y referencia igual a la cédula, que se puede
+  cruzar solo; (2) transferencia desde la app a la cuenta de la compradora, sin referencia, que solo cruza por valor
+  y fecha; (3) pago desde otra billetera con un mensaje libre. Falta: abrir el extracto, preguntar qué significa
+  NO_REGISTRA y cruzar los comprobantes contra el extracto.
+
 - **2026-12-03** · **Duplicados del Drive a la papelera** (Mario: "Sí, a la papelera"). La carpeta 9 DUPLICADOS PARA
   REVISAR se mandó a la papelera con todo su contenido (se recupera desde la papelera de Drive por 30 días).
   Verificado: la carpeta y sus subcarpetas quedan en papelera; el video del 1/12 sigue en ENTREGA OFICIAL APLICATIVO.
