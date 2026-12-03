@@ -67,6 +67,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Error corregido: el inventario pedía cosas que ya teníamos.** Mario lo señaló. La v1 se escribió sin
+  abrir los consolidados ni las asignaciones que bajamos hoy, y sin revisar todo el SharePoint. Revisado archivo por
+  archivo: la gestión histórica son los consolidados de agosto a octubre; el reparto y su historial están en el ADA de
+  septiembre y en las asignaciones de noviembre; la asignación general de noviembre es el ADA asignado a octubre. En el
+  SharePoint apareció hoy PAGOS_NOVIEMBRE_CASAS (reportes de pago de 3 casas, 369 pagos), que quedó en
+  `06_extractos_y_comprobantes/03_aplicacion_casas/2026-11`. El informe y el borrador de correo de la reunión
+  (docx, hechos hoy) quedaron en `05_reunion_1dic` y fuera de git, porque traen nombres reales. El inventario pasó a
+  v2 con "lo que ya tenemos" y "lo que de verdad falta": claves, extractos, libro de conciliación, aplicación de
+  meses anteriores, teléfonos comprados e insolvencias.
+
 - **2026-12-03** · **Inventario de solicitudes del 1/12 (v1, por revisar con Mario).** `docs/solicitudes-entrega-2026-12-01.md`:
   48 puntos con su minuto, en 6 temas: carga del ADA y base maestra, jurídico e insolvencias, campos calculados y
   estados, gestión y reparto, aplicación de pagos, y entrega de información y cronograma. Cada punto dice si el

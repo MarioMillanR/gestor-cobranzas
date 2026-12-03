@@ -1,4 +1,4 @@
-# Solicitudes de la reunión de entrega del 1/12 (inventario v1, 2026-12-03)
+# Solicitudes de la reunión de entrega del 1/12 (inventario v2, 2026-12-03)
 
 Fuente: video y transcripción de "CAPACITACION PRIMERA ENTREGA APLICATIVO" (88 min), en `01_insumo/01_videos` y
 `01_insumo/02_transcripciones`; fotogramas en `01_insumo/01_videos/fotogramas_20261201`. Los minutos son aproximados
@@ -92,17 +92,30 @@ Detalle completo en `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`.
 | 47 | 1:27 | Las preguntas de DATAMARK360 van por correo, y la compradora responde rápido para no frenar el desarrollo | Acordado |
 | 48 | 1:27 | Siguiente reunión: cuando DATAMARK360 tenga la información, para ver una maqueta inicial | Pendiente de fecha |
 
-## Lo que hay que pedirle a la directora
+## Lo que ya tenemos (revisado archivo por archivo el 2026-12-03)
 
-1. El libro de conciliación (Conciliacion_Movimientos_y_Recaudo_Nuevo).
-2. Los extractos del banco en CSV de los meses ya identificados (marzo a octubre) y los de noviembre.
-3. El ADA con corte a octubre (Zayda lo iba a compartir; no ha llegado).
-4. La gestión histórica actualizada y la base de teléfonos comprados.
-5. El reparto de octubre y noviembre.
-6. Respuestas:
-   - qué significan las marcas NO_REGISTRA, NO_ES y "sin marca" de los comprobantes;
-   - si PAGO.xlsx es el archivo de aplicación de una casa o el extracto;
-   - si se van a causar intereses propios (#5).
+Corrección de la v1: varias cosas que aparecían "por pedir" ya estaban en el insumo.
+
+| Necesidad | Dónde está | Nota |
+|---|---|---|
+| ADA / base maestra | `03_bases/ADA_Consolidada_corte sep` (164 columnas: hojas de políticas, consulta, ADA y Recaudo) y `05_asignaciones/2026-11/Asignacion General Noviembre.xlsx` (126 columnas, 127.785 obligaciones, con la casa asignada) | La asignación de noviembre equivale al ADA de corte de octubre de lo asignado. El total de 152.973 incluye lo no asignado |
+| Gestión histórica | `03_bases/consolidados`: agosto, septiembre y octubre (~1 millón de registros por mes) | Documento, obligación, fecha, acción, efecto, herramienta, cuotas, valor y fecha de pago, observación, casa |
+| Reparto e historial de asignación | ADA de septiembre: "Casa de Cobro Asignada" y columnas mensuales; asignación general de noviembre; y una asignación inicial por casa para noviembre (5 archivos) | **Las 5 asignaciones por casa tienen clave** |
+| Archivos de aplicación de las casas | `06_extractos_y_comprobantes/03_aplicacion_casas/2026-11`: PAGOS de 3 casas (369 pagos, subidos al SharePoint el 3/12) | Identificación, fecha y valor del pago, cartera, tipo de pago, comprobante, revisado |
+| Comprobantes de octubre | `06_extractos_y_comprobantes/01_comprobantes` (2 casas, 567 archivos) | — |
+| Políticas y plantillas | `04_politicas_y_plantillas` (políticas, proyección, plantillas de informes, gestión diaria, pagos diaria, excepciones) | Cuadros.xlsx tiene la misma estructura que POLITICAS1 |
+| PAGO.xlsx | `02_extractos_bancarios` | **Tiene clave**; la directora dice que son los extractos |
+
+## Lo que de verdad falta (no está en Drive, ni en el SharePoint, ni en el correo)
+
+El SharePoint compartido solo tiene la carpeta OCTUBRE (comprobantes de 2 casas y PAGOS_NOVIEMBRE_CASAS).
+
+1. **Las claves** de PAGO.xlsx y de las 5 asignaciones iniciales por casa. Mario tiene la de PAGO.xlsx en el correo; hay que probar si es la misma.
+2. **Extractos del banco** en CSV o Excel, por cuenta, de los meses ya identificados (PAGO.xlsx puede ser parte de esto: confirmarlo cuando se abra).
+3. **El libro de conciliación** que la directora mostró en pantalla (Conciliacion_Movimientos_y_Recaudo_Nuevo). No llegó.
+4. **Archivos de aplicación** de meses anteriores (solo llegó noviembre) y comprobantes de noviembre.
+5. **Teléfonos comprados** e **información de insolvencias** (se mencionaron en la reunión; no llegaron).
+6. Respuestas: qué significan las marcas NO_REGISTRA, NO_ES y "sin marca" de los comprobantes, y si se van a causar intereses propios (#5).
 
 ## Siguiente paso propuesto
 
