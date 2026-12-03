@@ -46,6 +46,29 @@ No es fácil: hay que leer imágenes de distintos formatos y casarlas con movimi
   la compradora (SharePoint, en uso desde el 3/12).
 - Meta: beta en los primeros días de enero, con los motores de IA para los comprobantes.
 
+## Lo que mostraron en pantalla el 1/12 (fotogramas)
+
+Fotogramas en `01_insumo/01_videos/fotogramas_20261201/`, uno cada 10 s, con nombre `tHHhMMmSSs` (tiempo del video;
+el reloj de la reunión va cerca de 1:28 adelante).
+
+- **Libro de conciliación** ("Conciliacion_Movimientos_y_Recaudo_Nuevo", hacia el minuto 1:12-1:17). Es la pieza
+  central que hay que pedir. Hojas: `Resumen_Diario`, `Consolidado_Movimientos`, `Pagos`, `ADA`, `Cuentas_Bancarias`
+  y `Dueño_Forzado`. `Consolidado_Movimientos` tiene unos 35.600 registros desde enero de 2025, de 2 bancos. Columnas:
+  Consecutivo · Fecha Pago · Valor Pago · descripción del movimiento (consignación en corresponsal, consignación
+  nacional, transferencia desde billetera, pago interbancario, cheque…) · Recaudo · Tipo Movimiento (Recaudo / otros)
+  · Banco · Número de Cuenta. Los nombres de las hojas sugieren cómo se resuelve hoy: los movimientos se cruzan contra
+  Pagos y el ADA, y en `Dueño_Forzado` se asigna a mano el titular de los movimientos que no casan.
+- **Hoja Recaudo del ADA** (minutos 0:58-1:01 y 1:19-1:21): No. Operación · Cuotas Pactadas · Cuota Pagada · Fecha
+  Pago · Valor Pagado · Canal de Pago · Cuenta Bancaria · Casa de Cobro · Saldo Capital · Condonación Capital (%) · Mes
+  Recaudo · Mes Factura. Viene desde 2024. El ADA de corte de septiembre que ya tenemos trae esta hoja; falta el corte
+  de octubre.
+- **Gestión diaria de las casas** (minutos 1:25-1:28): cada casa deja a diario una "Plantilla De Gestión Diaria
+  Casas" en un SFTP de la compradora, en una carpeta por casa y por mes. Es otra fuente para el cargue diario.
+
+**Ojo:** la grabación capturó también la pantalla de Mario fuera de la reunión, con contenido de otro proyecto,
+en los minutos 0:16-0:18, 1:00-1:09, 1:13, 1:17-1:18 y 1:22. Esos 61 fotogramas se sacaron de la carpeta del
+proyecto. El video original sigue completo.
+
 ## Lo que muestra el insumo (sin datos personales)
 
 En `01_insumo/06_extractos_y_comprobantes/`, ignorado por git:
@@ -71,8 +94,9 @@ Hay tres tipos de soporte:
 - Preguntar qué significan las marcas NO_REGISTRA (¿no aparece en el extracto?) y NO_ES, qué significa no tener marca y qué indican las subcarpetas por día con y sin OK.
 - Abrir PAGO.xlsx (Mario tiene la clave) y ver sus columnas. Venía también dentro de la carpeta de la casa B en el
   SharePoint, así que puede ser el "archivo de aplicación" de esa casa y no el extracto del banco: hay que confirmarlo.
-- Pedir los **extractos del banco** (CSV) de los meses ya identificados y la **base de aplicación** armada a mano,
-  que es lo que la IA debe aprender a reproducir.
+- Pedir los **extractos del banco** (CSV) de los meses ya identificados y el **libro de conciliación**
+  (Conciliacion_Movimientos_y_Recaudo_Nuevo), que es lo que la IA debe aprender a reproducir. También el ADA con
+  corte a octubre.
 - Carpetas por mes en el SharePoint de la compradora: OCTUBRE ya se bajó el 2026-12-03; falta noviembre.
 - Analizar por fotogramas el video del 1/12 en la parte de aplicación de pagos.
 - Después: diseñar el cruce (reglas, tolerancias y lectura de imágenes) y llevarlo al aplicativo. Requiere el

@@ -67,6 +67,14 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Análisis por fotogramas del video del 1/12.** Salieron 527 fotogramas, uno cada 10 s. Hallazgos para
+  aplicación de pagos (detalle en `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`): la directora concilia con un
+  libro "Conciliacion_Movimientos_y_Recaudo_Nuevo" (~35.600 movimientos desde enero de 2025, con hojas de movimientos,
+  pagos, ADA, cuentas y "dueño forzado"); la hoja Recaudo del ADA tiene la estructura del pago aplicado; y las casas
+  dejan la gestión diaria en un SFTP. **Hay que pedirle ese libro de conciliación.** La grabación capturó también la
+  pantalla de Mario con otro proyecto: esos 61 fotogramas se sacaron de la carpeta del proyecto a una carpeta temporal,
+  pendientes de papelera.
+
 - **2026-12-03** · **Video del 1/12 en el equipo.** Mario lo bajó a Descargas; quedó en `01_insumo/01_videos/CAPACITACION
   PRIMERA ENTREGA APLICATIVO_20261201.mp4` (5,6 GB, 88 min, mismo tamaño que en Drive) y su PDF en `02_transcripciones`.
   Se están sacando fotogramas, uno cada 10 s, a `01_videos/fotogramas_20261201`. Lo que se acordó en esa reunión
