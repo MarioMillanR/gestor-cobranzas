@@ -3,7 +3,8 @@ original, documentos, centrales, codeudores, procesos judiciales, insolvencias, 
 de las columnas mensuales y los pagos históricos de la hoja Recaudo.
 
 Las relaciones y las rarezas que se tratan están en docs/ada-corte-septiembre-analisis-2026-11-12.md."""
-import collections, datetime as dt, re
+import collections, datetime as dt, gzip, re
+import pyodbc
 import pandas as pd
 from comun import (SIN_ORIGINAL, txt, ident, num, entero, fecha, clave, codigo, columnas, a_json, casa_normal, casa_tipo,
                    registrar_cargue, actualizar_cargue, insertar, INSUMO)
@@ -192,10 +193,14 @@ def cargar(cur, emp, aviso=print):
             nov.append((emp, o, 'VENTA', fecha(r['Fecha Venta']), txt(r['Entidad'], 120), None))
     if not SIN_ORIGINAL and cur.execute("SELECT OBJECT_ID('cb_obligaciones_original')").fetchone()[0]:
         # solo en la base local (db/local): comprimida, una copia por obligación
+        # gzip en Python = mismo formato de COMPRESS(); SQL lo lee con CAST(DECOMPRESS(datos) AS NVARCHAR(MAX))
+        filas = [(o_, c_, e_, gzip.compress(j_.encode('utf-16-le'))) for o_, c_, e_, j_ in orig]
         cur.fast_executemany = True
-        for i in range(0, len(orig), 2000):
+        cur.setinputsizes([None, None, None, (pyodbc.SQL_VARBINARY, 0, 0)])
+        for i in range(0, len(filas), 2000):
             cur.executemany('INSERT INTO cb_obligaciones_original (obligacion_id, cargue_id, empresa_id, datos) '
-                            'VALUES (?, ?, ?, COMPRESS(?))', orig[i:i + 2000])
+                            'VALUES (?, ?, ?, ?)', filas[i:i + 2000])
+        cur.setinputsizes(None)
     insertar(cur, 'cb_documentos', ['obligacion_id', 'empresa_id', 'pagare', 'tipo_pagare', 'codigo_pagare_fisico', 'custodio_fisico',
                                     'codigo_pagare_desmat', 'custodio_desmat', 'carta_instrucciones', 'endoso',
                                     'codigo_endoso_fisico', 'notificacion_cesion'], docs)

@@ -38,7 +38,8 @@ def cargar(cur, emp, aviso=print):
     cur.execute('DELETE FROM cb_asignaciones WHERE empresa_id=? AND periodo=?', emp, PERIODO)
     insertar(cur, 'cb_asignaciones', ['empresa_id', 'obligacion_id', 'periodo', 'casa_id', 'origen', 'desde', 'hasta', 'cargue_id'], filas)
     cur.fast_executemany = True
-    cur.executemany('UPDATE cb_obligaciones SET casa_id=? WHERE id=?', nuevas_casa)
+    if nuevas_casa:
+        cur.executemany('UPDATE cb_obligaciones SET casa_id=? WHERE id=?', nuevas_casa)
     # las que no vienen en el reparto de noviembre quedan sin casa vigente (su historial sigue en cb_asignaciones)
     cur.execute('UPDATE cb_obligaciones SET casa_id=NULL WHERE empresa_id=? AND id NOT IN '
                 '(SELECT obligacion_id FROM cb_asignaciones WHERE empresa_id=? AND periodo=?)', emp, emp, PERIODO)
