@@ -1,0 +1,197 @@
+"""Utilidades comunes de los cargadores de Cobranzas a la base local cobranzas_dev.
+
+Reglas del cliente que se normalizan aquí (docs/ada-corte-septiembre-analisis-2026-11-12.md):
+- El vacío llega como "-", "" o NaN: se guarda como nulo.
+- Mayúsculas y espacios inconsistentes: se recortan y se colapsan los espacios dobles.
+- Fechas como fecha real o como texto dd/mm/aaaa; números como número o como texto con coma decimal.
+Los datos reales solo se leen de 01_insumo y se escriben en la base local; nunca al repositorio."""
+import datetime as dt, hashlib, json, math, pathlib, re, unicodedata
+import pyodbc
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+INSUMO = RAIZ / '01_insumo'
+CONEXION = ('DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;DATABASE=cobranzas_dev;'
+            'Trusted_Connection=yes;TrustServerCertificate=yes')
+VACIOS = {'', '-', '--', 'nan', 'NaN', 'None', 'N/A', 'NULL', 'null', '#N/A'}
+
+
+def conectar():
+    c = pyodbc.connect(CONEXION, autocommit=False)
+    return c
+
+
+def txt(v, largo=None):
+    """Texto limpio o None."""
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    s = re.sub(r'\s+', ' ', str(v)).strip()
+    if s in VACIOS:
+        return None
+    return s[:largo] if largo else s
+
+
+def ident(v):
+    """Identificación o número de operación como texto sin decimales."""
+    s = txt(v)
+    if s is None:
+        return None
+    s = re.sub(r'\.0$', '', s)
+    return s.replace(' ', '')
+
+
+def num(v):
+    """Número decimal o None (acepta '1.234,56', '1234.56', números)."""
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = txt(v)
+    if s is None:
+        return None
+    s = s.replace('$', '').replace(' ', '')
+    if re.fullmatch(r'-?\d{1,3}(\.\d{3})+(,\d+)?', s):
+        s = s.replace('.', '').replace(',', '.')
+    elif ',' in s and '.' not in s:
+        s = s.replace(',', '.')
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def entero(v):
+    n = num(v)
+    return int(round(n)) if n is not None and abs(n) < 2**31 else None
+
+
+def fecha(v):
+    """date o None. Rechaza años imposibles (el cliente tiene 5026 por error de digitación)."""
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    if isinstance(v, dt.datetime):
+        d = v.date()
+    elif isinstance(v, dt.date):
+        d = v
+    else:
+        s = txt(v)
+        if s is None:
+            return None
+        d = None
+        for f in ('%d/%m/%Y', '%Y-%m-%d', '%Y-%m-%d %H:%M:%S', '%d-%m-%Y', '%Y%m%d', '%d/%m/%y'):
+            try:
+                d = dt.datetime.strptime(s[:19] if 'H' in f else s[:10] if f != '%Y%m%d' else s[:8], f).date()
+                break
+            except ValueError:
+                continue
+        if d is None:
+            return None
+    return d if 1900 <= d.year <= 2100 else None
+
+
+def fechahora(v):
+    if isinstance(v, dt.datetime):
+        return v if 1900 <= v.year <= 2100 else None
+    d = fecha(v)
+    return dt.datetime(d.year, d.month, d.day) if d else None
+
+
+def clave(s):
+    """Clave para comparar textos: sin tildes, mayúsculas, espacios simples."""
+    if s is None:
+        return None
+    s = unicodedata.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode()
+    return re.sub(r'\s+', ' ', s).strip().upper()
+
+
+def codigo(s):
+    """'Cancelado Citi Summa' -> 'CANCELADO_CITI_SUMMA'."""
+    k = clave(s)
+    return re.sub(r'[^A-Z0-9]+', '_', k).strip('_') if k else None
+
+
+def columnas(df):
+    """Nombres de columna sin saltos de línea ni espacios dobles."""
+    df.columns = [re.sub(r'\s+', ' ', str(c)).strip() for c in df.columns]
+    return df
+
+
+def md5(ruta):
+    h = hashlib.md5()
+    with open(ruta, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
+
+
+def a_json(fila):
+    def conv(v):
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            return None
+        if isinstance(v, (dt.datetime, dt.date)):
+            return v.isoformat()
+        return v if isinstance(v, (int, float, str, bool)) else str(v)
+    return json.dumps({k: conv(v) for k, v in fila.items()}, ensure_ascii=False)
+
+
+def empresa_id(cur, clave_emp='cliente1', nombre='Cliente piloto de cobranzas'):
+    """Empresa local del piloto (en el repo no va el nombre real del cliente)."""
+    cur.execute('SELECT id FROM empresas WHERE clave = ?', clave_emp)
+    r = cur.fetchone()
+    if r:
+        return r[0]
+    cur.execute("INSERT INTO empresas (clave, nombre, aplicativos) OUTPUT INSERTED.id VALUES (?, ?, 'cobranzas')",
+                clave_emp, nombre)
+    return cur.fetchone()[0]
+
+
+def registrar_cargue(cur, emp, tipo, ruta, fecha_corte=None, filas=0, nuevos=0, rechazados=0, detalle=None):
+    cur.execute('INSERT INTO cb_cargues (empresa_id, tipo, archivo, hash_archivo, fecha_corte, filas, nuevos, rechazados, detalle) '
+                'OUTPUT INSERTED.id VALUES (?,?,?,?,?,?,?,?,?)',
+                emp, tipo, str(pathlib.Path(ruta).relative_to(RAIZ)) if str(ruta).startswith(str(RAIZ)) else str(ruta),
+                md5(ruta) if pathlib.Path(ruta).is_file() else None, fecha_corte, filas, nuevos, rechazados,
+                json.dumps(detalle, ensure_ascii=False, default=str) if detalle else None)
+    return cur.fetchone()[0]
+
+
+def actualizar_cargue(cur, cargue_id, filas, nuevos, rechazados, detalle=None):
+    cur.execute('UPDATE cb_cargues SET filas=?, nuevos=?, rechazados=?, detalle=? WHERE id=?',
+                filas, nuevos, rechazados, json.dumps(detalle, ensure_ascii=False, default=str) if detalle else None, cargue_id)
+
+
+def insertar(cur, tabla, cols, filas, lote=5000):
+    """Inserción masiva rápida."""
+    if not filas:
+        return 0
+    cur.fast_executemany = True
+    sql = f'INSERT INTO {tabla} ({",".join(cols)}) VALUES ({",".join("?" * len(cols))})'
+    for i in range(0, len(filas), lote):
+        cur.executemany(sql, filas[i:i + lote])
+    return len(filas)
+
+
+# Casas: alias y casas internas vienen de un archivo local fuera de git (en el repo no van nombres reales).
+# 01_insumo/config_cargue.json -> {"casa_alias": {"FORMA ESCRITA": "NOMBRE NORMAL"}, "prefijos_internos": ["..."]}
+def _config():
+    p = INSUMO / 'config_cargue.json'
+    return json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
+
+
+CONFIG = _config()
+CASA_ALIAS = {clave(k): clave(v) for k, v in CONFIG.get('casa_alias', {}).items()}
+PREFIJOS_INTERNOS = tuple(clave(x) for x in CONFIG.get('prefijos_internos', []))
+
+
+def casa_normal(s):
+    k = clave(s)
+    if not k:
+        return None
+    k = re.sub(r'\s*-\s*', ' - ', k)
+    return CASA_ALIAS.get(k, k)
+
+
+def casa_tipo(nombre):
+    if ' - ' in nombre:
+        return 'ESPECIAL'          # obligación compartida entre dos casas
+    return 'INTERNA' if PREFIJOS_INTERNOS and nombre.startswith(PREFIJOS_INTERNOS) else 'EXTERNA'

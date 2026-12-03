@@ -67,6 +67,21 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **A2 en curso: cargadores del insumo real escritos.** En `herramientas/cargue/`:
+  - `comun.py`: limpieza ("-" como vacío, fechas en texto, números con coma, años imposibles), registro de cargues
+    e inserción masiva.
+  - `cargar_ada.py`: catálogos, titulares, teléfonos, correos, obligaciones con la fila original, anexos, historial
+    de asignación de las columnas mensuales (corrige el año 2027 por 2026) y pagos históricos.
+  - `cargar_asignacion.py`: noviembre.
+  - `cargar_gestion.py`: consolidados de agosto a octubre.
+  - `cargar_recaudo.py`: extracto con cuentas y cartera, PAGOS de las casas e índice de comprobantes leídos del
+    nombre.
+  - `cargar_todo.py`: vacía el piloto y recarga en orden.
+
+  Los alias de casas y los prefijos de la operación interna van en `01_insumo/config_cargue.json` (fuera de git), para
+  que el código no lleve nombres reales. El ADA se está cargando; faltan las otras partes y la verificación
+  independiente.
+
 - **2026-12-03** · **Etapa A aprobada por Mario ("Sí, arranca"). A1 hecho: modelo de datos real.** El perfil de las columnas
   reales salió sin copiar datos: ADA de 164 columnas, asignación de 126, gestión, extracto, PAGOS de las casas y
   políticas. Con eso se escribió `db/migraciones/cb_0001_modelo.sql` (31 tablas `cb_*`: catálogos de cartera y
