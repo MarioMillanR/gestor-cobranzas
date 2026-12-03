@@ -67,6 +67,14 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Mario pidió el aplicativo en línea para el cliente, como el de GyF.** Sus palabras: "carga todo y
+  dame de una vez el enlace para entregárselo a esta empresa... usuario, contraseña y empezar a probar". Se consultó a
+  los chats de Infraestructura General Proyectos y de Telemercadeo cómo se montó GyF: instancia, seguridad para datos
+  reales (Ley 1581), talla de la base, rutas de API frente al puente /api/estado, cómo subir los datos y usuarios.
+  Hecho clave: el front actual guarda todo en un JSON (/api/estado) y no aguanta 153.000 obligaciones, así que hacen
+  falta rutas reales de API. La base real local ocupa ~2,3 GB. Esperando sus respuestas para presentarle el plan a
+  Mario.
+
 - **2026-12-03** · **Recarga con las correcciones (16 min).** La gestión de agosto queda con 527.947 de 668.219 ligadas a
   su obligación por evidencia (número, 15 dígitos o tarjeta). Antes eran 122.423, y la mayoría se ligaba por cédula.
   Septiembre queda con 343.266 y octubre con 333.274. Las 25.188 obligaciones que no están en noviembre quedaron sin
