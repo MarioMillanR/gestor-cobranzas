@@ -67,6 +67,20 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Orden del material (Drive y equipo)**, plan aprobado por Mario.
+  - Drive "Mi unidad/DRA LILIANA" mezclaba Cobranzas, Operaciones y Six One, con una carpeta DRA LILIANA anidada
+    (la anidada es la completa) y videos repetidos. Mario lo reorganiza en la web en 1 GESTOR DE COBRANZAS /
+    2 GESTOR OPERACIONES / 3 SIX ONE; el conector no tiene permiso para mover ni borrar ahí.
+  - Falta en el equipo y Mario lo descarga: consolidados ago–oct, asignación y plantillas de noviembre (van a
+    `01_insumo/documentos de la Dra/`, ignorados por git) y la ENTREGA OFICIAL (video y PDF de la capacitación del 1/12,
+    va a `06_entrega_oficial_1dic/`). Después de ordenar se analiza esa capacitación.
+  - Descargas: el video de Six One del 07/10 pasó a `PROYECTO DRA LILIANA`; el PDF y las 9 capturas de Operaciones eran
+    copias idénticas (comparadas byte a byte) de lo que ya tiene GESTOR OPERACIONES. Borrar esas copias y el .zip
+    espera la confirmación de Mario.
+  - Aclaración sobre la entrada del 2026-12-02: la corrección se hizo por el botón "Sí, corrígelo" (pregunta del
+    27/11), tocado el 02/12; Mario no recuerda haberlo pedido. Generar el build y entregarlo a Plataforma no tuvo
+    autorización explícita. No hay más cambios de código ni builds hasta que Mario lo indique.
+
 - **2026-12-03** · **Proyecto en GitHub** (aprobado por Mario). Repo privado `datamark360/gestor-cobranzas` y respaldo
   `MarioMillanR/gestor-cobranzas`; un solo `git push` actualiza las dos cuentas. Antes de subir se revisaron las 129
   versiones: ninguna tiene bases, Excel, CSV, PDF ni videos. La rama pasó de `master` a `main`, como en Plataforma.
