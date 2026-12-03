@@ -67,6 +67,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Drive ordenado** (Mario lo pidió). "Mi unidad/DRA LILIANA" quedó con 4 carpetas:
+  1 GESTOR DE COBRANZAS (videos y transcripción del 14/10, retroalimentaciones, ENTREGA OFICIAL, 02-Datos Adicionales,
+  11-Noviembre), 2 GESTOR OPERACIONES (video, PDF, baseMaestro, capturas), 3 SIX ONE (5 videos) y 9 DUPLICADOS PARA
+  REVISAR (7 copias repetidas, mismo nombre y tamaño, y la carpeta anidada vacía). El conector no puede mover archivos
+  que no creó; se movieron desde Drive web con Claude en Chrome. Verificado con el conector. Nada borrado.
+
 - **2026-12-03** · **`01_insumo` ordenado en carpetas numeradas** (aprobado por Mario): 01_videos, 02_transcripciones,
   03_bases, 04_politicas_y_plantillas, 05_asignaciones, 06_extractos_y_comprobantes (espera a la directora) y
   07_referencias. Rutas corregidas en CLAUDE.md y docs. Ya no se usa `06_entrega_oficial_1dic`: el video del 1/12 va en
