@@ -75,8 +75,8 @@ Una entrada por avance, la más reciente arriba.
     `01_insumo/documentos de la Dra/`, ignorados por git) y la ENTREGA OFICIAL (video y PDF de la capacitación del 1/12,
     va a `06_entrega_oficial_1dic/`). Después de ordenar se analiza esa capacitación.
   - Descargas: el video de Six One del 07/10 pasó a `PROYECTO DRA LILIANA`; el PDF y las 9 capturas de Operaciones eran
-    copias idénticas (comparadas byte a byte) de lo que ya tiene GESTOR OPERACIONES. Borrar esas copias y el .zip
-    espera la confirmación de Mario.
+    copias idénticas (comparadas byte a byte) de lo que ya tiene GESTOR OPERACIONES. Con el sí de Mario, esas copias y el .zip fueron
+    a la Papelera de reciclaje.
   - Aclaración sobre la entrada del 2026-12-02: la corrección se hizo por el botón "Sí, corrígelo" (pregunta del
     27/11), tocado el 02/12; Mario no recuerda haberlo pedido. Generar el build y entregarlo a Plataforma no tuvo
     autorización explícita. No hay más cambios de código ni builds hasta que Mario lo indique.
