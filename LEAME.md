@@ -75,8 +75,8 @@ Una entrada por avance, la más reciente arriba.
     últimos dígitos y concepto. Hay duplicados y 2 descargas incompletas.
   - `2026-10_<casa B>`: 250 archivos en subcarpetas por día ("07__", "21__OK"…). Incluye páginas web guardadas,
     3 PDF y PAGO.xlsx.
-  - `dup_TXT3`: los 36 de TXT_3, que son un subconjunto exacto de la casa B (verificado por hash). Pendiente de
-    que Mario decida si van a la papelera.
+  - Los 36 de TXT_3 eran un subconjunto exacto de la casa B. Con el sí de Mario se mandaron a la papelera la copia
+    `dup_TXT3`, OCTUBRE.zip y RV__TXT_3.zip de Descargas, después de verificar por hash que todo estaba en el proyecto.
   Marcas que aparecen: `__OK`, `__NO_REGISTRA`, `__NO_ES` y sin marca. Su significado está pendiente de preguntar.
   PAGO.xlsx (TXT_2), "son los extractos" según la directora, tiene clave y quedó en `02_extractos_bancarios`.
   Hay 3 tipos de soporte (ver `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`, donde también está el
