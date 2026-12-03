@@ -67,6 +67,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Estructura nueva probada de punta a punta.** Base local recreada desde cero (la migración corre dos
+  veces sin error) y carga completa: los conteos dan idénticos a los de referencia. Al repetir la asignación y el
+  recaudo no se duplicó nada (un cargue por archivo). La fila cruda del ADA quedó en 290 MB comprimida, solo en el
+  PC. El índice único por huella rechazó un segundo cargue del mismo ADA cuando dos corridas coincidieron por error.
+  Se le confirmó a Plataforma con los commits 53ce791 y c2605cc.
+
 - **2026-12-03** · **Migración endurecida según la revisión de Plataforma.**
   - **Copia cruda del ADA:** sale de la migración de Azure; queda en `db/local/local_cb_original.sql`, solo local y
     comprimida.
