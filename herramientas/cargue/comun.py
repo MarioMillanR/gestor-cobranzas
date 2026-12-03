@@ -181,6 +181,8 @@ def _config():
 CONFIG = _config()
 CASA_ALIAS = {clave(k): clave(v) for k, v in CONFIG.get('casa_alias', {}).items()}
 PREFIJOS_INTERNOS = tuple(clave(x) for x in CONFIG.get('prefijos_internos', []))
+DESTINOS = {clave(x) for x in CONFIG.get('casas_destino', [])}      # traslados, recompra, venta… no son casas
+IGNORAR = {clave(x) for x in CONFIG.get('casas_ignorar', [])}
 
 
 def casa_normal(s):
@@ -188,10 +190,11 @@ def casa_normal(s):
     if not k:
         return None
     k = re.sub(r'\s*-\s*', ' - ', k)
-    return CASA_ALIAS.get(k, k)
+    k = CASA_ALIAS.get(k, k)
+    return None if k in IGNORAR else k
 
 
 def casa_tipo(nombre):
-    if ' - ' in nombre:
+    if ' - ' in nombre or nombre in DESTINOS:
         return 'ESPECIAL'          # obligación compartida entre dos casas
     return 'INTERNA' if PREFIJOS_INTERNOS and nombre.startswith(PREFIJOS_INTERNOS) else 'EXTERNA'

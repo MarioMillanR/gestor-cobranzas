@@ -105,7 +105,7 @@ def cargar(cur, emp, aviso=print):
             n = ident(r[c])
             if n and len(n) >= 7 and (t, n) not in vt:
                 vt.add((t, n))
-                tels.append((emp, t, n[:20], 'CELULAR' if c.startswith('Celular') else 'FIJO', 'BASE', 0, 1, orden))
+                tels.append((emp, t, n[:20], 'CELULAR' if len(n) == 10 and n.startswith('3') else 'FIJO', 'BASE', 0, 1, orden))
         for orden in range(1, 6):
             m = txt(r[f'Email {orden}'], 250)
             if m and '@' in m and (t, m.lower()) not in vm:

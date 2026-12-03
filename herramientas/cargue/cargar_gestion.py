@@ -28,10 +28,26 @@ def cargar(cur, emp, aviso=print):
     # llave: número de operación sin ceros a la izquierda (el ADA trae unas como número y otras como texto)
     oid = {op.lstrip('0'): i for op, i in cur.execute('SELECT operacion, id FROM cb_obligaciones WHERE empresa_id=?', emp).fetchall()}
     # respaldo: si la casa usa otro número, se liga por la cédula solo cuando el cliente tiene UNA obligación
-    por_ced = collections.defaultdict(list)
-    for doc, i in cur.execute('SELECT t.identificacion, o.id FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id '
-                              'WHERE o.empresa_id=? AND t.identificacion IS NOT NULL', emp).fetchall():
-        por_ced[doc].append(i)
+    por_ced, doc_de = collections.defaultdict(list), {}
+    pref15, tarjeta = collections.defaultdict(set), collections.defaultdict(set)
+    for doc, i, op, tj in cur.execute('SELECT t.identificacion, o.id, o.operacion, o.no_tarjeta FROM cb_obligaciones o '
+                                      'JOIN cb_titulares t ON t.id=o.titular_id WHERE o.empresa_id=?', emp).fetchall():
+        if doc:
+            por_ced[doc].append(i)
+        doc_de[i] = doc
+        op = op.lstrip('0')
+        if len(op) >= 16:
+            pref15[op[:15]].add(i)     # Excel guarda 15 cifras: las de 16 llegan con el último dígito en 0
+        if tj:
+            tarjeta[tj.lstrip('0')].add(i)
+
+    def unico(conjunto, doc):
+        # una sola obligación candidata y, si la fila trae cédula, que sea la del titular
+        if len(conjunto) == 1:
+            i = next(iter(conjunto))
+            if not doc or doc_de.get(i) == doc:
+                return i
+        return None
     for archivo, hojas in HOJAS.items():
         ruta = CARPETA / archivo
         cg = registrar_cargue(cur, emp, 'GESTION', ruta)
@@ -57,7 +73,11 @@ def cargar(cur, emp, aviso=print):
                 o = oid.get(op)
                 if o:
                     rech['ligada_por_operacion'] += 1
-                elif doc and len(por_ced.get(doc, [])) == 1:
+                elif len(op) >= 15 and (o := unico(pref15.get(op[:15], set()), doc)):
+                    rech['ligada_por_15_digitos'] += 1
+                elif op and (o := unico(tarjeta.get(op, set()), doc)):
+                    rech['ligada_por_tarjeta'] += 1
+                elif doc and len(por_ced.get(doc, [])) == 1 and not (op and (pref15.get(op[:15]) or tarjeta.get(op))):
                     o = por_ced[doc][0]
                     rech['ligada_por_cedula_con_una_obligacion'] += 1
                 elif doc in por_ced:

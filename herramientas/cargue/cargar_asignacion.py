@@ -36,5 +36,10 @@ def cargar(cur, emp, aviso=print):
     insertar(cur, 'cb_asignaciones', ['empresa_id', 'obligacion_id', 'periodo', 'casa_id', 'origen', 'desde', 'hasta', 'cargue_id'], filas)
     cur.fast_executemany = True
     cur.executemany('UPDATE cb_obligaciones SET casa_id=? WHERE id=?', nuevas_casa)
-    actualizar_cargue(cur, cg, len(df), len(filas), sum(rech.values()), {'rechazos': dict(rech)})
-    aviso(f'asignación de noviembre: {len(filas)} de {len(df)} · rechazos {dict(rech)}')
+    # las que no vienen en el reparto de noviembre quedan sin casa vigente (su historial sigue en cb_asignaciones)
+    cur.execute('UPDATE cb_obligaciones SET casa_id=NULL WHERE empresa_id=? AND id NOT IN '
+                '(SELECT obligacion_id FROM cb_asignaciones WHERE empresa_id=? AND periodo=?)', emp, emp, PERIODO)
+    sin_vigente = cur.rowcount
+    actualizar_cargue(cur, cg, len(df), len(filas), sum(rech.values()),
+                      {'rechazos': dict(rech), 'sin_casa_vigente_no_estan_en_noviembre': sin_vigente})
+    aviso(f'asignación de noviembre: {len(filas)} de {len(df)} · rechazos {dict(rech)} · sin casa vigente {sin_vigente}')
