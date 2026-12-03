@@ -67,6 +67,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Asignaciones por casa verificadas contra la general.** Mario les quitó la clave (no era la del correo).
+  Las 5 asignaciones iniciales de noviembre son la asignación general partida por casa: las 111.305 operaciones están
+  en la general con la misma casa, y en una muestra de 500 filas por archivo solo cambia "Edad Calculada". La general
+  suma además los internos y los fallecidos (127.785). Observación para Mario: el archivo que va a una casa trae
+  "Valor Compra", que la directora dijo que es confidencial. El mensaje de WhatsApp para la directora se ajustó: se
+  quitó la clave y quedaron 5 pedidos y 3 preguntas.
+
 - **2026-12-03** · **PAGO.xlsx abierto (Mario le quitó la clave): es el extracto bancario consolidado.** 1.894 créditos del
   1/09 al 16/11, de 5 cuentas (4 carteras), con columnas de cartera, cédula (416 identificados, 1.478 sin cédula), casa
   y marca manual; incluye abonos de intereses que no son recaudo. Faltan los extractos de marzo a agosto. Mario sigue

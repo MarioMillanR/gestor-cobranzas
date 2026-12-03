@@ -100,7 +100,7 @@ Corrección de la v1: varias cosas que aparecían "por pedir" ya estaban en el i
 |---|---|---|
 | ADA / base maestra | `03_bases/ADA_Consolidada_corte sep` (164 columnas: hojas de políticas, consulta, ADA y Recaudo) y `05_asignaciones/2026-11/Asignacion General Noviembre.xlsx` (126 columnas, 127.785 obligaciones, con la casa asignada) | La asignación de noviembre equivale al ADA de corte de octubre de lo asignado. El total de 152.973 incluye lo no asignado |
 | Gestión histórica | `03_bases/consolidados`: agosto, septiembre y octubre (~1 millón de registros por mes) | Documento, obligación, fecha, acción, efecto, herramienta, cuotas, valor y fecha de pago, observación, casa |
-| Reparto e historial de asignación | ADA de septiembre: "Casa de Cobro Asignada" y columnas mensuales; asignación general de noviembre; y una asignación inicial por casa para noviembre (5 archivos) | **Las 5 asignaciones por casa tienen clave** |
+| Reparto e historial de asignación | ADA de septiembre: "Casa de Cobro Asignada" y columnas mensuales; asignación general de noviembre; y una asignación inicial por casa para noviembre (5 archivos, sin clave desde el 3/12) | **Verificado: las 5 por casa son la general partida por casa.** Las 111.305 operaciones de los 5 archivos están en la general con la misma casa, y en una muestra de 500 filas por archivo solo cambia "Edad Calculada", que es un campo diario. La general suma además Soluciona Interno (10.405), Interno FGG (6.026) y Fallecidos (49), para un total de 127.785. Lo que va a las casas trae columnas extra: una casa recibe "Valor Compra", que la directora dijo que es confidencial; otra recibe pagos y condonación |
 | Archivos de aplicación de las casas | `06_extractos_y_comprobantes/03_aplicacion_casas/2026-11`: PAGOS de 3 casas (369 pagos, subidos al SharePoint el 3/12) | Identificación, fecha y valor del pago, cartera, tipo de pago, comprobante, revisado |
 | Comprobantes de octubre | `06_extractos_y_comprobantes/01_comprobantes` (2 casas, 567 archivos) | — |
 | Políticas y plantillas | `04_politicas_y_plantillas` (políticas, proyección, plantillas de informes, gestión diaria, pagos diaria, excepciones) | Cuadros.xlsx tiene la misma estructura que POLITICAS1 |
@@ -110,12 +110,11 @@ Corrección de la v1: varias cosas que aparecían "por pedir" ya estaban en el i
 
 El SharePoint compartido solo tiene la carpeta OCTUBRE (comprobantes de 2 casas y PAGOS_NOVIEMBRE_CASAS).
 
-1. **Las claves** de las 5 asignaciones iniciales por casa (Mario las está quitando con la clave del correo).
-2. **Extractos de los meses anteriores** (marzo a agosto): PAGO.xlsx solo cubre del 1/09 al 16/11.
-3. **El libro de conciliación** que la directora mostró en pantalla (Conciliacion_Movimientos_y_Recaudo_Nuevo). No llegó.
-4. **Archivos de aplicación** de meses anteriores (solo llegó noviembre) y comprobantes de noviembre.
-5. **Teléfonos comprados** e **información de insolvencias** (se mencionaron en la reunión; no llegaron).
-6. Respuestas: qué significan las marcas NO_REGISTRA, NO_ES y "sin marca" de los comprobantes, y si se van a causar intereses propios (#5).
+1. **Extractos de los meses anteriores** (marzo a agosto): PAGO.xlsx solo cubre del 1/09 al 16/11.
+2. **El libro de conciliación** que la directora mostró en pantalla (Conciliacion_Movimientos_y_Recaudo_Nuevo). No llegó.
+3. **Archivos de aplicación** de meses anteriores (solo llegó noviembre) y comprobantes de noviembre.
+4. **Teléfonos comprados** e **información de insolvencias** (se mencionaron en la reunión; no llegaron).
+5. Respuestas: qué significan las marcas NO_REGISTRA, NO_ES y "sin marca" de los comprobantes, y si se van a causar intereses propios (#5).
 
 ## Siguiente paso propuesto
 
