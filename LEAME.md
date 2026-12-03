@@ -67,6 +67,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Mario confirmó en el chat de Infraestructura: Cobranzas pasa a real ya** (D10 en ARQUITECTURA), en
+  instancia propia y con los datos reales. Reglas D8/D9: cada aplicativo es un producto aparte y no se combina con
+  nada. Infraestructura le pide hoy a Mario la clave, el subdominio, la talla (S1), la seguridad y el acuerdo 1581.
+  Se le entregaron:
+  - la migración `cb_0001_modelo.sql`;
+  - `docs/api-cobranzas-plan.md`: módulo 1 en 2 a 3 días, módulo 2 en 3 a 4 y módulo 3 en 4 a 6;
+  - `herramientas/cargue/conteos.py`, con las cifras de referencia.
+
+  Los cargadores ya apuntan a otra base con la variable `COBRANZAS_DB` y omiten la fila cruda del ADA con
+  `COBRANZAS_SIN_ORIGINAL=1`.
+
 - **2026-12-03** · **Mario pidió el aplicativo en línea para el cliente, como el de GyF.** Sus palabras: "carga todo y
   dame de una vez el enlace para entregárselo a esta empresa... usuario, contraseña y empezar a probar". Se consultó a
   los chats de Infraestructura General Proyectos y de Telemercadeo cómo se montó GyF: instancia, seguridad para datos
