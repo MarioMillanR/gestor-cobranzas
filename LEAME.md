@@ -67,6 +67,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Video del 1/12 en el equipo.** Mario lo bajó a Descargas; quedó en `01_insumo/01_videos/CAPACITACION
+  PRIMERA ENTREGA APLICATIVO_20261201.mp4` (5,6 GB, 88 min, mismo tamaño que en Drive) y su PDF en `02_transcripciones`.
+  Se están sacando fotogramas, uno cada 10 s, a `01_videos/fotogramas_20261201`. Lo que se acordó en esa reunión
+  sobre aplicación de pagos quedó en `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`. El original en Drive
+  (ENTREGA OFICIAL) se borra cuando el respaldo de "Mi portátil" termine de subir. 02-Datos Adicionales y
+  11-Noviembre no llegaron a Descargas.
+
 - **2026-12-03** · **Regla de las dos copias (decisión de Mario).** Drive para escritorio respalda toda la carpeta
   Documentos en "Mi portátil" y eso se queda. Al terminar cada proceso solo deben quedar dos copias: la del equipo
   (carpeta del proyecto) y su respaldo en "Mi portátil". Las demás copias en Drive se borran, mostrando antes la
