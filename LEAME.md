@@ -67,6 +67,26 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Carga completa del insumo real en la base local (en verificación).** `cargar_todo.py` tardó unos
+  15 minutos. Quedó cargado:
+  - **ADA:** 152.973 obligaciones; 128.782 titulares; 175.859 teléfonos; 71.854 correos; 4.918 procesos jurídicos;
+    229 insolvencias (por titular); 4.790 novedades; 1.446.893 asignaciones históricas en 11 periodos; 19.311 de
+    19.314 pagos históricos.
+  - **Asignación de noviembre:** 127.785 de 127.785.
+  - **Gestión:** 668.219 (agosto), 424.452 (septiembre) y 365.014 (octubre).
+  - **Recaudo:** 1.894 movimientos en 5 cuentas, todos con su cartera; 369 reportes de las casas; 397 comprobantes
+    únicos (119 repetidos exactos y 51 archivos que no son soporte).
+
+  Correcciones en el camino:
+  - el "-" se leía como casa;
+  - jurídico cargaba también los "No".
+
+  **Hallazgo para la directora:** buena parte de la gestión de agosto y septiembre trae un número de obligación que no
+  es el del ADA (16 y 12 dígitos, al parecer el número propio de cada casa). Se liga por operación sin ceros a la
+  izquierda, o por cédula cuando el cliente tiene una sola obligación; si tiene varias, queda solo con la cédula
+  (165.141 en agosto, 79.096 en septiembre y 10.749 en octubre). Ninguna quedó sin cliente. La verificación
+  independiente está corriendo.
+
 - **2026-12-03** · **A2 en curso: cargadores del insumo real escritos.** En `herramientas/cargue/`:
   - `comun.py`: limpieza ("-" como vacío, fechas en texto, números con coma, años imposibles), registro de cargues
     e inserción masiva.

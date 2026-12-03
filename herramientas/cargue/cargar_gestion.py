@@ -22,7 +22,16 @@ def col(df, *candidatas):
 
 
 def cargar(cur, emp, aviso=print):
-    oid = dict(cur.execute('SELECT operacion, id FROM cb_obligaciones WHERE empresa_id=?', emp).fetchall())
+    # recarga limpia de la gestión histórica
+    cur.execute("DELETE FROM cb_gestiones WHERE empresa_id=? AND origen='HISTORICO'", emp)
+    cur.execute("DELETE FROM cb_cargues WHERE empresa_id=? AND tipo='GESTION'", emp)
+    # llave: número de operación sin ceros a la izquierda (el ADA trae unas como número y otras como texto)
+    oid = {op.lstrip('0'): i for op, i in cur.execute('SELECT operacion, id FROM cb_obligaciones WHERE empresa_id=?', emp).fetchall()}
+    # respaldo: si la casa usa otro número, se liga por la cédula solo cuando el cliente tiene UNA obligación
+    por_ced = collections.defaultdict(list)
+    for doc, i in cur.execute('SELECT t.identificacion, o.id FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id '
+                              'WHERE o.empresa_id=? AND t.identificacion IS NOT NULL', emp).fetchall():
+        por_ced[doc].append(i)
     for archivo, hojas in HOJAS.items():
         ruta = CARPETA / archivo
         cg = registrar_cargue(cur, emp, 'GESTION', ruta)
@@ -43,13 +52,22 @@ def cargar(cur, emp, aviso=print):
                 if not f:
                     rech['sin_fecha'] += 1
                     continue
-                op = ident(g(r, 'obl'))
-                filas.append((emp, oid.get(op), ident(g(r, 'doc')), f, txt(g(r, 'tel'), 40), txt(g(r, 'accion'), 120),
+                op = (ident(g(r, 'obl')) or '').lstrip('0')
+                doc = ident(g(r, 'doc'))
+                o = oid.get(op)
+                if o:
+                    rech['ligada_por_operacion'] += 1
+                elif doc and len(por_ced.get(doc, [])) == 1:
+                    o = por_ced[doc][0]
+                    rech['ligada_por_cedula_con_una_obligacion'] += 1
+                elif doc in por_ced:
+                    rech['solo_cedula_cliente_con_varias'] += 1
+                else:
+                    rech['sin_cruce'] += 1
+                filas.append((emp, o, doc, f, txt(g(r, 'tel'), 40), txt(g(r, 'accion'), 120),
                               txt(g(r, 'efecto'), 120), txt(g(r, 'herr'), 60), txt(g(r, 'perfil'), 60), entero(g(r, 'cuotas')),
                               num(g(r, 'valor')), fecha(g(r, 'fpago')), txt(g(r, 'obs')), casas.get(casa_normal(g(r, 'casa'))),
                               'HISTORICO', cg))
-                if op and op not in oid:
-                    rech['obligacion_no_esta_en_la_base'] += 1
         insertar(cur, 'cb_gestiones', ['empresa_id', 'obligacion_id', 'identificacion', 'fecha', 'telefono', 'accion', 'efecto',
                                        'herramienta', 'perfil_gestion', 'cuotas', 'valor_pago', 'fecha_pago', 'observacion',
                                        'casa_id', 'origen', 'cargue_id'], filas, lote=10000)
