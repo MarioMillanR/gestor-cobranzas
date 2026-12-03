@@ -106,7 +106,7 @@ def clave(s):
 
 
 def codigo(s):
-    """'Cancelado Citi Summa' -> 'CANCELADO_CITI_SUMMA'."""
+    """'Cancelado (casa externa)' -> 'CANCELADO_CASA_EXTERNA'."""
     k = clave(s)
     return re.sub(r'[^A-Z0-9]+', '_', k).strip('_') if k else None
 
