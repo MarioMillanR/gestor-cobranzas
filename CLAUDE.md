@@ -66,7 +66,12 @@ trivial: poner `[trivial]` en su mensaje.
   - un 409 toma el estado vigente y avisa;
   - "reiniciar datos" está apagado; vigencias y paz y salvos programados pasan a tareas del servidor.
   - Sin `--api`, todo funciona igual que siempre (localStorage).
-- `docs/modelo-de-datos.md` — tablas SQL que replica el estado `S`.
+- `docs/modelo-de-datos.md` — **modelo de datos real `cb_*`** (31 tablas) sobre el núcleo de la Plataforma, armado con las
+  columnas reales del insumo (2026-12-03). Estructura en `db/migraciones/cb_0001_modelo.sql`; base local `cobranzas_dev`
+  en el SQL Server del equipo (`C:\SQLData`), creada con `python -X utf8 herramientas/migrar_local.py`. Los datos
+  reales solo viven en esa base local; nunca en el repo. No tocar las bases `plataforma` ni `telemercadeo_dev`, que
+  son de otros proyectos.
+- `docs/plan-arranque-2026-12-03.md` — etapa A en el equipo (modelo, cargadores, motor v0, reglas) y etapa B en Azure.
 - `docs/infraestructura.md` — qué se necesita para llevarlo a producción (Azure) y costos.
 - `docs/retroalimentacion-2026-10-17.md` — lo GENERAL de la revisión de una asesora experta en cobranzas: 20
   pendientes por priorizar con Mario, con lo que existe y lo que falta en cada uno. Lo específico de otra empresa

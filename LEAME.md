@@ -67,6 +67,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Etapa A aprobada por Mario ("Sí, arranca"). A1 hecho: modelo de datos real.** El perfil de las columnas
+  reales salió sin copiar datos: ADA de 164 columnas, asignación de 126, gestión, extracto, PAGOS de las casas y
+  políticas. Con eso se escribió `db/migraciones/cb_0001_modelo.sql` (31 tablas `cb_*`: catálogos de cartera y
+  cuentas, cargues y cambios con reverso, titulares, teléfonos con origen y lista negra, obligaciones con las
+  condiciones originales intactas y la fila completa en JSON, documentos, centrales, jurídico, insolvencias,
+  novedades, historial de asignación, gestión, extracto, reportes de las casas, comprobantes, pagos, rastro del motor
+  y política real). Base local `cobranzas_dev` creada en `C:\SQLData`; la carpeta por defecto del SQL Server está
+  comprimida y no deja crear bases. `herramientas/migrar_local.py` la crea y es idempotente (se probó corriéndolo dos
+  veces). Se ajustaron dos largos según el perfil (correo de 250 y juzgado de 120). `docs/modelo-de-datos.md`
+  reescrito. Sigue A2: los cargadores.
+
 - **2026-12-03** · **Correo de entrega enviado y plan de arranque propuesto.** Mario envió el correo con el PDF de entrega
   (con "Soluciona Cub 8 S.A.S." en la portada) solo a la directora. Pidió arrancar con lo que hay. Propuesta en
   `docs/plan-arranque-2026-12-03.md`: etapa A en el equipo con SQL Server local (modelo `cb_*`, cargadores, motor de

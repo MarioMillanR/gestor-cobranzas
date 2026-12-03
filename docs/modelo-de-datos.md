@@ -1,83 +1,59 @@
-# Gestor de Cobranzas · Modelo de datos (SQL)
+# Gestor de Cobranzas · Modelo de datos real (`cb_*`, v1 del 2026-12-03)
 
-El prototipo guarda su estado en el navegador, pero **cada colección del estado `S` es una tabla de esta base**.
-Pasar a Azure SQL es crear estas tablas, conectar la API y cargar la cartera real; las pantallas no se rehacen.
+Reemplaza al modelo del prototipo, que guardaba todo en el navegador; esa versión sigue en el historial de git. Está
+armado sobre las **columnas reales** del insumo del cliente: ADA, asignación, gestión de las casas, extracto, PAGOS de
+las casas y comprobantes. El perfil de columnas (tipos, vacíos y largos, sin datos) se sacó el 2026-12-03, y las
+relaciones exactas del ADA están en `docs/ada-corte-septiembre-analisis-2026-11-12.md`.
 
-Convenciones: `id` como llave primaria; fechas en `date`/`datetime2`; dinero en `decimal(18,0)` (pesos, sin decimales);
-toda tabla transaccional lleva `creado_por` y `creado_en`. Una base de datos por cliente.
+- **Estructura:** `db/migraciones/cb_0001_modelo.sql` (31 tablas). Es idempotente y va sobre el núcleo de la
+  Plataforma (`empresas`, `usuarios`, `auditoria`…).
+- **Base local:** `cobranzas_dev`, en el SQL Server del equipo (`C:\SQLData`). Se crea o actualiza con
+  `python -X utf8 herramientas/migrar_local.py`. Los datos reales viven solo ahí; el repo guarda solo la estructura.
+- **Convenciones de la Plataforma** (para pasar a Azure sin cambios):
+  - toda tabla lleva `empresa_id`, y sus índices empiezan por `empresa_id`;
+  - fechas en UTC y dinero en `DECIMAL(18,2)`;
+  - el vacío "-" del cliente se guarda como nulo.
 
-## Catálogos y configuración
+## Mapa
 
-| Tabla | Columnas principales | Notas |
+| Grupo | Tablas | De dónde sale |
 |---|---|---|
-| `casas` | id, nombre, tipo (Interna/Externa), enfoque, comision_pct, participacion_reparto_pct | Casas de cobranza, incluida la operación propia |
-| `usuarios` | id, usuario, hash_clave, nombre, rol, casa_id, cargo, activo | Roles: direccion, coordinador, asesor, recaudo, admin |
-| `cuentas_recaudo` | id, nombre, banco, tipo | Cuentas bancarias y pasarela |
-| `franjas_mora` | id, nombre, dias_min, dias_max | 181–360 · 361–720 · 721–1.080 · 1.081–1.800 · >1.800 |
-| `tipificaciones` | codigo, nombre, grupo_contacto, contacto_efectivo, pide_agenda, crea_negociacion, marca_estado_especial, restringida | Árbol contacto → resultado |
-| `politica_condonacion` | periodo, activa, tramo_cap_1, tramo_cap_2, cuota_minima, plazo_max | Una por mes |
-| `politica_matriz` | periodo, franja_id, tramo_capital, descuento_max_pct | Descuento máximo de pago total |
-| `politica_factor` | periodo, modalidad (TOTAL/C6/C12/C24/ABONO), factor | Reduce el máximo según el plazo |
-| `atribuciones` | rol, descuento_max_pct | Hasta dónde aprueba cada cargo en línea |
-| `metas` | periodo, casa_id (null = total), valor | Meta de recaudo |
+| Catálogos de la cartera | `cb_duenos` › `cb_carteras` › `cb_compras`; `cb_cuentas_recaudo` + `cb_cuenta_carteras`; `cb_casas` + `cb_casa_alias` | ADA (Dueño Cartera, Cartera, Compra, Casa de Cobro), extracto (Cuenta, Cartera) |
+| Cargues y cambios | `cb_cargues` (todo archivo que entra, con hash y reverso); `cb_cambios` (valor anterior y nuevo de cada campo) | Módulo de modificación por plantilla, cargues masivos y cambios uno a uno |
+| Titulares y contacto | `cb_titulares`; `cb_telefonos` (origen BASE/COMPRADO/ASESOR, autorizado, activo con motivo); `cb_lista_negra`; `cb_correos` | ADA: identificación, demográficos, Celular 1–7, Teléfono 1–5, Email 1–5 |
+| Obligaciones | `cb_obligaciones` (condiciones originales intactas + estado vivo); `cb_obligaciones_original` (la fila completa en JSON); `cb_documentos`; `cb_centrales` + `cb_centrales_mensual`; `cb_codeudores`; `cb_procesos_judiciales`; `cb_insolvencias`; `cb_novedades` | ADA (164 columnas en septiembre, 126 en la asignación de noviembre) |
+| Asignación | `cb_asignaciones` (una fila por obligación, mes y casa, con vigencia: reparto, reasignación e historial) | ADA (Casa de Cobro Asignada y columnas mensuales), asignación general de noviembre |
+| Gestión | `cb_gestiones` (histórica de las casas y la del aplicativo) | Consolidados de agosto a octubre |
+| Recaudo | `cb_movimientos` (extracto); `cb_reportes_pago` (archivo de aplicación de cada casa); `cb_comprobantes`; `cb_pagos` (pago aplicado); `cb_cruces` (rastro del motor) | PAGO.xlsx, PAGOS_<casa>, comprobantes, hoja Recaudo del ADA |
+| Política | `cb_politica_unico` (mínimo, máximo y especial por franja de saldo); `cb_politica_plazos` (2 a 6 cuotas) | Hoja Politicas_Condonacion del ADA |
 
-## Cartera
+## Reglas que el modelo deja listas
 
-| Tabla | Columnas principales | Notas |
-|---|---|---|
-| `portafolios` | id, banco_vendedor, fecha_compra, capital_comprado, precio_pct, precio_pagado | Cada compra de cartera |
-| `titulares` | cedula, nombre, ciudad, direccion, email | Datos mínimos (Habeas Data) |
-| `titular_telefonos` | cedula, telefono, tipo, valido | Varios por titular |
-| `titular_terceros` | cedula, nombre, parentesco, registrado_en, registrado_por | Nombre y parentesco obligatorios |
-| `obligaciones` | id, portafolio_id, cedula, producto, numero_original, capital_comprado, pagado_antes_compra, fecha_inicio_mora, saldo_capital, condonado, estado, estado_especial, motivo_no_pago | estado: ACTIVA, ACUERDO, PAGADA, DEVUELTA · especial: INSOLVENCIA, LIQUIDACION, PQR, RECOMPRA, SUSTITUCION, FALLECIDO |
-| `obligaciones_base_maestra` | obligacion_id, saldo_reportado, fecha_corte | Saldo que trae la base del cliente (ADA), para la auditoría |
+- **Llave de todo cargue:** `cb_obligaciones.operacion` ("No. Operación"), única por empresa.
+- **Saldo inicial intacto:** `capital_inicial`, `total_inicial` y demás condiciones originales no se tocan, y la fila
+  original completa queda en `cb_obligaciones_original`. El saldo vivo es
+  `capital_actual = capital_inicial − (valor_pagado + condonacion_capital + condonado_fallecido)`. En el ADA esta
+  relación se cumple en las 152.973 filas.
+- **Tipos de pago cerrados:** `tipo_pago` solo admite ABONO, ACUERDO_PAGO, ACUERDO_TERMINADO, PAGO_TOTAL y RECOMPRA.
+  El tipo de pago mueve el `estado`: ACTIVO, ABONANDO, CANCELADO, CANCELADO_CASA_EXTERNA, FALLECIDO, INSOLVENCIA,
+  RECOMPRA o VENDIDO.
+- **Nunca un pago aplicado sin movimiento:** `cb_pagos.movimiento_id` es obligatorio para los pagos del motor y
+  manuales. Solo el histórico del ADA llega sin él.
+- **Pagos en bloque:** el movimiento queda en estado BLOQUE y se abre en varios `cb_pagos`.
+- **Cuenta → cartera:** `cb_cuenta_carteras` le dice al asesor a qué cuenta pedir el pago, y le dice al motor de
+  quién es lo que entra.
+- **Historial de asignación:** `cb_asignaciones` guarda `desde` y `hasta`. Responde quién tenía cada obligación en
+  cualquier fecha, para reclamaciones, comisiones y la evaluación de casas.
+- **Reverso:** todo cargue queda en `cb_cargues`, y todo cambio de campo en `cb_cambios`.
+- **Teléfonos:** al inactivar uno, el motivo es obligatorio y el número pasa a `cb_lista_negra`. Los comprados se
+  distinguen por `origen`.
+- **Confidencial:** `valor_compra` y `cb_compras.precio_pct` solo se muestran a la dirección. Se filtran en la API y
+  en las descargas.
 
-Regla de auditoría (conciliación inicial):
-`saldo esperado = capital comprado − pagos verticales aplicados − condonado` · se compara con `saldo_reportado`.
+## Pendiente
 
-## Asignación
-
-| Tabla | Columnas principales | Notas |
-|---|---|---|
-| `asignaciones` | id, obligacion_id, casa_id, asesor_id, desde, hasta (null = vigente), motivo, asignado_por | **Historial**: nunca se sobrescribe |
-| `repartos` | id, periodo, regla, aplicado_por, aplicado_en, total_obligaciones | Reparto de apertura de cada mes |
-
-## Gestión y negociación
-
-| Tabla | Columnas principales | Notas |
-|---|---|---|
-| `gestiones` | id, obligacion_id, cedula, usuario_id, fecha_hora, canal, tipo_contacto, tipificacion, tercero_nombre, tercero_parentesco, motivo_no_pago, fecha_agenda, observacion | Alimenta productividad y contactabilidad |
-| `acuerdos` | id (AC-AAAA-NNNNNN), referencia_pago, obligacion_id, cedula, usuario_id, casa_id, modalidad, saldo_base, descuento_pct, valor_acordado, estado, origen (POLITICA/EXCEPCION/SMS_PROMO), aprobado_por, correo_enviado | La referencia permite identificar el pago en la pasarela |
-| `acuerdo_cuotas` | acuerdo_id, numero, fecha, valor, pagado, pago_id | Plan de pagos |
-| `excepciones` | id, obligacion_id, solicitado_por, casa_id, nivel (coordinador/direccion), modalidad, cuotas, descuento_pct, valor, saldo, motivo, estado | EN_ESTUDIO, APROBADO, NEGADO, RECONSIDERADO |
-| `excepcion_soportes` | excepcion_id, tipo, archivo_url | ADRES, no propiedad de vivienda o vehículo, etc. |
-| `excepcion_decisiones` | excepcion_id, usuario_id, fecha_hora, estado, nota | Trazabilidad del comité |
-| `campanas_sms` | id, nombre, desde, hasta, descuento_pct, mensaje, cargada_por | Solo dirección y coordinadores |
-| `campana_items` | campana_id, obligacion_id, valor_promocional, sms_enviado | Salta la tabla de política dentro de la vigencia |
-
-## Recaudo
-
-| Tabla | Columnas principales | Notas |
-|---|---|---|
-| `movimientos_banco` | id, cuenta_id, fecha, valor, descripcion, referencia, estado (PENDIENTE/CONCILIADO/SIN_IDENTIFICAR), pago_id, archivo_extracto | Carga diaria del extracto |
-| `soportes_pago` | id, obligacion_id, cedula, valor, fecha, cuenta_id, cargado_por, casa_id, archivo_url, estado, movimiento_id | Plan B de identificación |
-| `pagos` | id, obligacion_id, cedula, fecha, valor, canal, cuenta_id, origen (PASARELA/SOPORTE/MANUAL), estado (IDENTIFICADO/APLICADO), casa_id, asesor_id, acuerdo_id, movimiento_id, aplicado_en | Pagos verticales del titular |
-| `aplicaciones` | pago_id, obligacion_id, valor_capital, valor_condonado, aplicado_por, aplicado_en | Detalle contable de cada aplicación |
-| `paz_y_salvos` | id, obligacion_id, fecha_pago, fecha_emision, estado (PROGRAMADO/RETENIDO/EMITIDO), validaciones, motivo_retencion | Emisión a 3 días hábiles con prevalidación |
-| `cierres` | periodo, meta, recaudo, pagos, fecha_cierre, cerrado_por, foto_saldos | Foto de cierre mensual |
-| `liquidacion_casas` | periodo, casa_id, recaudo_base, comision_pct, valor | Comisión sobre recaudo conciliado |
-
-## Plataforma
-
-| Tabla | Columnas principales |
-|---|---|
-| `auditoria` | id, usuario_id, fecha_hora, accion, detalle, ip, tabla, registro_id, valor_anterior, valor_nuevo |
-| `sesiones` | id, usuario_id, inicio, fin, ip, dispositivo |
-
-## Pendiente de confirmar con la directora
-
-- Estructura real de la base maestra (ADA) y si se conservan los archivos originales de compra.
-- Si el saldo debe causar interés corriente y días de mora, o solo capital (hoy todo se aplica a capital).
-- Tablas reales de condonación y topes por cargo.
-- Lista oficial de tipificaciones del CRM actual.
-- Pasarela contratada, cuentas y formato de los extractos.
+- **Intereses propios:** el campo `intereses_propios` está creado. La regla (tasa, base de cálculo y fecha de inicio
+  por cartera) la construye DATAMARK360, por decisión de Mario del 2026-12-03.
+- Fecha de corte real de la base (el ADA de septiembre trae la mora calculada al 6/11) y el tratamiento de las
+  1.169 obligaciones sin identificación.
+- Árbol de tipificación propio del aplicativo (hoy se carga el de las casas: 3 acciones y unos 20 efectos).
