@@ -67,6 +67,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Video del 1/12 y comprobantes.** El video de la entrega oficial (5,6 GB) sigue solo en Drive, en
+  la carpeta anidada DRA LILIANA/ENTREGA OFICIAL APLICATIVO; no se movió ni se perdió. Su transcripción quedó en
+  `01_insumo/transcripciones/CAPACITACION PRIMERA ENTREGA APLICATIVO_20261201.txt`. Los comprobantes y extractos
+  no han llegado: en esa reunión la directora quedó de dejarlos en una carpeta por mes. Se quitó la carpeta vacía
+  `Videos Insumo Retroalimentacion`.
+
 - **2026-12-03** · **Orden del material (Drive y equipo)**, plan aprobado por Mario.
   - Drive "Mi unidad/DRA LILIANA" mezclaba Cobranzas, Operaciones y Six One, con una carpeta DRA LILIANA anidada
     (la anidada es la completa) y videos repetidos. Mario lo reorganiza en la web en 1 GESTOR DE COBRANZAS /
