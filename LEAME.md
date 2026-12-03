@@ -67,6 +67,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Duplicados del Drive a la papelera** (Mario: "Sí, a la papelera"). La carpeta 9 DUPLICADOS PARA
+  REVISAR se mandó a la papelera con todo su contenido (se recupera desde la papelera de Drive por 30 días).
+  Verificado: la carpeta y sus subcarpetas quedan en papelera; el video del 1/12 sigue en ENTREGA OFICIAL APLICATIVO.
+  Drive queda con 3 carpetas: 1 GESTOR DE COBRANZAS, 2 GESTOR OPERACIONES y 3 SIX ONE.
+
 - **2026-12-03** · **Drive ordenado** (Mario lo pidió). "Mi unidad/DRA LILIANA" quedó con 4 carpetas:
   1 GESTOR DE COBRANZAS (videos y transcripción del 14/10, retroalimentaciones, ENTREGA OFICIAL, 02-Datos Adicionales,
   11-Noviembre), 2 GESTOR OPERACIONES (video, PDF, baseMaestro, capturas), 3 SIX ONE (5 videos) y 9 DUPLICADOS PARA
