@@ -10,8 +10,13 @@ import pyodbc
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 INSUMO = RAIZ / '01_insumo'
-CONEXION = ('DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;DATABASE=cobranzas_dev;'
-            'Trusted_Connection=yes;TrustServerCertificate=yes')
+import os
+# Destino: por defecto la base local. Para la base del cliente en Azure, la cadena de conexión llega en la variable
+# COBRANZAS_DB (la pone quien corre el cargue; nunca va en el repo).
+CONEXION = os.environ.get('COBRANZAS_DB') or ('DRIVER={ODBC Driver 17 for SQL Server};SERVER=localhost;DATABASE=cobranzas_dev;'
+                                             'Trusted_Connection=yes;TrustServerCertificate=yes')
+# La fila cruda del ADA (≈1,4 GB) no va a Azure: COBRANZAS_SIN_ORIGINAL=1 la omite.
+SIN_ORIGINAL = os.environ.get('COBRANZAS_SIN_ORIGINAL') == '1'
 VACIOS = {'', '-', '--', 'nan', 'NaN', 'None', 'N/A', 'NULL', 'null', '#N/A'}
 
 

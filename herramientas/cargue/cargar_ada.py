@@ -5,7 +5,7 @@ de las columnas mensuales y los pagos históricos de la hoja Recaudo.
 Las relaciones y las rarezas que se tratan están en docs/ada-corte-septiembre-analisis-2026-11-12.md."""
 import collections, datetime as dt, re
 import pandas as pd
-from comun import (txt, ident, num, entero, fecha, clave, codigo, columnas, a_json, casa_normal, casa_tipo,
+from comun import (SIN_ORIGINAL, txt, ident, num, entero, fecha, clave, codigo, columnas, a_json, casa_normal, casa_tipo,
                    registrar_cargue, actualizar_cargue, insertar, INSUMO)
 
 ARCHIVO = INSUMO / '03_bases' / 'ADA_Consolidada_corte sep' / 'ADA_Consolidada_corte sep.xlsx'
@@ -190,7 +190,8 @@ def cargar(cur, emp, aviso=print):
             nov.append((emp, o, 'RECOMPRA', fr, None, 1 if fr else 0))
         if clave(r['Vendido']) == 'SI':
             nov.append((emp, o, 'VENTA', fecha(r['Fecha Venta']), txt(r['Entidad'], 120), None))
-    insertar(cur, 'cb_obligaciones_original', ['obligacion_id', 'cargue_id', 'empresa_id', 'datos'], orig, lote=2000)
+    if not SIN_ORIGINAL:
+        insertar(cur, 'cb_obligaciones_original', ['obligacion_id', 'cargue_id', 'empresa_id', 'datos'], orig, lote=2000)
     insertar(cur, 'cb_documentos', ['obligacion_id', 'empresa_id', 'pagare', 'tipo_pagare', 'codigo_pagare_fisico', 'custodio_fisico',
                                     'codigo_pagare_desmat', 'custodio_desmat', 'carta_instrucciones', 'endoso',
                                     'codigo_endoso_fisico', 'notificacion_cesion'], docs)
