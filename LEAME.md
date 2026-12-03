@@ -67,6 +67,16 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Regla de las dos copias (decisión de Mario).** Drive para escritorio respalda toda la carpeta
+  Documentos en "Mi portátil" y eso se queda. Al terminar cada proceso solo deben quedar dos copias: la del equipo
+  (carpeta del proyecto) y su respaldo en "Mi portátil". Las demás copias en Drive se borran, mostrando antes la
+  lista y con el sí de Mario. Flujo: Mario descarga a Descargas; Claude ubica, verifica y limpia. Primera aplicación:
+  5 copias sobrantes (los videos del 14/10, 18/10, 23/10 y 07/11, y el PDF del 14/10; 13,2 GB) se mandaron a la
+  papelera de Drive desde Mi unidad › DRA LILIANA › 1 GESTOR DE COBRANZAS › APLICATIVO COBRANZAS, después de
+  verificar que el respaldo existe con el mismo tamaño. Pendiente: Mario baja ENTREGA OFICIAL (video y PDF del 1/12),
+  02-Datos Adicionales (consolidados) y 11-Noviembre (asignaciones y plantillas); Claude los ubica y luego se borran
+  de Drive.
+
 - **2026-12-03** · **Comprobantes de pago de octubre (Mario lo pidió: "bájate todo lo que podamos").** Fuentes:
   los correos de la directora en el Zoho de Mario (DOC_TXT1, TXT_2 y TXT_3, del 17 y 18/11, reenviados hoy) y la
   carpeta "OCTUBRE" que compartió hoy desde su SharePoint (Mario inició la sesión). Todo es de **octubre** y viene
