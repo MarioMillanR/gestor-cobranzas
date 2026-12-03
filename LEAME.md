@@ -69,7 +69,11 @@ Una entrada por avance, la más reciente arriba.
 
 - **2026-12-03** · **Comprobantes de pago del correo (Mario lo pidió).** En el Zoho de Mario, la directora mandó
   DOC_TXT1, TXT_2 y TXT_3 el 17 y 18/11 y los reenvió hoy. TXT_3 trae 36 comprobantes (34 "__OK", 2 "NO_REGISTRA"),
-  nombrados por la cédula del titular. Quedaron en `01_insumo/06_extractos_y_comprobantes/01_comprobantes_de_pago/2026-11_correo_TXT_3`.
+  nombrados por la cédula del titular. Quedaron en `01_insumo/06_extractos_y_comprobantes/01_comprobantes/2026-11`.
+  DOC_TXT1 (LIAN.zip) también son comprobantes: 317 de octubre, en `01_comprobantes/2026-10`, cuyo nombre trae cédula,
+  valor, asesor, banco, fecha, últimos dígitos y concepto. Las carpetas se acortaron porque la ruta pasaba de 260
+  caracteres. Requisito de la bandeja de comprobantes y el cruce automático: `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`.
+  La directora compartió hoy la carpeta "OCTUBRE" de su SharePoint: falta que Mario inicie la sesión.
   TXT_2 (PAGO.xlsx) son los extractos, según la directora, y tienen clave: quedaron en `02_extractos_bancarios`.
   Hay 3 tipos de soporte: (1) recaudo en un corresponsal con convenio y referencia igual a la cédula, que se puede
   cruzar solo; (2) transferencia desde la app a la cuenta de la compradora, sin referencia, que solo cruza por valor

@@ -83,7 +83,7 @@ trivial: poner `[trivial]` en su mensaje.
   `01_videos/` (reuniones, retroalimentaciones, grabaciones `VID_`, entrega oficial del 1/12), `02_transcripciones/`
   (PDF del 14/10 y `.txt` con marcas de tiempo), `03_bases/` (ADA, base de gestión, consolidados, comprimidos PAGO y
   LIAN), `04_politicas_y_plantillas/` (POLITICAS1, Libro4, plantillas de informes), `05_asignaciones/` (asignación
-  por casa de cada mes), `06_extractos_y_comprobantes/` (una carpeta por mes; pendiente de la directora) y
+  por casa de cada mes), `06_extractos_y_comprobantes/` (`01_comprobantes/AAAA-MM` y `02_extractos_bancarios`; ver `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`) y
   `07_referencias/` (PDF del aplicativo, competencia, fotos de pantallas de otro sistema, imagen de colores).
   Lo de XisOne (Six One) no va aquí: vive en `C:\Users\mario\Documents\PROYECTO DRA LILIANA`.
 - `docs/ada-corte-septiembre-analisis-2026-11-12.md` — **base ADA real completa** (corte septiembre 2026: 152.973
