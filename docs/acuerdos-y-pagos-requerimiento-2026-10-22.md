@@ -1,7 +1,7 @@
 # Acuerdos de pago y aplicación de pagos · requerimiento de Mario (2026-10-22)
 
 Insumo: lo que pidió Mario por voz el 2026-10-22 y cinco fotos de pantallas del sistema de cobranza de una empresa
-del sector, que están en `01_insumo/referencias/` (ignorada por git). Las fotos traen datos reales de personas.
+del sector, que están en `01_insumo/07_referencias/` (ignorada por git). Las fotos traen datos reales de personas.
 **Aquí va solo la estructura.** Ningún nombre, documento, correo ni la empresa.
 
 Estado: **entendido y registrado; no se ha programado nada.** Falta la propuesta y la aprobación de Mario.

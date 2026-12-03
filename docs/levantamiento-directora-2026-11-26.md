@@ -1,9 +1,9 @@
 # Levantamiento completo de lo que pide la directora · 2026-11-26
 
 Fuentes leídas completas:
-- **Videos:** las transcripciones automáticas de `01_insumo/transcripciones`: retroalimentaciones del 18/10, 23/10 y 07/11, revisión del 17/10 y arranque del 25/11.
+- **Videos:** las transcripciones automáticas de `01_insumo/02_transcripciones`: retroalimentaciones del 18/10, 23/10 y 07/11, revisión del 17/10 y arranque del 25/11.
 - **Correos:** 19/10 "Estructura data" y 07/11 "Políticas" y "Ajustes planillas proyección". Los correos solo traen adjuntos.
-- **Excel:** `POLITICAS1.xlsx` y `Libro4.xlsx` en `01_insumo/documentos de la Dra/`.
+- **Excel:** `POLITICAS1.xlsx` y `Libro4.xlsx` en `01_insumo/04_politicas_y_plantillas/`.
 
 Cada punto se cruzó contra LEAME, docs y `src`. Estados:
 - **HECHO**: está programado.

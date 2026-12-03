@@ -67,6 +67,11 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **`01_insumo` ordenado en carpetas numeradas** (aprobado por Mario): 01_videos, 02_transcripciones,
+  03_bases, 04_politicas_y_plantillas, 05_asignaciones, 06_extractos_y_comprobantes (espera a la directora) y
+  07_referencias. Rutas corregidas en CLAUDE.md y docs. Ya no se usa `06_entrega_oficial_1dic`: el video del 1/12 va en
+  01_videos. Mario lo descarga (el conector no baja 5,6 GB) y después se analiza por fotogramas, no solo la transcripción.
+
 - **2026-12-03** · **Video del 1/12 y comprobantes.** El video de la entrega oficial (5,6 GB) sigue solo en Drive, en
   la carpeta anidada DRA LILIANA/ENTREGA OFICIAL APLICATIVO; no se movió ni se perdió. Su transcripción quedó en
   `01_insumo/transcripciones/CAPACITACION PRIMERA ENTREGA APLICATIVO_20261201.txt`. Los comprobantes y extractos

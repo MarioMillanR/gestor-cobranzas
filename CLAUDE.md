@@ -1,7 +1,7 @@
 # Gestor de Cobranzas · DATAMARK360
 
 Aplicativo de cobranza construido desde cero por DATAMARK360 con lo que pidió la Dra. Liliana Niño (directora de
-cobranza, conversación del 2026-10-14, transcripción en `01_insumo/transcripciones/DRA LILIANA COBRANZAS_20261014.pdf`). Empresa objetivo:
+cobranza, conversación del 2026-10-14, transcripción en `01_insumo/02_transcripciones/DRA LILIANA COBRANZAS_20261014.pdf`). Empresa objetivo:
 una compradora de cartera castigada que hoy opera en Excel. **En la demo el cliente es ficticio** (Zenit
 Recuperaciones S.A.S.); el nombre real solo se pone si hay contrato. Nombre del producto provisional:
 "Gestor de Cobranzas" (luego se busca uno de marketing).
@@ -78,10 +78,13 @@ trivial: poner `[trivial]` en su mensaje.
   16 bloques), cruce con el aplicativo y colores del logo del cliente. **Solo estructura**: la base trae datos reales
   de personas, que nunca se copian. La carpeta `01_insumo/` y los `.xlsx` están en `.gitignore`.
 - `01_insumo/` — **único lugar de los insumos** (2026-11-26, decisión de Mario: su equipo es la fuente; Drive solo
-  respaldo, no se trabaja desde Drive). Ignorada por git porque trae datos reales. Subcarpetas: `videos/` (reunión del
-  14/10, retroalimentaciones, grabaciones `VID_`), `transcripciones/` (PDF del 14/10 y `.txt` automáticos con
-  faster-whisper small en local, con marcas de tiempo), `documentos de la Dra/` (ADA, políticas, base de gestión,
-  comprimidos) y `referencias/` (PDF del aplicativo, deck de la competencia, fotos de pantallas de otro sistema).
+  respaldo, no se trabaja desde Drive). Ignorada por git porque trae datos reales. Todo insumo de la directora va
+  aquí (videos, transcripciones, bases, muestras, extractos, comprobantes). Subcarpetas numeradas (2026-12-03):
+  `01_videos/` (reuniones, retroalimentaciones, grabaciones `VID_`, entrega oficial del 1/12), `02_transcripciones/`
+  (PDF del 14/10 y `.txt` con marcas de tiempo), `03_bases/` (ADA, base de gestión, consolidados, comprimidos PAGO y
+  LIAN), `04_politicas_y_plantillas/` (POLITICAS1, Libro4, plantillas de informes), `05_asignaciones/` (asignación
+  por casa de cada mes), `06_extractos_y_comprobantes/` (una carpeta por mes; pendiente de la directora) y
+  `07_referencias/` (PDF del aplicativo, competencia, fotos de pantallas de otro sistema, imagen de colores).
   Lo de XisOne (Six One) no va aquí: vive en `C:\Users\mario\Documents\PROYECTO DRA LILIANA`.
 - `docs/ada-corte-septiembre-analisis-2026-11-12.md` — **base ADA real completa** (corte septiembre 2026: 152.973
   obligaciones, recaudo, política de condonación real y su calculadora). Estructura, cifras agregadas, relaciones exactas,
