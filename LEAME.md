@@ -67,6 +67,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-03** · **Correo de entrega enviado y plan de arranque propuesto.** Mario envió el correo con el PDF de entrega
+  (con "Soluciona Cub 8 S.A.S." en la portada) solo a la directora. Pidió arrancar con lo que hay. Propuesta en
+  `docs/plan-arranque-2026-12-03.md`: etapa A en el equipo con SQL Server local (modelo `cb_*`, cargadores, motor de
+  aplicación v0 sobre octubre y noviembre, reglas) y etapa B en Azure con su sí en el chat de Plataforma. Pendiente:
+  que apruebe la etapa A.
+
 - **2026-12-03** · **Documento de entrega de la sesión 1 (v1, para revisión de Mario).** Se tomó el informe que escribió
   Mario (Word) y, sin reescribirlo, se agregó la sección 11 "Información recibida y lo que falta" (8 grupos recibidos,
   7 pendientes del cliente y la regla de intereses por definir con desarrollo). También se actualizaron los estados de
