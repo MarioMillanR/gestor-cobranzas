@@ -1,8 +1,10 @@
 """Vacía los datos del piloto en cobranzas_dev y vuelve a cargar todo el insumo real, en orden.
 Uso: python -X utf8 herramientas/cargue/cargar_todo.py [ada] [asignacion] [gestion] [recaudo]
-Sin argumentos carga todo. Cada parte queda registrada en cb_cargues."""
+Sin argumentos carga todo. Cada parte queda registrada en cb_cargues.
+Base remota (COBRANZAS_DB + COBRANZAS_EMPRESA): si ya tiene cartera hay que agregar --confirmar-borrado, y se niega si el
+aplicativo ya escribió datos propios (guardia_borrado en comun.py)."""
 import sys, time
-from comun import conectar, empresa_id
+from comun import conectar, empresa_id, guardia_borrado
 
 ORDEN_BORRADO = ['cb_cruces', 'cb_pagos', 'cb_comprobantes', 'cb_reportes_pago', 'cb_movimientos', 'cb_gestiones',
                  'cb_asignaciones', 'cb_novedades', 'cb_insolvencias', 'cb_procesos_judiciales', 'cb_codeudores',
@@ -18,10 +20,13 @@ def vaciar(cur, emp):
             cur.execute(f'DELETE FROM {t} WHERE empresa_id = ?', emp)
 
 
-def main(partes):
+def main(args):
+    confirmado = '--confirmar-borrado' in args
+    partes = [a for a in args if not a.startswith('--')] or ['ada', 'asignacion', 'gestion', 'recaudo']
     con = conectar()
     cur = con.cursor()
     emp = empresa_id(cur)
+    guardia_borrado(cur, emp, confirmado)
     t0 = time.time()
     if 'ada' in partes:
         vaciar(cur, emp)
@@ -41,4 +46,4 @@ def main(partes):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or ['ada', 'asignacion', 'gestion', 'recaudo'])
+    main(sys.argv[1:])

@@ -9,7 +9,10 @@ import pandas as pd
 from comun import (SIN_ORIGINAL, txt, ident, num, entero, fecha, clave, codigo, columnas, a_json, casa_normal, casa_tipo,
                    registrar_cargue, actualizar_cargue, insertar, INSUMO)
 
-ARCHIVO = INSUMO / '03_bases' / 'ADA_Consolidada_corte sep' / 'ADA_Consolidada_corte sep.xlsx'
+# ADA vigente: entrega del 3/12, corte a octubre (docs/ada-entrega-2026-12-03-contraste.md). El de septiembre queda en
+# 01_insumo/03_bases/ADA_Consolidada_corte sep/ como referencia.
+ARCHIVO = INSUMO / '03_bases' / 'ADA_Consolidada_entrega_2026-12-03' / 'ADA_Consolidada_ENTREGA DATAMARK.xlsx'
+CORTE = dt.date(2026, 10, 31)
 TIPO_PAGO = {'PAGO_TOTAL': 'PAGO_TOTAL', 'ACUERDO_DE_PAGO': 'ACUERDO_PAGO', 'ACUERDO_TERMINADO': 'ACUERDO_TERMINADO',
              'ABONO': 'ABONO', 'RECOMPRA_BANCO': 'RECOMPRA', 'RECOMPRA': 'RECOMPRA'}
 TELS = [f'Celular {i}' for i in range(1, 8)] + [f'Telefono {i}' for i in range(1, 6)]
@@ -28,8 +31,10 @@ def periodo_columna(nombre):
 
 def cargar(cur, emp, aviso=print):
     df = columnas(pd.read_excel(ARCHIVO, sheet_name='ADA_Consolidada', engine='calamine', dtype=object))
-    aviso(f'ADA leído: {len(df)} filas, {len(df.columns)} columnas')
-    cg = registrar_cargue(cur, emp, 'ADA', ARCHIVO, fecha_corte=dt.date(2026, 9, 30))
+    vacias = df['No. Operación'].map(ident).isna()
+    df = df[~vacias].reset_index(drop=True)          # la entrega del 3/12 trae 18 filas finales sin operación
+    aviso(f'ADA leído: {len(df)} filas, {len(df.columns)} columnas · sin operación descartadas: {int(vacias.sum())}')
+    cg = registrar_cargue(cur, emp, 'ADA', ARCHIVO, fecha_corte=CORTE)
     rech = collections.Counter()
 
     # ---------------- catálogos
@@ -140,7 +145,7 @@ def cargar(cur, emp, aviso=print):
                     num(r['Valor Condonación Capital']) or 0, num(r['Condonado Fallecido']) or 0,
                     num(r['Saldo de Capital Actual']) or 0, fecha(r['Fecha Ultimo Pago Soluciona']),
                     fecha(r['Fecha Cancelacion']), entero(r['Cuotas Pactadas Soluciona']), entero(r['Altura Cuota Acuerdo']),
-                    casas.get(casa_normal(r['Casa de Cobro Asiganda'])), dt.date(2026, 9, 30)))
+                    casas.get(casa_normal(r['Casa de Cobro Asiganda'])), CORTE))
     insertar(cur, 'cb_obligaciones',
              ['empresa_id', 'operacion', 'titular_id', 'compra_id', 'no_tarjeta', 'ident_credito', 'tipo_producto',
               'valor_desembolso', 'capital_inicial', 'int_corrientes', 'int_mora', 'seguros', 'otros_conceptos',

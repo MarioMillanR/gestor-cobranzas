@@ -141,15 +141,57 @@ def a_json(fila):
     return json.dumps({k: conv(v) for k, v in fila.items()}, ensure_ascii=False)
 
 
-def empresa_id(cur, clave_emp='cliente1', nombre='Cliente piloto de cobranzas'):
-    """Empresa local del piloto (en el repo no va el nombre real del cliente)."""
-    cur.execute('SELECT id FROM empresas WHERE clave = ?', clave_emp)
+REMOTO = bool(os.environ.get('COBRANZAS_DB'))
+# B1 (revisión de Plataforma, 2026-12-04): la empresa destino llega por COBRANZAS_EMPRESA (su clave). En una base
+# remota es obligatoria y debe existir: la crea crear_empresa.py de la Plataforma, nunca un cargador.
+CLAVE_EMPRESA = os.environ.get('COBRANZAS_EMPRESA') or (None if REMOTO else 'cliente1')
+
+
+def empresa_id(cur, nombre_local='Cliente piloto de cobranzas'):
+    if not CLAVE_EMPRESA:
+        raise SystemExit('Falta COBRANZAS_EMPRESA (clave de la empresa destino) para cargar en una base remota.')
+    cur.execute('SELECT id FROM empresas WHERE clave = ?', CLAVE_EMPRESA)
     r = cur.fetchone()
     if r:
         return r[0]
+    if REMOTO:
+        raise SystemExit(f'La empresa {CLAVE_EMPRESA!r} no existe en la base destino; créela con crear_empresa.py de la Plataforma.')
+    # solo en la base local del equipo (en el repo no va el nombre real del cliente)
     cur.execute("INSERT INTO empresas (clave, nombre, aplicativos) OUTPUT INSERTED.id VALUES (?, ?, 'cobranzas')",
-                clave_emp, nombre)
+                CLAVE_EMPRESA, nombre_local)
     return cur.fetchone()[0]
+
+
+# Datos que escribe el aplicativo (no un cargue). Si existe alguno, un cargador no borra nada en la base remota.
+ESCRITO_POR_APP = {
+    'gestiones del aplicativo': "SELECT COUNT(*) FROM cb_gestiones WHERE empresa_id=? AND origen <> 'HISTORICO'",
+    'pagos del motor o manuales': "SELECT COUNT(*) FROM cb_pagos WHERE empresa_id=? AND origen <> 'HISTORICO'",
+    'repartos y reasignaciones': "SELECT COUNT(*) FROM cb_asignaciones WHERE empresa_id=? AND origen IN ('REPARTO','REASIGNACION')",
+    'teléfonos y correos de asesor': "SELECT (SELECT COUNT(*) FROM cb_telefonos WHERE empresa_id=? AND origen='ASESOR')"
+                                     " + (SELECT COUNT(*) FROM cb_correos WHERE empresa_id=? AND origen='ASESOR')",
+    'cruces': 'SELECT COUNT(*) FROM cb_cruces WHERE empresa_id=?',
+    'cambios de campos': 'SELECT COUNT(*) FROM cb_cambios WHERE empresa_id=?',
+    'lista negra': 'SELECT COUNT(*) FROM cb_lista_negra WHERE empresa_id=?',
+}
+
+
+def guardia_borrado(cur, emp, confirmado):
+    """B2 (revisión de Plataforma): en una base remota con cartera, recargar borra. Se exige --confirmar-borrado y se
+    niega si el aplicativo ya escribió datos propios. En la base local no aplica."""
+    if not REMOTO:
+        return
+    if not cur.execute('SELECT COUNT(*) FROM cb_obligaciones WHERE empresa_id=?', emp).fetchone()[0]:
+        return                                        # primera carga: no hay nada que borrar
+    hallado = {}
+    for k, sql in ESCRITO_POR_APP.items():
+        n = cur.execute(sql, *([emp] * sql.count('?'))).fetchone()[0]
+        if n:
+            hallado[k] = n
+    if hallado:
+        raise SystemExit(f'No se recarga: el aplicativo ya escribió datos propios en esta empresa {hallado}. '
+                         'Una recarga los borraría; se necesita un cargue incremental.')
+    if not confirmado:
+        raise SystemExit('La base remota ya tiene cartera. Recargar borra lo cargado antes: repita con --confirmar-borrado.')
 
 
 def registrar_cargue(cur, emp, tipo, ruta, fecha_corte=None, filas=0, nuevos=0, rechazados=0, detalle=None):

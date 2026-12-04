@@ -27,8 +27,9 @@ valor de compra iguales al centavo.
 - Fallecidos nuevos: la columna `fallecidos` trae la cédula del titular en 129 obligaciones, todas en estado Fallecido.
 - `transuniion`: un número de 20 dígitos en 52.010 obligaciones (38.319 distintos), que no coincide con la operación, el
   crédito ni la cuenta. Probablemente el número reportado en la central: **por confirmar**.
-- La columna mensual nueva repite la fecha de septiembre (`2026-09-04`, segunda vez). Coincide en el 86 % con la casa
-  vigente y en el 41 % con la de septiembre: parece la asignación de **octubre** con la fecha mal puesta. **Por confirmar**.
+- **Corrección (mismo día):** la columna `2026-09-04` repetida NO es nueva; ya venía en el corte de septiembre
+  (`docs/ada-corte-septiembre-analisis-2026-11-12.md`, "encabezado repetido") y no cambió. La ADA nueva **no trae la
+  asignación de octubre** como columna mensual.
 
 ## Comparación detallada (agregada a pedido de Mario, 2026-12-04)
 
@@ -64,7 +65,7 @@ valor de compra iguales al centavo.
 ## Preguntas para la directora
 
 1. ¿`transuniion` es el número reportado a la central?
-2. ¿La segunda columna `2026-09-04` es la asignación de octubre?
+2. ¿Nos pueden enviar la asignación de octubre (no viene como columna mensual)?
 3. Los 10 que pasaron de Cancelado a Abonando: ¿reversos?
 4. En octubre el Recaudo trae vacíos el canal y la cuenta bancaria: ¿se pueden llenar? Sin la cuenta, el cruce con el
    extracto es más débil.
@@ -76,6 +77,6 @@ Para cargar este ADA en lugar del de septiembre:
 
 - cambiar `ARCHIVO` y la fecha de corte (31/10) en `cargar_ada.py`;
 - saltar las 18 filas sin operación;
-- tratar `transuniion` y `fallecidos`, y leer la columna `.1` como octubre.
+- tratar `transuniion` y `fallecidos` (hoy solo quedan en la copia cruda local).
 
 Se hace con el sí de Mario, junto con B1 y B2.

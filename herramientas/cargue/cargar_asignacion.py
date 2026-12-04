@@ -14,8 +14,8 @@ def cargar(cur, emp, aviso=print):
     df = columnas(pd.read_excel(ARCHIVO, engine='calamine', dtype=object,
                                 usecols=lambda c: str(c).strip().startswith(('No. Operaci', 'Casa de Cobro'))))
     col_casa = [c for c in df.columns if c.startswith('Casa de Cobro')][0]
-    # volver a correr sin duplicar: se quita la carga anterior de este periodo
-    cur.execute('DELETE FROM cb_asignaciones WHERE empresa_id=? AND periodo=?', emp, PERIODO)
+    # volver a correr sin duplicar: se quita solo lo cargado por archivo en este periodo (nunca repartos ni reasignaciones)
+    cur.execute("DELETE FROM cb_asignaciones WHERE empresa_id=? AND periodo=? AND origen='CARGUE'", emp, PERIODO)
     cur.execute("DELETE FROM cb_cargues WHERE empresa_id=? AND tipo='ASIGNACION' AND fecha_corte=?", emp, PERIODO)
     cg = registrar_cargue(cur, emp, 'ASIGNACION', ARCHIVO, fecha_corte=PERIODO)
     casas = asegurar_casas(cur, emp, collections.Counter(txt(x) for x in df[col_casa] if txt(x)))
@@ -35,7 +35,7 @@ def cargar(cur, emp, aviso=print):
     # cerrar lo vigente de esas obligaciones antes de abrir noviembre
     cur.execute('UPDATE cb_asignaciones SET hasta=? WHERE empresa_id=? AND hasta IS NULL AND periodo < ?',
                 PERIODO - dt.timedelta(days=1), emp, PERIODO)
-    cur.execute('DELETE FROM cb_asignaciones WHERE empresa_id=? AND periodo=?', emp, PERIODO)
+    cur.execute("DELETE FROM cb_asignaciones WHERE empresa_id=? AND periodo=? AND origen='CARGUE'", emp, PERIODO)
     insertar(cur, 'cb_asignaciones', ['empresa_id', 'obligacion_id', 'periodo', 'casa_id', 'origen', 'desde', 'hasta', 'cargue_id'], filas)
     cur.fast_executemany = True
     if nuevas_casa:

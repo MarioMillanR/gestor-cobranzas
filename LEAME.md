@@ -67,9 +67,20 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-04** · **B1/B2 de Plataforma y copia anonimizada para la prueba (en curso, con el sí de Mario).**
+  - **B1:** la empresa destino llega por `COBRANZAS_EMPRESA`. En una base remota es obligatoria y debe existir, y un
+    cargador nunca la crea.
+  - **B2:** `guardia_borrado` cubre la base remota con cartera. Exige `--confirmar-borrado` y se niega si el
+    aplicativo ya escribió gestiones, pagos, repartos, teléfonos de asesor, cruces o cambios. La asignación solo borra
+    lo de origen CARGUE.
+  - **Cargador del ADA:** usa la ADA del 3/12 (corte 31/10) y descarta 18 filas vacías.
+  - **Copia anonimizada:** `herramientas/prueba/copiar_anonimizado.py` toma una muestra de 30.000 titulares con todo su
+    historial. Cédulas, nombres, teléfonos, correos, direcciones, operaciones y códigos se inventan de forma
+    consistente; catálogos y casas quedan genéricos; nunca borra. Se ensaya primero en `cobranzas_prueba_local`.
+
 - **2026-12-04** · **ADA del 3/12 revisada: es el corte a octubre** (`docs/ada-entrega-2026-12-03-contraste.md`).
   Mismas 152.973 obligaciones; 1.062 pagos de octubre por $758,8 M; 475 cancelados y 129 fallecidos nuevos; dos columnas
-  nuevas (`transuniion`, `fallecidos`) y una columna mensual que parece la asignación de octubre. 246 de 279 cédulas de
+  nuevas (`transuniion`, `fallecidos`); no trae la asignación de octubre (la columna de septiembre repetida ya venía antes). 246 de 279 cédulas de
   los comprobantes tienen pago de octubre en el ADA. Cinco preguntas para la directora. No se ha cargado: cambia
   `cargar_ada.py` y espera el sí de Mario, junto con B1/B2.
 
