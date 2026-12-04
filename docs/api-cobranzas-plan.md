@@ -71,11 +71,17 @@ tablero leen estas rutas en lugar del estado en memoria; el resto de módulos se
    conexión puesta por quien corre) y `COBRANZAS_SIN_ORIGINAL=1` (la fila cruda del ADA no sube). Al terminar se
    corre `herramientas/cargue/conteos.py` y se comparan las cifras con las de la base local:
 
-| Conteo | Base local (referencia) |
+| Conteo | Base local (referencia, ADA corte octubre, 2026-12-04) |
 |---|---|
 | obligaciones / titulares | 152.973 / 128.782 |
-| capital inicial / actual | 610.433.839.174,79 / 537.597.733.694,75 |
+| capital inicial / actual | 610.433.839.174,79 / 535.128.332.549,73 |
 | asignaciones históricas / noviembre / sin casa vigente | 1.446.893 / 127.785 / 25.188 |
-| pagos históricos (valor) | 19.311 (12.399.658.334,25) |
+| pagos históricos (valor) | 20.416 (13.177.860.468,11) |
 | gestiones / con obligación | 1.457.685 / 1.232.585 |
 | movimientos (valor) / reportes (valor) / comprobantes | 1.894 (2.000.992.078,67) / 369 (288.428.755) / 397 |
+| valor pagado / insolvencias / novedades / casas | 13.149.150.468,43 / 233 / 4.921 / 38 |
+
+**Prueba anonimizada** (`herramientas/prueba/copiar_anonimizado.py`, muestra de 30.000 titulares, ensayo local del
+2026-12-04): 35.686 obligaciones, capital actual 126.621.925.360,39, 336.691 asignaciones históricas y 29.898 de
+noviembre, 347.898 gestiones (291.994 con obligación), 4.512 pagos históricos por 3.221.309.342,55, 41.316 teléfonos,
+16.706 correos; extracto, reportes y comprobantes completos con cédulas inventadas. Ocupa 246 MB.
