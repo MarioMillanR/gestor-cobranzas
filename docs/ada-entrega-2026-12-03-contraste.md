@@ -30,6 +30,25 @@ valor de compra iguales al centavo.
 - La columna mensual nueva repite la fecha de septiembre (`2026-09-04`, segunda vez). Coincide en el 86 % con la casa
   vigente y en el 41 % con la de septiembre: parece la asignación de **octubre** con la fecha mal puesta. **Por confirmar**.
 
+## Comparación detallada (agregada a pedido de Mario, 2026-12-04)
+
+| Estado | Sept (obligaciones · capital actual) | Octubre | Cambio |
+|---|---|---|---|
+| Activo | 126.149 · $517.020,5 M | 125.453 · $514.202,2 M | −696 |
+| Abonando | 1.865 · $15.632,6 M | 1.910 · $15.790,5 M | +45 |
+| Cancelado | 8.022 | 8.531 | +509 |
+| Cancelado en otra casa | 12.850 | 12.850 | = |
+| Fallecido | 3.398 | 3.528 | +130 |
+| Insolvencia | 341 · $4.040,9 M | 351 · $4.200,2 M | +10 |
+| Recompra | 274 · $0 | 276 · $27,5 M | +2 (ahora con capital) |
+| Vendido | 74 | 74 | = |
+
+- **Pagos agregados a meses ya cerrados:** la ADA nueva trae 46 pagos más entre abril y septiembre, por ≈ $19,8 M
+  (abril +2, mayo +3, junio +3, julio +1, agosto +13 y septiembre +24). El recaudo de un mes cerrado puede cambiar
+  después: el aplicativo debe guardar la versión de cada corte.
+- **Recompras:** las 274 obligaciones que estaban en una casa de recompra pasaron a otra casa (las 274 casas cambiadas).
+- **Capital por dueño:** baja en los cinco dueños; la mayor caída es la del dueño principal (−$1.315,9 M).
+
 ## Contraste con lo que ya está cargado
 
 - **Extracto (PAGO.xlsx):** cubre del 1/9 al 16/11; octubre tiene 714 movimientos por $959,3 M. De los 1.062 pagos de
