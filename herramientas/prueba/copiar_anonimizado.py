@@ -12,12 +12,14 @@ Toma una muestra de titulares con todo su historial y la escribe en la base dest
   chocan con otra empresa); las llaves foráneas se remapean.
 
 Seguridad de la base destino: nunca borra. Se niega si la empresa no existe o si cualquier tabla cb_ ya tiene filas,
-de ESA empresa ya tiene filas, salvo con --reanudar, que salta las tablas ya completas (cada tabla se escribe en una sola
-transacción) y solo si la base de origen no cambió desde la primera corrida (huella guardada con la semilla).
+de ESA empresa ya tiene filas (cada tabla se escribe en una sola transacción; si una corrida se corta, Plataforma
+vacía la empresa de prueba y se corre de nuevo). Los ids nuevos parten del MAX de cada tabla: correr cuando nadie más
+esté escribiendo en esa base.
+La semilla (01_insumo/prueba_semilla.txt) más la base real reproducen el mapeo: NUNCA viaja con la base de prueba.
 Requiere permiso para SET IDENTITY_INSERT (dueño de la tabla o ALTER).
 
 Uso (la cadena de conexión la pone quien corre, en memoria):
-  COBRANZAS_DB="..." COBRANZAS_EMPRESA=zenit python -X utf8 herramientas/prueba/copiar_anonimizado.py [--titulares 30000] [--reanudar] [--solo-estimar]
+  COBRANZAS_DB="..." COBRANZAS_EMPRESA=zenit python -X utf8 herramientas/prueba/copiar_anonimizado.py [--titulares 30000] [--solo-estimar]
 La semilla de la muestra queda en 01_insumo/prueba_semilla.txt (fuera de git) para que una reanudación elija lo mismo."""
 import argparse, collections, datetime as dt, hashlib, json, os, pathlib, random, sys, time
 import pyodbc
@@ -61,8 +63,10 @@ class Falso:
 
     def telefono(self, real):
         """Mismo tipo y prefijo que el real; '57'+celular se trata como el celular; relleno (< 7 dígitos) queda igual."""
-        if real is None or len(real) < 7:
-            return real
+        if real is None:
+            return None
+        if len(real) < 7:                   # relleno: un dígito queda igual; otro número corto pasa a ceros
+            return real if len(real) == 1 else '0' * len(real)
         pre, num = ('57', real[2:]) if len(real) == 12 and real.startswith('57') else ('', real)
         if num not in self.tel:
             cel = len(num) == 10 and num.startswith('3')
@@ -90,9 +94,10 @@ class Falso:
     def correo(self, real):
         if real is None:
             return None
-        if real not in self.mails:
-            self.mails[real] = self._unico(lambda: f'titular{self.r.randint(0, 99_999_999):08d}@ejemplo.test')
-        return self.mails[real]
+        k = real.strip().lower()
+        if k not in self.mails:
+            self.mails[k] = self._unico(lambda: f'titular{self.r.randint(0, 99_999_999):08d}@ejemplo.test')
+        return self.mails[k]
 
     def nombre_de(self, real):
         if real is None:
@@ -123,7 +128,6 @@ def filas(cur, sql, *p):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--titulares', type=int, default=30000)
-    ap.add_argument('--reanudar', action='store_true')
     ap.add_argument('--solo-estimar', action='store_true', help='arma la copia en memoria y cuenta filas, sin escribir')
     a = ap.parse_args()
     destino, clave = os.environ.get('COBRANZAS_DB'), os.environ.get('COBRANZAS_EMPRESA')
@@ -140,16 +144,17 @@ def main():
     if not SEMILLA.exists():
         SEMILLA.write_text(json.dumps({'semilla': random.SystemRandom().randrange(1, 2**62), 'huella': huella_origen}), encoding='utf-8')
     sem = json.loads(SEMILLA.read_text(encoding='utf-8'))
-    if a.reanudar and sem['huella'] != huella_origen:
-        sys.exit('La base de origen cambió desde la primera corrida: reanudar mezclaría dos muestras. No se reanuda.')
+    if sem['huella'] != huella_origen:
+        print('Aviso: la base de origen cambió desde que se creó la semilla; la muestra será distinta a la de corridas anteriores.')
     rnd = random.Random(sem['semilla'])
     reales = set()
     for sql in ('SELECT identificacion FROM cb_titulares', 'SELECT identificacion FROM cb_codeudores', 'SELECT numero FROM cb_telefonos',
                 'SELECT telefono FROM cb_gestiones', 'SELECT telefono FROM cb_codeudores', 'SELECT telefono_abogado FROM cb_procesos_judiciales',
-                'SELECT correo FROM cb_correos', 'SELECT identificacion FROM cb_movimientos', 'SELECT identificacion FROM cb_reportes_pago'):
+                'SELECT correo FROM cb_correos', 'SELECT identificacion FROM cb_movimientos', 'SELECT identificacion FROM cb_reportes_pago',
+                'SELECT identificacion FROM cb_gestiones', 'SELECT identificacion FROM cb_comprobantes'):
         for (v,) in src.execute(sql):
             if v:
-                reales.add(v)
+                reales.update({v, v.lstrip('0'), v.lower()})
                 if len(v) == 12 and v.startswith('57'):
                     reales.add(v[2:])
     F = Falso(rnd, reales)
@@ -339,23 +344,20 @@ def main():
         sys.exit(f'La empresa {clave!r} no existe en el destino (la crea la Plataforma).')
     emp = r[0]
     con_filas = {t: dst.execute(f'SELECT COUNT(*) FROM {t} WHERE empresa_id=?', emp).fetchone()[0] for t in orden}
-    if any(con_filas.values()) and not a.reanudar:
+    if any(con_filas.values()):
         sys.exit(f'El destino ya tiene filas en tablas cb_ {dict((k, v) for k, v in con_filas.items() if v)}; este programa no borra.')
     identidad = {x[0] for x in dst.execute("SELECT OBJECT_NAME(object_id) FROM sys.identity_columns WHERE OBJECT_NAME(object_id) LIKE 'cb[_]%'")}
-    # ids nuevos al azar desde el máximo del destino (en una reanudación el máximo ya incluye lo copiado: se recalcula
-    # sobre lo que falta, y las tablas ya escritas se leen del destino para remapear sus llaves)
+    # ids nuevos al azar desde el máximo del destino (no chocan con otra empresa ni se pueden unir con la base real)
     nuevo = {}
     rid = random.Random(sem['semilla'] + 1)
     for t in orden:
         if t not in identidad or 'id' not in T[t][0]:
             continue
         ids = [x[T[t][0].index('id')] for x in T[t][1]]
-        base = 0 if con_filas[t] else (dst.execute(f'SELECT ISNULL(MAX(id), 0) FROM {t}').fetchone()[0])
+        base = dst.execute(f'SELECT ISNULL(MAX(id), 0) FROM {t}').fetchone()[0]
         orden_azar = ids[:]
         rid.shuffle(orden_azar)
         nuevo[t] = {v: base + k + 1 for k, v in enumerate(orden_azar)}
-    if a.reanudar and any(con_filas.values()):
-        sys.exit('Reanudar con ids renumerados aún no está soportado: pida a Plataforma vaciar la empresa de prueba y corra de nuevo.')
     FK = {'id': None, 'dueno_id': 'cb_duenos', 'cartera_id': 'cb_carteras', 'compra_id': 'cb_compras', 'casa_id': 'cb_casas',
           'cuenta_id': 'cb_cuentas_recaudo', 'titular_id': 'cb_titulares', 'obligacion_id': 'cb_obligaciones',
           'cargue_id': 'cb_cargues', 'movimiento_id': 'cb_movimientos', 'reporte_id': 'cb_reportes_pago',
@@ -370,12 +372,20 @@ def main():
                 for x in dat:
                     if x[j] is not None:
                         x[j] = m[x[j]]
+    # textos armados con el id: se rehacen con el id NUEVO (con el real se podía unir con la base real)
+    def rehacer(t, col, fn):
+        cols, dat = T[t]
+        i, j = cols.index('id'), cols.index(col)
+        for x in dat:
+            x[j] = fn(x[i], x[j], dict(zip(cols, x)))
+    rehacer('cb_movimientos', 'llave', lambda i, v, r: f'M{i:07d}')
+    rehacer('cb_reportes_pago', 'comprobante', lambda i, v, r: f'comprobante_{i:05d}.jpg' if v else None)
+    rehacer('cb_comprobantes', 'archivo', lambda i, v, r: f'prueba/comprobantes/{i:05d}.jpg')
+    rehacer('cb_cargues', 'archivo', lambda i, v, r: f'prueba/{r["tipo"].lower()}_{i}.xlsx')
+    rehacer('cb_cuentas_recaudo', 'numero', lambda i, v, r: v.rsplit('-', 1)[0] + f'-{i:02d}')
     dst.fast_executemany = True
     for t in orden:
         cols, dat = T[t]
-        if con_filas[t]:
-            print(f'  {t}: ya tiene {con_filas[t]} filas, se salta')
-            continue
         t0 = time.time()
         sql = f'INSERT INTO {t} (empresa_id,{",".join(cols)}) VALUES (?,{",".join("?" * len(cols))})'
         if t in identidad:
@@ -384,7 +394,7 @@ def main():
             dst.executemany(sql, [[emp] + x for x in dat[i:i + 5000]])
         if t in identidad:
             dst.execute(f'SET IDENTITY_INSERT {t} OFF')
-        dst_con.commit()                                # una transacción por tabla (reanudable con --reanudar)
+        dst_con.commit()                                # una transacción por tabla
         print(f'  {t}: {len(dat):,d} en {time.time() - t0:.0f} s')
     print('Copia terminada. Contravalidar con herramientas/cargue/conteos.py contra el destino.')
 

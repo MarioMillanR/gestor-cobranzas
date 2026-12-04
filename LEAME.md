@@ -76,7 +76,14 @@ Una entrada por avance, la más reciente arriba.
   - **Cargador del ADA:** usa la ADA del 3/12 (corte 31/10) y descarta 18 filas vacías.
   - **Copia anonimizada:** `herramientas/prueba/copiar_anonimizado.py` toma una muestra de 30.000 titulares con todo su
     historial. Cédulas, nombres, teléfonos, correos, direcciones, operaciones y códigos se inventan de forma
-    consistente; catálogos y casas quedan genéricos; nunca borra. Se ensaya primero en `cobranzas_prueba_local`.
+    consistente; catálogos y casas quedan genéricos; nunca borra. Se ensayó en `cobranzas_prueba_local` (otra empresa
+    sembrada al lado): 35.835 obligaciones, 309 MB.
+  - **Dos verificaciones independientes.** La primera halló una cédula real en un texto libre de los reportes, choque
+    con otra empresa por ids reales, teléfonos inventados que existían de verdad y fechas mal protegidas. La segunda
+    halló el id real dentro de cuatro textos armados (llave, archivo, comprobante, cargue). Todo se corrigió: ids
+    renumerados al azar, inventados que excluyen los reales, un corrimiento de fechas por titular y textos rehechos.
+  - **Queda por decidir (Mario):** los montos son exactos. Quien tenga la base real o el ADA puede reidentificar el
+    99,8 % de las obligaciones por sus valores. La semilla nunca viaja con la base de prueba.
 
 - **2026-12-04** · **ADA del 3/12 revisada: es el corte a octubre** (`docs/ada-entrega-2026-12-03-contraste.md`).
   Mismas 152.973 obligaciones; 1.062 pagos de octubre por $758,8 M; 475 cancelados y 129 fallecidos nuevos; dos columnas
