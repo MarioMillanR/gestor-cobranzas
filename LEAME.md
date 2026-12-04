@@ -67,6 +67,12 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-04** · **ADA del 3/12 revisada: es el corte a octubre** (`docs/ada-entrega-2026-12-03-contraste.md`).
+  Mismas 152.973 obligaciones; 1.062 pagos de octubre por $758,8 M; 475 cancelados y 129 fallecidos nuevos; dos columnas
+  nuevas (`transuniion`, `fallecidos`) y una columna mensual que parece la asignación de octubre. 246 de 279 cédulas de
+  los comprobantes tienen pago de octubre en el ADA. Cinco preguntas para la directora. No se ha cargado: cambia
+  `cargar_ada.py` y espera el sí de Mario, junto con B1/B2.
+
 - **2026-12-04** · **PENDIENTE URGENTE: ADA consolidada nueva.** La coordinadora del cliente compartió hoy una carpeta
   en su OneDrive con la ADA consolidada más actualizada (Excel de 161 MB, modificada el 3/12). Mario: "es el ADA más
   actualizado; hay mucho que contrastar contra los comprobantes y todo lo que ya tenemos". Siguiente paso: Mario la baja a
