@@ -6,15 +6,20 @@ Toma una muestra de titulares con todo su historial y la escribe en la base dest
   la cédula inventada es la misma para el titular en todas las tablas (gestiones, extracto, reportes, comprobantes);
 - dueños, carteras, compras y casas pasan a nombres genéricos (la prueba es de una empresa ficticia);
 - textos libres (observaciones, descripciones, detalles) se reemplazan; la fila cruda del ADA nunca se copia;
-- el reemplazo es aleatorio, no una función de la cédula real, así que no se puede revertir con un diccionario.
+- el reemplazo es aleatorio, no una función de la cédula real, así que no se puede revertir con un diccionario; los
+  valores inventados nunca coinciden con uno real de la base (cédulas, teléfonos, correos);
+- los ids se renumeran al azar a partir del máximo de cada tabla en el destino (no se pueden unir con la base real y no
+  chocan con otra empresa); las llaves foráneas se remapean.
 
 Seguridad de la base destino: nunca borra. Se niega si la empresa no existe o si cualquier tabla cb_ ya tiene filas,
-salvo con --reanudar, que salta las tablas ya completas (cada tabla se escribe en una sola transacción).
+de ESA empresa ya tiene filas, salvo con --reanudar, que salta las tablas ya completas (cada tabla se escribe en una sola
+transacción) y solo si la base de origen no cambió desde la primera corrida (huella guardada con la semilla).
+Requiere permiso para SET IDENTITY_INSERT (dueño de la tabla o ALTER).
 
 Uso (la cadena de conexión la pone quien corre, en memoria):
   COBRANZAS_DB="..." COBRANZAS_EMPRESA=zenit python -X utf8 herramientas/prueba/copiar_anonimizado.py [--titulares 30000] [--reanudar] [--solo-estimar]
 La semilla de la muestra queda en 01_insumo/prueba_semilla.txt (fuera de git) para que una reanudación elija lo mismo."""
-import argparse, collections, datetime as dt, hashlib, os, pathlib, random, sys, time
+import argparse, collections, datetime as dt, hashlib, json, os, pathlib, random, sys, time
 import pyodbc
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
@@ -34,10 +39,10 @@ VIAS = ['CALLE', 'CARRERA', 'DIAGONAL', 'TRANSVERSAL', 'AVENIDA']
 class Falso:
     """Reemplazos inventados, consistentes dentro de una corrida."""
 
-    def __init__(self, rnd):
+    def __init__(self, rnd, reales):
         self.r = rnd
-        self.ced, self.tel, self.ops, self.cods = {}, {}, {}, {}
-        self.usados = set()
+        self.ced, self.tel, self.ops, self.cods, self.mails, self.noms, self.dias = {}, {}, {}, {}, {}, {}, {}
+        self.usados = set(reales)          # nunca inventar un valor que exista en la base real
 
     def _unico(self, gen):
         while True:
@@ -50,17 +55,20 @@ class Falso:
         if real is None:
             return None
         if real not in self.ced:
-            self.ced[real] = self._unico(lambda: str(self.r.randint(10_000_000, 1_299_999_999)))
+            n = min(max(len(real), 6), 12) if real.isdigit() else 10      # mismo largo que la real
+            self.ced[real] = self._unico(lambda: str(self.r.randint(10 ** (n - 1), 10 ** n - 1)))
         return self.ced[real]
 
     def telefono(self, real):
-        if real is None:
-            return None
-        if real not in self.tel:
-            cel = len(real) == 10 and real.startswith('3')
-            self.tel[real] = self._unico(lambda: (f'3{self.r.randint(0, 2)}{self.r.randint(0, 99_999_999):08d}' if cel
-                                                  else f'60{self.r.randint(1, 8)}{self.r.randint(0, 9_999_999):07d}'))
-        return self.tel[real]
+        """Mismo tipo y prefijo que el real; '57'+celular se trata como el celular; relleno (< 7 dígitos) queda igual."""
+        if real is None or len(real) < 7:
+            return real
+        pre, num = ('57', real[2:]) if len(real) == 12 and real.startswith('57') else ('', real)
+        if num not in self.tel:
+            cel = len(num) == 10 and num.startswith('3')
+            self.tel[num] = self._unico(lambda: (f'3{self.r.randint(0, 2)}{self.r.randint(0, 99_999_999):08d}' if cel
+                                                 else f'60{self.r.randint(1, 8)}{self.r.randint(0, 9_999_999):07d}'))
+        return pre + self.tel[num]
 
     def operacion(self, real):
         if real not in self.ops:
@@ -79,15 +87,31 @@ class Falso:
         r = self.r
         return f'{r.choice(NOMBRES)} {r.choice(NOMBRES)} {r.choice(APELLIDOS)} {r.choice(APELLIDOS)}'
 
-    def correo(self):
-        return self._unico(lambda: f'titular{self.r.randint(0, 99_999_999):08d}@ejemplo.test')
+    def correo(self, real):
+        if real is None:
+            return None
+        if real not in self.mails:
+            self.mails[real] = self._unico(lambda: f'titular{self.r.randint(0, 99_999_999):08d}@ejemplo.test')
+        return self.mails[real]
 
-    def direccion(self):
+    def nombre_de(self, real):
+        if real is None:
+            return None
+        if real not in self.noms:
+            self.noms[real] = self.nombre()
+        return self.noms[real]
+
+    def direccion(self, real):
+        if real is None:
+            return None
         r = self.r
         return f'{r.choice(VIAS)} {r.randint(1, 180)} # {r.randint(1, 120)}-{r.randint(1, 99)}'
 
-    def fecha(self, f, dias=200):
-        return f + dt.timedelta(days=self.r.randint(-dias, dias)) if f else None
+    def corrimiento(self, clave):
+        """Un mismo corrimiento (±1 año) para todas las fechas personales de un titular: conserva sus relaciones."""
+        if clave not in self.dias:
+            self.dias[clave] = dt.timedelta(days=self.r.randint(-365, 365))
+        return self.dias[clave]
 
 
 def filas(cur, sql, *p):
@@ -105,16 +129,30 @@ def main():
     destino, clave = os.environ.get('COBRANZAS_DB'), os.environ.get('COBRANZAS_EMPRESA')
     if not a.solo_estimar and (not destino or not clave):
         sys.exit('Faltan COBRANZAS_DB y COBRANZAS_EMPRESA (base y empresa de prueba).')
-    if destino and 'DATABASE=cobranzas_dev' in destino.replace(' ', ''):
+    if destino and 'cobranzas_dev' in destino.lower():
         sys.exit('El destino no puede ser la base local con los datos reales.')
-
-    if not SEMILLA.exists():
-        SEMILLA.write_text(str(random.SystemRandom().randrange(1, 2**62)), encoding='utf-8')
-    rnd = random.Random(int(SEMILLA.read_text(encoding='utf-8')))
-    F = Falso(rnd)
 
     src = pyodbc.connect(ORIGEN).cursor()
     emp_src = src.execute("SELECT id FROM empresas WHERE clave='cliente1'").fetchone()[0]
+    huella_origen = hashlib.sha256(json.dumps([src.execute(f'SELECT COUNT(*), MAX({k}) FROM {t}').fetchone()[:] for t, k in (
+        ('cb_titulares', 'id'), ('cb_obligaciones', 'id'), ('cb_gestiones', 'id'), ('cb_asignaciones', 'id'), ('cb_pagos', 'id'),
+        ('cb_movimientos', 'id'), ('cb_cargues', 'id'), ('cb_comprobantes', 'id'))], default=str).encode()).hexdigest()
+    if not SEMILLA.exists():
+        SEMILLA.write_text(json.dumps({'semilla': random.SystemRandom().randrange(1, 2**62), 'huella': huella_origen}), encoding='utf-8')
+    sem = json.loads(SEMILLA.read_text(encoding='utf-8'))
+    if a.reanudar and sem['huella'] != huella_origen:
+        sys.exit('La base de origen cambió desde la primera corrida: reanudar mezclaría dos muestras. No se reanuda.')
+    rnd = random.Random(sem['semilla'])
+    reales = set()
+    for sql in ('SELECT identificacion FROM cb_titulares', 'SELECT identificacion FROM cb_codeudores', 'SELECT numero FROM cb_telefonos',
+                'SELECT telefono FROM cb_gestiones', 'SELECT telefono FROM cb_codeudores', 'SELECT telefono_abogado FROM cb_procesos_judiciales',
+                'SELECT correo FROM cb_correos', 'SELECT identificacion FROM cb_movimientos', 'SELECT identificacion FROM cb_reportes_pago'):
+        for (v,) in src.execute(sql):
+            if v:
+                reales.add(v)
+                if len(v) == 12 and v.startswith('57'):
+                    reales.add(v[2:])
+    F = Falso(rnd, reales)
     T = {}
 
     # ---------- muestra: titulares al azar (orden fijo por id para que la semilla la repita)
@@ -171,19 +209,21 @@ def main():
 
     # ---------- titulares y contacto
     c, d = filas(src, 'SELECT id, tipo_doc, identificacion, genero, fecha_nac, fecha_expedicion, departamento, ciudad, '
-                      'nivel_estudio, actividad, profesion FROM cb_titulares WHERE empresa_id=? ORDER BY id', emp_src)
+                      'nivel_estudio, actividad, profesion, direccion FROM cb_titulares WHERE empresa_id=? ORDER BY id', emp_src)
     tit_d = []
     for x in d:
         if x[0] not in tits:
             continue
         x[2] = F.cedula(x[2])
-        x[4], x[5] = F.fecha(x[4]), F.fecha(x[5])
-        tit_d.append(x + [F.nombre(), F.direccion()])
-    T['cb_titulares'] = (c + ['nombre', 'direccion'], tit_d)
+        dd_ = F.corrimiento(x[0])
+        x[4], x[5] = (x[4] + dd_ if x[4] else None), (x[5] + dd_ if x[5] else None)
+        x[11] = F.direccion(x[11])
+        tit_d.append(x + [F.nombre()])
+    T['cb_titulares'] = (c + ['nombre'], tit_d)
     c, d = filas(src, 'SELECT id, titular_id, numero, tipo, origen, autorizado, activo, orden FROM cb_telefonos WHERE empresa_id=? ORDER BY id', emp_src)
     T['cb_telefonos'] = (c, [x[:2] + [F.telefono(x[2])] + x[3:] for x in d if x[1] in tits])
-    c, d = filas(src, 'SELECT id, titular_id, origen, activo, orden FROM cb_correos WHERE empresa_id=? ORDER BY id', emp_src)
-    T['cb_correos'] = (c + ['correo'], [x + [F.correo()] for x in d if x[1] in tits])
+    c, d = filas(src, 'SELECT id, titular_id, origen, activo, orden, correo FROM cb_correos WHERE empresa_id=? ORDER BY id', emp_src)
+    T['cb_correos'] = (c, [x[:5] + [F.correo(x[5])] for x in d if x[1] in tits])
     c, d = filas(src, 'SELECT id, titular_id, en_proceso, centro_conciliacion, fecha_ingreso, tipo_proceso, estado '
                       'FROM cb_insolvencias WHERE empresa_id=? ORDER BY id', emp_src)
     T['cb_insolvencias'] = (c, [x for x in d if x[1] in tits])
@@ -217,9 +257,9 @@ def main():
     T['cb_centrales'] = (c, [x[:4] + [F.codigo(x[4], 'D'), F.codigo(x[5], 'U')] for x in d if x[0] in obls])
     T['cb_centrales_mensual'] = (lambda cd: (cd[0], [x for x in cd[1] if x[0] in obls]))(
         filas(src, 'SELECT obligacion_id, periodo, reportado FROM cb_centrales_mensual WHERE empresa_id=?', emp_src))
-    c, d = filas(src, 'SELECT id, obligacion_id, identificacion, telefono FROM cb_codeudores WHERE empresa_id=? ORDER BY id', emp_src)
-    T['cb_codeudores'] = (c + ['nombre', 'correo'], [[x[0], x[1], F.cedula(x[2]), F.telefono(x[3]), F.nombre(),
-                                                      F.correo() if rnd.random() < .3 else None] for x in d if x[1] in obls])
+    c, d = filas(src, 'SELECT id, obligacion_id, identificacion, telefono, nombre, correo FROM cb_codeudores WHERE empresa_id=? ORDER BY id', emp_src)
+    T['cb_codeudores'] = (c, [[x[0], x[1], F.cedula(x[2]), F.telefono(x[3]), F.nombre_de(x[4]), F.correo(x[5])]
+                              for x in d if x[1] in obls])
     c, d = filas(src, 'SELECT obligacion_id, judicializado, tipo_proceso, etapa, radicado, numero_juzgado, tipo_juzgado, '
                       'ciudad_juzgado, abogado, telefono_abogado, correo_abogado, fecha_demanda, fecha_ultima_actuacion '
                       'FROM cb_procesos_judiciales WHERE empresa_id=?', emp_src)
@@ -227,9 +267,9 @@ def main():
     for x in d:
         if x[0] in obls:
             x[4] = F.codigo(x[4], 'R')
-            x[8] = F.nombre() if x[8] else None
+            x[8] = F.nombre_de(x[8])
             x[9] = F.telefono(x[9])
-            x[10] = F.correo() if x[10] else None
+            x[10] = F.correo(x[10])
             jj.append(x)
     T['cb_procesos_judiciales'] = (c, jj)
     c, d = filas(src, 'SELECT id, obligacion_id, tipo, fecha, entidad, pagada FROM cb_novedades WHERE empresa_id=? ORDER BY id', emp_src)
@@ -266,10 +306,13 @@ def main():
         x.append(f'M{x[0]:07d}')
     T['cb_movimientos'] = (c + ['llave'], d)
     c, d = filas(src, 'SELECT id, casa_id, reportado_en, identificacion, fecha_pago, valor, cartera_texto, tipo_pago, numero_cuota, '
-                      'revisado, cargue_id FROM cb_reportes_pago WHERE empresa_id=? ORDER BY id', emp_src)
+                      'revisado, cargue_id, comprobante FROM cb_reportes_pago WHERE empresa_id=? ORDER BY id', emp_src)
     for x in d:
         x[3] = F.cedula(x[3])
         x[6] = 'CARTERA' if x[6] else None
+        # texto libre de la casa (puede traer cédulas o nombres): solo se conserva si dice OK
+        x[9] = None if not x[9] else ('OK' if str(x[9]).strip().upper() == 'OK' else 'REVISADO')
+        x[11] = f'comprobante_{x[0]:05d}.jpg' if x[11] else None
     T['cb_reportes_pago'] = (c, d)
     c, d = filas(src, 'SELECT id, casa_id, periodo, identificacion, marca, tipo_soporte, valor_leido, lectura, estado, cargue_id '
                       'FROM cb_comprobantes WHERE empresa_id=? ORDER BY id', emp_src)
@@ -295,10 +338,38 @@ def main():
     if not r:
         sys.exit(f'La empresa {clave!r} no existe en el destino (la crea la Plataforma).')
     emp = r[0]
-    con_filas = {t: dst.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in orden}
+    con_filas = {t: dst.execute(f'SELECT COUNT(*) FROM {t} WHERE empresa_id=?', emp).fetchone()[0] for t in orden}
     if any(con_filas.values()) and not a.reanudar:
         sys.exit(f'El destino ya tiene filas en tablas cb_ {dict((k, v) for k, v in con_filas.items() if v)}; este programa no borra.')
     identidad = {x[0] for x in dst.execute("SELECT OBJECT_NAME(object_id) FROM sys.identity_columns WHERE OBJECT_NAME(object_id) LIKE 'cb[_]%'")}
+    # ids nuevos al azar desde el máximo del destino (en una reanudación el máximo ya incluye lo copiado: se recalcula
+    # sobre lo que falta, y las tablas ya escritas se leen del destino para remapear sus llaves)
+    nuevo = {}
+    rid = random.Random(sem['semilla'] + 1)
+    for t in orden:
+        if t not in identidad or 'id' not in T[t][0]:
+            continue
+        ids = [x[T[t][0].index('id')] for x in T[t][1]]
+        base = 0 if con_filas[t] else (dst.execute(f'SELECT ISNULL(MAX(id), 0) FROM {t}').fetchone()[0])
+        orden_azar = ids[:]
+        rid.shuffle(orden_azar)
+        nuevo[t] = {v: base + k + 1 for k, v in enumerate(orden_azar)}
+    if a.reanudar and any(con_filas.values()):
+        sys.exit('Reanudar con ids renumerados aún no está soportado: pida a Plataforma vaciar la empresa de prueba y corra de nuevo.')
+    FK = {'id': None, 'dueno_id': 'cb_duenos', 'cartera_id': 'cb_carteras', 'compra_id': 'cb_compras', 'casa_id': 'cb_casas',
+          'cuenta_id': 'cb_cuentas_recaudo', 'titular_id': 'cb_titulares', 'obligacion_id': 'cb_obligaciones',
+          'cargue_id': 'cb_cargues', 'movimiento_id': 'cb_movimientos', 'reporte_id': 'cb_reportes_pago',
+          'comprobante_id': 'cb_comprobantes'}
+    for t in orden:
+        cols, dat = T[t]
+        for j, k in enumerate(cols):
+            if k in FK:
+                m = nuevo.get(t if k == 'id' else FK[k])
+                if m is None:
+                    continue
+                for x in dat:
+                    if x[j] is not None:
+                        x[j] = m[x[j]]
     dst.fast_executemany = True
     for t in orden:
         cols, dat = T[t]
