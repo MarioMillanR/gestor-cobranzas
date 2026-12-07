@@ -1,6 +1,6 @@
 """Carga la gestión histórica de las casas (consolidados mensuales) a cb_gestiones.
-Agosto viene en tres hojas (Manual, Correo y WhatsApp) con columnas propias (HOMOLOGACION, PERFIL GESTION); septiembre y
-octubre en una sola hoja con el formato de la plantilla de gestión diaria."""
+Agosto viene en tres hojas (Manual, Correo y WhatsApp) con columnas propias (HOMOLOGACION, PERFIL GESTION); septiembre,
+octubre y noviembre en una sola hoja con el formato de la plantilla de gestión diaria."""
 import collections
 import pandas as pd
 from comun import ident, txt, num, entero, fecha, fechahora, clave, casa_normal, columnas, registrar_cargue, actualizar_cargue, insertar, INSUMO
@@ -9,7 +9,8 @@ from cargar_ada import asegurar_casas
 CARPETA = INSUMO / '03_bases' / 'consolidados'
 HOJAS = {'Consolidado Agosto.xlsx': ['Manual', 'Correo', 'WhatsApp'],
          'Consolidado Septiembre.xlsx': ['Hoja1'],
-         'Consolidado Octubre.xlsx': ['Data']}
+         'Consolidado Octubre.xlsx': ['Data'],          # versión completa recibida el 2026-12-07
+         'Consolidado Noviembre.xlsx': ['Data']}
 
 
 def col(df, *candidatas):
@@ -86,7 +87,7 @@ def cargar(cur, emp, aviso=print):
                     rech['sin_cruce'] += 1
                 filas.append((emp, o, doc, f, txt(g(r, 'tel'), 40), txt(g(r, 'accion'), 120),
                               txt(g(r, 'efecto'), 120), txt(g(r, 'herr'), 60), txt(g(r, 'perfil'), 60), entero(g(r, 'cuotas')),
-                              num(g(r, 'valor')), fecha(g(r, 'fpago')), txt(g(r, 'obs')), casas.get(casa_normal(g(r, 'casa'))),
+                              num(g(r, 'valor')), fecha(g(r, 'fpago')), txt(g(r, 'obs'), 4000), casas.get(casa_normal(g(r, 'casa'))),
                               'HISTORICO', cg))
         insertar(cur, 'cb_gestiones', ['empresa_id', 'obligacion_id', 'identificacion', 'fecha', 'telefono', 'accion', 'efecto',
                                        'herramienta', 'perfil_gestion', 'cuotas', 'valor_pago', 'fecha_pago', 'observacion',
