@@ -82,8 +82,9 @@ Una entrada por avance, la más reciente arriba.
     con otra empresa por ids reales, teléfonos inventados que existían de verdad y fechas mal protegidas. La segunda
     halló el id real dentro de cuatro textos armados (llave, archivo, comprobante, cargue). Todo se corrigió: ids
     renumerados al azar, inventados que excluyen los reales, un corrimiento de fechas por titular y textos rehechos.
-  - **Queda por decidir (Mario):** los montos son exactos. Quien tenga la base real o el ADA puede reidentificar el
-    99,8 % de las obligaciones por sus valores. La semilla nunca viaja con la base de prueba.
+  - **Decisión de Mario (2026-12-07): valores reales.** Los montos y fechas de mora quedan exactos, aunque permitan
+    reidentificar con la base real o el ADA; la prueba es privada de DATAMARK360 y no se comparte con terceros. La
+    semilla nunca viaja con la base de prueba. Entregado a Infraestructura (commit a44a1ed) con los conteos esperados.
 
 - **2026-12-04** · **ADA del 3/12 revisada: es el corte a octubre** (`docs/ada-entrega-2026-12-03-contraste.md`).
   Mismas 152.973 obligaciones; 1.062 pagos de octubre por $758,8 M; 475 cancelados y 129 fallecidos nuevos; dos columnas
