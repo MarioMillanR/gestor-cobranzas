@@ -77,11 +77,13 @@ tablero leen estas rutas en lugar del estado en memoria; el resto de módulos se
 | capital inicial / actual | 610.433.839.174,79 / 535.128.332.549,73 |
 | asignaciones históricas / noviembre / sin casa vigente | 1.446.893 / 127.785 / 25.188 |
 | pagos históricos (valor) | 20.416 (13.177.860.468,11) |
-| gestiones / con obligación | 1.457.685 / 1.232.585 |
+| gestiones / con obligación (agosto a noviembre) | 2.870.370 / 2.635.520 |
 | movimientos (valor) / reportes (valor) / comprobantes | 1.894 (2.000.992.078,67) / 369 (288.428.755) / 397 |
 | valor pagado / insolvencias / novedades / casas | 13.149.150.468,43 / 233 / 4.921 / 38 |
 
 **Prueba anonimizada** (`herramientas/prueba/copiar_anonimizado.py`, muestra de 30.000 titulares, ensayo local del
-2026-12-04): 35.686 obligaciones, capital actual 126.621.925.360,39, 336.691 asignaciones históricas y 29.898 de
-noviembre, 347.898 gestiones (291.994 con obligación), 4.512 pagos históricos por 3.221.309.342,55, 41.316 teléfonos,
-16.706 correos; extracto, reportes y comprobantes completos con cédulas inventadas. Ocupa 246 MB.
+2026-12-07 con la gestión de agosto a noviembre): 35.835 obligaciones, capital inicial 145.896.575.623,35 y actual
+127.574.218.451,67, valor pagado 3.194.095.049,16, 338.730 asignaciones históricas y 29.885 de noviembre (5.950 sin casa
+vigente), 658.803 gestiones (603.412 con obligación), 4.771 pagos históricos por 3.193.935.049,10, 40.994 teléfonos,
+16.789 correos, 1.172 procesos, 56 insolvencias, 1.133 novedades; extracto (1.894), reportes (369) y comprobantes (397)
+completos con cédulas inventadas; 38 casas y 5/9/15 dueños, carteras y compras. Ocupa 515 MB.

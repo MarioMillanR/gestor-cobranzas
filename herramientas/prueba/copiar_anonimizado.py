@@ -145,7 +145,7 @@ def main():
         SEMILLA.write_text(json.dumps({'semilla': random.SystemRandom().randrange(1, 2**62), 'huella': huella_origen}), encoding='utf-8')
     sem = json.loads(SEMILLA.read_text(encoding='utf-8'))
     if sem['huella'] != huella_origen:
-        print('Aviso: la base de origen cambió desde que se creó la semilla; la muestra será distinta a la de corridas anteriores.')
+        print('Aviso: la base de origen cambió desde que se creó la semilla; la muestra y los conteos pueden diferir de los entregados.')
     rnd = random.Random(sem['semilla'])
     reales = set()
     for sql in ('SELECT identificacion FROM cb_titulares', 'SELECT identificacion FROM cb_codeudores', 'SELECT numero FROM cb_telefonos',

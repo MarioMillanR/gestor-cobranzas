@@ -75,8 +75,9 @@ Una entrada por avance, la más reciente arriba.
     - 4.986 filas de una casa vienen sin fecha.
     - Hay columnas sobrantes (`Unnamed`, `Casa.1`).
   - **Noviembre, nuevo:** 981.607 filas del 1 al 30, con dos casas nuevas en la gestión y la herramienta "Localización".
-  - **No se ha cargado.** Hace falta agregar noviembre a `cargar_gestion.py` y recargar con el sí de Mario. La gestión
-    pasaría de 1,46 M a unos 2,6 M filas, y la prueba anonimizada seguiría por debajo de 1,2 GB.
+  - **Cargados con el sí de Mario.** La gestión pasó a 2.870.370 filas (2.635.520 ligadas a su obligación; en noviembre
+    ninguna sin cruce), y las 4.986 de octubre sin fecha se rechazan. Copia anonimizada rehecha con la misma muestra:
+    658.803 gestiones, 515 MB, 0 cédulas ni teléfonos reales. Entregada a Infraestructura con los conteos nuevos.
 
 - **2026-12-04** · **B1/B2 de Plataforma y copia anonimizada para la prueba (en curso, con el sí de Mario).**
   - **B1:** la empresa destino llega por `COBRANZAS_EMPRESA`. En una base remota es obligatoria y debe existir, y un
