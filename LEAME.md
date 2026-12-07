@@ -67,6 +67,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-07** · **Consolidados de gestión nuevos** (bajados por Mario del SharePoint del cliente, en
+  `01_insumo/03_bases/consolidados/`).
+  - **Agosto y septiembre:** idénticos a los que ya teníamos (mismo hash).
+  - **Octubre, completo:** 801.080 filas; antes eran 365.014 y solo hasta el día 19.
+    - La versión anterior quedó en `versiones_anteriores/`.
+    - 4.986 filas de una casa vienen sin fecha.
+    - Hay columnas sobrantes (`Unnamed`, `Casa.1`).
+  - **Noviembre, nuevo:** 981.607 filas del 1 al 30, con dos casas nuevas en la gestión y la herramienta "Localización".
+  - **No se ha cargado.** Hace falta agregar noviembre a `cargar_gestion.py` y recargar con el sí de Mario. La gestión
+    pasaría de 1,46 M a unos 2,6 M filas, y la prueba anonimizada seguiría por debajo de 1,2 GB.
+
 - **2026-12-04** · **B1/B2 de Plataforma y copia anonimizada para la prueba (en curso, con el sí de Mario).**
   - **B1:** la empresa destino llega por `COBRANZAS_EMPRESA`. En una base remota es obligatoria y debe existir, y un
     cargador nunca la crea.
