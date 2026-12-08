@@ -51,6 +51,11 @@ def main() -> None:
         api = sys.argv[sys.argv.index("--api") + 1]
         if not re.fullmatch(r"[A-Za-z0-9/:._-]+", api):
             sys.exit("Ruta de API no válida")
+    hoy = None
+    if "--hoy" in sys.argv:
+        hoy = sys.argv[sys.argv.index("--hoy") + 1]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", hoy):
+            sys.exit("--hoy debe ser AAAA-MM-DD")
     salida = SALIDA if api is None else RAIZ / "app" / "servidor" / "index.html"
     plantilla = (SRC / "plantilla.html").read_text(encoding="utf-8")
     css = (SRC / "estilos.css").read_text(encoding="utf-8")
@@ -62,6 +67,7 @@ def main() -> None:
             sys.exit(f"{v.name} contiene </script y rompería el HTML")
     js = "\n".join(
         ([f'window.GC_API = "{api}";   /* construido con --api: modo servidor */'] if api else [])
+        + ([f'window.GC_HOY = "{hoy}";   /* construido con --hoy: fecha de trabajo fija */'] if hoy else [])
         + [f"/* ===== vendor/{v.name} ===== */\n" + v.read_text(encoding="utf-8") for v in vendor]
         + [f"/* ===== {p.name} ===== */\n" + p.read_text(encoding="utf-8") for p in scripts]
     )
