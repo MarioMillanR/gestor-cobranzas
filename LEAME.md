@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-08** · **Ingreso a la prueba sin bloqueo** (pedido de Mario). Un usuario de la Plataforma sin `referencia` (los del equipo DATAMARK360) entra como el primer usuario activo de su mismo perfil (supervisor → coordinador, operativo → recaudo). El aviso "Usuario sin perfil" queda centrado y con botón "Cerrar sesión". Construido en `app/servidor/index.html`; falta que Plataforma lo publique en prueba-cobranzas.
+
 - **2026-12-07** · **Consolidados de gestión nuevos** (bajados por Mario del SharePoint del cliente, en
   `01_insumo/03_bases/consolidados/`).
   - **Agosto y septiembre:** idénticos a los que ya teníamos (mismo hash).
