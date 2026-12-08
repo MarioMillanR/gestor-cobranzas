@@ -3756,7 +3756,7 @@ function arrancar(){
 }
 /* Modo servidor (ver SRV en 02-datos.js): sin portada de perfiles; el usuario llega con sesión de la Plataforma. */
 async function arrancarServidor(){
-  const aviso = (t, d) => { $('#raiz').innerHTML = `<div class="portada oscuro" style="display:grid;place-items:center;text-align:center"><div>${isotipo(56, true)}<h2 style="margin:18px 0 6px">${esc(t)}</h2><p class="mini">${esc(d)}</p></div></div>`; };
+  const aviso = (t, d, conSalir) => { $('#raiz').innerHTML = `<div class="portada oscuro" style="display:grid;grid-template-columns:1fr;place-items:center;text-align:center"><div>${isotipo(56, true)}<h2 style="margin:18px 0 6px">${esc(t)}</h2><p class="mini">${esc(d)}</p>${conSalir ? `<button class="btn" style="margin-top:18px" onclick="salir()">Cerrar sesión</button>` : ''}</div></div>`; };
   aviso('Cargando la cartera…', 'Conectando con la base de datos.');
   let sembrar;
   try{ sembrar = await srvCargar(); }
@@ -3765,10 +3765,16 @@ async function arrancarServidor(){
   if(sembrar){ revisarVigencias(); emitirPysVencidos(); S.sembrado = true; }   // después, vigencias y paz y salvos son tareas del servidor
   indexar();
   SES = S.usuarios.find(u => u.id === SRV.yo.referencia && activo(u)) || null;
+  // Usuario de la Plataforma sin referencia (p. ej. los del equipo DATAMARK360): entra como el primer usuario activo de su
+  // mismo perfil. Mario 2026-12-08: en la prueba nada debe bloquear el ingreso.
+  if(!SES && !SRV.yo.referencia){
+    const rol = {supervisor:'coordinador', operativo:'recaudo'}[SRV.yo.perfil] || SRV.yo.perfil;
+    SES = S.usuarios.find(u => u.rol === rol && activo(u)) || null;
+  }
   if(SES) auditar(SES.id, 'Ingreso', 'Inicio de sesión (Plataforma)');
   SRV.listo = true;
   if(sembrar || SES){ SRV.sucio = true; srvEnviar(); }   // un solo PUT: siembra e ingreso juntos
-  if(!SES) return aviso('Usuario sin perfil en Cobranzas', `Su usuario (${SRV.yo.usuario}) no está ligado a un perfil del aplicativo. Pida al administrador que lo configure.`);
+  if(!SES) return aviso('Usuario sin perfil en Cobranzas', `Su usuario (${SRV.yo.usuario}) no está ligado a un perfil del aplicativo. Pida al administrador que lo configure.`, true);
   R.vista = inicioDe(SES.rol); render();
   toast('ok', `Hola, ${SES.nombre.split(' ')[0]}`, ROLES[SES.rol].nombre);
 }
