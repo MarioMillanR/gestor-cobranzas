@@ -69,6 +69,20 @@ def num(v):
     return float(v) if v is not None else 0.0
 
 
+def fmora(o):
+    """Inicio de mora: el del insumo; si no viene, el castigo; si no, la fecha de corte menos los días de mora entregados.
+    Último recurso (marcado en el resumen): 2020-01-01."""
+    f = o.fecha_inicio_mora or o.fecha_castigo
+    if not f and o.dias_mora_entregados and o.fecha_corte:
+        f = o.fecha_corte - dt.timedelta(days=int(o.dias_mora_entregados))
+    if not f:
+        SIN_MORA.append(o.id)
+    return iso(f) or '2020-01-01'
+
+
+SIN_MORA = []
+
+
 def titulo(s):
     return ' '.join(p.capitalize() for p in s.split()) if s else s
 
@@ -183,7 +197,7 @@ def main():
                   'fDemanda': iso(j.fecha_demanda), 'fUltAct': iso(j.fecha_ultima_actuacion)}
         x = {'id': f'OB{o.id:06d}', 'port': f'P{o.compra_id:02d}', 'ced': ced_de[o.titular_id], 'banco': cart.nombre if cart else comp.nombre,
              'producto': o.tipo_producto or '', 'numOrig': o.operacion, 'capital': num(o.capital_inicial),
-             'pagadoAntes': round(num(o.valor_pagado) - pagado_s[o.id], 2), 'fMora': iso(o.fecha_inicio_mora) or iso(o.fecha_castigo) or '2020-01-01',
+             'pagadoAntes': round(num(o.valor_pagado) - pagado_s[o.id], 2), 'fMora': fmora(o),
              'saldo': num(o.capital_actual), 'condonado': round(num(o.condonacion_capital) + num(o.condonado_fallecido), 2),
              'estado': est, 'esp': esp, 'mnp': None, 'saldoADA': num(o.capital_actual), 'estadoCliente': o.estado,
              'dueno': du.nombre if du else '', 'lote': comp.nombre, 'valorCompra': num(o.valor_compra), 'desembolso': num(o.valor_desembolso),
@@ -241,6 +255,13 @@ def main():
     cierres = [{'periodo': k, 'meta': 0, 'recaudo': round(v[0], 2), 'pagos': v[1], 'fechaCierre': f'{k}-28', 'u': 'U02', 'sinIdentificar': 0}
                for k, v in sorted(rec.items()) if k < f'{per.year}-{per.month:02d}']
 
+    # metas (SUPUESTO de la prueba: el insumo no trae metas): la del mes = promedio del recaudo de los 3 meses anteriores
+    pa = f'{per.year}-{per.month:02d}'
+    prev = [k for k in sorted(rec) if k < pa][-3:]
+    metas = {pa: round(sum(rec[k][0] for k in prev) / max(1, len(prev)), -3)} if prev else {}
+    for c in cierres:
+        c['meta'] = round(c['recaudo'], -3) or 1000   # meses cerrados: meta = recaudo (100 %), para no mostrar 0 % ni barras vacías
+        metas[c['periodo']] = c['meta']
     S = {'version': 1, 'creado': ms(dt.datetime.now()),
          'config': {'producto': 'Gestor de Cobranzas', 'empresa': 'Zenit Recuperaciones S.A.S.', 'nitEmpresa': '901.000.000-0',
                     'LS_KEY': 'gc_demo_v2', 'SEMILLA': 'prueba-base-disfrazada-2026-12-08', 'origen': 'copia disfrazada de la base de la Dra.'},
@@ -248,7 +269,7 @@ def main():
          'usuarios': [{'id': i, 'usuario': us, 'clave': '-', 'nombre': nm, 'rol': r, 'casa': c, 'cargo': cg} for i, us, nm, r, c, cg in USUARIOS],
          'portafolios': portafolios, 'titulares': titulares, 'obligaciones': obligaciones, 'asig': asig, 'asigHist': [],
          'pagos': pagos, 'acuerdos': [], 'excepciones': [], 'campanas': [], 'movimientos': [], 'soportes': [], 'pys': [],
-         'cierres': cierres, 'gestiones': gestiones, 'prodHist': {}, 'metas': {},
+         'cierres': cierres, 'gestiones': gestiones, 'prodHist': {}, 'metas': metas,
          'politica': {'activa': True, 'tramosCap': [5000000, 20000000], 'matriz': [[10, 12, 15], [20, 25, 30], [35, 40, 45], [45, 50, 55], [55, 60, 70]],
                       'factor': {'TOTAL': 1, 'C6': .7, 'C12': .5, 'C24': .3, 'ABONO': 0}, 'cuotaMin': 150000, 'plazoMax': 24, 'cuotaInicialPct': 10},
          'atrib': {'asesor': 15, 'coordinador': 35, 'direccion': 100},
@@ -263,6 +284,7 @@ def main():
     salida.write_text(texto, encoding='utf-8')
     print(f'titulares {len(titulares)} · obligaciones {len(obligaciones)} · asignadas {len(asig)} · pagos {len(pagos)} '
           f'· gestiones {len(gestiones)} · omitidas {dict(omit)} · portafolios {len(portafolios)}')
+    print(f'sin fecha de mora ni días (quedan en 2020-01-01): {len(SIN_MORA)} · metas {metas.get(pa)}')
     print(f'capital actual {sum(o["saldo"] for o in obligaciones):,.2f} · tamaño {len(texto.encode()) / 1e6:.1f} MB → {salida}')
     por = defaultdict(int)
     for v in asig.values():

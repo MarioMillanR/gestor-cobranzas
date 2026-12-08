@@ -1954,7 +1954,7 @@ const CONFIG = {
 /* fecha fija de la demo: 15 oct 2026. construir.py --hoy AAAA-MM-DD la cambia (prueba con la base disfrazada de la Dra.:
    su gestión llega al 30/11/2026, 2026-12-08). */
 const HOY = (typeof window !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(window.GC_HOY || ''))
-  ? new Date(+window.GC_HOY.slice(0,4), +window.GC_HOY.slice(5,7) - 1, +window.GC_HOY.slice(8,10), 10, 30) : new Date(2026, 9, 15, 10, 30);
+  ? new Date(+window.GC_HOY.slice(0,4), +window.GC_HOY.slice(5,7) - 1, +window.GC_HOY.slice(8,10), 23, 59) : new Date(2026, 9, 15, 10, 30);
 const ahora = () => { const d = new Date(); return new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()).getTime(); };
 const PER_ACTUAL = periodo(HOY);
 
