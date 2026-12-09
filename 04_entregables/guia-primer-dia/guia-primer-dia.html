@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guía del primer día</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--marca:#A31158;--ink:#2b333f;--soft:#6b7482;--linea:#e3e7ec}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif}
+.hoja{max-width:820px;margin:0 auto;padding:32px 28px}
+h1{font:700 40px/1.05 "Barlow Condensed",sans-serif;margin:0;color:var(--marca)}
+.sub{color:var(--soft);margin:6px 0 22px}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:p}
+li{counter-increment:p;display:grid;grid-template-columns:52px 1fr;gap:14px;border:1px solid var(--linea);border-radius:14px;padding:14px 16px}
+li::before{content:counter(p);font:700 34px/1 "Barlow Condensed",sans-serif;color:#fff;background:var(--marca);border-radius:12px;display:grid;place-items:center;height:52px}
+li b{font-size:17px}li p{margin:4px 0 0}
+.nota{margin-top:18px;padding:12px 14px;border-radius:12px;background:#fbe9f2;font-size:14px}
+.pie{margin-top:16px;color:var(--soft);font-size:12px}
+@media print{.hoja{padding:0}li{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="hoja">
+  <h1>Gestor de Cobranzas · primer día</h1>
+  <p class="sub">Cinco pasos para gestionar y cargar comprobantes. Ambiente de prueba.</p>
+  <ol>
+    <li><div><b>Entre</b><p>Abra <b>prueba-cobranzas.datamark360.com</b> y escriba el usuario y la clave que le entregaron. La primera vez el sistema le pide cambiar la clave.</p></div></li>
+    <li><div><b>Vea su cartera</b><p>En <b>Gestión de cobro</b> aparece <b>Mi cartera</b>: sus clientes, con saldo, mora y días sin gestión. Busque por nombre, cédula u obligación en el buscador de arriba.</p></div></li>
+    <li><div><b>Abra el cliente</b><p>Haga clic en el cliente. La ficha muestra sus datos, el saldo, los teléfonos (botón <b>Llamar</b>), las obligaciones y el historial de gestiones y pagos.</p></div></li>
+    <li><div><b>Ingrese la gestión</b><p>Pulse <b>Ingresar gestión</b> y elija, en orden: cómo fue el contacto (directo, tercero, buzón, no contacto…), el resultado y el detalle. Escriba la observación, que es obligatoria, y pulse <b>Guardar</b> o <b>Guardar y siguiente cliente</b>.</p></div></li>
+    <li><div><b>Si el cliente pagó, cargue el comprobante</b><p>En el resultado elija <b>Confirma pago total</b>, <b>de cuota</b> o <b>abono</b>. Escriba el valor, la fecha y la cuenta donde consignó, y adjunte la foto o el PDF del comprobante (hasta 5 MB). Al guardar, el comprobante llega a recaudo para cruzarlo con el banco.</p></div></li>
+  </ol>
+  <div class="nota"><b>Importante:</b> es un ambiente de prueba. Los nombres, cédulas y teléfonos están cambiados; no llame a esos números. Si algo no funciona o no se entiende, anótelo con la hora y la pantalla y repórtelo a DATAMARK360.</div>
+  <p class="pie">DATAMARK360 · Gestor de Cobranzas · diciembre de 2026</p>
+</div>
+</body>
+</html>

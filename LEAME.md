@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-09** · **Para la entrega del 10/12.** (1) Comprobantes al servidor: en modo servidor `adjPut`/`adjGet` suben y leen de `/api/archivos/cobranzas/{id}`; si falla, quedan en el navegador y se avisa (probado en local: sin cambios en modo local). Falta la ruta en la Plataforma: especificación en `docs/archivos-en-servidor-2026-12-09.md` para Infraestructura. (2) Guía del primer día (5 pasos) en `04_entregables/guia-primer-dia/`. Tablero actualizado (e04 en curso, e05 listo).
+
 - **2026-12-09** · **Tablero de tareas como app de escritorio** (pedido de Mario: abrirlo desde la barra de tareas, ícono propio, preguntarle a Claude). Mismo enlace. Ícono magenta de portapapeles con chulos (distinto del de Telemercadeo), botón "Instalar como app", ícono en la bandeja de Windows con lo que falta, botón "Explícame esta tarea" (la explicación queda guardada en la tarea), chat "Pregúntale a Claude" con las tareas a la vista (conversación guardada) e historial de cambios.
 
 - **2026-12-09** · **Tablero de tareas en línea** (pedido de Mario: visibilidad y checklist): https://claude.ai/artifact/9Nvs15n8nFAUNnJgiYwM3X con 44 tareas en 6 grupos (entrega del 10/12, reunión del 14/12, recaudo, gestión, base, insumos del cliente). Mario marca ✓ lo revisado, cambia estado y prioridad, deja notas y agrega tareas; los cambios se guardan en la base del artefacto. Hallazgo para mañana: el comprobante que sube el asesor queda solo en su navegador (IndexedDB); recaudo no ve la imagen.
