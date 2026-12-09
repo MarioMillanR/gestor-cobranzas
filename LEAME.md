@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-09** · **Tablero de tareas como app de escritorio** (pedido de Mario: abrirlo desde la barra de tareas, ícono propio, preguntarle a Claude). Mismo enlace. Ícono magenta de portapapeles con chulos (distinto del de Telemercadeo), botón "Instalar como app", ícono en la bandeja de Windows con lo que falta, botón "Explícame esta tarea" (la explicación queda guardada en la tarea), chat "Pregúntale a Claude" con las tareas a la vista (conversación guardada) e historial de cambios.
+
 - **2026-12-09** · **Tablero de tareas en línea** (pedido de Mario: visibilidad y checklist): https://claude.ai/artifact/9Nvs15n8nFAUNnJgiYwM3X con 44 tareas en 6 grupos (entrega del 10/12, reunión del 14/12, recaudo, gestión, base, insumos del cliente). Mario marca ✓ lo revisado, cambia estado y prioridad, deja notas y agrega tareas; los cambios se guardan en la base del artefacto. Hallazgo para mañana: el comprobante que sube el asesor queda solo en su navegador (IndexedDB); recaudo no ve la imagen.
 
 - **2026-12-09** · **Retroalimentación de la Dra. del 9/12 y lista única de tareas.** Video (56 min) y transcripción ubicados en `01_insumo` (hash verificado; el PDF ya está en Drive "Mi portátil"), texto en `.txt` y 11 fotogramas en `fotogramas_20261209`. Nuevo `TAREAS.md` en la raíz: una sola lista con el estado de todo lo pedido (inventario del 1/12 + 9/12), lo urgente para el lunes 14/12 (6 a. m. con la Dra., 4 p. m. entrega de la primera versión), el recaudo depurado que entregará el cliente y los insumos pendientes.
