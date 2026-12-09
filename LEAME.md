@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-09** · **Retroalimentación de la Dra. del 9/12 y lista única de tareas.** Video (56 min) y transcripción ubicados en `01_insumo` (hash verificado; el PDF ya está en Drive "Mi portátil"), texto en `.txt` y 11 fotogramas en `fotogramas_20261209`. Nuevo `TAREAS.md` en la raíz: una sola lista con el estado de todo lo pedido (inventario del 1/12 + 9/12), lo urgente para el lunes 14/12 (6 a. m. con la Dra., 4 p. m. entrega de la primera versión), el recaudo depurado que entregará el cliente y los insumos pendientes.
+
 - **2026-12-08** · **Base disfrazada de la Dra. en el aplicativo actual (Mario: "Sí, cárgala hoy").** `herramientas/prueba/estado_desde_copia.py` arma el estado de las pantallas con 3.000 titulares de la copia disfrazada (3.635 obligaciones, 29.110 gestiones de noviembre, 275 pagos; 9,5 MB; con 5.000 pesaba 18,6 MB y la API admite 12). `construir.py --hoy AAAA-MM-DD` fija la fecha de trabajo (30/11 para esta prueba). Probado en local: todas las vistas de los 5 perfiles abren sin errores. Supuestos en `docs/prueba-base-disfrazada-2026-12-08.md`. Falta: verificación independiente, publicar la versión y cargar el estado en prueba-cobranzas.
 
 - **2026-12-08** · **Ingreso a la prueba sin bloqueo** (pedido de Mario). Un usuario de la Plataforma sin `referencia` (los del equipo DATAMARK360) entra como el primer usuario activo de su mismo perfil (supervisor → coordinador, operativo → recaudo). El aviso "Usuario sin perfil" queda centrado y con botón "Cerrar sesión". Construido en `app/servidor/index.html`; falta que Plataforma lo publique en prueba-cobranzas.

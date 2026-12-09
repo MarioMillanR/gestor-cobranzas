@@ -45,6 +45,7 @@ trivial: poner `[trivial]` en su mensaje.
 
 ## Dónde está cada cosa
 
+- `TAREAS.md` — **lista única de tareas y estado** (2026-12-09, pedido de Mario: "no sé en qué vamos"). Todo pedido, insumo pendiente y avance se registra ahí; se actualiza en cada avance.
 - `src/` — **fuente**. `plantilla.html`, `estilos.css` y los scripts numerados (se unen en orden):
   `01-base.js` utilidades, íconos, Excel, tabla tipo Excel, gráficas SVG animadas ·
   `02-datos.js` catálogos y generador de datos ficticios (determinista) ·
