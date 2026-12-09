@@ -45,7 +45,8 @@ trivial: poner `[trivial]` en su mensaje.
 
 ## Dónde está cada cosa
 
-- `TAREAS.md` — **lista única de tareas y estado** (2026-12-09, pedido de Mario: "no sé en qué vamos"). Todo pedido, insumo pendiente y avance se registra ahí; se actualiza en cada avance.
+- **Tablero de tareas en línea (fuente única):** https://claude.ai/artifact/9Nvs15n8nFAUNnJgiYwM3X (slug `43d8ec11-a7b4-4397-9c9b-0ad64bccc0a2`, colección `tareas` en su base; Claude la actualiza con db_write; fuente de la página en `04_entregables/tablero-tareas/index.html`). `TAREAS.md` es solo la copia del 9/12.
+- `TAREAS.md` — copia de respaldo de la lista (2026-12-09, pedido de Mario: "no sé en qué vamos"). Todo pedido, insumo pendiente y avance se registra ahí; se actualiza en cada avance.
 - `src/` — **fuente**. `plantilla.html`, `estilos.css` y los scripts numerados (se unen en orden):
   `01-base.js` utilidades, íconos, Excel, tabla tipo Excel, gráficas SVG animadas ·
   `02-datos.js` catálogos y generador de datos ficticios (determinista) ·

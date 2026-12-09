@@ -1,5 +1,8 @@
 # TAREAS · Gestor de Cobranzas (lista única, al día)
 
+> **La lista viva es el tablero en línea:** https://claude.ai/artifact/9Nvs15n8nFAUNnJgiYwM3X (Mario marca ✓ lo revisado y
+> agrega tareas; Claude actualiza estados). Este archivo queda como copia de respaldo del 9/12 y no se mantiene en paralelo.
+
 **Una sola lista para saber en qué vamos.** Cada pedido del cliente, cada insumo que falta y cada avance queda aquí con
 su estado. Se actualiza en cada avance; lo viejo no se borra, se marca. Última actualización: **2026-12-09**.
 
