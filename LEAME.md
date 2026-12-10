@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-09** · Decisión de Mario: para la entrega del 10/12 se usan los **usuarios de prueba** (hoja Ficticios del Excel único). Casa de cada uno en la prueba: asesor04–07 → EQUIPO INTERNO 33; coordinador08 y asesor09–11 → CASA 05; coordinador12 y asesor13–15 → CASA 07; coordinador16 y asesor17–18 → CASA 01; coordinador19 y asesor20–21 → CASA 32; coordinador22 y asesor23–24 → CASA 36.
+
 - **2026-12-09** · **Para la entrega del 10/12.** (1) Comprobantes al servidor: en modo servidor `adjPut`/`adjGet` suben y leen de `/api/archivos/cobranzas/{id}`; si falla, quedan en el navegador y se avisa (probado en local: sin cambios en modo local). Falta la ruta en la Plataforma: especificación en `docs/archivos-en-servidor-2026-12-09.md` para Infraestructura. (2) Guía del primer día (5 pasos) en `04_entregables/guia-primer-dia/`. Tablero actualizado (e04 en curso, e05 listo).
 
 - **2026-12-09** · **Tablero de tareas como app de escritorio** (pedido de Mario: abrirlo desde la barra de tareas, ícono propio, preguntarle a Claude). Mismo enlace. Ícono magenta de portapapeles con chulos (distinto del de Telemercadeo), botón "Instalar como app", ícono en la bandeja de Windows con lo que falta, botón "Explícame esta tarea" (la explicación queda guardada en la tarea), chat "Pregúntale a Claude" con las tareas a la vista (conversación guardada) e historial de cambios.
