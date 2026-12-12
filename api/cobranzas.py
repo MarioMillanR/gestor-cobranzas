@@ -22,7 +22,7 @@ GET /api/cobranzas/buscar?q=           hasta 50 titulares por cédula, nombre, o
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 try:                                   # dentro de la Plataforma
@@ -67,11 +67,16 @@ def _iso(d) -> str | None:
     return d.isoformat()[:10] if d else None
 
 
+COLOMBIA = timezone(timedelta(hours=-5))      # las fechas de la base son hora de Colombia (Azure corre en UTC)
+
+
 def _ms(d) -> int | None:
     if not d:
         return None
     if not isinstance(d, datetime):
         d = datetime(d.year, d.month, d.day, 12)
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=COLOMBIA)
     return int(d.timestamp() * 1000)
 
 
@@ -92,7 +97,12 @@ def _cid(i) -> str:
 
 
 # ------------------------------------------------------------------ contexto del usuario
-def periodo_vigente(cur, emp: int):
+def periodo_vigente(cur, emp: int, casa: int | None = None):
+    """Último periodo cargado: de la casa del usuario si tiene (cargar un mes para una casa no borra la cartera de las demás)."""
+    if casa is not None:
+        r = cur.execute("SELECT MAX(periodo) FROM cb_asignaciones WHERE empresa_id=? AND casa_id=?", emp, casa).fetchone()[0]
+        if r:
+            return r
     return cur.execute("SELECT MAX(periodo) FROM cb_asignaciones WHERE empresa_id=?", emp).fetchone()[0]
 
 
@@ -193,7 +203,7 @@ def mi_cartera(cur, u: dict) -> dict:
         return {"modo": "busqueda", "casas": [], "obligaciones": []}
     if ctx["todo"]:                         # dirección con casa configurada: ve esa casa (la empresa completa va por búsqueda)
         ctx = {**ctx, "todo": False, "perfil": "supervisor"}
-    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"])
+    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], ctx["casa"])
     cond, par = _filtro_cartera(ctx)
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
@@ -201,7 +211,7 @@ def mi_cartera(cur, u: dict) -> dict:
                     lg.fecha AS g_fecha, lg.accion AS g_accion, lg.efecto AS g_efecto, lg.herramienta AS g_herr, lg.casa_id AS g_casa, lg.id AS g_id,
                     lg.observacion AS g_obs, lg.telefono AS g_tel
                     FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
-                    JOIN cb_titulares t ON t.id=o.titular_id
+                    JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
                     OUTER APPLY (SELECT TOP 1 g.* FROM cb_gestiones g WHERE g.empresa_id=o.empresa_id AND g.obligacion_id=o.id ORDER BY g.fecha DESC) lg
                     WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par)
     tits, obls, asig, ults = {}, [], {}, []
@@ -239,19 +249,20 @@ def _puede_ver_titular(cur, ctx: dict, titular_id: int, per) -> bool:
     if ctx["todo"]:
         return True
     cond, par = _filtro_cartera(ctx)
-    return bool(cur.execute(f"""SELECT TOP 1 1 FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id
+    return bool(cur.execute(f"""SELECT TOP 1 1 FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
                                WHERE a.empresa_id=? AND a.periodo=? AND o.titular_id=?{cond}""", ctx["emp"], per, titular_id, *par).fetchone())
 
 
 def titular(cur, u: dict, ced: str) -> dict:
     ctx = contexto(cur, u)
-    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"])
-    t = una(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND identificacion=?", emp, str(ced)[:30]))
-    if not t or not _puede_ver_titular(cur, ctx, t["id"], per):
+    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], None if ctx["todo"] else ctx["casa"])
+    cands = filas(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND identificacion=? ORDER BY id", emp, str(ced)[:30]))
+    t = next((c for c in cands if _puede_ver_titular(cur, ctx, c["id"], per)), None)   # hay cédulas repetidas con distinto tipo de documento
+    if not t:
         raise HTTPException(404, "Titular no encontrado en su cartera")
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
-    cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id
+    cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
                     LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
                     WHERE o.empresa_id=? AND o.titular_id=? ORDER BY o.id""", per, emp, t["id"])
     rows = filas(cur)
@@ -282,7 +293,7 @@ def titular(cur, u: dict, ced: str) -> dict:
     for p in pagos:
         pagado[p["ob"]] = pagado.get(p["ob"], 0) + p["valor"]
     for o in obls:                          # en el prototipo pagadoAntes + pagos = pagado total
-        o["pagadoAntes"] = round(o["pagadoAntes"] - pagado.get(o["id"], 0), 2)
+        o["pagadoAntes"] = max(0.0, round(o["pagadoAntes"] - pagado.get(o["id"], 0), 2))   # 6 obligaciones traen valor_pagado menor que sus pagos (hallazgo de calidad)
     tit = {"ced": t["identificacion"], "nombre": _titulo(t["nombre"]), "ciudad": _titulo(t["ciudad"]) or "", "tels": tels,
            "email": mails[0] if mails else None, "direccion": t["direccion"], "terceros": [], "tipoDoc": t["tipo_doc"] or "CC",
            "genero": t["genero"] or "", "fNac": _iso(t["fecha_nac"]), "depto": t["departamento"] or "", "deCargue": True, "_srv": 1}
@@ -292,21 +303,42 @@ def titular(cur, u: dict, ced: str) -> dict:
             "casas": [{"id": _cid(k), "nombre": v} for k, v in casas.items()]}
 
 
-def buscar(cur, u: dict, q: str) -> list[dict]:
+def buscar(cur, u: dict, q: str) -> dict:
     ctx = contexto(cur, u)
     q = re.sub(r"\s+", " ", (q or "").strip())[:60]
     if len(q) < 3:
-        return []
-    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"])
+        return {"titulares": [], "obligaciones": [], "asig": {}}
+    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], None if ctx["todo"] else ctx["casa"])
     cond, par = _filtro_cartera(ctx)
     dig = re.sub(r"\D", "", q)
+    if len(dig) < max(3, len(q.replace(" ", "")) * 0.8):     # números solo si la búsqueda es casi toda numérica
+        dig = ""
+    esc = lambda v: re.sub(r"([\\%_\[])", r"\\\1", v)
     cur.execute(f"""SELECT DISTINCT TOP 50 t.identificacion, t.nombre, t.ciudad FROM cb_titulares t
                     JOIN cb_obligaciones o ON o.titular_id=t.id AND o.empresa_id=t.empresa_id
                     LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
-                    WHERE t.empresa_id=?{cond} AND (t.identificacion LIKE ? OR t.nombre LIKE ? OR o.operacion LIKE ?
+                    WHERE t.empresa_id=?{cond} AND (t.identificacion LIKE ? ESCAPE '\\' OR t.nombre LIKE ? ESCAPE '\\' OR o.operacion LIKE ? ESCAPE '\\'
                       OR (? <> '' AND t.id IN (SELECT titular_id FROM cb_telefonos WHERE empresa_id=? AND numero LIKE ?)))""",
-                per, emp, *par, (dig or q) + "%", "%" + q + "%", (dig or q) + "%", dig, emp, (dig or "x") + "%")
-    return [{"ced": r["identificacion"], "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or ""} for r in filas(cur)]
+                per, emp, *par, esc(dig or q) + "%", "%" + esc(q) + "%", esc(dig or q) + "%", dig, emp, (dig or "x") + "%")
+    halla = filas(cur)[:20]
+    if not halla:
+        return {"titulares": [], "obligaciones": [], "asig": {}}
+    compras, casas = _catalogos(cur, emp)
+    ve = u["perfil"] in VEN_COMPRA
+    ceds = [r["identificacion"] for r in halla]
+    cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
+                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                    WHERE o.empresa_id=? AND t.identificacion IN ({','.join('?' * len(ceds))}){cond.replace('a.casa_id', 'a.casa_id')}""", per, emp, *ceds, *par)
+    obls, asig = [], {}
+    for r in filas(cur):
+        o = {k: v for k, v in obligacion_s(r, ctx, compras, ve).items() if k in LISTA_O}
+        o["_parcial"] = 1
+        obls.append(o)
+        if r["casa_id"]:
+            asig[o["id"]] = {"casa": _cid(r["casa_id"]), "asesor": asesor_de_titular(ctx, r["titular_id"]) if r["casa_id"] == ctx["casa"] else None,
+                             "desde": _iso(r["desde"]) or _iso(per)}
+    return {"titulares": [{"ced": r["identificacion"], "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or "", "tels": [], "terceros": [],
+                           "deCargue": True, "_srv": 1, "_parcial": 1} for r in halla], "obligaciones": obls, "asig": asig}
 
 
 def _validar(u: dict) -> None:
@@ -329,13 +361,15 @@ if router is not None:
         return Response(cuerpo, media_type="application/json", headers={"Cache-Control": "no-store"})
 
     @router.get("/titular/{ced}")
-    def ruta_titular(ced: str, u: dict = Depends(usuario_actual)):
+    def ruta_titular(ced: str, response: Response, u: dict = Depends(usuario_actual)):
         _validar(u)
+        response.headers["Cache-Control"] = "no-store"          # datos personales
         with transaccion() as cur:
             return titular(cur, u, ced)
 
     @router.get("/buscar")
-    def ruta_buscar(q: str = "", u: dict = Depends(usuario_actual)):
+    def ruta_buscar(response: Response, q: str = "", u: dict = Depends(usuario_actual)):
         _validar(u)
+        response.headers["Cache-Control"] = "no-store"
         with transaccion() as cur:
-            return {"resultados": buscar(cur, u, q)}
+            return buscar(cur, u, q)

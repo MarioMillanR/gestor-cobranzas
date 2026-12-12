@@ -57,6 +57,7 @@ function resultadosBusqueda(q){
   const f = alcance();
   if(q.length < 3) return unico([R.sel, ...(R.recientes||[])].filter(Boolean)).map(c=>({o:(IX.obsDe[c]||[])[0], saldo:saldoTitular(c), razon:'Consultado recientemente', col:'gris', n:(IX.obsDe[c]||[]).length})).filter(x=>x.o);
   const ceds = unico(S.obligaciones.filter(f).map(o=>o.ced)).filter(c=>coincideBusqueda(c, q)).slice(0, 60);
+  if(GC_API && REAL.activo && q.length >= 3 && ceds.length < 5) realBuscar(q);   // en la base completa (dirección y quien no tiene cartera)
   return ceds.map(c=>({o:IX.obsDe[c][0], saldo:saldoTitular(c), razon:`${IX.obsDe[c].length} obligación(es) · ${tipoCartera(c)}`, col:'azul', n:IX.obsDe[c].length}));
 }
 function buscarCola(v){

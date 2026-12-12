@@ -136,32 +136,52 @@ function srvRehidratar(){ const l = SRV.listo; SRV.listo = false; indexar(); com
    La cartera vive en las tablas cb_* de la Plataforma. /api/cobranzas/mi-cartera entrega la del usuario en la forma del
    estado S; se mezcla en memoria marcada _srv y NUNCA se guarda en el estado (paraGuardar la quita). Al abrir un
    titular se trae su ficha completa (/api/cobranzas/titular/{ced}). Si la ruta no existe, todo sigue como antes. */
-const REAL = {activo: false, cartera: null, fichas: {}, cargando: {}};
+const REAL = {activo: false, cartera: null, fichas: {}, cargando: {}, casaOrig: {}};
+/* Lo que el usuario cambia sobre un registro real (saldo, estado, teléfonos, correos…) se guarda aparte en S.realCambios
+   (id → campos cambiados) y se vuelve a poner encima cada vez que llega la copia de la base. Así no se pierde al recargar
+   ni al abrir la ficha completa. Cuando exista la escritura en cb_*, estos cambios irán allá. */
+const SIN_CAMBIO = new Set(['_srv','_parcial','_base']);
+function baseDe(x){ const b = {}; for(const k in x) if(!SIN_CAMBIO.has(k)) b[k] = JSON.stringify(x[k]); return b; }
+function cambiosDe(x){ if(!x?._base) return null; const c = {};
+  for(const k in x) if(!SIN_CAMBIO.has(k) && JSON.stringify(x[k]) !== x._base[k]) c[k] = x[k];
+  return Object.keys(c).length ? c : null; }
+function guardarCambio(clave, x){ const c = cambiosDe(x); if(!c) return; S.realCambios ||= {}; S.realCambios[clave] = {...(S.realCambios[clave]||{}), ...c}; }
+function ponerCambios(clave, x){ const c = S.realCambios?.[clave]; if(c) Object.assign(x, JSON.parse(JSON.stringify(c))); }
 const expandir = t => !t || !t.cols ? (t || []) : t.filas.map(f => Object.fromEntries(t.cols.map((k, i) => [k, f[i]])));
 function realMezclar(datos, completo){
   const yo = REAL.cartera?.yo, cambia = a => (a && yo && SES && a === yo) ? SES.id : a;
-  const porId = (lista, nuevos, clave='id') => { const ix = new Map(lista.map((x, i) => [x[clave], i]));
-    for(const n of nuevos){ const i = ix.get(n[clave]); if(i === undefined){ ix.set(n[clave], lista.length); lista.push(n); } else if(completo || lista[i]._srv) lista[i] = n; } };
+  const porId = (lista, nuevos, clave='id', pre='') => { const ix = new Map(lista.map((x, i) => [x[clave], i]));
+    for(const n of nuevos){ n._base = baseDe(n); const i = ix.get(n[clave]);
+      if(i === undefined){ ix.set(n[clave], lista.length); lista.push(n); }
+      else if(completo || lista[i]._srv){ if(lista[i]._srv) guardarCambio(pre + n[clave], lista[i]); lista[i] = n; }
+      else continue;
+      ponerCambios(pre + n[clave], n); } };
   (datos.casas||[]).forEach(c => { if(!S.casas.some(x => x.id === c.id)) S.casas.push({id:c.id, nombre:c.nombre, tipo:'Externa', comision:0, enfoque:'', participacion:0, _srv:1}); });
   (datos.portafolios||[]).forEach(p => { if(!S.portafolios.some(x => x.id === p.id)) S.portafolios.push({...p, n:0, capital:0, precio:0, recaudoAntes:0, _srv:1}); });
-  if(datos.titular) porId(S.titulares, [datos.titular], 'ced'); else porId(S.titulares, expandir(datos.titulares), 'ced');
+  if(datos.titular) porId(S.titulares, [datos.titular], 'ced', 'T:'); else porId(S.titulares, expandir(datos.titulares), 'ced', 'T:');
   porId(S.obligaciones, expandir(datos.obligaciones));
   porId(S.gestiones, expandir(datos.gestiones).map(g => ({...g, u: cambia(g.u)})));
   S.pagos ||= []; porId(S.pagos, expandir(datos.pagos));
   for(const [k, a] of Object.entries(datos.asig||{})) if(!S.asig[k] || S.asig[k]._srv) S.asig[k] = {...a, asesor: cambia(a.asesor), _srv:1};
   if(completo) S.gestiones.sort((a, b) => a.ts - b.ts);
 }
-function realReinyectar(){ if(!REAL.activo) return; realMezclar(REAL.cartera, false); Object.values(REAL.fichas).forEach(f => realMezclar(f, true)); }
+function realReinyectar(){ if(!REAL.activo) return; REAL.casaOrig = {};
+  if(SES) SES = S.usuarios.find(u => u.id === SES.id) || SES;                 // tras un 409 el estado es otro objeto
+  realMezclar(REAL.cartera, false); Object.values(REAL.fichas).forEach(f => realMezclar(f, true)); realCasas(); }
 async function realCargarCartera(){
   try{
     const r = await srvPedir('/cobranzas/mi-cartera'); if(!r.ok) return r.status === 404 ? null : aviso409(r);
     const d = await r.json(); if(d.modo !== 'cartera') { REAL.activo = true; REAL.cartera = d; return d; }
     REAL.activo = true; REAL.cartera = d;
-    if(SES && d.casa?.id && ['asesor','coordinador'].includes(SES.rol)) SES.casa = d.casa.id;
-    (d.asesores||[]).forEach(a => { const u = S.usuarios.find(x => x.id === a.referencia); if(u) u.casa = a.casa; });
+    realCasas();
     realMezclar(d, false); indexar(); return d;
   }catch(e){ return null; }
 }
+/* casa real de los usuarios: solo en memoria (paraGuardar devuelve la casa original) */
+function realCasas(){ const d = REAL.cartera; if(!d?.casa) return;
+  const poner = (u, c) => { if(!u) return; if(!(u.id in REAL.casaOrig)) REAL.casaOrig[u.id] = u.casa; u.casa = c; };
+  if(SES && ['asesor','coordinador'].includes(SES.rol)) poner(SES, d.casa.id);
+  (d.asesores||[]).forEach(a => poner(S.usuarios.find(x => x.id === a.referencia), a.casa)); }
 async function aviso409(r){ try{ const d = await r.json(); toast('warn', 'Cartera no disponible', d.detail || ('Error ' + r.status)); }catch(e){} return null; }
 async function realCargarTitular(ced){
   if(!REAL.activo || REAL.fichas[ced] || REAL.cargando[ced]) return;
@@ -169,11 +189,19 @@ async function realCargarTitular(ced){
   try{ const r = await srvPedir('/cobranzas/titular/' + encodeURIComponent(ced)); if(r.ok){ const d = await r.json(); REAL.fichas[ced] = d; realMezclar(d, true); indexar(); if(R.sel === ced) render(); } }
   catch(e){} finally{ delete REAL.cargando[ced]; }
 }
+/* búsqueda en la base completa: trae titulares y obligaciones livianos y repinta la lista */
+let _realBuscarT = null, _realBuscado = {};
+function realBuscar(q){ clearTimeout(_realBuscarT); const k = q.toLowerCase();
+  if(_realBuscado[k]) return; _realBuscarT = setTimeout(async () => { _realBuscado[k] = true;
+    try{ const r = await srvPedir('/cobranzas/buscar?q=' + encodeURIComponent(q)); if(!r.ok) return; const d = await r.json();
+      if(d.titulares?.length){ realMezclar(d, false); indexar(); if((R.colaQ||'').trim().toLowerCase() === k) buscarCola(R.colaQ); } }catch(e){} }, 450); }
 /* lo que se guarda en el estado: sin la cartera real (vive en cb_*) */
 function paraGuardar(){
   if(!REAL.activo) return S;
   const fuera = x => !x?._srv;
-  return {...S, titulares:S.titulares.filter(fuera), obligaciones:S.obligaciones.filter(fuera), gestiones:S.gestiones.filter(fuera),
+  S.obligaciones.forEach(o => { if(o._srv) guardarCambio(o.id, o); });
+  S.titulares.forEach(t => { if(t._srv) guardarCambio('T:' + t.ced, t); });
+  return {...S, usuarios:S.usuarios.map(u => u.id in REAL.casaOrig ? {...u, casa: REAL.casaOrig[u.id]} : u), titulares:S.titulares.filter(fuera), obligaciones:S.obligaciones.filter(fuera), gestiones:S.gestiones.filter(fuera),
     pagos:(S.pagos||[]).filter(fuera), casas:S.casas.filter(fuera), portafolios:S.portafolios.filter(fuera),
     asig:Object.fromEntries(Object.entries(S.asig||{}).filter(([, a]) => fuera(a)))};
 }
