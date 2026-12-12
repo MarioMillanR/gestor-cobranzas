@@ -1894,8 +1894,10 @@ async function adjGetLocal(id){ const db = await adjDB(); return new Promise((ok
 /* Modo servidor (2026-12-09, para que recaudo vea el comprobante que sube el asesor): el archivo va a la Plataforma,
    PUT/GET /api/archivos/cobranzas/{id} (cuerpo = el archivo, tipo en Content-Type; la Plataforma lo guarda por empresa
    y no deja reemplazarlo). Si la ruta no existe o falla, queda en el navegador como antes. */
-async function adjPut(id, blob){
-  if(GC_API){ try{ const r = await fetch(`${GC_API}/archivos/cobranzas/${encodeURIComponent(id)}`, {method:'PUT', credentials:'same-origin', headers:{'Content-Type': blob.type || 'application/octet-stream'}, body: blob});
+async function adjPut(id, blob, meta={}){
+  if(GC_API){ try{ const h = {'Content-Type': blob.type || 'application/octet-stream'};
+      if(meta.referencia) h['X-Referencia'] = encodeURIComponent(meta.referencia); if(meta.tipoDoc) h['X-Tipo-Doc'] = encodeURIComponent(meta.tipoDoc); if(blob.name) h['X-Nombre'] = encodeURIComponent(blob.name);
+      const r = await fetch(`${GC_API}/archivos/cobranzas/${encodeURIComponent(id)}`, {method:'PUT', credentials:'same-origin', headers:h, body: blob});
       if(r.ok) return 'servidor'; }catch(e){} }
   await adjPutLocal(id, blob); return 'local';
 }
@@ -1910,8 +1912,8 @@ async function guardarAdjuntos(files, ref, ced, categoria){
   for(const f of [...(files||[])]){
     if(!ADJ_TIPOS.includes(f.type)){ rechazados.push(`${f.name}: solo PDF o imagen`); continue; }
     if(f.size > ADJ_MAX){ rechazados.push(`${f.name}: pasa de 5 MB`); continue; }
-    const id = 'ADJ' + String(S.seq.adj++).padStart(6,'0');
-    let guardado = true, donde = null; try{ donde = await adjPut(id, f); }catch(e){ guardado = false; }
+    const id = 'ADJ' + String(S.seq.adj++).padStart(6,'0') + (GC_API ? '-' + Date.now().toString(36) : '');   // en el servidor el id no se repite aunque otro equipo use el mismo consecutivo
+    let guardado = true, donde = null; try{ donde = await adjPut(id, f, {referencia: ced, tipoDoc: categoria || 'Documento'}); }catch(e){ guardado = false; }
     const m = {id, nombre:f.name, tipo:f.type, tam:f.size, ts:ahora(), u:SES.id, ref, ced, categoria:categoria||'Documento', guardado, donde};
     S.adjuntos.push(m); creados.push(m);
   }
@@ -3566,6 +3568,15 @@ function pagareDe(o){
   return {...c, tiene:true};
 }
 
+/* ---------------------------------------------------------------- GESTIÓN EXTERNA vs PROPIA (Dra. 9/12, min 33:47)
+   La gestión histórica de las casas (cargada desde sus consolidados; trae tipCliente = tipificación original) se muestra
+   aparte de la que se hace en el aplicativo, con la casa que la hizo. En la prueba la casa sale de la del asesor asignado:
+   en noviembre coincide con la casa de la gestión en el 99,3 % (220.116 de 221.591). */
+const esExterna = g => !!g?.tipCliente;
+const autorGestion = g => esExterna(g) ? `${casa(usr(g.u).casa).nombre} · histórico de la casa` : (g.u===SES?.id ? 'Tú' : usr(g.u).nombre);
+const origenGestion = g => esExterna(g) ? 'Histórico de la casa' : 'Aplicativo';
+
+
 /* ===== 04-app.js ===== */
 /* ============================================================================
    04 · APLICACIÓN — sesión, portada animada, menús por perfil, enrutador y layout
@@ -5043,7 +5054,7 @@ function formGestion(ced, obs){
       <div class="campo span2"><label>Observación</label><textarea class="inp" id="gNota" placeholder="Qué dijo el titular, compromisos y próximos pasos"></textarea></div>
     </div>
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${ced}')">${svg('check')} Guardar gestión</button></div>`)}
-    ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(usr(g.u).nombre)}</div><p>${esc(g.nota)}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
+    ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}</div>${g.tipCliente?`<div class="mini">Tipificación de la casa: ${esc(g.tipCliente)}</div>`:''}<p>${esc(g.nota||'')}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
   </div>`;
 }
 function elegirContacto(k){
@@ -5402,7 +5413,7 @@ function cargarSoporte(ced){
 /* ---------------------------------------------------------------- historial y contacto */
 function panelHistorial(obs){
   const ev = [
-    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
+    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${esc(autorGestion(g))} · ${g.ob}${g.tipCliente?` · tipificación de la casa: ${esc(g.tipCliente)}`:''}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43140000, f:p.fecha, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${estadoPago(p).toLowerCase()}`, p:''})),
     ...obs.flatMap(o=>(IX.pagDe[o.id]||[]).filter(p=>p.aplTs).map(p=>({ts:p.aplTs, c:'var(--menta)', t:`Aplicación de pago de ${money(p.valor)}`, s:`${usr(p.aplU).nombre} · ${p.ob} · consignación del ${fecha(p.fecha)} en ${nombreCuenta(cuentaDe(p.cuenta))}`, p:p.aplObs}))),   // aplicada a mano por cartera (Mario 2026-10-23)
     ...obs.flatMap(o=>(o.judAct||[]).map(a=>({ts:a.ts, c:'var(--azul)', t:`Actuación judicial: ${a.etapa}`, s:`${usr(a.u).nombre} · ${o.id} · fecha de la actuación ${fecha(a.fecha)}`, p:a.nota}))),
@@ -6270,7 +6281,7 @@ function contenidoGestion(ced){
         <div class="chips" style="margin-top:6px">${(FRASES[G.contacto]||[]).map(fz=>`<button onclick="G.nota=((G.nota||'')+' ${fz}.').trim();pintarPanel()">+ ${fz}</button>`).join('')}</div></div>` : ''}
       ${G.contacto==='DIRECTO' && G.tip ? perfilEnGestion(ced) : ''}
       <div class="gestm-hist"><div class="ante" style="margin-bottom:8px">Histórico reciente</div>
-        ${recientes.length ? recientes.map(g=>`<div class="gh"><span class="punto" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"></span><b>${esc(TIPIF[g.contacto]?.nombre||'')} → ${esc(TIP[g.tip]?.n||g.tip)}</b><span class="mini">${fechaHora(g.ts)} · ${esc(g.u===SES.id?'Tú':usr(g.u).nombre)}${g.canal?` · ${esc(g.canal)}`:''}${g.tel?` · tel. ${esc(g.tel)}`:''}</span>${g.nota?`<span class="gh-n">${esc(g.nota)}</span>`:''}</div>`).join('') : '<span class="mini">Sin gestiones anteriores</span>'}
+        ${recientes.length ? recientes.map(g=>`<div class="gh"><span class="punto" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"></span><b>${esc(TIPIF[g.contacto]?.nombre||'')} → ${esc(TIP[g.tip]?.n||g.tip)}</b><span class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}${g.canal?` · ${esc(g.canal)}`:''}${g.tel?` · tel. ${esc(g.tel)}`:''}</span>${g.nota?`<span class="gh-n">${esc(g.nota)}</span>`:''}</div>`).join('') : '<span class="mini">Sin gestiones anteriores</span>'}
       </div>
     </div>
     <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled title="Elige primero el estado y el subestado">${svg('candado')} Elige estado y subestado</button>`
@@ -6374,9 +6385,9 @@ function verIndicador(tipo, quien, rango){
   if(tipo==='gestiones' || tipo==='directos'){
     titulo = tipo==='gestiones' ? 'Gestiones' : 'Contactos directos';
     filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && (tipo==='gestiones' || esContactoDirecto(g)))
-      .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, res:`${TIPIF[g.contacto]?.nombre||''} → ${TIP[g.tip]?.n||g.tip}`, canal:g.canal||'—', tel:g.tel||'—', asesor:usr(g.u).nombre, nota:g.nota||''}))
+      .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, res:`${TIPIF[g.contacto]?.nombre||''} → ${TIP[g.tip]?.n||g.tip}`, canal:g.canal||'—', tel:g.tel||'—', asesor:usr(g.u).nombre, origen:origenGestion(g), nota:g.nota||''}))
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'nota', t:'Observación'}];
+    cols = [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'origen', t:'Origen'}, {k:'nota', t:'Observación'}];
   } else if(tipo==='promesas'){
     titulo = 'Promesas de pago';
     filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && g.tip==='PRO')

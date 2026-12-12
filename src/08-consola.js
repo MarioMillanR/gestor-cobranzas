@@ -466,7 +466,7 @@ function contenidoGestion(ced){
         <div class="chips" style="margin-top:6px">${(FRASES[G.contacto]||[]).map(fz=>`<button onclick="G.nota=((G.nota||'')+' ${fz}.').trim();pintarPanel()">+ ${fz}</button>`).join('')}</div></div>` : ''}
       ${G.contacto==='DIRECTO' && G.tip ? perfilEnGestion(ced) : ''}
       <div class="gestm-hist"><div class="ante" style="margin-bottom:8px">Histórico reciente</div>
-        ${recientes.length ? recientes.map(g=>`<div class="gh"><span class="punto" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"></span><b>${esc(TIPIF[g.contacto]?.nombre||'')} → ${esc(TIP[g.tip]?.n||g.tip)}</b><span class="mini">${fechaHora(g.ts)} · ${esc(g.u===SES.id?'Tú':usr(g.u).nombre)}${g.canal?` · ${esc(g.canal)}`:''}${g.tel?` · tel. ${esc(g.tel)}`:''}</span>${g.nota?`<span class="gh-n">${esc(g.nota)}</span>`:''}</div>`).join('') : '<span class="mini">Sin gestiones anteriores</span>'}
+        ${recientes.length ? recientes.map(g=>`<div class="gh"><span class="punto" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"></span><b>${esc(TIPIF[g.contacto]?.nombre||'')} → ${esc(TIP[g.tip]?.n||g.tip)}</b><span class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}${g.canal?` · ${esc(g.canal)}`:''}${g.tel?` · tel. ${esc(g.tel)}`:''}</span>${g.nota?`<span class="gh-n">${esc(g.nota)}</span>`:''}</div>`).join('') : '<span class="mini">Sin gestiones anteriores</span>'}
       </div>
     </div>
     <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled title="Elige primero el estado y el subestado">${svg('candado')} Elige estado y subestado</button>`
@@ -570,9 +570,9 @@ function verIndicador(tipo, quien, rango){
   if(tipo==='gestiones' || tipo==='directos'){
     titulo = tipo==='gestiones' ? 'Gestiones' : 'Contactos directos';
     filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && (tipo==='gestiones' || esContactoDirecto(g)))
-      .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, res:`${TIPIF[g.contacto]?.nombre||''} → ${TIP[g.tip]?.n||g.tip}`, canal:g.canal||'—', tel:g.tel||'—', asesor:usr(g.u).nombre, nota:g.nota||''}))
+      .map(g=>({ts:g.ts, ced:g.ced, nombre:tit(g.ced).nombre, ob:g.ob, res:`${TIPIF[g.contacto]?.nombre||''} → ${TIP[g.tip]?.n||g.tip}`, canal:g.canal||'—', tel:g.tel||'—', asesor:usr(g.u).nombre, origen:origenGestion(g), nota:g.nota||''}))
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'nota', t:'Observación'}];
+    cols = [{k:'ts', t:'Fecha y hora', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'res', t:'Resultado'}, {k:'canal', t:'Canal'}, {k:'tel', t:'Teléfono'}, {k:'asesor', t:'Asesor'}, {k:'origen', t:'Origen'}, {k:'nota', t:'Observación'}];
   } else if(tipo==='promesas'){
     titulo = 'Promesas de pago';
     filas = S.gestiones.filter(g=>ids.includes(g.u) && enRango(iso(g.ts)) && g.tip==='PRO')

@@ -790,3 +790,12 @@ function pagareDe(o){
   if(!tiene) return {tiene:false, carta:false, endoso:false, codeudor:c.codeudor || null, otraGarantia:c.otraGarantia || ''};
   return {...c, tiene:true};
 }
+
+/* ---------------------------------------------------------------- GESTIÓN EXTERNA vs PROPIA (Dra. 9/12, min 33:47)
+   La gestión histórica de las casas (cargada desde sus consolidados; trae tipCliente = tipificación original) se muestra
+   aparte de la que se hace en el aplicativo, con la casa que la hizo. En la prueba la casa sale de la del asesor asignado:
+   en noviembre coincide con la casa de la gestión en el 99,3 % (220.116 de 221.591). */
+const esExterna = g => !!g?.tipCliente;
+const autorGestion = g => esExterna(g) ? `${casa(usr(g.u).casa).nombre} · histórico de la casa` : (g.u===SES?.id ? 'Tú' : usr(g.u).nombre);
+const origenGestion = g => esExterna(g) ? 'Histórico de la casa' : 'Aplicativo';
+

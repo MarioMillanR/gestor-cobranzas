@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-12** · **Histórico de la casa separado del aplicativo (L1, pedido de la Dra. el 9/12).** Cada gestión cargada de los consolidados se muestra como "CASA X · histórico de la casa" con su tipificación original; las del aplicativo, con el asesor ("Tú"). Columna "Origen" en el detalle de gestiones (`esExterna`, `autorGestion`, `origenGestion` en 03). En la prueba la casa sale del asesor asignado (coincide en el 99,3 % de noviembre). Archivos: la Plataforma ya tiene `/api/archivos` (D16, 11/12); el aplicativo manda además referencia (cédula), tipo de documento y nombre, y el id lleva sufijo para no chocar. Probado en local con la base disfrazada: vistas sin errores. Falta publicar en prueba-cobranzas (Infraestructura, con el sí de Mario).
+
 - **2026-12-09** · Decisión de Mario: para la entrega del 10/12 se usan los **usuarios de prueba** (hoja Ficticios del Excel único). Casa de cada uno en la prueba: asesor04–07 → EQUIPO INTERNO 33; coordinador08 y asesor09–11 → CASA 05; coordinador12 y asesor13–15 → CASA 07; coordinador16 y asesor17–18 → CASA 01; coordinador19 y asesor20–21 → CASA 32; coordinador22 y asesor23–24 → CASA 36.
 
 - **2026-12-09** · **Para la entrega del 10/12.** (1) Comprobantes al servidor: en modo servidor `adjPut`/`adjGet` suben y leen de `/api/archivos/cobranzas/{id}`; si falla, quedan en el navegador y se avisa (probado en local: sin cambios en modo local). Falta la ruta en la Plataforma: especificación en `docs/archivos-en-servidor-2026-12-09.md` para Infraestructura. (2) Guía del primer día (5 pasos) en `04_entregables/guia-primer-dia/`. Tablero actualizado (e04 en curso, e05 listo).

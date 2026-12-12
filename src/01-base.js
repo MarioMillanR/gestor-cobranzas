@@ -577,8 +577,10 @@ async function adjGetLocal(id){ const db = await adjDB(); return new Promise((ok
 /* Modo servidor (2026-12-09, para que recaudo vea el comprobante que sube el asesor): el archivo va a la Plataforma,
    PUT/GET /api/archivos/cobranzas/{id} (cuerpo = el archivo, tipo en Content-Type; la Plataforma lo guarda por empresa
    y no deja reemplazarlo). Si la ruta no existe o falla, queda en el navegador como antes. */
-async function adjPut(id, blob){
-  if(GC_API){ try{ const r = await fetch(`${GC_API}/archivos/cobranzas/${encodeURIComponent(id)}`, {method:'PUT', credentials:'same-origin', headers:{'Content-Type': blob.type || 'application/octet-stream'}, body: blob});
+async function adjPut(id, blob, meta={}){
+  if(GC_API){ try{ const h = {'Content-Type': blob.type || 'application/octet-stream'};
+      if(meta.referencia) h['X-Referencia'] = encodeURIComponent(meta.referencia); if(meta.tipoDoc) h['X-Tipo-Doc'] = encodeURIComponent(meta.tipoDoc); if(blob.name) h['X-Nombre'] = encodeURIComponent(blob.name);
+      const r = await fetch(`${GC_API}/archivos/cobranzas/${encodeURIComponent(id)}`, {method:'PUT', credentials:'same-origin', headers:h, body: blob});
       if(r.ok) return 'servidor'; }catch(e){} }
   await adjPutLocal(id, blob); return 'local';
 }
@@ -593,8 +595,8 @@ async function guardarAdjuntos(files, ref, ced, categoria){
   for(const f of [...(files||[])]){
     if(!ADJ_TIPOS.includes(f.type)){ rechazados.push(`${f.name}: solo PDF o imagen`); continue; }
     if(f.size > ADJ_MAX){ rechazados.push(`${f.name}: pasa de 5 MB`); continue; }
-    const id = 'ADJ' + String(S.seq.adj++).padStart(6,'0');
-    let guardado = true, donde = null; try{ donde = await adjPut(id, f); }catch(e){ guardado = false; }
+    const id = 'ADJ' + String(S.seq.adj++).padStart(6,'0') + (GC_API ? '-' + Date.now().toString(36) : '');   // en el servidor el id no se repite aunque otro equipo use el mismo consecutivo
+    let guardado = true, donde = null; try{ donde = await adjPut(id, f, {referencia: ced, tipoDoc: categoria || 'Documento'}); }catch(e){ guardado = false; }
     const m = {id, nombre:f.name, tipo:f.type, tam:f.size, ts:ahora(), u:SES.id, ref, ced, categoria:categoria||'Documento', guardado, donde};
     S.adjuntos.push(m); creados.push(m);
   }

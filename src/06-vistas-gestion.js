@@ -115,7 +115,7 @@ function formGestion(ced, obs){
       <div class="campo span2"><label>Observación</label><textarea class="inp" id="gNota" placeholder="Qué dijo el titular, compromisos y próximos pasos"></textarea></div>
     </div>
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${ced}')">${svg('check')} Guardar gestión</button></div>`)}
-    ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(usr(g.u).nombre)}</div><p>${esc(g.nota)}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
+    ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}</div>${g.tipCliente?`<div class="mini">Tipificación de la casa: ${esc(g.tipCliente)}</div>`:''}<p>${esc(g.nota||'')}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
   </div>`;
 }
 function elegirContacto(k){
@@ -474,7 +474,7 @@ function cargarSoporte(ced){
 /* ---------------------------------------------------------------- historial y contacto */
 function panelHistorial(obs){
   const ev = [
-    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${g.u===SES.id?'Tú':usr(g.u).nombre} · ${g.ob}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
+    ...obs.flatMap(o=>gestionesDe(o.id)).map(g=>({ts:g.ts, c:esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)', t:TIP[g.tip]?.n||g.tip, s:`${esc(autorGestion(g))} · ${g.ob}${g.tipCliente?` · tipificación de la casa: ${esc(g.tipCliente)}`:''}${g.canal?` · ${g.canal}`:''}${g.tel?` · tel. ${g.tel}`:''}${g.soporte?' · soporte de pago cargado':''}${g.tercero?` · tercero: ${g.tercero} (${g.parentesco})`:''}${g.mnp?` · motivo: ${g.mnp}`:''}${g.cierre?` · cierre ${g.cierre.hechos} de ${g.cierre.total}`:''}${g.agenda?` · fecha: ${fecha(g.agenda)}`:''}`, p:g.nota})),
     ...obs.flatMap(o=>IX.pagDe[o.id]||[]).map(p=>({ts:aFecha(p.fecha).getTime()+43140000, f:p.fecha, c:'var(--menta)', t:`Pago de ${money(p.valor)}`, s:`${p.canal} · ${p.ob} · ${estadoPago(p).toLowerCase()}`, p:''})),
     ...obs.flatMap(o=>(IX.pagDe[o.id]||[]).filter(p=>p.aplTs).map(p=>({ts:p.aplTs, c:'var(--menta)', t:`Aplicación de pago de ${money(p.valor)}`, s:`${usr(p.aplU).nombre} · ${p.ob} · consignación del ${fecha(p.fecha)} en ${nombreCuenta(cuentaDe(p.cuenta))}`, p:p.aplObs}))),   // aplicada a mano por cartera (Mario 2026-10-23)
     ...obs.flatMap(o=>(o.judAct||[]).map(a=>({ts:a.ts, c:'var(--azul)', t:`Actuación judicial: ${a.etapa}`, s:`${usr(a.u).nombre} · ${o.id} · fecha de la actuación ${fecha(a.fecha)}`, p:a.nota}))),
