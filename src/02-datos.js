@@ -135,6 +135,8 @@ function srvRehidratar(){ const l = SRV.listo; SRV.listo = false; indexar(); com
 async function srvCargar(){
   const ry = await srvPedir('/yo'); if(!ry.ok) throw new Error('yo ' + ry.status);
   SRV.yo = await ry.json();
+  /* el nombre de la empresa sale de la Plataforma, no de la demo (Mario 2026-12-12: "ya no quiero ver Zenit") */
+  if(SRV.yo.empresa) CONFIG.empresa = String(SRV.yo.empresa).replace(/\s*\(ficticia\)\s*$/i, '');
   const re = await srvPedir('/estado/cobranzas'); if(!re.ok) throw new Error('estado ' + re.status);
   const d = await re.json();
   SRV.version = d.version;
