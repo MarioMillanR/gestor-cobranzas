@@ -5639,9 +5639,11 @@ async function enviarAcuerdoCorreo(a, correo){
       const pdf = pdfAcuerdo(a.id, true), t = tit(a.ced);
       const html = `<p>Hola ${esc(t.nombre)},</p><p>Adjuntamos su acuerdo de pago <b>${esc(a.id)}</b> por <b>${money(a.valor)}</b>.</p><p>Referencia de pago: <b>${esc(a.ref)}</b>.</p><p>${esc(CONFIG.empresa)}</p>`;
       const r = await fetch(`${GC_API}/correo/cobranzas`, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({para:correo, asunto:`Acuerdo de pago ${a.id} · ${CONFIG.empresa}`, html, referencia:a.ced, adjuntos: pdf ? [{nombre:`Acuerdo_${a.id}.pdf`, tipo:'application/pdf', base64:b64(pdf)}] : []})});
+        body: JSON.stringify({para:correo, asunto:`Acuerdo de pago ${a.id} · ${CONFIG.empresa}`, html, texto:`Acuerdo de pago ${a.id} por ${money(a.valor)}. Referencia de pago: ${a.ref}. ${CONFIG.empresa}`, adjuntos: pdf ? [{nombre:`Acuerdo_${a.id}.pdf`, tipo:'application/pdf', base64:b64(pdf)}] : []})});
       if(r.ok){ reg.estado = 'enviado'; try{ reg.id = (await r.json()).id || null; }catch(_){} }
-      else reg.motivo = r.status===404 ? 'El servicio de correo de la plataforma todavía no está activo' : `El servidor respondió ${r.status}`;
+      else reg.motivo = ({404:'El servicio de correo de la plataforma todavía no está activo', 503:'Esta instancia no tiene el correo configurado',
+        502:'El servicio de correo rechazó el envío', 429:'Llegaste al tope de correos por hora', 413:'El PDF es demasiado grande para el correo',
+        422:'Faltan datos del correo', 403:'Tu usuario no puede enviar correos de este aplicativo'})[r.status] || `El servidor respondió ${r.status}`;   // contrato de Infraestructura 12/12
     }catch(e){ reg.motivo = 'No hubo conexión con el servidor'; }
   }
   (a.envios ||= []).push(reg); a.ultEnvio = reg;
