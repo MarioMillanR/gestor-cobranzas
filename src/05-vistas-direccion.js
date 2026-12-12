@@ -47,7 +47,7 @@ function vistaTableroReal(){
     ${kpi(1, 'Capital inicial', money(t.capital_inicial), 'como llegó del banco', {ic:'moneda', c:'var(--marca)'})}
     ${kpi(2, 'Saldo capital total', money(t.capital_actual), 'todos los estados, según el ADA', {ic:'moneda', c:'var(--menta)'})}
     ${kpi(3, 'Recaudo acumulado', money(t.valor_pagado), 'valor pagado según el ADA', {ic:'recaudo', c:'var(--menta)'})}
-    ${kpi(4, `Gestiones ${ultG.mes ? mesNombre(ultG.mes) : ''}`, nf(ultG.n), `${pct(ultG.n ? ultG.directos/ultG.n*100 : 0)} contacto directo · ${nf(ultG.obligaciones)} obligaciones tocadas`, {ic:'telefono', c:'var(--azul)'})}
+    ${kpi(4, `Gestiones ${ultG.mes ? mesNombre(ultG.mes) : ''}`, nf(ultG.n), `${pct(ultG.n ? ultG.directos/ultG.n*100 : 0)} contacto directo${ultG.obligaciones != null ? ' · ' + nf(ultG.obligaciones) + ' obligaciones tocadas' : ''}`, {ic:'telefono', c:'var(--azul)'})}
   </div>`;
   const rec = T.recaudo.map(r=>({l: mesNombre(r.mes).slice(0,3) + ' ' + r.mes.slice(2,4), v: r.v, tip: `${mesNombre(r.mes)}<br><b>${money(r.v)}</b><br>${nf(r.n)} pagos`}));
   const ges = T.gestion.map(g=>({l: mesNombre(g.mes).slice(0,3), v: g.n, v2: g.directos, tip: `${mesNombre(g.mes)}<br><b>${nf(g.n)}</b> gestiones`, tip2: `${nf(g.directos)} contactos directos`}));
@@ -59,7 +59,7 @@ function vistaTableroReal(){
     ${SES.rol==='coordinador' ? '' : cardGraf('trDueno', 'Saldo capital por propietario', 'Dueño de la cartera', barras(T.duenos, k => k), {ic:'diana', datos:{cols:[{k:'d', t:'Propietario'}, {k:'n', t:'Obligaciones', tipo:'num'}, {k:'v', t:'Saldo capital', tipo:'money'}], filas:T.duenos.map(x=>({d:x.k, n:x.n, v:x.v})), totales:['n','v']}})}
     ${cardGraf('trCompra', 'Saldo capital por cartera (compra)', 'Activo, abonando e insolvencia, como el tablero actual del cliente', barras(T.compras||[], k => k), {ic:'cartera', datos:{cols:[{k:'c', t:'Cartera'}, {k:'cl', t:'Clientes', tipo:'num'}, {k:'n', t:'Obligaciones', tipo:'num'}, {k:'v', t:'Saldo capital', tipo:'money'}], filas:(T.compras||[]).map(x=>({c:x.k, cl:x.clientes, n:x.n, v:x.v})), totales:['cl','n','v']}})}
     ${cardGraf('trRec', 'Recaudo mensual', 'Pagos registrados en el ADA, últimos 12 meses', grafBarras(rec), {ic:'recaudo', datos:{cols:[{k:'m', t:'Mes'}, {k:'n', t:'Cantidad de pagos', tipo:'num'}, {k:'v', t:'Recaudo', tipo:'money'}], filas:T.recaudo.map(r=>({m:mesNombre(r.mes), n:r.n, v:r.v})), totales:['n','v']}})}
-    ${cardGraf('trGes', 'Gestión mensual', 'Gestiones de las casas y contactos directos', grafBarras(ges, {fmt: v => num(Math.round(v))}), {ic:'telefono', datos:{cols:[{k:'m', t:'Mes'}, {k:'n', t:'Gestiones', tipo:'num'}, {k:'d', t:'Contacto directo', tipo:'num'}, {k:'o', t:'Obligaciones tocadas', tipo:'num'}], filas:T.gestion.map(g=>({m:mesNombre(g.mes), n:g.n, d:g.directos, o:g.obligaciones})), totales:['n','d']}})}
+    ${cardGraf('trGes', 'Gestión mensual', 'Gestiones de las casas y contactos directos', grafBarras(ges, {fmt: v => num(Math.round(v))}), {ic:'telefono', datos:{cols:[{k:'m', t:'Mes'}, {k:'n', t:'Gestiones', tipo:'num'}, {k:'d', t:'Contacto directo', tipo:'num'}, {k:'o', t:'Obligaciones tocadas', tipo:'num'}], filas:T.gestion.map(g=>({m:mesNombre(g.mes), n:g.n, d:g.directos, o:g.obligaciones ?? ''})), totales:['n','d']}})}
   </div>
   <p class="mini" style="margin-top:10px">Cifras de la base real (ADA y consolidados de gestión cargados). El recaudo del mes en curso aparece cuando se cargue el ADA o el extracto de ese mes.</p>`;
 }

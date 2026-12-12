@@ -209,13 +209,18 @@ def mi_cartera(cur, u: dict) -> dict:
     cond, par = _filtro_cartera(ctx)
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
-    cur.execute(f"""SELECT {COLS_O}, t.nombre, t.ciudad, a.casa_id, a.desde,
-                    lg.fecha AS g_fecha, lg.accion AS g_accion, lg.efecto AS g_efecto, lg.herramienta AS g_herr, lg.casa_id AS g_casa, lg.id AS g_id,
-                    lg.observacion AS g_obs, lg.telefono AS g_tel
+    # última gestión por obligación en una sola pasada (antes OUTER APPLY TOP 1: 35 mil búsquedas para un coordinador)
+    cur.execute(f"""WITH ob AS (SELECT o.id FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
+                                WHERE a.empresa_id=? AND a.periodo=?{cond}),
+                    lg AS (SELECT g.obligacion_id, g.id, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id,
+                                  ROW_NUMBER() OVER (PARTITION BY g.obligacion_id ORDER BY g.fecha DESC, g.id DESC) rn
+                           FROM cb_gestiones g JOIN ob ON ob.id=g.obligacion_id WHERE g.empresa_id=?)
+                    SELECT {COLS_O}, t.nombre, t.ciudad, a.casa_id, a.desde,
+                           lg.fecha AS g_fecha, lg.accion AS g_accion, lg.efecto AS g_efecto, lg.herramienta AS g_herr, lg.casa_id AS g_casa, lg.id AS g_id
                     FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
                     JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
-                    OUTER APPLY (SELECT TOP 1 g.* FROM cb_gestiones g WHERE g.empresa_id=o.empresa_id AND g.obligacion_id=o.id ORDER BY g.fecha DESC) lg
-                    WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par)
+                    LEFT JOIN lg ON lg.obligacion_id=o.id AND lg.rn=1
+                    WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par, emp, emp, per, *par)
     tits, obls, asig, ults = {}, [], {}, []
     for r in filas(cur):
         ced = r["identificacion"]
@@ -378,17 +383,27 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
                   GROUP BY k.nombre ORDER BY v DESC""", per, emp, *([] if ctx["todo"] else [ctx["casa"]])))
     filtro_g = "" if ctx["todo"] else " AND g.casa_id=?"
     pg = [] if ctx["todo"] else [ctx["casa"]]
-    gest = filas(cur.execute(f"""SELECT FORMAT(g.fecha, 'yyyy-MM') mes, COUNT(*) n, SUM(CASE WHEN g.accion LIKE '01%' THEN 1 ELSE 0 END) directos,
-                  COUNT(DISTINCT g.obligacion_id) obligaciones FROM cb_gestiones g WHERE g.empresa_id=?{filtro_g} GROUP BY FORMAT(g.fecha, 'yyyy-MM') ORDER BY mes""", emp, *pg))
+    # sin FORMAT (es CLR y tardaba 84–106 s sobre 2,87 M filas en Azure S1; medido por Infraestructura 13/12)
+    gest = filas(cur.execute(f"""SELECT DATEFROMPARTS(YEAR(g.fecha), MONTH(g.fecha), 1) mes, COUNT(*) n, SUM(CASE WHEN g.accion LIKE '01%' THEN 1 ELSE 0 END) directos
+                  FROM cb_gestiones g WHERE g.empresa_id=?{filtro_g} GROUP BY DATEFROMPARTS(YEAR(g.fecha), MONTH(g.fecha), 1) ORDER BY mes""", emp, *pg))
+    for r in gest:
+        r["mes"] = r["mes"].isoformat()[:7]
+        r["obligaciones"] = None
+    if gest:                                # obligaciones tocadas: solo el último mes (el COUNT DISTINCT de todo era lo costoso)
+        u0 = gest[-1]["mes"] + "-01"
+        gest[-1]["obligaciones"] = cur.execute(f"""SELECT COUNT(DISTINCT g.obligacion_id) FROM cb_gestiones g WHERE g.empresa_id=?{filtro_g}
+                  AND g.fecha >= ? AND g.fecha < DATEADD(month, 1, CAST(? AS date))""", emp, *pg, u0, u0).fetchone()[0]
     filtro_p = "" if ctx["todo"] else " AND p.casa_id=?"
-    rec = filas(cur.execute(f"""SELECT FORMAT(p.fecha_pago, 'yyyy-MM') mes, COUNT(*) n, SUM(p.valor) v FROM cb_pagos p WHERE p.empresa_id=?{filtro_p}
-                  AND p.fecha_pago >= DATEADD(month, -12, CAST(? AS date)) GROUP BY FORMAT(p.fecha_pago, 'yyyy-MM') ORDER BY mes""", emp, *pg, corte))
+    rec = filas(cur.execute(f"""SELECT DATEFROMPARTS(YEAR(p.fecha_pago), MONTH(p.fecha_pago), 1) mes, COUNT(*) n, SUM(p.valor) v FROM cb_pagos p WHERE p.empresa_id=?{filtro_p}
+                  AND p.fecha_pago >= DATEADD(month, -12, CAST(? AS date)) GROUP BY DATEFROMPARTS(YEAR(p.fecha_pago), MONTH(p.fecha_pago), 1) ORDER BY mes""", emp, *pg, corte))
+    for r in rec:
+        r["mes"] = r["mes"].isoformat()[:7]
     num = lambda lista: [{**r, "v": _n(r.get("v")), "n": int(r.get("n") or 0)} for r in lista]
     return {"alcance": "empresa" if ctx["todo"] else casas[0]["k"] if casas else "", "periodo": _iso(per), "corte": corte,
             "totales": {k: (_n(v) if k.startswith(("capital", "valor")) else int(v or 0)) for k, v in tot.items()},
             "estados": num(est), "franjas": num(franja), "duenos": num(dueno), "casas": num(casas),
             "compras": [{**r, "v": _n(r["v"]), "n": int(r["n"]), "clientes": int(r["clientes"])} for r in compras_t],
-            "gestion": [{**r, "n": int(r["n"]), "directos": int(r["directos"]), "obligaciones": int(r["obligaciones"] or 0)} for r in gest],
+            "gestion": [{**r, "n": int(r["n"]), "directos": int(r["directos"]), "obligaciones": int(r["obligaciones"]) if r["obligaciones"] is not None else None} for r in gest],
             "recaudo": num(rec)}
 
 
