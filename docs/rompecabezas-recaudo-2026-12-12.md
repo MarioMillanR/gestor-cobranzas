@@ -18,22 +18,25 @@ cifras agregadas). Mes analizado: **octubre de 2026**, el único con todas las p
 
 ## Lo que muestra el cruce (supuestos: mismo valor ±$1, ±3 días; gestión de pago o acuerdo 45 días antes)
 
+Verificación independiente (12/12): las seis cifras se reproducen con código propio. Corregido tras ella: un
+movimiento con otra cédula ya no cuenta como candidato y los comprobantes sin valor leído van aparte.
+
 **1. ¿El pago del ADA está en el extracto?**
 
 | | Pagos | Valor |
 |---|---:|---:|
 | Con la misma cédula | 83 | $75.471.633 |
-| Solo por valor y fecha (un candidato) | 204 | $143.631.516 |
-| Varios candidatos posibles | 175 | $94.640.000 |
-| No aparece | 597 | $444.714.919 |
+| Solo por valor y fecha (un candidato sin cédula) | 217 | $148.494.516 |
+| Varios candidatos posibles | 154 | $86.880.000 |
+| No aparece | 605 | $447.611.919 |
 
-**2. ¿Tiene comprobante de la casa?** Mismo valor: 86 ($33,9 M) · otro valor: 235 ($194,6 M) · ninguno: 738 ($530,0 M).
+**2. ¿Tiene comprobante de la casa?** Mismo valor: 86 ($33,9 M) · otro valor: 69 ($33,5 M) · comprobante sin valor leído: 166 ($161,1 M) · ninguno: 738 ($530,0 M).
 Solo 2 casas subieron comprobantes de octubre.
 
 **3. ¿Hubo una gestión de pago o acuerdo antes?** Sí: 365 ($288,6 M) · no: 694 ($469,8 M).
 
-**4. Piezas completas por pago** (E = extracto, C = comprobante, G = gestión): con las tres, 77 pagos ($56,4 M); sin
-ninguna, 504 ($343,6 M).
+**4. Piezas completas por pago** (E = extracto, C = comprobante, G = gestión): con las tres, 82 pagos ($56,8 M); sin
+ninguna, 496 ($339,2 M). En "solo valor y fecha" un mismo movimiento puede servir a varios pagos: el cruce aún no es uno a uno.
 
 **5. Extracto sin pago del ADA que lo explique:** 365 movimientos por $707,1 M. Entre los 28 mayores a $5 M ($447,9 M)
 hay pagos a proveedores e interbancarios entre empresas: no son pagos de titulares. Confirma lo que dijo el coordinador
@@ -45,14 +48,14 @@ el 9/12: el extracto crudo trae movimientos que no son recaudo, y por eso ellos 
 
 1. **Hoy no hay una llave común** entre el pago del ADA, el movimiento del banco y el comprobante: solo 164 de 714
    movimientos traen cédula y el ADA de octubre no trae canal ni cuenta. Sin llave, el cruce se hace por valor y fecha,
-   y en 175 pagos hay varios candidatos. **La llave que usa el coordinador (cuenta-fecha-valor) y la relación de
+   y en 154 pagos hay varios candidatos. **La llave que usa el coordinador (cuenta-fecha-valor) y la relación de
    cuentas por cartera son indispensables** (pendientes del cliente).
-2. **El 56 % de los pagos del ADA de octubre no aparece en el extracto que tenemos.** Explicaciones posibles, por
+2. **El 57 % de los pagos del ADA de octubre (605 de 1.059) no aparece en el extracto que tenemos.** Explicaciones posibles, por
    verificar: pagos en cuentas que no están en ese extracto (el cliente tiene cerca de 9 cuentas y el extracto trae 4
    con movimiento), pagos consolidados por las casas, o valores distintos (pago desagregado: lo que paga el titular
    incluye honorarios e IVA de la casa, y el ADA registra la solución).
-3. **El comprobante casi nunca vale lo mismo que el pago del ADA** (86 iguales frente a 235 distintos), lo que refuerza
-   la hipótesis del pago desagregado o de un comprobante por varios pagos.
+3. **Los comprobantes casi no traen el valor leído** (166 sin lectura); de los que sí, 86 igualan el pago del ADA y 69
+   no. Hace falta leer el valor del comprobante (IA) antes de concluir sobre el pago desagregado.
 4. **La gestión no siempre acompaña al pago:** en dos de cada tres pagos no hay una gestión de pago o acuerdo antes.
 
 ## Flujo que debe quedar en el aplicativo (propuesta para validar con la Dra.)

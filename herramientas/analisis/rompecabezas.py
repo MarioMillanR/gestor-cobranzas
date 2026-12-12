@@ -73,7 +73,8 @@ for x in G:
 fila, usados_m = [], set()
 for a in A:
     ext_ced = [x for x in m_por_ced.get(a.ced, []) if igual(x.valor, a.valor) and cerca(x.f, a.f)]
-    ext_val = [x for v in (round(float(a.valor)) - 1, round(float(a.valor)), round(float(a.valor)) + 1) for x in m_por_val.get(v, []) if cerca(x.f, a.f)]
+    ext_val = [x for v in (round(float(a.valor)) - 1, round(float(a.valor)), round(float(a.valor)) + 1) for x in m_por_val.get(v, [])
+               if cerca(x.f, a.f) and not x.ced]                 # un movimiento con OTRA cédula no es candidato (verificación 12/12)
     comp = c_por_ced.get(a.ced, [])
     comp_val = [x for x in comp if igual(x.valor, a.valor)]
     rep = [x for x in r_por_ced.get(a.ced, []) if igual(x.valor, a.valor)]
@@ -82,7 +83,7 @@ for a in A:
         usados_m.add(x.id)
     fila.append({'valor': float(a.valor), 'casa': ncasa(a.casa_id) if a.casa_id else 'Sin casa', 'tipo': a.tipo_pago or '-',
                  'ext': 'misma cédula' if ext_ced else ('solo valor y fecha' if len(ext_val) == 1 else 'varios candidatos' if ext_val else 'no'),
-                 'comp': 'mismo valor' if comp_val else ('otro valor' if comp else 'no'), 'rep': bool(rep), 'ges': bool(ges)})
+                 'comp': 'mismo valor' if comp_val else ('otro valor' if any(x.valor for x in comp) else 'sin valor leído' if comp else 'no'), 'rep': bool(rep), 'ges': bool(ges)})
 
 def tabla(titulo, clave):
     cnt, val = Counter(), Counter()
@@ -107,6 +108,7 @@ tabla('Piezas completas por pago (extracto · comprobante · gestión)', lambda 
 tabla('Por casa', lambda f: f['casa'])
 
 sin = [x for x in M_mes if x.id not in usados_m]
+print(f'\nUn mismo movimiento puede servir a varios pagos en "solo valor y fecha": el cruce no es uno a uno todavía.')
 print(f'\n### Extracto sin pago del ADA que lo explique\n\n{len(sin):,} movimientos de recaudo del mes por ${sum(float(x.valor) for x in sin):,.0f}: plata que entró y el ADA no muestra aplicada (o se aplicó con otra fecha o valor).'.replace(',', '.'))
 c_sin = [x for x in C if not any(a.ced == x.ced for a in A)]
 print(f'\n### Comprobantes sin pago del ADA en el mes\n\n{len(c_sin):,} de {len(C):,} comprobantes no tienen ningún pago de esa cédula en el ADA del mes.'.replace(',', '.'))
