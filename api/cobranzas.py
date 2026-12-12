@@ -369,6 +369,9 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
     dueno = q(f"""SELECT COALESCE(d.nombre, '(sin dueño)') k, COUNT(*) n, SUM(o.capital_actual) v
                   {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id LEFT JOIN cb_carteras ca ON ca.id=c.cartera_id LEFT JOIN cb_duenos d ON d.id=ca.dueno_id WHERE', 1)}
                   GROUP BY d.nombre ORDER BY v DESC""")
+    compras_t = q(f"""SELECT COALESCE(c.nombre, '(sin compra)') k, COUNT(*) n, COUNT(DISTINCT o.titular_id) clientes, SUM(o.capital_actual) v
+                  {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id WHERE', 1)} AND o.estado IN ('ACTIVO','ABONANDO','INSOLVENCIA')
+                  GROUP BY c.nombre ORDER BY v DESC""")
     casas = filas(cur.execute(f"""SELECT COALESCE(k.nombre, '(sin casa vigente)') k, COUNT(*) n, SUM(o.capital_actual) v FROM cb_obligaciones o
                   LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
                   LEFT JOIN cb_casas k ON k.id=a.casa_id WHERE o.empresa_id=? {'' if ctx['todo'] else 'AND a.casa_id=?'}
@@ -384,6 +387,7 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
     return {"alcance": "empresa" if ctx["todo"] else casas[0]["k"] if casas else "", "periodo": _iso(per), "corte": corte,
             "totales": {k: (_n(v) if k.startswith(("capital", "valor")) else int(v or 0)) for k, v in tot.items()},
             "estados": num(est), "franjas": num(franja), "duenos": num(dueno), "casas": num(casas),
+            "compras": [{**r, "v": _n(r["v"]), "n": int(r["n"]), "clientes": int(r["clientes"])} for r in compras_t],
             "gestion": [{**r, "n": int(r["n"]), "directos": int(r["directos"]), "obligaciones": int(r["obligaciones"] or 0)} for r in gest],
             "recaudo": num(rec)}
 
