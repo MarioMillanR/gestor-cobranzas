@@ -141,6 +141,7 @@ trivial: poner `[trivial]` en su mensaje.
 
 ## Reglas duras
 
+- **El aplicativo es el core del negocio (Mario 2026-12-12):** sobre la base se aplican pagos, paz y salvos y acuerdos; el cargue inicial debe cuadrar al centavo con las fuentes de la Dra. Cambios de saldo solo por cargue o por modificación manual auditada (una persona autorizada, motivo, antes y después).
 - **Prueba con datos reales (decisión de Mario 2026-12-12):** prueba-cobranzas trabaja con la base REAL completa de Soluciona (Mario lo autorizó sabiendo que es antes del acuerdo Ley 1581). Ya no se usan datos inventados ni la copia disfrazada en la prueba. El nombre real del cliente sale de la Plataforma (`/api/yo.empresa`), nunca escrito en el repo; tampoco nombres reales de casas o bancos.
 - **Área de trabajo en CLARO** (decisión de Mario 2026-10-16: se usa horas seguidas). Menú lateral y portada en
   oscuro (clase `.oscuro`).
