@@ -1,0 +1,341 @@
+"""Gestor de Cobranzas: lectura de la cartera real (tablas cb_*) para las pantallas (módulo 1, 2026-12-12).
+
+Destino: Plataforma/api/app/rutas/cobranzas.py (lo integra Infraestructura con el sí de Mario).
+Las pantallas siguen trabajando con la forma de datos del prototipo (el estado S); esta API les entrega la cartera
+real en esa misma forma, solo la que le toca a cada usuario, y el navegador la mezcla en memoria sin guardarla en el
+estado (marcada _srv). Así el asesor trabaja sobre los 152.973 créditos sin cargarlos todos.
+
+Reglas:
+- La casa del usuario es `usuarios.casa` = id de cb_casas (lo configura Infraestructura). Sin casa: solo búsqueda
+  para dirección, admin y recaudo; el asesor y el coordinador reciben 409.
+- La cartera vigente es la asignación del último periodo cargado (cb_asignaciones).
+- Reparto dentro de la casa (SUPUESTO de la prueba, documentado): la base no trae asesor por obligación; cada titular
+  va al asesor activo de esa casa número (titular_id mod n), con los asesores ordenados por id. Así un titular con
+  varias obligaciones queda completo con un solo asesor.
+- valor_compra y precio solo salen para dirección y admin.
+- Toda consulta va parametrizada y filtrada por empresa_id.
+
+GET /api/cobranzas/mi-cartera          cartera del usuario (asesor: su parte; coordinador: toda su casa)
+GET /api/cobranzas/titular/{ced}       ficha completa: obligaciones, teléfonos, correos, jurídico, gestiones y pagos
+GET /api/cobranzas/buscar?q=           hasta 50 titulares por cédula, nombre, operación o teléfono (dentro de lo permitido)
+"""
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from typing import Any
+
+try:                                   # dentro de la Plataforma
+    from fastapi import APIRouter, Depends, HTTPException
+    from ..db import filas, transaccion, una
+    from ..seguridad import usuario_actual
+    router = APIRouter(prefix="/api/cobranzas", tags=["cobranzas"])
+except (ImportError, ValueError):      # pruebas locales del módulo, sin la Plataforma
+    router = None
+
+    class HTTPException(Exception):
+        def __init__(self, status_code: int, detail: str = ""):
+            super().__init__(detail)
+            self.status_code, self.detail = status_code, detail
+
+    def filas(cur):
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, f)) for f in cur.fetchall()]
+
+    def una(cur):
+        r = filas(cur)
+        return r[0] if r else None
+
+VEN_TODO = ("direccion", "admin", "operativo", "recaudo")
+VEN_COMPRA = ("direccion", "admin")
+ESTADO = {"ACTIVO": ("ACTIVA", None), "ABONANDO": ("ACTIVA", None), "CANCELADO": ("PAGADA", None),
+          "CANCELADO_CASA_EXTERNA": ("PAGADA", None), "INSOLVENCIA": ("ACTIVA", "INSOLVENCIA"),
+          "FALLECIDO": ("ACTIVA", "FALLECIDO"), "RECOMPRA": ("DEVUELTA", "RECOMPRA"), "VENDIDO": ("DEVUELTA", None)}
+# tipificación del cliente (efecto) → árbol del aplicativo; la original viaja en tipCliente
+EFECTO = {"16-No Contesta": "NCT", "03. NO CONTACTO": "NCT", "03 NO CONTACTO": "NCT", "18-Ocupado": "NCT",
+          "17-Buzon Directo": "BUZ", "15-Tel Errado": "ERR", "07-Dificultad Pago": "NEG", "08-Renuente": "NEG",
+          "01. CONTACTO DIRECTO": "VLL", "05-Voluntad de Pago": "VPA", "06-Volver a Llamar": "VLL",
+          "04-Recordacion Acuerdo": "VPA", "12-Mensaje Familiar": "MST", "14-Mensaje Otro": "MST",
+          "02. CONTACTO TERCERO": "MST", "02-Acuerdo Pago Total": "ACT", "03-Acuerdo Pago Cuotas": "ACC",
+          "01-Ya Pago": "CPT", "00-Tramite Paz y Salvo": "CPT", "10-Reclamacion - PQR": "RCL", "11-Fallecido": "TFA"}
+GRUPO = {"NCT": "NO_CONTACTO", "BUZ": "BUZON", "ERR": "NO_CONTACTO", "NEG": "DIRECTO", "VLL": "DIRECTO", "VPA": "DIRECTO",
+         "MST": "TERCERO", "ACT": "DIRECTO", "ACC": "DIRECTO", "CPT": "DIRECTO", "RCL": "DIRECTO", "TFA": "TERCERO"}
+TIPO_PAGO = {"PAGO_TOTAL": "Pago total", "ACUERDO_PAGO": "Cuota de acuerdo"}
+
+
+def _iso(d) -> str | None:
+    return d.isoformat()[:10] if d else None
+
+
+def _ms(d) -> int | None:
+    if not d:
+        return None
+    if not isinstance(d, datetime):
+        d = datetime(d.year, d.month, d.day, 12)
+    return int(d.timestamp() * 1000)
+
+
+def _n(v) -> float:
+    return float(v) if v is not None else 0.0
+
+
+def _titulo(s):
+    return " ".join(p.capitalize() for p in s.split()) if s else s
+
+
+def _oid(i: int) -> str:
+    return f"OB{i:06d}"
+
+
+def _cid(i) -> str:
+    return f"C{i}"
+
+
+# ------------------------------------------------------------------ contexto del usuario
+def periodo_vigente(cur, emp: int):
+    return cur.execute("SELECT MAX(periodo) FROM cb_asignaciones WHERE empresa_id=?", emp).fetchone()[0]
+
+
+def contexto(cur, u: dict) -> dict:
+    """Casa del usuario, asesores de esa casa (para el reparto) y si ve toda la empresa."""
+    emp, perfil = u["empresa_id"], u["perfil"]
+    casa = int(u["casa"]) if str(u.get("casa") or "").isdigit() else None
+    if casa is not None and not cur.execute("SELECT 1 FROM cb_casas WHERE empresa_id=? AND id=?", emp, casa).fetchone():
+        casa = None
+    ases = []
+    if casa is not None:
+        cur.execute("SELECT id, usuario, nombre, referencia FROM usuarios WHERE empresa_id=? AND perfil='asesor' AND activo=1 AND casa=? ORDER BY id",
+                    emp, str(casa))
+        ases = filas(cur)
+    return {"emp": emp, "perfil": perfil, "casa": casa, "asesores": ases, "todo": perfil in VEN_TODO,
+            "yo": next((i for i, a in enumerate(ases) if a["id"] == u["id"]), None)}
+
+
+def _ref(a: dict) -> str:
+    return a.get("referencia") or f"u{a['id']}"
+
+
+def asesor_de_titular(ctx: dict, titular_id: int) -> str | None:
+    n = len(ctx["asesores"])
+    return _ref(ctx["asesores"][titular_id % n]) if n else None
+
+
+def _filtro_cartera(ctx: dict) -> tuple[str, list]:
+    """Condición SQL sobre a (asignación vigente) y o (obligación) para lo que el usuario puede ver."""
+    if ctx["todo"]:
+        return "", []
+    if ctx["casa"] is None:
+        raise HTTPException(409, "Su usuario no tiene casa asignada en Cobranzas. Pida al administrador que la configure.")
+    if ctx["perfil"] == "asesor":
+        if ctx["yo"] is None:
+            raise HTTPException(409, "Su usuario no figura como asesor activo de su casa.")
+        return " AND a.casa_id=? AND o.titular_id % ? = ?", [ctx["casa"], len(ctx["asesores"]), ctx["yo"]]
+    return " AND a.casa_id=?", [ctx["casa"]]
+
+
+# ------------------------------------------------------------------ forma de datos del prototipo
+def obligacion_s(o: dict, ctx: dict, compras: dict, ve_compra: bool) -> dict:
+    est, esp = ESTADO.get(o["estado"] or "", ("ACTIVA", None))
+    comp = compras.get(o["compra_id"]) or {}
+    x = {"id": _oid(o["id"]), "port": f"P{o['compra_id']}", "ced": o["identificacion"], "banco": comp.get("cartera") or comp.get("nombre") or "",
+         "producto": o["tipo_producto"] or "", "numOrig": o["operacion"], "capital": _n(o["capital_inicial"]),
+         "pagadoAntes": _n(o["valor_pagado"]), "fMora": _iso(o["fecha_inicio_mora"] or o["fecha_castigo"]) or "2020-01-01",
+         "saldo": _n(o["capital_actual"]), "condonado": _n(o["condonacion_capital"]) + _n(o["condonado_fallecido"]),
+         "estado": est, "esp": esp, "mnp": None, "saldoADA": _n(o["capital_actual"]), "estadoCliente": o["estado"],
+         "dueno": comp.get("dueno") or "", "lote": comp.get("nombre") or "", "desembolso": _n(o["valor_desembolso"]),
+         "fDesembolso": _iso(o["fecha_desembolso"]), "fUltPagoBanco": _iso(o["fecha_ultimo_pago_banco"]),
+         "intCte": _n(o["int_corrientes"]), "intMora": _n(o["int_mora"]), "seguros": _n(o["seguros"]), "otros": _n(o["otros_conceptos"]),
+         "cuotaOrig": _n(o["valor_cuota"]) or None, "judBase": None, "centBase": None, "pagBase": None, "deCargue": True, "_srv": 1}
+    if ve_compra:
+        x["valorCompra"] = _n(o["valor_compra"])
+    if o.get("no_tarjeta"):
+        x["numTarjeta"] = o["no_tarjeta"]
+    if o.get("pagaduria"):
+        x.update(pagaduria=o["pagaduria"], sector=o["sector"], subsector=o["subsector"])
+    return x
+
+
+def gestion_s(g: dict, casas: dict, asesor: str | None) -> dict:
+    acc = g["accion"] or ""
+    tip = EFECTO.get(g["efecto"] or "") or ("MST" if acc.startswith("02") else "VLL" if acc.startswith("01") else "NCT")
+    x = {"id": f"GX{g['id']}", "ob": _oid(g["obligacion_id"]), "ced": g["identificacion"], "u": asesor or "EXT", "ts": _ms(g["fecha"]),
+         "contacto": GRUPO[tip], "tip": tip, "canal": "WhatsApp" if "whats" in (g["herramienta"] or "").lower() else "Llamada saliente",
+         "tipCliente": f"{acc} · {g['efecto'] or ''}".strip(" ·"), "casaExt": casas.get(g["casa_id"], ""), "_srv": 1}
+    if g.get("observacion"):
+        x["nota"] = g["observacion"]
+    if g.get("telefono"):
+        x["tel"] = g["telefono"]
+    if GRUPO[tip] == "TERCERO":
+        x["tercero"], x["parentesco"] = "No registrado en la base del cliente", "Otro"
+    return x
+
+
+def _catalogos(cur, emp: int) -> tuple[dict, dict]:
+    cur.execute("""SELECT c.id, c.nombre, ca.nombre AS cartera, d.nombre AS dueno, c.precio_pct FROM cb_compras c
+                   LEFT JOIN cb_carteras ca ON ca.id=c.cartera_id LEFT JOIN cb_duenos d ON d.id=ca.dueno_id WHERE c.empresa_id=?""", emp)
+    compras = {r["id"]: r for r in filas(cur)}
+    cur.execute("SELECT id, nombre, tipo FROM cb_casas WHERE empresa_id=?", emp)
+    casas = {r["id"]: r["nombre"] for r in filas(cur)}
+    return compras, casas
+
+
+LISTA_O = {"id", "port", "ced", "banco", "producto", "numOrig", "capital", "pagadoAntes", "fMora", "saldo", "condonado", "estado", "esp",
+           "saldoADA", "estadoCliente", "deCargue", "judBase", "centBase", "pagBase", "_srv"}
+COLS_O = """o.id, o.titular_id, o.compra_id, o.operacion, o.tipo_producto, o.capital_inicial, o.valor_pagado, o.fecha_inicio_mora,
+    o.fecha_castigo, o.capital_actual, o.condonacion_capital, o.condonado_fallecido, o.estado, o.valor_desembolso, o.fecha_desembolso,
+    o.fecha_ultimo_pago_banco, o.int_corrientes, o.int_mora, o.seguros, o.otros_conceptos, o.valor_cuota, o.valor_compra,
+    o.no_tarjeta, o.pagaduria, o.sector, o.subsector, t.identificacion"""
+
+
+def mi_cartera(cur, u: dict) -> dict:
+    ctx = contexto(cur, u)
+    if ctx["todo"] and ctx["casa"] is None:
+        return {"modo": "busqueda", "casas": [], "obligaciones": []}
+    if ctx["todo"]:                         # dirección con casa configurada: ve esa casa (la empresa completa va por búsqueda)
+        ctx = {**ctx, "todo": False, "perfil": "supervisor"}
+    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"])
+    cond, par = _filtro_cartera(ctx)
+    compras, casas = _catalogos(cur, emp)
+    ve = u["perfil"] in VEN_COMPRA
+    cur.execute(f"""SELECT {COLS_O}, t.nombre, t.ciudad, a.casa_id, a.desde,
+                    lg.fecha AS g_fecha, lg.accion AS g_accion, lg.efecto AS g_efecto, lg.herramienta AS g_herr, lg.casa_id AS g_casa, lg.id AS g_id,
+                    lg.observacion AS g_obs, lg.telefono AS g_tel
+                    FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
+                    JOIN cb_titulares t ON t.id=o.titular_id
+                    OUTER APPLY (SELECT TOP 1 g.* FROM cb_gestiones g WHERE g.empresa_id=o.empresa_id AND g.obligacion_id=o.id ORDER BY g.fecha DESC) lg
+                    WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par)
+    tits, obls, asig, ults = {}, [], {}, []
+    for r in filas(cur):
+        ced = r["identificacion"]
+        asesor = asesor_de_titular(ctx, r["titular_id"])
+        if ced not in tits:
+            tits[ced] = {"ced": ced, "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or "", "tels": [], "terceros": [],
+                         "deCargue": True, "_srv": 1, "_parcial": 1}
+        o = {k: v for k, v in obligacion_s(r, ctx, compras, ve).items() if k in LISTA_O}   # la lista va liviana; la ficha trae todo
+        o["_parcial"] = 1
+        obls.append(o)
+        asig[o["id"]] = {"casa": _cid(r["casa_id"]), "asesor": asesor, "desde": _iso(r["desde"]) or _iso(per)}
+        if r["g_id"]:
+            ults.append(gestion_s({"id": r["g_id"], "obligacion_id": r["id"], "identificacion": ced, "fecha": r["g_fecha"], "accion": r["g_accion"],
+                                   "efecto": r["g_efecto"], "herramienta": r["g_herr"], "casa_id": r["g_casa"], "observacion": None,
+                                   "telefono": None}, casas, None))
+    usados = {o["port"] for o in obls}
+    tabla = lambda lista: {"cols": sorted({k for x in lista for k in x}), "filas": None} if lista else {"cols": [], "filas": []}
+    def columnas(lista):                    # forma compacta: nombres una vez y filas como listas (el navegador la expande)
+        t = tabla(lista)
+        if lista:
+            t["filas"] = [[x.get(k) for k in t["cols"]] for x in lista]
+        return t
+    return {"modo": "cartera", "periodo": _iso(per), "casa": {"id": _cid(ctx["casa"]), "nombre": casas.get(ctx["casa"], "")},
+            "yo": _ref(ctx["asesores"][ctx["yo"]]) if ctx.get("yo") is not None else None,
+            "asesores": [{"referencia": _ref(a), "nombre": a["nombre"], "casa": _cid(ctx["casa"])} for a in ctx["asesores"]],
+            "casas": [{"id": _cid(k), "nombre": v} for k, v in casas.items()],
+            "portafolios": [{"id": f"P{k}", "banco": c.get("cartera") or c.get("nombre") or "", "compra": "2025-01-01",
+                             "precioPct": _n(c.get("precio_pct")) if ve else 0} for k, c in compras.items() if f"P{k}" in usados],
+            "titulares": columnas(list(tits.values())), "obligaciones": columnas(obls), "asig": asig, "gestiones": columnas(ults)}
+
+
+def _puede_ver_titular(cur, ctx: dict, titular_id: int, per) -> bool:
+    if ctx["todo"]:
+        return True
+    cond, par = _filtro_cartera(ctx)
+    return bool(cur.execute(f"""SELECT TOP 1 1 FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id
+                               WHERE a.empresa_id=? AND a.periodo=? AND o.titular_id=?{cond}""", ctx["emp"], per, titular_id, *par).fetchone())
+
+
+def titular(cur, u: dict, ced: str) -> dict:
+    ctx = contexto(cur, u)
+    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"])
+    t = una(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND identificacion=?", emp, str(ced)[:30]))
+    if not t or not _puede_ver_titular(cur, ctx, t["id"], per):
+        raise HTTPException(404, "Titular no encontrado en su cartera")
+    compras, casas = _catalogos(cur, emp)
+    ve = u["perfil"] in VEN_COMPRA
+    cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id
+                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                    WHERE o.empresa_id=? AND o.titular_id=? ORDER BY o.id""", per, emp, t["id"])
+    rows = filas(cur)
+    asesor = asesor_de_titular(ctx, t["id"]) if ctx["casa"] is not None else None
+    obls = [obligacion_s(r, ctx, compras, ve) for r in rows]
+    asig = {_oid(r["id"]): {"casa": _cid(r["casa_id"]), "asesor": asesor if r["casa_id"] == ctx["casa"] else None, "desde": _iso(r["desde"]) or _iso(per)}
+            for r in rows if r["casa_id"]}
+    jud = {r["obligacion_id"]: r for r in filas(cur.execute("SELECT * FROM cb_procesos_judiciales WHERE empresa_id=? AND obligacion_id IN (SELECT id FROM cb_obligaciones WHERE empresa_id=? AND titular_id=?)", emp, emp, t["id"]))}
+    for o, r in zip(obls, rows):
+        j = jud.get(r["id"])
+        if j and j.get("judicializado"):
+            o["judBase"] = {"tipo": j["tipo_proceso"] or "Ejecutivo singular", "etapa": j["etapa"] or "", "radicado": j["radicado"] or "",
+                            "juzgadoNum": j["numero_juzgado"] or "", "juzgadoTipo": j["tipo_juzgado"] or "", "juzgadoCiudad": j["ciudad_juzgado"] or "",
+                            "abogado": j["abogado"] or "", "firma": "", "abogadoTel": j["telefono_abogado"] or "", "abogadoCorreo": j["correo_abogado"] or "",
+                            "fDemanda": _iso(j["fecha_demanda"]), "fUltAct": _iso(j["fecha_ultima_actuacion"])}
+    tels = [r["numero"] for r in filas(cur.execute("SELECT numero FROM cb_telefonos WHERE empresa_id=? AND titular_id=? AND activo=1 ORDER BY orden, id", emp, t["id"]))]
+    mails = [r["correo"] for r in filas(cur.execute("SELECT correo FROM cb_correos WHERE empresa_id=? AND titular_id=? AND activo=1 ORDER BY orden, id", emp, t["id"]))]
+    cur.execute("""SELECT g.id, g.obligacion_id, g.identificacion, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id, g.observacion, g.telefono
+                   FROM cb_gestiones g WHERE g.empresa_id=? AND g.obligacion_id IN (SELECT id FROM cb_obligaciones WHERE empresa_id=? AND titular_id=?)
+                   AND g.origen='HISTORICO' ORDER BY g.fecha""", emp, emp, t["id"])
+    gest = [gestion_s(g, casas, None) for g in filas(cur)]
+    cur.execute("""SELECT id, obligacion_id, fecha_pago, valor, tipo_pago, canal_pago, casa_id FROM cb_pagos
+                   WHERE empresa_id=? AND obligacion_id IN (SELECT id FROM cb_obligaciones WHERE empresa_id=? AND titular_id=?) ORDER BY fecha_pago""", emp, emp, t["id"])
+    pagos = [{"id": f"PX{p['id']}", "ob": _oid(p["obligacion_id"]), "ced": t["identificacion"], "fecha": _iso(p["fecha_pago"]), "valor": _n(p["valor"]),
+              "canal": p["canal_pago"] or "Consignación", "cuenta": None, "origen": "SOPORTE", "estado": "APLICADO", "casa": _cid(p["casa_id"]) if p["casa_id"] else None,
+              "asesor": None, "acuerdo": None, "tipo": TIPO_PAGO.get(p["tipo_pago"], "Abono"), "aplicadoTs": _ms(p["fecha_pago"]), "_srv": 1} for p in filas(cur)]
+    pagado = {}
+    for p in pagos:
+        pagado[p["ob"]] = pagado.get(p["ob"], 0) + p["valor"]
+    for o in obls:                          # en el prototipo pagadoAntes + pagos = pagado total
+        o["pagadoAntes"] = round(o["pagadoAntes"] - pagado.get(o["id"], 0), 2)
+    tit = {"ced": t["identificacion"], "nombre": _titulo(t["nombre"]), "ciudad": _titulo(t["ciudad"]) or "", "tels": tels,
+           "email": mails[0] if mails else None, "direccion": t["direccion"], "terceros": [], "tipoDoc": t["tipo_doc"] or "CC",
+           "genero": t["genero"] or "", "fNac": _iso(t["fecha_nac"]), "depto": t["departamento"] or "", "deCargue": True, "_srv": 1}
+    if len(mails) > 1:
+        tit["emailsAdic"] = [{"v": m, "tipo": "Otro", "desde": None, "u": None} for m in mails[1:]]
+    return {"yo": _ref(ctx["asesores"][ctx["yo"]]) if ctx.get("yo") is not None else None, "titular": tit, "obligaciones": obls, "asig": asig, "gestiones": gest, "pagos": pagos,
+            "casas": [{"id": _cid(k), "nombre": v} for k, v in casas.items()]}
+
+
+def buscar(cur, u: dict, q: str) -> list[dict]:
+    ctx = contexto(cur, u)
+    q = re.sub(r"\s+", " ", (q or "").strip())[:60]
+    if len(q) < 3:
+        return []
+    emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"])
+    cond, par = _filtro_cartera(ctx)
+    dig = re.sub(r"\D", "", q)
+    cur.execute(f"""SELECT DISTINCT TOP 50 t.identificacion, t.nombre, t.ciudad FROM cb_titulares t
+                    JOIN cb_obligaciones o ON o.titular_id=t.id AND o.empresa_id=t.empresa_id
+                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                    WHERE t.empresa_id=?{cond} AND (t.identificacion LIKE ? OR t.nombre LIKE ? OR o.operacion LIKE ?
+                      OR (? <> '' AND t.id IN (SELECT titular_id FROM cb_telefonos WHERE empresa_id=? AND numero LIKE ?)))""",
+                per, emp, *par, (dig or q) + "%", "%" + q + "%", (dig or q) + "%", dig, emp, (dig or "x") + "%")
+    return [{"ced": r["identificacion"], "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or ""} for r in filas(cur)]
+
+
+def _validar(u: dict) -> None:
+    if "cobranzas" not in [a.strip() for a in (u.get("aplicativos") or "").split(",")]:
+        raise HTTPException(403, "Su empresa no tiene contratado este aplicativo")
+
+
+if router is not None:
+    import gzip, json
+    from fastapi import Request, Response
+
+    @router.get("/mi-cartera")
+    def ruta_mi_cartera(request: Request, u: dict = Depends(usuario_actual)):
+        _validar(u)
+        with transaccion() as cur:
+            datos = mi_cartera(cur, u)
+        cuerpo = json.dumps(datos, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
+        if "gzip" in (request.headers.get("accept-encoding") or ""):      # la cartera de un asesor pesa varios MB sin comprimir
+            return Response(gzip.compress(cuerpo, 6), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
+        return Response(cuerpo, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+    @router.get("/titular/{ced}")
+    def ruta_titular(ced: str, u: dict = Depends(usuario_actual)):
+        _validar(u)
+        with transaccion() as cur:
+            return titular(cur, u, ced)
+
+    @router.get("/buscar")
+    def ruta_buscar(q: str = "", u: dict = Depends(usuario_actual)):
+        _validar(u)
+        with transaccion() as cur:
+            return {"resultados": buscar(cur, u, q)}

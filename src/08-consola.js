@@ -85,6 +85,7 @@ function selTitular(ced){
   if(bloqueoPorAlertas(ced)) return;
   const sc = $('#colaL')?.scrollTop || 0;
   R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); R.colaAbierta = false; R.colaQ = '';
+  if(GC_API) realCargarTitular(ced);   // ficha completa desde la base (teléfonos, historial, pagos); repinta al llegar
   R.recientes = unico([ced, ...(R.recientes||[])]).slice(0, 8);
   R._post = () => { const l = $('#colaL'); if(l) l.scrollTop = sc; };
   render(); scrollTo({top:0, behavior:'instant'});

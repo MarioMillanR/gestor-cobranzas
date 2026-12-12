@@ -2067,7 +2067,7 @@ async function srvEnviar(){
   if(!SRV.sucio) return;
   SRV.enVuelo = true; SRV.sucio = false;
   try{
-    const cuerpo = `{"version":${SRV.version},"estado":${JSON.stringify(S, sinBloque1)}}`;
+    const cuerpo = `{"version":${SRV.version},"estado":${JSON.stringify(paraGuardar(), sinBloque1)}}`;
     const r = await srvPedir('/estado/cobranzas', {method: 'PUT', body: cuerpo});
     if(r.ok){ SRV.version = (await r.json()).version; marcarGuardado(true); }
     else if(r.status === 409){
@@ -2081,11 +2081,59 @@ async function srvEnviar(){
 }
 function marcarGuardado(ok){ document.documentElement.dataset.guardado = ok ? 'ok' : 'pendiente'; }
 /* El estado que llega del servidor no trae los campos deterministas del bloque 1: se recalculan, como en el arranque local. */
-function srvRehidratar(){ const l = SRV.listo; SRV.listo = false; indexar(); completarBloque1Demo(); indexar(); SRV.listo = l; }
+function srvRehidratar(){ const l = SRV.listo; SRV.listo = false; indexar(); completarBloque1Demo(); realReinyectar(); indexar(); SRV.listo = l; }
+
+/* ---------------------------------------------------------------- CARTERA REAL (módulo 1, 2026-12-12)
+   La cartera vive en las tablas cb_* de la Plataforma. /api/cobranzas/mi-cartera entrega la del usuario en la forma del
+   estado S; se mezcla en memoria marcada _srv y NUNCA se guarda en el estado (paraGuardar la quita). Al abrir un
+   titular se trae su ficha completa (/api/cobranzas/titular/{ced}). Si la ruta no existe, todo sigue como antes. */
+const REAL = {activo: false, cartera: null, fichas: {}, cargando: {}};
+const expandir = t => !t || !t.cols ? (t || []) : t.filas.map(f => Object.fromEntries(t.cols.map((k, i) => [k, f[i]])));
+function realMezclar(datos, completo){
+  const yo = REAL.cartera?.yo, cambia = a => (a && yo && SES && a === yo) ? SES.id : a;
+  const porId = (lista, nuevos, clave='id') => { const ix = new Map(lista.map((x, i) => [x[clave], i]));
+    for(const n of nuevos){ const i = ix.get(n[clave]); if(i === undefined){ ix.set(n[clave], lista.length); lista.push(n); } else if(completo || lista[i]._srv) lista[i] = n; } };
+  (datos.casas||[]).forEach(c => { if(!S.casas.some(x => x.id === c.id)) S.casas.push({id:c.id, nombre:c.nombre, tipo:'Externa', comision:0, enfoque:'', participacion:0, _srv:1}); });
+  (datos.portafolios||[]).forEach(p => { if(!S.portafolios.some(x => x.id === p.id)) S.portafolios.push({...p, n:0, capital:0, precio:0, recaudoAntes:0, _srv:1}); });
+  if(datos.titular) porId(S.titulares, [datos.titular], 'ced'); else porId(S.titulares, expandir(datos.titulares), 'ced');
+  porId(S.obligaciones, expandir(datos.obligaciones));
+  porId(S.gestiones, expandir(datos.gestiones).map(g => ({...g, u: cambia(g.u)})));
+  S.pagos ||= []; porId(S.pagos, expandir(datos.pagos));
+  for(const [k, a] of Object.entries(datos.asig||{})) if(!S.asig[k] || S.asig[k]._srv) S.asig[k] = {...a, asesor: cambia(a.asesor), _srv:1};
+  if(completo) S.gestiones.sort((a, b) => a.ts - b.ts);
+}
+function realReinyectar(){ if(!REAL.activo) return; realMezclar(REAL.cartera, false); Object.values(REAL.fichas).forEach(f => realMezclar(f, true)); }
+async function realCargarCartera(){
+  try{
+    const r = await srvPedir('/cobranzas/mi-cartera'); if(!r.ok) return r.status === 404 ? null : aviso409(r);
+    const d = await r.json(); if(d.modo !== 'cartera') { REAL.activo = true; REAL.cartera = d; return d; }
+    REAL.activo = true; REAL.cartera = d;
+    if(SES && d.casa?.id && ['asesor','coordinador'].includes(SES.rol)) SES.casa = d.casa.id;
+    (d.asesores||[]).forEach(a => { const u = S.usuarios.find(x => x.id === a.referencia); if(u) u.casa = a.casa; });
+    realMezclar(d, false); indexar(); return d;
+  }catch(e){ return null; }
+}
+async function aviso409(r){ try{ const d = await r.json(); toast('warn', 'Cartera no disponible', d.detail || ('Error ' + r.status)); }catch(e){} return null; }
+async function realCargarTitular(ced){
+  if(!REAL.activo || REAL.fichas[ced] || REAL.cargando[ced]) return;
+  REAL.cargando[ced] = true;
+  try{ const r = await srvPedir('/cobranzas/titular/' + encodeURIComponent(ced)); if(r.ok){ const d = await r.json(); REAL.fichas[ced] = d; realMezclar(d, true); indexar(); if(R.sel === ced) render(); } }
+  catch(e){} finally{ delete REAL.cargando[ced]; }
+}
+/* lo que se guarda en el estado: sin la cartera real (vive en cb_*) */
+function paraGuardar(){
+  if(!REAL.activo) return S;
+  const fuera = x => !x?._srv;
+  return {...S, titulares:S.titulares.filter(fuera), obligaciones:S.obligaciones.filter(fuera), gestiones:S.gestiones.filter(fuera),
+    pagos:(S.pagos||[]).filter(fuera), casas:S.casas.filter(fuera), portafolios:S.portafolios.filter(fuera),
+    asig:Object.fromEntries(Object.entries(S.asig||{}).filter(([, a]) => fuera(a)))};
+}
 /* Arranque en modo servidor: devuelve true si hay sesión y estado. */
 async function srvCargar(){
   const ry = await srvPedir('/yo'); if(!ry.ok) throw new Error('yo ' + ry.status);
   SRV.yo = await ry.json();
+  /* el nombre de la empresa sale de la Plataforma, no de la demo (Mario 2026-12-12: "ya no quiero ver Zenit") */
+  if(SRV.yo.empresa) CONFIG.empresa = String(SRV.yo.empresa).replace(/\s*\(ficticia\)\s*$/i, '');
   const re = await srvPedir('/estado/cobranzas'); if(!re.ok) throw new Error('estado ' + re.status);
   const d = await re.json();
   SRV.version = d.version;
@@ -3799,6 +3847,7 @@ async function arrancarServidor(){
     SES = S.usuarios.find(u => u.rol === rol && activo(u)) || null;
   }
   if(SES) auditar(SES.id, 'Ingreso', 'Inicio de sesión (Plataforma)');
+  if(SES){ aviso('Cargando la cartera…', 'Trayendo sus clientes de la base.'); await realCargarCartera(); }   // cartera real (cb_*), si la Plataforma la tiene
   SRV.listo = true;
   if(sembrar || SES){ SRV.sucio = true; srvEnviar(); }   // un solo PUT: siembra e ingreso juntos
   if(!SES) return aviso('Usuario sin perfil en Cobranzas', `Su usuario (${SRV.yo.usuario}) no está ligado a un perfil del aplicativo. Pida al administrador que lo configure.`, true);
@@ -5900,6 +5949,7 @@ function selTitular(ced){
   if(bloqueoPorAlertas(ced)) return;
   const sc = $('#colaL')?.scrollTop || 0;
   R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); R.colaAbierta = false; R.colaQ = '';
+  if(GC_API) realCargarTitular(ced);   // ficha completa desde la base (teléfonos, historial, pagos); repinta al llegar
   R.recientes = unico([ced, ...(R.recientes||[])]).slice(0, 8);
   R._post = () => { const l = $('#colaL'); if(l) l.scrollTop = sc; };
   render(); scrollTo({top:0, behavior:'instant'});

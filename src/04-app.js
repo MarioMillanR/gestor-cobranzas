@@ -219,6 +219,7 @@ async function arrancarServidor(){
     SES = S.usuarios.find(u => u.rol === rol && activo(u)) || null;
   }
   if(SES) auditar(SES.id, 'Ingreso', 'Inicio de sesión (Plataforma)');
+  if(SES){ aviso('Cargando la cartera…', 'Trayendo sus clientes de la base.'); await realCargarCartera(); }   // cartera real (cb_*), si la Plataforma la tiene
   SRV.listo = true;
   if(sembrar || SES){ SRV.sucio = true; srvEnviar(); }   // un solo PUT: siembra e ingreso juntos
   if(!SES) return aviso('Usuario sin perfil en Cobranzas', `Su usuario (${SRV.yo.usuario}) no está ligado a un perfil del aplicativo. Pida al administrador que lo configure.`, true);
