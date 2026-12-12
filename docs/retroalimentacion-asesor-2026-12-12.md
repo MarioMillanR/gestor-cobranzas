@@ -69,3 +69,11 @@ Cada punto lleva su minuto. **(I)** marca lo que es interpretación de Claude y 
 - **a21:** el envío de correo nunca se construyó: la Plataforma no tiene todavía servicio de correo (cuenta de Resend
   pendiente en su LEAME). Requiere a Infraestructura.
 - **a09:** "Llamar" solo cronometra; no abre la tipificación ni se cierra solo.
+
+## Respuestas de Mario (2026-12-12, tarde) · aprobado: "sube y arranquemos"
+
+- **a10 Confirmar datos:** se deja por ahora; en la operación se verá si sirve.
+- **a12:** no era el panel de la ficha: es simplificar las tarjetas de Mi cartera. En Promesas de hoy, Acuerdos de pago
+  del mes y Promesas de pago del mes, los subdatos (para hoy · hechas hoy; cumplidos · incumplidos · vigentes;
+  cumplidas · incumplidas · por vencer) van **en una sola línea**, no en dos o tres, para que la tarjeta quede baja.
+- **a15:** sin detalle obligatorio: no pertenece al titular, número errado y fuera de servicio.

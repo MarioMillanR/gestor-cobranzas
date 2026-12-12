@@ -144,6 +144,10 @@ function ir(v, sel=null, tab=null){
 function volver(){ if(R.prev){ const p = R.prev; R.prev = null; R.vista = p.vista; R.sel = p.sel; R.tab = p.tab; render(); } else ir(inicioDe(SES.rol)); }
 function verTitular(ced){ if(typeof bloqueoPorAlertas==='function' && bloqueoPorAlertas(ced)) return; G = {}; ir('gestion', ced); }
 
+/* a01 (Mario 2026-12-12): el menú lateral se oculta (queda una franja de íconos redondos que se despliega al pasar el
+   mouse) y vuelve con el botón ☰. Por defecto oculto, para que la pantalla de trabajo tenga más espacio; se recuerda. */
+const menuAngosto = () => { try{ return localStorage.getItem('gc_menu') !== 'completo'; }catch(e){ return true; } };
+function cambiarMenu(){ try{ localStorage.setItem('gc_menu', menuAngosto() ? 'completo' : 'angosto'); }catch(e){} render(); }
 let HEAD = {t:'', s:'', acc:''};
 const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };
 /* color por módulo (pedido de la directora, 2026-10-21) */
@@ -157,18 +161,19 @@ function render(){
   HEAD = {t:'', s:'', acc:''};
   const cuerpo = v();                               // la vista llama head() y devuelve su HTML
   const c = casa(SES.casa);
-  $('#raiz').innerHTML = `<div class="app" style="--mod:var(--mod-${modDe(R.vista)})">
+  $('#raiz').innerHTML = `<div class="app${menuAngosto() ? ' rail' : ''}" style="--mod:var(--mod-${modDe(R.vista)})">
     <aside class="lateral oscuro">
       <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
       <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
       <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo" style="--mod:var(--mod-${modDe(g.items[0][0])})"><div class="ante"><i></i>${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
-        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${id}')">${svg(ic)}<span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
+        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${id}')" title="${t}"><span class="lat-ic">${svg(ic)}</span><span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
       <div class="lat-pie"><div class="avatar">${iniciales(SES.nombre)}</div><div style="min-width:0;flex:1"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SES.nombre)}</b><span class="mini">${esc(ROLES[SES.rol].nombre)}</span></div>
         <button class="btn-ic" title="Cerrar sesión" onclick="salir()">${svg('salir')}</button></div>
     </aside>
     <main class="principal">
       <header class="superior">
         <button class="btn-ic btn-menu" onclick="$('.app').classList.toggle('menu-on')" aria-label="Menú">${svg('menu')}</button>
+        <button class="btn-ic btn-rail" onclick="cambiarMenu()" title="${menuAngosto() ? 'Mostrar el menú completo' : 'Ocultar el menú (solo íconos)'}" aria-label="Mostrar u ocultar el menú">${svg('menu')}</button>
         <div style="min-width:0"><h1>${HEAD.t}</h1>${HEAD.s?`<div class="sub">${HEAD.s}</div>`:''}</div>
         <div class="sup-acc">${HEAD.acc}<span class="chip-fecha">${svg('calendario',13)} ${fechaCorta(HOY)} ${HOY.getFullYear()}</span>
           <button class="btn-ic" title="Reiniciar datos de demostración" onclick="confirmarReinicio()">${svg('reiniciar')}</button></div>

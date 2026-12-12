@@ -18,7 +18,9 @@ const CONFIG = {
 /* fecha fija de la demo: 15 oct 2026. construir.py --hoy AAAA-MM-DD la cambia (prueba con la base disfrazada de la Dra.:
    su gestión llega al 30/11/2026, 2026-12-08). */
 const HOY = (typeof window !== 'undefined' && /^\d{4}-\d{2}-\d{2}$/.test(window.GC_HOY || ''))
-  ? new Date(+window.GC_HOY.slice(0,4), +window.GC_HOY.slice(5,7) - 1, +window.GC_HOY.slice(8,10), 23, 59) : new Date(2026, 9, 15, 10, 30);
+  ? new Date(+window.GC_HOY.slice(0,4), +window.GC_HOY.slice(5,7) - 1, +window.GC_HOY.slice(8,10), 23, 59)
+  : GC_API ? (d => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59))(new Date())   // en línea: la fecha real (Mario 2026-12-12, a23: estaba anclada al 30/11)
+  : new Date(2026, 9, 15, 10, 30);
 const ahora = () => { const d = new Date(); return new Date(HOY.getFullYear(), HOY.getMonth(), HOY.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()).getTime(); };
 const PER_ACTUAL = periodo(HOY);
 
@@ -70,12 +72,12 @@ const TIPIF = {
   BUZON: {nombre:'Mensaje en buzón', ayuda:'Dejó mensaje', ic:'sms', items:{
     BUZ:{n:'Mensaje en buzón de voz', ef:0}, MSJ:{n:'Mensaje por WhatsApp o SMS', ef:0} }},
   NO_CONTACTO: {nombre:'No contacto', ayuda:'No logró hablar', ic:'x', items:{
-    NCT:{n:'No contesta', ef:0}, APA:{n:'Apagado / fuera de servicio', ef:0}, ERR:{n:'Número errado', ef:0}, NEX:{n:'Número no existe', ef:0} }},
+    NCT:{n:'No contesta', ef:0, agenda:1}, APA:{n:'Apagado / fuera de servicio', ef:0}, ERR:{n:'Número errado', ef:0}, NEX:{n:'Número no existe', ef:0} }},
 };
 const TIP = Object.fromEntries(Object.entries(TIPIF).flatMap(([g,o])=>Object.entries(o.items).map(([k,v])=>[k,{...v, g}])));
 TIP.SMP = {n:'Confirmación SMS promo', ef:0, g:'DIRECTO', restringida:1};
 const PARENTESCOS = ['Cónyuge','Madre','Padre','Hijo(a)','Hermano(a)','Compañero(a) de trabajo','Vecino(a)','Otro familiar','Amigo(a)'];
-const MOTIVOS_NP = ['Desempleo','Disminución de ingresos','Sobreendeudamiento','Enfermedad','No reconoce la deuda','Prioriza otras deudas','Viaje / fuera del país','Otro'];
+const MOTIVOS_NP = ['Desempleo','Disminución de ingresos','Sobreendeudamiento','Enfermedad','No reconoce la deuda','Prioriza otras deudas','Viaje / fuera del país'];
 const SOPORTES_EXC = ['Consulta ADRES (salud)','Certificado de no propiedad de vivienda','Certificado de no propiedad de vehículo','Carta del titular','Soporte de desempleo','Historia clínica'];
 
 /* ---------------------------------------------------------------- estado */
@@ -147,7 +149,11 @@ function cambiosDe(x){ if(!x?._base) return null; const c = {};
   return Object.keys(c).length ? c : null; }
 function guardarCambio(clave, x){ const c = cambiosDe(x); if(!c) return; S.realCambios ||= {}; S.realCambios[clave] = {...(S.realCambios[clave]||{}), ...c}; }
 function ponerCambios(clave, x){ const c = S.realCambios?.[clave]; if(c) Object.assign(x, JSON.parse(JSON.stringify(c))); }
-const expandir = t => !t || !t.cols ? (t || []) : t.filas.map(f => Object.fromEntries(t.cols.map((k, i) => [k, f[i]])));
+/* forma compacta del servidor: {cols, filas, fijos}; "fijos" son los valores iguales en todas las filas (y el valor por
+   defecto donde la fila trae null), para que la cartera grande pese menos (13/12) */
+const expandir = t => !t || !t.cols ? (t || []) : t.filas.map(f => { const o = Object.fromEntries(t.cols.map((k, i) => [k, f[i]]));
+  if(t.fijos) for(const k in t.fijos) if(o[k] == null) o[k] = t.fijos[k];
+  return o; });
 function realMezclar(datos, completo){
   const yo = REAL.cartera?.yo, cambia = a => (a && yo && SES && a === yo) ? SES.id : a;
   const porId = (lista, nuevos, clave='id', pre='') => { const ix = new Map(lista.map((x, i) => [x[clave], i]));
@@ -162,7 +168,8 @@ function realMezclar(datos, completo){
   porId(S.obligaciones, expandir(datos.obligaciones));
   porId(S.gestiones, expandir(datos.gestiones).map(g => ({...g, u: cambia(g.u)})));
   S.pagos ||= []; porId(S.pagos, expandir(datos.pagos));
-  for(const [k, a] of Object.entries(datos.asig||{})) if(!S.asig[k] || S.asig[k]._srv) S.asig[k] = {...a, asesor: cambia(a.asesor), _srv:1};
+  const asigs = datos.asig?.cols ? Object.fromEntries(expandir(datos.asig).map(({id, ...a}) => [id, a])) : (datos.asig || {});
+  for(const [k, a] of Object.entries(asigs)) if(!S.asig[k] || S.asig[k]._srv) S.asig[k] = {...a, asesor: cambia(a.asesor), _srv:1};
   if(completo) S.gestiones.sort((a, b) => a.ts - b.ts);
 }
 function realReinyectar(){ if(!REAL.activo) return; REAL.casaOrig = {};
@@ -810,7 +817,7 @@ function completarBloque2Demo(){
     const x = g(), nE = x < .55 ? 0 : x < .85 ? 1 : x < .97 ? 2 : 3, y = g(), nD = y < .65 ? 0 : y < .93 ? 1 : 2;
     const emails = [];
     for(let k=0; k<nE; k++){ const v = `${base[0][0]}${base[1]}${k ? base[2]?.[0]||'' : ''}${ri(1,99)}@${DOM[ri(0, DOM.length-1)]}`;
-      if(v !== t.email && !emails.some(e=>e.v===v)) emails.push({v, tipo:['Laboral','Otro','Personal'][k % 3], desde:null, u:null}); }
+      if(v !== t.email && !emails.some(e=>e.v===v)) emails.push({v, tipo:['Laboral','Personal','Personal'][k % 3], desde:null, u:null}); }
     const dirs = [];
     for(let k=0; k<nD; k++) dirs.push({v:`${VIAS[ri(0,4)]} ${ri(1,140)} # ${ri(1,99)}-${ri(1,99)}`, tipo:['Oficina','Microempresa','Familiar'][ri(0,2)], desde:null, u:null});
     if(emails.length){ t.emailsAdic = emails; n++; }

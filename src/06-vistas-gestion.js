@@ -162,7 +162,7 @@ function panelNegociacion(ced, obs){
       <div class="campo" id="ngCuoC"><label>Número de cuotas</label><select class="inp" id="ngCuo" onchange="calcNegociacion()">${[2,3,4,5,6,8,10,12,18,24].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select></div>
       <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
       <div class="campo span2" id="ngAboC" style="display:none"><label>Valor del abono</label><input class="inp num" id="ngAbo" value="500000" oninput="calcNegociacion()"></div>
-      <div class="campo span2" id="ngDescC"><label>Descuento sobre el saldo: <b class="dato" id="ngDv" style="color:var(--txt)">0 %</b></label><input type="range" class="rango" id="ngD" min="0" max="90" step="1" value="0" oninput="calcNegociacion()"><div class="fila-sp mini"><span>0 %</span><span id="ngMaxTxt"></span><span>90 %</span></div></div>
+      <div class="campo span2" id="ngDescC"><label>Descuento sobre el saldo: <b class="dato" id="ngDv" style="color:var(--txt)">0 %</b></label><div class="desc-ctl"><button type="button" class="btn-ic desc-pm" onclick="ajustarDesc(-1)" aria-label="Bajar 1 %">−</button><input type="range" class="rango" id="ngD" min="0" max="90" step="1" value="0" oninput="calcNegociacion()"><button type="button" class="btn-ic desc-pm" onclick="ajustarDesc(1)" aria-label="Subir 1 %">+</button><span class="desc-num"><input class="inp num" id="ngDn" inputmode="numeric" value="0" oninput="escribirDesc(this.value)" aria-label="Descuento en %"> %</span></div><div class="fila-sp mini"><span>0 %</span><span id="ngMaxTxt"></span><span>90 %</span></div></div>
     </div><div id="ngSug" style="margin-top:14px"></div>`)}
     <div>${card('Resultado', '', `<div id="ngRes"></div>`)}</div>
   </div>`;
@@ -174,7 +174,7 @@ function calcNegociacion(reset){
   if($('#ngSug')) $('#ngSug').innerHTML = cajaSugerencia(o, promo);
   if(reset){ $('#ngD').value = mod==='TOTAL' && promo ? Math.round((1-promo.valor/o.saldo)*100) : Math.min(max, S.atrib[SES.rol==='coordinador'?'coordinador':'asesor']); }
   const d = mod==='ABONO' ? 0 : +$('#ngD').value;
-  $('#ngDv').textContent = pct(d,0); $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
+  $('#ngDv').textContent = pct(d,0); const dn = $('#ngDn'); if(dn && document.activeElement !== dn) dn.value = d; $('#ngMaxTxt').innerHTML = `máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
   let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
   /* el deslizador va en % enteros y no siempre cae exacto en el valor del SMS: si está en el % de la promoción, el valor es el de la promoción (Mario 2026-12-02) */
   if(promo && mod==='TOTAL' && (Math.abs(valor - promo.valor) < 1000 || d === Math.round((1-promo.valor/o.saldo)*100))) valor = promo.valor;
@@ -252,7 +252,8 @@ function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio, dz
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
   S.gestiones.push({id:'G'+String(S.seq.g++).padStart(6,'0'), ob:o.id, ced:o.ced, u:SES.id, ts:ahora(), contacto:'DIRECTO', canal: CANALES.includes(G.canal) ? G.canal : 'Llamada saliente', tel: G.tel || null, ...(cierre?{cierre}:{}), tip: mod==='TOTAL' ? (origen==='SMS_PROMO'?'SMP':'ACT') : mod==='CUOTAS' ? 'ACC' : 'ABO', nota:`Acuerdo ${id} (${mod==='TOTAL'?'pago total':mod==='CUOTAS'?plan.length+' cuotas':'abono'}) por ${money(dz.total)}${dz.hon ? ` (solución ${money(dz.sol)} + honorarios ${money(dz.hon)} + IVA ${money(dz.iva)})` : ''}. Referencia de pago ${ref}. ${correoEnvio ? "Enviado a "+correoEnvio+" (correo confirmado con el cliente)." : "No se envió por correo."}`});
   auditar(SES.id, 'Acuerdo creado', `${id} · ${o.id} · ${money(dz.total)} (solución ${money(dz.sol)}) · origen ${origen}`); indexar(); guardar();
-  R.neg = null; R._negArch = null; R.tab = 'acuerdos'; G = {}; render(); verDocAcuerdo(id, true);
+  R.neg = null; R._negArch = null; R.tab = 'acuerdos'; G = {}; render();
+  if(correoEnvio) enviarAcuerdoCorreo(ac, correoEnvio).then(()=>verDocAcuerdo(id, true)); else verDocAcuerdo(id, true);
 }
 
 /* ---------------------------------------------------------------- acuerdos del titular */
@@ -313,8 +314,8 @@ function iniciarCambioAcuerdo(acId){
 }
 function verDocAcuerdo(id, recien){
   const a = S.acuerdos.find(x=>x.id===id), o = ob(a.ob), t = tit(a.ced);
-  modal(`<div class="modal-h"><div><h3>${recien ? (a.correoEnvio ? 'Acuerdo creado y enviado' : 'Acuerdo creado') : 'Acuerdo de pago'}</h3><p>${recien ? (a.correoEnvio ? `Se envió a ${esc(a.correoEnvio)} con la referencia de pago` : 'Creado sin enviar por correo') : `${esc(a.id)}${a.correoEnvio ? ` · enviado a ${esc(a.correoEnvio)}` : ''}`}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
-    <div class="modal-b">${recien?`<div class="alerta al-menta">${svg('correo')}<div><b>Correo enviado (simulado en la demo)</b><p>El titular recibe el acuerdo con su número, el plan de pagos y la referencia para pagar en línea: el pago llega identificado solo.</p></div></div>`:''}
+  modal(`<div class="modal-h"><div><h3>${recien ? (envioOk(a) ? 'Acuerdo creado y enviado' : 'Acuerdo creado') : 'Acuerdo de pago'}</h3><p>${recien ? (envioOk(a) ? `Se envió a ${esc(a.correoEnvio)} con la referencia de pago` : a.ultEnvio ? `El correo a ${esc(a.ultEnvio.correo)} no se envió` : 'Creado sin enviar por correo') : `${esc(a.id)}${envioOk(a) ? ` · enviado a ${esc(a.ultEnvio?.correo || a.correoEnvio)}` : ''}`}</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
+    <div class="modal-b">${recien && a.ultEnvio ? avisoEnvio(a.ultEnvio) : ''}
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">${excepcionDeAcuerdo(a) ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO'}</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
@@ -329,6 +330,10 @@ function verDocAcuerdo(id, recien){
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button>${puedeEnviarCliente(a.ced) ? `<button class="btn" onclick="elegirCorreo('${a.ced}','acuerdo','${a.id}')">${svg('correo')} Reenviar al correo</button>` : ''}</div>`, 'ancho');
 }
 
+const envioOk = a => a.ultEnvio ? ['enviado','simulado'].includes(a.ultEnvio.estado) : !!a.correoEnvio && !GC_API;   // acuerdos viejos de la demo
+const avisoEnvio = e => e.estado==='enviado' ? `<div class="alerta al-menta">${svg('correo')}<div><b>Correo enviado a ${esc(e.correo)}</b><p>Lleva el acuerdo en PDF, el plan de pagos y la referencia para pagar.</p></div></div>`
+  : e.estado==='simulado' ? `<div class="alerta al-azul">${svg('correo')}<div><b>Envío simulado (demo sin servidor)</b><p>En la versión en línea el correo sale de verdad con el PDF.</p></div></div>`
+  : `<div class="alerta al-fucsia">${svg('alerta')}<div><b>El correo NO se envió</b><p>${esc(e.motivo || '')}. Descarga el PDF y envíalo, o reintenta con "Reenviar al correo".</p></div></div>`;
 const clausulaVigencia = a => { const n = a.cuotasRompe ?? cfg().acuerdos.cuotasRompe;
   if(a.modalidad==='ABONO') return 'Es un abono a capital: baja el saldo y el valor restante sigue en gestión de cobro.';
   return a.modalidad==='TOTAL' ? 'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.'
@@ -350,7 +355,10 @@ function excepcionDeAcuerdo(a){
 const WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 const PDF_BASE = {'Ł':'L','ł':'l','Đ':'D','đ':'d','Ħ':'H','ħ':'h','ı':'i','Œ':'OE','œ':'oe'};
 const pdfTxt = s => Array.from(String(s ?? '')).map(ch => ch.charCodeAt(0) <= 0xFF || WINANSI_EXTRA.includes(ch) ? ch : PDF_BASE[ch] || (ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x00-\xFF]/g,'') || '?')).join('');
-function pdfAcuerdo(id){
+/* a20 (Mario 2026-12-12): el deslizador era difícil de dejar en un % exacto; ahora también − / + y el % escrito */
+function ajustarDesc(p){ const r = $('#ngD'); if(!r) return; r.value = Math.max(+r.min, Math.min(+r.max, +r.value + p)); calcNegociacion(); }
+function escribirDesc(v){ const r = $('#ngD'); if(!r) return; const n = soloNum(v); r.value = Math.max(+r.min, Math.min(+r.max, n)); calcNegociacion(); }
+function pdfAcuerdo(id, soloBytes){
   const a = S.acuerdos.find(x=>x.id===id); if(!a) return;
   if(!window.jspdf?.jsPDF) return toast('err','No se pudo generar el PDF','Falta la librería de PDF en este archivo.');
   const o = ob(a.ob), t = tit(a.ced), exc = excepcionDeAcuerdo(a);
@@ -396,8 +404,33 @@ function pdfAcuerdo(id){
   const n = doc.getNumberOfPages();
   for(let i=1; i<=n; i++){ doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(...TENUE); doc.setFont('helvetica','normal');
     doc.text(`DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${CONFIG.producto} · DATAMARK360 · ${fechaHora(ahora())}`, M, 272); doc.text(`${i} de ${n}`, W-M, 272, {align:'right'}); }
+  if(soloBytes) return new Uint8Array(doc.output('arraybuffer'));
   auditar(SES.id, 'PDF del acuerdo', `${a.id} · ${a.ced}`); guardar();
   descargar(`Acuerdo_${a.id}_${a.ced}.pdf`, new Uint8Array(doc.output('arraybuffer')), 'application/pdf');
+}
+/* ---------------------------------------------------------------- ENVÍO REAL DEL ACUERDO POR CORREO (Mario 2026-12-12, a21)
+   Antes decía "enviado (simulado)" y no salía nada. En el servidor se envía por la ruta de correo de la Plataforma
+   (POST /api/correo/cobranzas, pedida a Infraestructura) con el PDF adjunto. Si la ruta no existe o falla, el
+   aplicativo dice claro que NO se envió; nunca lo da por enviado. Sin servidor (demo local) queda como simulado. */
+const b64 = u8 => { let s = ''; for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+async function enviarAcuerdoCorreo(a, correo){
+  const reg = {ts:ahora(), correo, u:SES.id, estado:'simulado'};
+  if(GC_API){
+    reg.estado = 'no_enviado';
+    try{
+      const pdf = pdfAcuerdo(a.id, true), t = tit(a.ced);
+      const html = `<p>Hola ${esc(t.nombre)},</p><p>Adjuntamos su acuerdo de pago <b>${esc(a.id)}</b> por <b>${money(a.valor)}</b>.</p><p>Referencia de pago: <b>${esc(a.ref)}</b>.</p><p>${esc(CONFIG.empresa)}</p>`;
+      const r = await fetch(`${GC_API}/correo/cobranzas`, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({para:correo, asunto:`Acuerdo de pago ${a.id} · ${CONFIG.empresa}`, html, referencia:a.ced, adjuntos: pdf ? [{nombre:`Acuerdo_${a.id}.pdf`, tipo:'application/pdf', base64:b64(pdf)}] : []})});
+      if(r.ok){ reg.estado = 'enviado'; try{ reg.id = (await r.json()).id || null; }catch(_){} }
+      else reg.motivo = r.status===404 ? 'El servicio de correo de la plataforma todavía no está activo' : `El servidor respondió ${r.status}`;
+    }catch(e){ reg.motivo = 'No hubo conexión con el servidor'; }
+  }
+  (a.envios ||= []).push(reg); a.ultEnvio = reg;
+  auditar(SES.id, reg.estado==='enviado' ? 'Acuerdo enviado por correo' : reg.estado==='simulado' ? 'Acuerdo enviado (demo)' : 'Correo del acuerdo NO enviado', `${a.id} · ${correo}${reg.motivo ? ' · '+reg.motivo : ''}`);
+  guardar();
+  if(reg.estado==='no_enviado') toast('err','El correo NO se envió', `${reg.motivo}. Descarga el PDF y envíalo, o reintenta con "Reenviar al correo".`);
+  return reg;
 }
 
 /* el correo se lee al pulsar (nunca va escrito dentro del onclick: un correo con comilla rompía el atributo) */
@@ -443,7 +476,9 @@ function confirmarCorreo(sinEnviar){
   }
   R._correo = null;
   if(c.accion === 'crear'){ const k = R._crear; R._crear = null; if(!k) return cerrarModal(); return crearAcuerdo(k.o, k.mod, k.d, k.valor, k.plan, k.origen, SES.id, correo, k.dz); }
-  if(c.accion === 'acuerdo'){ const a = S.acuerdos.find(x=>x.id===c.id); if(a){ a.correoEnvio = correo; a.correo = true; (a.reenvios ||= []).push({ts:ahora(), correo, u:SES.id}); auditar(SES.id, 'Acuerdo reenviado', `${a.id} · ${correo}`); guardar(); } cerrarModal(); render(); return toast('ok','Acuerdo reenviado', correo); }
+  if(c.accion === 'acuerdo'){ const a = S.acuerdos.find(x=>x.id===c.id); if(!a){ cerrarModal(); return; }
+    a.correoEnvio = correo; a.correo = true; cerrarModal(); toast('info','Enviando el acuerdo', correo);
+    return enviarAcuerdoCorreo(a, correo).then(r=>{ render(); if(r.estado!=='no_enviado') toast('ok', r.estado==='enviado' ? 'Acuerdo enviado' : 'Acuerdo enviado (demo)', correo); }); }
   if(c.accion === 'pys'){ const p = S.pys.find(x=>x.id===c.id); if(p){ enviarPys(p, correo, SES.id); guardar(); } cerrarModal(); render(); return toast('ok','Paz y salvo reenviado', correo); }
 }
 

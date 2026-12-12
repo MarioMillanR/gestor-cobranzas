@@ -144,6 +144,7 @@ trivial: poner `[trivial]` en su mensaje.
 
 - **El aplicativo es el core del negocio (Mario 2026-12-12):** sobre la base se aplican pagos, paz y salvos y acuerdos; el cargue inicial debe cuadrar al centavo con las fuentes de la Dra. Cambios de saldo solo por cargue o por modificación manual auditada (una persona autorizada, motivo, antes y después).
 - **Prueba con datos reales (decisión de Mario 2026-12-12):** prueba-cobranzas trabaja con la base REAL completa de Soluciona (Mario lo autorizó sabiendo que es antes del acuerdo Ley 1581). Ya no se usan datos inventados ni la copia disfrazada en la prueba. El nombre real del cliente sale de la Plataforma (`/api/yo.empresa`), nunca escrito en el repo; tampoco nombres reales de casas o bancos.
+- **Revisión del asesor (Mario 2026-12-12):** en línea la fecha es la real (no usar `--hoy` al publicar); el asesor nunca ve el capital comprado; no hay botón "Llamar" mientras no haya marcador; ninguna lista lleva la opción "Otro"; todo campo de pesos se formatea al escribir (`input.pesos` o `input.num[placeholder="$ 0"]`); el correo nunca se da por enviado si la Plataforma no lo confirmó; la API de mi-cartera y la página se publican juntas (forma compacta con `fijos`).
 - **Área de trabajo en CLARO** (decisión de Mario 2026-10-16: se usa horas seguidas). Menú lateral y portada en
   oscuro (clase `.oscuro`).
 - **Colores del CLIENTE** (2026-10-21; Mario los sacó del logo del cliente y la directora pidió magenta como

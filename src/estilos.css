@@ -886,3 +886,138 @@ details.ant .mini{margin-top:3px}
 .conc-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;cursor:pointer;color:var(--txt)}
 .conc-menu button:hover,.conc-menu button.on{background:var(--marca-bg)}
 
+
+/* ================================================================ REVISIÓN DE MARIO 2026-12-12 (módulo del asesor)
+   docs/retroalimentacion-asesor-2026-12-12.md · a01 menú que se oculta, a02 íconos redondos, a03/a12 tarjetas parejas */
+/* a02 · íconos redondos con fondo del color de la marca (como Telemercadeo) */
+.t-ic{border-radius:50%}
+.tab-ic{border-radius:50%}
+.lat-it .lat-ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--mod,var(--marca)) 18%,transparent);color:var(--mod,var(--marca));transition:background var(--t-rapida),color var(--t-rapida),transform var(--t-rapida)}
+.lat-it .lat-ic svg{width:16px;height:16px}
+.lat-it:hover .lat-ic{transform:scale(1.06)}
+.lat-it.on .lat-ic{background:var(--mod,var(--marca));color:#fff}
+.lat-it.on svg{color:inherit}
+.lat-it{padding:6px 8px}
+/* a01 · menú angosto (solo íconos redondos) que se abre al pasar el mouse o con el botón, y se vuelve a ocultar */
+.btn-rail{display:grid}
+.app.rail{grid-template-columns:76px 1fr}
+.app.rail .lateral{width:76px;transition:width .25s var(--curva),box-shadow .25s}
+.app.rail .lateral .prod,.app.rail .lateral .by,.app.rail .lat-empresa,.app.rail .lat-grupo>.ante,.app.rail .lat-it>span:not(.lat-ic),.app.rail .lat-pie>div:not(.avatar),.app.rail .lat-pie .btn-ic{display:none}
+.app.rail .lat-marca{padding:18px 0 14px;display:flex;justify-content:center}
+.app.rail .lat-nav{padding:6px 0 12px;overflow-x:hidden}
+.app.rail .lat-grupo{margin-top:8px}
+.app.rail .lat-it{justify-content:center;padding:5px 0}
+.app.rail .lat-it.on::before{left:0}
+.app.rail .lat-it .cnt{position:absolute;top:0;right:12px;font-size:9.5px;padding:0 5px}
+.app.rail .lat-pie{justify-content:center;padding:12px 0}
+/* al pasar el mouse se despliega encima del contenido, sin moverlo */
+@media (min-width:901px){
+  .app.rail .lateral:hover{width:248px;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .app.rail .lateral:hover .prod,.app.rail .lateral:hover .by,.app.rail .lateral:hover .lat-empresa,.app.rail .lateral:hover .lat-grupo>.ante{display:block}
+  .app.rail .lateral:hover .lat-it>span:not(.lat-ic){display:inline}
+  .app.rail .lateral:hover .lat-it .cnt{position:static;font-size:11px;padding:1px 7px}
+  .app.rail .lateral:hover .lat-pie>div:not(.avatar){display:block}
+  .app.rail .lateral:hover .lat-pie .btn-ic{display:grid}
+  .app.rail .lateral:hover .lat-marca{padding:20px 20px 16px;justify-content:flex-start}
+  .app.rail .lateral:hover .lat-nav{padding:8px 10px 16px}
+  .app.rail .lateral:hover .lat-it{justify-content:flex-start;padding:6px 8px}
+  .app.rail .lateral:hover .lat-pie{justify-content:flex-start;padding:12px 14px}
+}
+@media (max-width:900px){ .btn-rail{display:none} .app.rail{grid-template-columns:1fr} .app.rail .lateral{width:270px} }
+/* a03 / a12 · indicadores de Mi cartera: 6 tarjetas parejas (3 + 3), bajas, con los subdatos en UNA sola línea */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile,.tile-ancho{flex:none;min-width:0;align-items:center;padding:9px 13px}
+.t-cuerpo{min-width:0}
+.t-cab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;row-gap:0}
+.t-tit{font-size:13.5px}
+.t-v{font-size:21px;min-width:0}
+.t-chips{flex-wrap:nowrap;gap:5px;margin-top:4px;overflow:hidden}
+.t-chip{white-space:nowrap;padding:1px 9px;font-size:11.5px}
+@media (max-width:1180px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .t-chips{flex-wrap:wrap} }
+@media (max-width:620px){ .tiles{grid-template-columns:1fr} }
+/* a04 · buscador más visible: cápsula con ícono redondo de marca */
+.buscador.busca-pro{position:relative;display:flex;align-items:center;background:var(--sup);border:1.5px solid color-mix(in srgb,var(--marca) 35%,var(--linea));border-radius:999px;padding:3px 4px 3px 4px;box-shadow:0 2px 10px color-mix(in srgb,var(--marca) 10%,transparent);transition:border-color var(--t-rapida),box-shadow var(--t-rapida)}
+.buscador.busca-pro:focus-within{border-color:var(--marca);box-shadow:0 0 0 4px color-mix(in srgb,var(--marca) 14%,transparent)}
+.buscador.busca-pro>span{position:static;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--marca);color:#fff;flex:none;transform:none}
+.buscador.busca-pro>span svg{width:16px;height:16px}
+.buscador.busca-pro .inp{border:0;background:transparent;box-shadow:none;padding:8px 14px 8px 10px;font-size:14px;min-width:0;flex:1}
+.buscador.busca-pro .inp:focus{outline:none;box-shadow:none}
+.buscador.busca-pro svg{position:static;transform:none;color:#fff;left:auto;top:auto}
+/* a06 · ficha en dos bloques: cliente fijo a la izquierda, obligaciones e historial a la derecha */
+.ficha2{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:16px;align-items:start}
+.ficha2-der{min-width:0}
+.fcli2{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;margin:0}
+.fcli2 .card-b{padding:16px}
+.fcli2-top{display:flex;gap:12px;align-items:center}
+.fcli2-top .ficha-av{width:46px;height:46px;font-size:18px;border-radius:50%;background:var(--marca-bg);border-color:transparent;color:var(--marca);flex:none}
+.fcli2-top h2{font-family:var(--f-tit);font-size:22px;line-height:1.1;color:var(--tit-gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcli2-bdg{gap:5px;margin-top:10px}
+.fcli2-bdg:empty{display:none}
+.fcli2-saldo{margin-top:12px;padding:12px;border-radius:12px;background:var(--sup2);border:1px solid var(--linea)}
+.fcli2-saldo .fsaldo-v{font-size:28px;margin-top:2px}
+.fcli2-mini{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--suave)}
+.fcli2-mini b{color:var(--txt-f);font-size:12.5px;margin-left:3px}
+.fcli2-datos{grid-template-columns:1fr 1fr;margin-top:12px;padding-top:12px}
+.fcli2-sec{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--linea)}
+.fcli2 .contacto-l{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.fcli2-cuentas{margin-top:12px;width:100%;justify-content:center}
+.fcli2-gest{margin-top:10px;width:100%;justify-content:center}
+/* a09 · el teléfono es un dato, no un botón de llamar */
+.tel.tel-dato{cursor:default;background:var(--sup);border-color:var(--linea);padding:6px 12px}
+.tel.tel-dato:hover{background:var(--sup);border-color:var(--linea)}
+.tel.tel-dato svg{color:var(--suave)}
+.tel-dato + .tel-baja{border-color:var(--linea)}
+@media (max-width:1100px){ .ficha2{grid-template-columns:1fr} .fcli2{position:static;max-height:none} }
+/* a08 · pestañas del historial más sobrias: sin cajas de colores, línea inferior en la activa */
+.tabs.tabs-sobrias{gap:2px;border-bottom:1px solid var(--linea);padding:0;margin-bottom:14px}
+.tabs-sobrias .tab{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:9px 12px;font-size:13.5px;color:var(--suave)}
+.tabs-sobrias .tab:hover{color:var(--txt-f);background:transparent}
+.tabs-sobrias .tab.on{color:var(--marca);background:transparent;border-color:var(--marca);box-shadow:none}
+.tabs-sobrias .tab-ic{width:22px;height:22px;background:var(--sup2);color:var(--suave)}
+.tabs-sobrias .tab.on .tab-ic{background:var(--marca-bg);color:var(--marca)}
+.tabs-sobrias .tab .cnt{background:var(--sup2);color:var(--suave)}
+.tabs-sobrias .tab.on .cnt{background:var(--marca-bg);color:var(--marca)}
+/* a13 · Ingresar gestión más visual, al estilo de "Registrar la gestión" de Telemercadeo */
+.arbol-box{border:0;border-radius:16px;background:var(--sup2);padding:4px}
+.arbol{gap:4px}
+.arbol-col{background:var(--sup);border:0;border-radius:13px;padding:14px}
+.arbol-col.apagada{background:color-mix(in srgb,var(--sup) 60%,var(--sup2));opacity:.75}
+.arbol-h{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--tit-gris)}
+.arbol-h i{width:24px;height:24px;background:var(--marca)}
+.arbol-col.apagada .arbol-h i{background:var(--tenue)}
+/* 1 · estado: tarjetas con el color de su grupo (directo verde, indirecto y localizado azul, no contacto rojo) */
+.arbol-col:first-child .nodo{border:2px solid color-mix(in srgb,var(--c) 28%,transparent);background:color-mix(in srgb,var(--c) 8%,var(--sup));border-radius:13px;padding:9px 12px}
+.arbol-col:first-child .nodo .nodo-t b{color:var(--c)}
+.arbol-col:first-child .nodo:hover{border-color:var(--c);transform:translateY(-1px)}
+.nodo-ic{border-radius:50%;width:34px;height:34px}
+.arbol-col:first-child .nodo .nodo-ic{background:var(--sup);box-shadow:0 1px 4px color-mix(in srgb,var(--c) 25%,transparent)}
+.arbol-col:first-child .nodo.on{background:var(--c);border-color:var(--c)}
+.arbol-col:first-child .nodo.on .nodo-t b{color:#fff}
+.arbol-col:first-child .nodo.on .nodo-ic{background:rgba(255,255,255,.22);box-shadow:none}
+/* 2 · resultado: fichas blancas con borde; la elegida queda teñida con un halo, como en Telemercadeo */
+.nodo-s{border:2px solid var(--linea);border-radius:12px;background:var(--sup)}
+.nodo-s:hover{border-color:var(--c);background:var(--sup)}
+.nodo.nodo-s.on{background:color-mix(in srgb,var(--c) 10%,var(--sup));border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 16%,transparent);animation:none}
+.nodo.nodo-s.on .nodo-t b{color:var(--txt-f)}
+.nodo.nodo-s>svg:last-child{color:var(--c)}
+.acc{border:0;border-radius:12px;background:var(--sup2)}
+.acc.on{background:color-mix(in srgb,var(--marca) 5%,var(--sup2))}
+.acc-h span{color:var(--tit-gris)}
+/* a19 · histórico reciente: cada gestión en su propio bloque, bien separada */
+.gestm-hist .gh{display:block;background:var(--sup);border:1px solid var(--linea);border-left:4px solid var(--c,var(--tenue));border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.gestm-hist .gh .punto{display:none}
+.gestm-hist .gh b{display:inline;font-size:13px}
+.gestm-hist .gh .mini{display:block;text-align:left;margin-top:2px}
+.gestm-hist .gh-n{display:block;margin-top:5px;padding-top:5px;border-top:1px dashed var(--linea)}
+/* a20 · descuento: − / + y el % escrito junto al deslizador */
+.desc-ctl{display:flex;align-items:center;gap:8px}
+.desc-ctl .rango{flex:1}
+.desc-pm{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--linea);font-size:18px;font-weight:700;color:var(--marca);background:var(--sup)}
+.desc-pm:hover{border-color:var(--marca);background:var(--marca-bg)}
+.desc-num{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--suave)}
+.desc-num .inp{width:58px;text-align:right;padding:6px 8px}
+@media (min-width:901px){ .superior .btn-menu{display:none} }
+/* la franja de la jornada y las pestañas en una sola línea (no ocupan dos filas) */
+.jornada{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.jor{flex:1 0 auto;white-space:nowrap;padding:7px 12px}
+.tabs.tabs-sobrias{flex-wrap:nowrap;overflow-x:auto}

@@ -412,12 +412,12 @@ function cfg(){
   if(S.cfg.promo.tolerancia === undefined) S.cfg.promo.tolerancia = 0;      // SUPUESTO: pesos por debajo del valor promo que se aceptan
   S.cfg.pasarela ||= {diasCaida:1};              // SUPUESTO fase 5.2: días hábiles que tarda en llegar al banco lo de la pasarela
   S.cfg.acuerdos ||= {cuotasRompe:2};           // cuotas vencidas sin pago que rompen un acuerdo (por política)
-  S.cfg.motivosNP ||= [...MOTIVOS_NP.filter(m=>m!=='Otro'), 'Problema temporal (vacaciones, incapacidad)', 'Privado de la libertad', 'Pagó a un tercero que no consignó', 'Otro'];   // fase 5.11, editable
+  S.cfg.motivosNP ||= [...MOTIVOS_NP.filter(m=>m!=='Otro'), 'Problema temporal (vacaciones, incapacidad)', 'Privado de la libertad', 'Pagó a un tercero que no consignó'];   // fase 5.11, editable
   S.cfg.guiones ||= GUIONES_EJEMPLO.map(g=>JSON.parse(JSON.stringify(g)));   // fase 3.5: texto de ejemplo, cada empresa carga los suyos
   S.cfg.oferta ||= {reglas:{...OFERTA_DEFECTO}, defecto:{enf:'TOTAL', piso:50}};   // SUPUESTO fase 3.4: sugerencia de oferta por motivo
   return S.cfg;
 }
-const motivosNP = () => cfg().motivosNP;
+const motivosNP = () => cfg().motivosNP.filter(m=>m!=='Otro');   // sin "Otro" en ninguna lista (Mario 2026-12-12); la lista se amplía en Políticas
 const activo = u => !!u && u.activo !== false;   // fase 5.7: un usuario desactivado no entra ni recibe cartera
 const asesoresDe = casaId => S.usuarios.filter(u=>u.rol==='asesor' && u.casa===casaId && activo(u));
 /** Meta del asesor: la configurada por su coordinador o dirección; si no hay, gestiones = meta general y recaudo =

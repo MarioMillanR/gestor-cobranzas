@@ -218,35 +218,41 @@ def mi_cartera(cur, u: dict) -> dict:
                     OUTER APPLY (SELECT TOP 1 g.id, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id FROM cb_gestiones g
                                  WHERE g.empresa_id=o.empresa_id AND g.obligacion_id=o.id ORDER BY g.fecha DESC, g.id DESC) lg
                     WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par)
-    tits, obls, asig, ults = {}, [], {}, []
+    # Lista liviana (13/12, coordinador 35 k obligaciones: 15,8 MB y 17–21 s en el B1): se arman solo las columnas que usa
+    # Mi cartera, en filas (sin diccionarios intermedios); los valores iguales en todas las filas van una sola vez en
+    # "fijos" y la última gestión lleva solo lo que pinta la tabla. La ficha trae todo lo demás al abrirse.
+    CO = ["id", "port", "ced", "banco", "producto", "numOrig", "capital", "pagadoAntes", "fMora", "saldo", "condonado", "estado", "esp", "saldoADA", "estadoCliente"]
+    CG = ["id", "ob", "ced", "ts", "contacto", "tip", "casaExt"]
+    tits, ofil, afil, gfil, usados, desde_def = {}, [], [], [], set(), _iso(per)
     for r in filas(cur):
-        ced = r["identificacion"]
-        asesor = asesor_de_titular(ctx, r["titular_id"])
+        ced, oid = r["identificacion"], _oid(r["id"])
         if ced not in tits:
-            tits[ced] = {"ced": ced, "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or "", "tels": [], "terceros": [],
-                         "deCargue": True, "_srv": 1, "_parcial": 1}
-        o = {k: v for k, v in obligacion_s(r, ctx, compras, ve).items() if k in LISTA_O}   # la lista va liviana; la ficha trae todo
-        o["_parcial"] = 1
-        obls.append(o)
-        asig[o["id"]] = {"casa": _cid(r["casa_id"]), "asesor": asesor, "desde": _iso(r["desde"]) or _iso(per)}
+            tits[ced] = [ced, _titulo(r["nombre"]), _titulo(r["ciudad"]) or ""]
+        est, esp = ESTADO.get(r["estado"] or "", ("ACTIVA", None))
+        comp = compras.get(r["compra_id"]) or {}
+        saldo = _n(r["capital_actual"]); usados.add(r["compra_id"])
+        ofil.append([oid, f"P{r['compra_id']}", ced, comp.get("cartera") or comp.get("nombre") or "", r["tipo_producto"] or "", r["operacion"],
+                     _n(r["capital_inicial"]), _n(r["valor_pagado"]), _iso(r["fecha_inicio_mora"] or r["fecha_castigo"]) or "2020-01-01", saldo,
+                     _n(r["condonacion_capital"]) + _n(r["condonado_fallecido"]), est, esp, saldo, r["estado"]])
+        d = _iso(r["desde"])
+        afil.append([oid, _cid(r["casa_id"]), asesor_de_titular(ctx, r["titular_id"]), d if d != desde_def else None])
         if r["g_id"]:
-            ults.append(gestion_s({"id": r["g_id"], "obligacion_id": r["id"], "identificacion": ced, "fecha": r["g_fecha"], "accion": r["g_accion"],
-                                   "efecto": r["g_efecto"], "herramienta": r["g_herr"], "casa_id": r["g_casa"], "observacion": None,
-                                   "telefono": None}, casas, None))
-    usados = {o["port"] for o in obls}
-    tabla = lambda lista: {"cols": sorted({k for x in lista for k in x}), "filas": None} if lista else {"cols": [], "filas": []}
-    def columnas(lista):                    # forma compacta: nombres una vez y filas como listas (el navegador la expande)
-        t = tabla(lista)
-        if lista:
-            t["filas"] = [[x.get(k) for k in t["cols"]] for x in lista]
-        return t
+            acc = r["g_accion"] or ""
+            tip = EFECTO.get(r["g_efecto"] or "") or ("MST" if acc.startswith("02") else "VLL" if acc.startswith("01") else "NCT")
+            gfil.append([f"GX{r['g_id']}", oid, ced, _ms(r["g_fecha"]), GRUPO[tip], tip, casas.get(r["g_casa"], "")])
+    usados = {f"P{k}" for k in usados}
     return {"modo": "cartera", "periodo": _iso(per), "casa": {"id": _cid(ctx["casa"]), "nombre": casas.get(ctx["casa"], "")},
             "yo": _ref(ctx["asesores"][ctx["yo"]]) if ctx.get("yo") is not None else None,
             "asesores": [{"referencia": _ref(a), "nombre": a["nombre"], "casa": _cid(ctx["casa"])} for a in ctx["asesores"]],
             "casas": [{"id": _cid(k), "nombre": v} for k, v in casas.items()],
             "portafolios": [{"id": f"P{k}", "banco": c.get("cartera") or c.get("nombre") or "", "compra": "2025-01-01",
                              "precioPct": _n(c.get("precio_pct")) if ve else 0} for k, c in compras.items() if f"P{k}" in usados],
-            "titulares": columnas(list(tits.values())), "obligaciones": columnas(obls), "asig": asig, "gestiones": columnas(ults)}
+            "titulares": {"cols": ["ced", "nombre", "ciudad"], "filas": list(tits.values()),
+                          "fijos": {"tels": [], "terceros": [], "deCargue": True, "_srv": 1, "_parcial": 1}},
+            "obligaciones": {"cols": CO, "filas": ofil,
+                             "fijos": {"deCargue": True, "judBase": None, "centBase": None, "pagBase": None, "_srv": 1, "_parcial": 1}},
+            "gestiones": {"cols": CG, "filas": gfil, "fijos": {"u": "EXT", "canal": "Llamada saliente", "_srv": 1}},
+            "asig": {"cols": ["id", "casa", "asesor", "desde"], "filas": afil, "fijos": {"desde": desde_def}}}
 
 
 def _puede_ver_titular(cur, ctx: dict, titular_id: int, per) -> bool:
@@ -428,7 +434,7 @@ if router is not None:
             datos = mi_cartera(cur, u)
         cuerpo = json.dumps(datos, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
         if "gzip" in (request.headers.get("accept-encoding") or ""):      # la cartera de un asesor pesa varios MB sin comprimir
-            return Response(gzip.compress(cuerpo, 6), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
+            return Response(gzip.compress(cuerpo, 3), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
         return Response(cuerpo, media_type="application/json", headers={"Cache-Control": "no-store"})
 
     @router.get("/titular/{ced}")

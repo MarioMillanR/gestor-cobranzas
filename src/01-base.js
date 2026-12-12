@@ -31,6 +31,12 @@ const mesCorto = p => { const [a,m] = p.split('-'); return `${MESES[+m-1]} ${a.s
 const periodo = t => iso(t).slice(0,7);
 const iniciales = n => String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
 const soloNum = s => Number(String(s ?? '').replace(/[^\d-]/g,'')) || 0;
+/* campos de pesos: se ven como "$ 2.000.000" mientras se escribe (Mario 2026-12-12, a16/a18). Corre después del
+   oninput del campo, que ya leyó el número con soloNum. */
+document.addEventListener('input', e=>{ const el = e.target;
+  if(!el?.matches?.('input.pesos, input.num[placeholder="$ 0"]')) return;
+  const d = el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,''), nv = d ? money(+d) : '';
+  if(el.value !== nv){ el.value = nv; try{ el.setSelectionRange(nv.length, nv.length); }catch(_){} } });
 
 /* ---------------------------------------------------------------- azar determinista */
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -290,7 +296,9 @@ async function libroExcelComprimido(hojas){
    El estado vive en TX[id] y sobrevive a los repintados. Regla: TODA tabla de datos es así. */
 const TX = {};
 const txTxt = (c,f) => c.txt ? c.txt(f) : c.tipo==='money' ? money(f[c.k]) : c.tipo==='pct' ? pct(f[c.k]) : c.tipo==='fecha' ? (f[c.k] ? fecha(f[c.k]) : '') : c.tipo==='num' ? num(f[c.k]) : String(f[c.k] ?? '');
-const txVal = (c,f) => c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f[c.k]).getTime() : 0) : f[c.k]);
+/* un texto de solo dígitos (cédula, número) ordena como número: "De menor a mayor", no "De la A a la Z" (Mario 2026-12-12, a05) */
+const txVal = (c,f) => { const v = c.val ? c.val(f) : (c.tipo==='fecha' ? (f[c.k] ? aFecha(f[c.k]).getTime() : 0) : f[c.k]);
+  return typeof v==='string' && /^\d{1,15}$/.test(v) ? Number(v) : v; };
 /* Cédula en toda tabla de titulares (corrección 2026-10-18, pedido de Mario): los asesores la necesitan para buscar
    al titular en los aplicativos de la entidad. Si las filas traen cédula y la tabla no tiene esa columna, se agrega
    después del nombre; si el nombre ya la muestra debajo, la columna solo sale en el Excel (sin repetirla en pantalla). */
@@ -617,8 +625,17 @@ function listaAdjuntos(lista, vacioTxt='Sin documentos adjuntos'){
 }
 async function verAdjunto(id){
   const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
+  /* En el servidor la Plataforma no deja meter archivos en un marco (X-Frame-Options DENY y sin frame-src blob:): el
+     PDF salía como un ícono roto (Mario 2026-12-12, a24). Se abre en otra pestaña con el visor del navegador; la ruta
+     lo entrega "inline". Las imágenes sí se ven en la ventana (img-src permite blob:). */
+  if(GC_API && m.donde !== 'local' && !m.tipo.startsWith('image/')){
+    const w = window.open(`${GC_API}/archivos/cobranzas/${encodeURIComponent(id)}`, '_blank');   // con 'noopener' devuelve null siempre
+    if(w) w.opener = null; else toast('warn','El navegador bloqueó la pestaña','Permite ventanas emergentes para este sitio o usa "Descargar".');
+    return;
+  }
   let b = null; try{ b = await adjGet(id); }catch(e){}
   if(!b) return toast('warn','No está en este equipo','El archivo se cargó desde otro navegador o equipo.');
+  if(m.tipo && b.type !== m.tipo) b = new Blob([b], {type:m.tipo});   // el tipo correcto para que el navegador lo pinte
   const url = URL.createObjectURL(b);
   modal(`<div class="modal-h"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.categoria)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} por ${esc(usr(m.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b" style="text-align:center">${m.tipo.startsWith('image/') ? `<img src="${url}" alt="${esc(m.nombre)}" style="max-width:100%;max-height:70vh;border-radius:10px">` : `<iframe src="${url}" title="${esc(m.nombre)}" style="width:100%;height:70vh;border:1px solid var(--linea);border-radius:10px"></iframe><p class="mini" style="margin-top:6px">Si no se ve, usa "Descargar".</p>`}</div>

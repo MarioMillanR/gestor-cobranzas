@@ -75,7 +75,7 @@ function aplicarManual(movId, obId, uId, obs, adj, spId){
 function tipoMov(m){
   const d = normTxt(m.desc || '');
   return /pasarela/.test(d) ? 'Pasarela' : /\bpse\b/.test(d) ? 'PSE' : /\bach\b/.test(d) ? 'Transferencia ACH' : /transf/.test(d) ? 'Transferencia'
-    : /corresponsal/.test(d) ? 'Corresponsal bancario' : /efectivo|consig/.test(d) ? 'Consignación en efectivo' : 'Otro';
+    : /corresponsal/.test(d) ? 'Corresponsal bancario' : /efectivo|consig/.test(d) ? 'Consignación en efectivo' : 'Sin clasificar';
 }
 /** Posibles dueños de una consignación sin dueño, con la razón. Solo sugiere: cartera decide. */
 function pistasPago(m){
