@@ -78,6 +78,7 @@ trivial: poner `[trivial]` en su mensaje.
 - `docs/retroalimentacion-2026-10-17.md` — lo GENERAL de la revisión de una asesora experta en cobranzas: 20
   pendientes por priorizar con Mario, con lo que existe y lo que falta en cada uno. Lo específico de otra empresa
   no se guarda en este repositorio.
+- `docs/retroalimentacion-asesor-2026-12-12.md` — revisión de Mario por video del módulo del asesor sobre la prueba real (26 arreglos a01–a26 con minuto y fotograma; los videos de revisión van a `01_insumo/01_videos` con fotogramas en `fotogramas_AAAAMMDD/`).
 - `docs/retroalimentacion-2026-10-17-b.md` — segunda revisión, de una experta independiente en cobranzas: 12
   pendientes (avance de acuerdos "2 de 12", soporte de pago desde la gestión, documentos, PDF de excepción, sábana
   de pagos, metas en ranking y Excel, jurídico) y la advertencia de no volverlo complicado.
