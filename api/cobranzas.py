@@ -22,6 +22,7 @@ GET /api/cobranzas/buscar?q=           hasta 50 titulares por cédula, nombre, o
 from __future__ import annotations
 
 import re
+import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -46,6 +47,7 @@ except (ImportError, ValueError):      # pruebas locales del módulo, sin la Pla
         r = filas(cur)
         return r[0] if r else None
 
+_CACHE_TABLERO: dict = {}
 VEN_TODO = ("direccion", "admin", "operativo", "recaudo")
 VEN_COMPRA = ("direccion", "admin")
 ESTADO = {"ACTIVO": ("ACTIVA", None), "ABONANDO": ("ACTIVA", None), "CANCELADO": ("PAGADA", None),
@@ -341,6 +343,51 @@ def buscar(cur, u: dict, q: str) -> dict:
                            "deCargue": True, "_srv": 1, "_parcial": 1} for r in halla], "obligaciones": obls, "asig": asig}
 
 
+def tablero(cur, u: dict, corte: str | None = None) -> dict:
+    """Cifras del tablero de dirección calculadas en SQL sobre toda la cartera (dirección/admin) o la casa (coordinador)."""
+    ctx = contexto(cur, u)
+    if not ctx["todo"] and ctx["perfil"] != "supervisor":
+        raise HTTPException(403, "Su perfil no ve el tablero")
+    emp = ctx["emp"]
+    per = periodo_vigente(cur, emp, None if ctx["todo"] else ctx["casa"])
+    corte = corte or (date.today().isoformat())
+    if ctx["todo"]:
+        base, par = "FROM cb_obligaciones o WHERE o.empresa_id=?", [emp]
+    else:
+        if ctx["casa"] is None:
+            raise HTTPException(409, "Su usuario no tiene casa asignada en Cobranzas.")
+        base, par = ("FROM cb_obligaciones o JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=? AND a.casa_id=? "
+                     "WHERE o.empresa_id=?"), [per, ctx["casa"], emp]
+    def q(sql, *extra):
+        return filas(cur.execute(sql, *par, *extra))
+    tot = q(f"SELECT COUNT(*) obligaciones, COUNT(DISTINCT o.titular_id) titulares, SUM(o.capital_inicial) capital_inicial, SUM(o.capital_actual) capital_actual, SUM(o.valor_pagado) valor_pagado {base}")[0]
+    est = q(f"SELECT o.estado k, COUNT(*) n, SUM(o.capital_actual) v {base} GROUP BY o.estado ORDER BY v DESC")
+    franja = filas(cur.execute(f"""SELECT k, COUNT(*) n, SUM(capital_actual) v FROM (
+                    SELECT o.capital_actual, CASE WHEN x.d IS NULL THEN 9 WHEN x.d<=360 THEN 1 WHEN x.d<=720 THEN 2 WHEN x.d<=1080 THEN 3 WHEN x.d<=1800 THEN 4 ELSE 5 END k
+                    {base.replace('FROM cb_obligaciones o', 'FROM cb_obligaciones o CROSS APPLY (SELECT DATEDIFF(day, COALESCE(o.fecha_inicio_mora, o.fecha_castigo), CAST(? AS date)) d) x', 1)}
+                    AND o.estado IN ('ACTIVO','ABONANDO')) z GROUP BY k ORDER BY k""", corte, *par))
+    dueno = q(f"""SELECT COALESCE(d.nombre, '(sin dueño)') k, COUNT(*) n, SUM(o.capital_actual) v
+                  {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id LEFT JOIN cb_carteras ca ON ca.id=c.cartera_id LEFT JOIN cb_duenos d ON d.id=ca.dueno_id WHERE', 1)}
+                  GROUP BY d.nombre ORDER BY v DESC""")
+    casas = filas(cur.execute(f"""SELECT COALESCE(k.nombre, '(sin casa vigente)') k, COUNT(*) n, SUM(o.capital_actual) v FROM cb_obligaciones o
+                  LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                  LEFT JOIN cb_casas k ON k.id=a.casa_id WHERE o.empresa_id=? {'' if ctx['todo'] else 'AND a.casa_id=?'}
+                  GROUP BY k.nombre ORDER BY v DESC""", per, emp, *([] if ctx["todo"] else [ctx["casa"]])))
+    filtro_g = "" if ctx["todo"] else " AND g.casa_id=?"
+    pg = [] if ctx["todo"] else [ctx["casa"]]
+    gest = filas(cur.execute(f"""SELECT FORMAT(g.fecha, 'yyyy-MM') mes, COUNT(*) n, SUM(CASE WHEN g.accion LIKE '01%' THEN 1 ELSE 0 END) directos,
+                  COUNT(DISTINCT g.obligacion_id) obligaciones FROM cb_gestiones g WHERE g.empresa_id=?{filtro_g} GROUP BY FORMAT(g.fecha, 'yyyy-MM') ORDER BY mes""", emp, *pg))
+    filtro_p = "" if ctx["todo"] else " AND p.casa_id=?"
+    rec = filas(cur.execute(f"""SELECT FORMAT(p.fecha_pago, 'yyyy-MM') mes, COUNT(*) n, SUM(p.valor) v FROM cb_pagos p WHERE p.empresa_id=?{filtro_p}
+                  AND p.fecha_pago >= DATEADD(month, -12, CAST(? AS date)) GROUP BY FORMAT(p.fecha_pago, 'yyyy-MM') ORDER BY mes""", emp, *pg, corte))
+    num = lambda lista: [{**r, "v": _n(r.get("v")), "n": int(r.get("n") or 0)} for r in lista]
+    return {"alcance": "empresa" if ctx["todo"] else casas[0]["k"] if casas else "", "periodo": _iso(per), "corte": corte,
+            "totales": {k: (_n(v) if k.startswith(("capital", "valor")) else int(v or 0)) for k, v in tot.items()},
+            "estados": num(est), "franjas": num(franja), "duenos": num(dueno), "casas": num(casas),
+            "gestion": [{**r, "n": int(r["n"]), "directos": int(r["directos"]), "obligaciones": int(r["obligaciones"] or 0)} for r in gest],
+            "recaudo": num(rec)}
+
+
 def _validar(u: dict) -> None:
     if "cobranzas" not in [a.strip() for a in (u.get("aplicativos") or "").split(",")]:
         raise HTTPException(403, "Su empresa no tiene contratado este aplicativo")
@@ -366,6 +413,21 @@ if router is not None:
         response.headers["Cache-Control"] = "no-store"          # datos personales
         with transaccion() as cur:
             return titular(cur, u, ced)
+
+    @router.get("/tablero")
+    def ruta_tablero(response: Response, corte: str = "", u: dict = Depends(usuario_actual)):
+        _validar(u)
+        response.headers["Cache-Control"] = "no-store"
+        if corte and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", corte):
+            raise HTTPException(422, "corte debe ser AAAA-MM-DD")
+        clave = (u["empresa_id"], u.get("casa"), u["perfil"] in VEN_TODO, corte)
+        hit = _CACHE_TABLERO.get(clave)
+        if hit and time.time() - hit[0] < 600:                # 10 min: el cálculo recorre 2,9 M gestiones
+            return hit[1]
+        with transaccion() as cur:
+            datos = tablero(cur, u, corte or None)
+        _CACHE_TABLERO[clave] = (time.time(), datos)
+        return datos
 
     @router.get("/buscar")
     def ruta_buscar(response: Response, q: str = "", u: dict = Depends(usuario_actual)):

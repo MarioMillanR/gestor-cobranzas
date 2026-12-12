@@ -3912,7 +3912,44 @@ const filaPago = p => ({...p, nombre:tit(p.ced)?.nombre || '—', casaN:casa(p.c
 const verDatosPagos = (titulo, ps) => verDatos(titulo, COLS_PAGO, ps.map(filaPago).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['valor']});
 
 /* ================================================================ TABLERO */
+/* TABLERO CON LA CARTERA REAL (2026-12-12): cifras calculadas en el servidor sobre las tablas cb_* (toda la empresa para
+   dirección, la casa para el coordinador). Reemplaza al tablero de la demo cuando la Plataforma tiene /api/cobranzas. */
+const FRANJA_REAL = {1:'Hasta 360 días', 2:'361 a 720 días', 3:'721 a 1.080 días', 4:'1.081 a 1.800 días', 5:'Más de 1.800 días', 9:'Sin fecha de mora'};
+const ESTADO_REAL = {ACTIVO:'Activo', ABONANDO:'Abonando', CANCELADO:'Cancelado', CANCELADO_CASA_EXTERNA:'Cancelado en otra casa', FALLECIDO:'Fallecido', INSOLVENCIA:'Insolvencia', RECOMPRA:'Recompra', VENDIDO:'Vendido'};
+async function cargarTableroReal(){
+  if(REAL.cargandoTab) return; REAL.cargandoTab = true;
+  try{ const r = await srvPedir('/cobranzas/tablero?corte=' + iso(HOY)); REAL.tablero = r.ok ? await r.json() : {error: r.status}; }
+  catch(e){ REAL.tablero = {error: e.message}; } finally{ REAL.cargandoTab = false; if(R.vista==='tablero') render(); }
+}
+function vistaTableroReal(){
+  const T = REAL.tablero;
+  head(SES.rol==='coordinador' ? 'Tablero de mi casa' : 'Tablero de dirección', T?.corte ? `Cartera real · asignación vigente ${fecha(T.periodo)} · corte al ${fecha(T.corte)}` : 'Cartera real');
+  if(!T){ cargarTableroReal(); return `<div class="card"><div class="card-b">${svg('reloj')} Calculando las cifras de toda la cartera…</div></div>`; }
+  if(T.error) return `<div class="alerta al-fucsia">${svg('alerta')}<div><b>No se pudo calcular el tablero</b><p>Error ${esc(T.error)}. Vuelva a abrir la página.</p></div></div>`;
+  const t = T.totales, nf = v => num(v), barras = (lista, etq) => grafBarrasH(lista.map(x=>({l: etq(x.k), v: x.v, tip: `${esc(etq(x.k))}<br><b>${money(x.v)}</b><br>${nf(x.n)} obligaciones`})));
+  const ultG = T.gestion[T.gestion.length-1] || {n:0, directos:0, obligaciones:0, mes:''};
+  const kpis = `<div class="kpis k5">
+    ${kpi(0, 'Obligaciones', nf(t.obligaciones), `${nf(t.titulares)} titulares`, {ic:'cartera', c:'var(--azul)'})}
+    ${kpi(1, 'Capital inicial', money(t.capital_inicial), 'como llegó del banco', {ic:'moneda', c:'var(--marca)'})}
+    ${kpi(2, 'Capital actual', money(t.capital_actual), 'saldo vigente según el ADA', {ic:'moneda', c:'var(--menta)'})}
+    ${kpi(3, 'Valor pagado', money(t.valor_pagado), 'acumulado en el ADA', {ic:'recaudo', c:'var(--menta)'})}
+    ${kpi(4, `Gestiones ${ultG.mes ? mesNombre(ultG.mes) : ''}`, nf(ultG.n), `${pct(ultG.n ? ultG.directos/ultG.n*100 : 0)} contacto directo · ${nf(ultG.obligaciones)} obligaciones tocadas`, {ic:'telefono', c:'var(--azul)'})}
+  </div>`;
+  const rec = T.recaudo.map(r=>({l: mesNombre(r.mes).slice(0,3) + ' ' + r.mes.slice(2,4), v: r.v, tip: `${mesNombre(r.mes)}<br><b>${money(r.v)}</b><br>${nf(r.n)} pagos`}));
+  const ges = T.gestion.map(g=>({l: mesNombre(g.mes).slice(0,3), v: g.n, v2: g.directos, tip: `${mesNombre(g.mes)}<br><b>${nf(g.n)}</b> gestiones`, tip2: `${nf(g.directos)} contactos directos`}));
+  return `${kpis}
+  <div class="grid2">
+    ${cardGraf('trEstado', 'Cartera por estado', 'Capital actual por estado del ADA', barras(T.estados, k => ESTADO_REAL[k] || k || '—'), {ic:'cartera', datos:{cols:[{k:'e', t:'Estado'}, {k:'n', t:'Obligaciones', tipo:'num'}, {k:'v', t:'Capital actual', tipo:'money'}], filas:T.estados.map(x=>({e:ESTADO_REAL[x.k]||x.k, n:x.n, v:x.v})), totales:['n','v']}})}
+    ${cardGraf('trFranja', 'Cartera activa por franja de mora', 'Activo y abonando, días de mora al corte', barras(T.franjas, k => FRANJA_REAL[k] || k), {ic:'reloj', datos:{cols:[{k:'f', t:'Franja'}, {k:'n', t:'Obligaciones', tipo:'num'}, {k:'v', t:'Capital actual', tipo:'money'}], filas:T.franjas.map(x=>({f:FRANJA_REAL[x.k]||x.k, n:x.n, v:x.v})), totales:['n','v']}})}
+    ${cardGraf('trCasa', 'Cartera por casa de cobranza', 'Asignación vigente', barras(T.casas, k => k), {ic:'comite', datos:{cols:[{k:'c', t:'Casa'}, {k:'n', t:'Obligaciones', tipo:'num'}, {k:'v', t:'Capital actual', tipo:'money'}], filas:T.casas.map(x=>({c:x.k, n:x.n, v:x.v})), totales:['n','v']}})}
+    ${SES.rol==='coordinador' ? '' : cardGraf('trDueno', 'Cartera por dueño', 'Capital actual', barras(T.duenos, k => k), {ic:'diana', datos:{cols:[{k:'d', t:'Dueño'}, {k:'n', t:'Obligaciones', tipo:'num'}, {k:'v', t:'Capital actual', tipo:'money'}], filas:T.duenos.map(x=>({d:x.k, n:x.n, v:x.v})), totales:['n','v']}})}
+    ${cardGraf('trRec', 'Recaudo por mes', 'Pagos registrados en el ADA, últimos 12 meses', grafBarras(rec), {ic:'recaudo', datos:{cols:[{k:'m', t:'Mes'}, {k:'n', t:'Pagos', tipo:'num'}, {k:'v', t:'Valor', tipo:'money'}], filas:T.recaudo.map(r=>({m:mesNombre(r.mes), n:r.n, v:r.v})), totales:['n','v']}})}
+    ${cardGraf('trGes', 'Gestión por mes', 'Gestiones de las casas y contactos directos', grafBarras(ges, {fmt: v => num(Math.round(v))}), {ic:'telefono', datos:{cols:[{k:'m', t:'Mes'}, {k:'n', t:'Gestiones', tipo:'num'}, {k:'d', t:'Contacto directo', tipo:'num'}, {k:'o', t:'Obligaciones tocadas', tipo:'num'}], filas:T.gestion.map(g=>({m:mesNombre(g.mes), n:g.n, d:g.directos, o:g.obligaciones})), totales:['n','d']}})}
+  </div>
+  <p class="mini" style="margin-top:10px">Cifras de la base real (ADA y consolidados de gestión cargados). El recaudo del mes en curso aparece cuando se cargue el ADA o el extracto de ese mes.</p>`;
+}
 VISTAS.tablero = function(){
+  if(GC_API && REAL.activo && ['direccion','admin','coordinador'].includes(SES.rol)) return vistaTableroReal();
   const coord = SES.rol==='coordinador', cId = coord ? SES.casa : null, fP = p => !cId || p.casa===cId, fO = alcance();
   const per = PER_ACTUAL, rec = recaudoPeriodo(per, fP), meta = metaDe(per, cId), pr = proyeccionCierre(fP);
   const ult = new Date(HOY.getFullYear(), HOY.getMonth()+1, 0).getDate();
