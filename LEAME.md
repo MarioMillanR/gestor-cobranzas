@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · Medición en vivo de 768a423 (Infraestructura): ficha 1,0 s, búsqueda 1,7 s, tablero con caché 0,3 s, pero mi-cartera con ROW_NUMBER empeoró (coordinador 114 s) y "por dueño" tomaba 13,5 s. Corregido: mi-cartera vuelve al OUTER APPLY TOP 1 (con el índice cubriente `ix_cb_gest_ultima` que Infraestructura creó: coordinador ≈3 s, asesor ≈1,7 s) y "por dueño" agrupa por compra y resuelve nombres aparte. Mismas cifras.
+
 - **2026-12-13** · **Velocidad (medida por Infraestructura en Azure S1):** el tablero usaba FORMAT (CLR) sobre 2,87 M gestiones: 84–106 s y saturaba la base, por eso la ficha y la cartera salían lentas. Reescrito con DATEFROMPARTS; "obligaciones tocadas" solo del último mes; la última gestión de la cartera en una sola pasada (ROW_NUMBER) en vez de OUTER APPLY. Infraestructura aplicó en prueba la migración 0010 (índices por cédula y por fecha de gestión). Mismas cifras en la prueba local.
 
 - **2026-12-13** · **LA PRUEBA YA TIENE LA BASE REAL DE SOLUCIONA** (Infraestructura, con el sí de Mario; copia bcp desde cobranzas_dev porque el cargador fila a fila iba a 50 filas/s). Conteos exactos a los de referencia; empresa "Soluciona"; casas de usuarios: asesor04–07 y los asesores del equipo → casa interna (id 100), coordinador08/09–11 → id 72, 12–15 → 74, 16–18 → 68, 19–21 → 99, 22–24 → 103; estado base (v6); versión e0f7ad1 publicada. Humo: asesor04 1.749 obligaciones; coordinador08 35.155; tablero de dirección con 152.973 y $535.128.332.549,73. Lento: primera ficha ~16 s y cartera del coordinador ~19 s: pedidas a Infraestructura estadísticas FULLSCAN e índice `ix_cb_titulares_ident`.

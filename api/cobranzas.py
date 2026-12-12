@@ -209,18 +209,15 @@ def mi_cartera(cur, u: dict) -> dict:
     cond, par = _filtro_cartera(ctx)
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
-    # última gestión por obligación en una sola pasada (antes OUTER APPLY TOP 1: 35 mil búsquedas para un coordinador)
-    cur.execute(f"""WITH ob AS (SELECT o.id FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
-                                WHERE a.empresa_id=? AND a.periodo=?{cond}),
-                    lg AS (SELECT g.obligacion_id, g.id, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id,
-                                  ROW_NUMBER() OVER (PARTITION BY g.obligacion_id ORDER BY g.fecha DESC, g.id DESC) rn
-                           FROM cb_gestiones g JOIN ob ON ob.id=g.obligacion_id WHERE g.empresa_id=?)
-                    SELECT {COLS_O}, t.nombre, t.ciudad, a.casa_id, a.desde,
-                           lg.fecha AS g_fecha, lg.accion AS g_accion, lg.efecto AS g_efecto, lg.herramienta AS g_herr, lg.casa_id AS g_casa, lg.id AS g_id
+    # última gestión por obligación: OUTER APPLY TOP 1 con el índice cubriente ix_cb_gest_ultima (medido en Azure S1 el 13/12:
+    # coordinador 3,0 s, asesor 1,7 s; la versión con ROW_NUMBER tardaba 114 s porque ordenaba todas las gestiones de la casa)
+    cur.execute(f"""SELECT {COLS_O}, t.nombre, t.ciudad, a.casa_id, a.desde,
+                    lg.fecha AS g_fecha, lg.accion AS g_accion, lg.efecto AS g_efecto, lg.herramienta AS g_herr, lg.casa_id AS g_casa, lg.id AS g_id
                     FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
                     JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
-                    LEFT JOIN lg ON lg.obligacion_id=o.id AND lg.rn=1
-                    WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par, emp, emp, per, *par)
+                    OUTER APPLY (SELECT TOP 1 g.id, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id FROM cb_gestiones g
+                                 WHERE g.empresa_id=o.empresa_id AND g.obligacion_id=o.id ORDER BY g.fecha DESC, g.id DESC) lg
+                    WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par)
     tits, obls, asig, ults = {}, [], {}, []
     for r in filas(cur):
         ced = r["identificacion"]
@@ -371,9 +368,17 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
                     SELECT o.capital_actual, CASE WHEN x.d IS NULL THEN 9 WHEN x.d<=360 THEN 1 WHEN x.d<=720 THEN 2 WHEN x.d<=1080 THEN 3 WHEN x.d<=1800 THEN 4 ELSE 5 END k
                     {base.replace('FROM cb_obligaciones o', 'FROM cb_obligaciones o CROSS APPLY (SELECT DATEDIFF(day, COALESCE(o.fecha_inicio_mora, o.fecha_castigo), CAST(? AS date)) d) x', 1)}
                     AND o.estado IN ('ACTIVO','ABONANDO')) z GROUP BY k ORDER BY k""", corte, *par))
-    dueno = q(f"""SELECT COALESCE(d.nombre, '(sin dueño)') k, COUNT(*) n, SUM(o.capital_actual) v
-                  {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id LEFT JOIN cb_carteras ca ON ca.id=c.cartera_id LEFT JOIN cb_duenos d ON d.id=ca.dueno_id WHERE', 1)}
-                  GROUP BY d.nombre ORDER BY v DESC""")
+    # por dueño: agrupar por compra y resolver los nombres aparte (con los 3 LEFT JOIN el plan era malo: 13,5 s en S1)
+    por_compra = q(f"SELECT o.compra_id k, COUNT(*) n, SUM(o.capital_actual) v {base} GROUP BY o.compra_id")
+    dueno_de = {r["id"]: r["dueno"] or "(sin dueño)" for r in filas(cur.execute(
+        """SELECT c.id, d.nombre dueno FROM cb_compras c LEFT JOIN cb_carteras ca ON ca.id=c.cartera_id LEFT JOIN cb_duenos d ON d.id=ca.dueno_id
+           WHERE c.empresa_id=?""", emp))}
+    acum = {}
+    for r in por_compra:
+        k = dueno_de.get(r["k"], "(sin dueño)")
+        x = acum.setdefault(k, {"k": k, "n": 0, "v": 0.0})
+        x["n"] += int(r["n"] or 0); x["v"] += _n(r["v"])
+    dueno = sorted(acum.values(), key=lambda x: -x["v"])
     compras_t = q(f"""SELECT COALESCE(c.nombre, '(sin compra)') k, COUNT(*) n, COUNT(DISTINCT o.titular_id) clientes, SUM(o.capital_actual) v
                   {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id WHERE', 1)} AND o.estado IN ('ACTIVO','ABONANDO','INSOLVENCIA')
                   GROUP BY c.nombre ORDER BY v DESC""")
