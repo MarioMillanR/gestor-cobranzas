@@ -1179,3 +1179,17 @@ details.ant .mini{margin-top:3px}
 .sup-pila .ca-t em{display:none}
 /* c08 · el color del peso basta: sin la etiqueta de texto */
 .bdg-peso{display:none}
+
+/* c09 · el botón ≡ abre el menú un momento (mismas reglas que al pasar el mouse) */
+@media (min-width:901px){
+  .app.rail.rail-abierto .lateral{width:248px;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .app.rail.rail-abierto .lateral .prod,.app.rail.rail-abierto .lateral .by,.app.rail.rail-abierto .lateral .lat-empresa,.app.rail.rail-abierto .lateral .lat-grupo>.ante{display:block}
+  .app.rail.rail-abierto .lateral .lat-it>span:not(.lat-ic){display:inline}
+  .app.rail.rail-abierto .lateral .lat-it .cnt{position:static;font-size:11px;padding:1px 7px}
+  .app.rail.rail-abierto .lateral .lat-pie>div:not(.avatar){display:block}
+  .app.rail.rail-abierto .lateral .lat-pie .btn-ic{display:grid}
+  .app.rail.rail-abierto .lateral .lat-marca{padding:20px 20px 16px;justify-content:flex-start}
+  .app.rail.rail-abierto .lateral .lat-nav{padding:8px 10px 16px}
+  .app.rail.rail-abierto .lateral .lat-it{justify-content:flex-start;padding:6px 8px}
+  .app.rail.rail-abierto .lateral .lat-pie{justify-content:flex-start;padding:12px 14px}
+}

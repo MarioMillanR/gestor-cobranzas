@@ -871,7 +871,7 @@ function perfilEnGestion(ced){
       <div class="campo"><label>Actividad económica</label><select class="inp" onchange="G.pf.act=this.value"><option value="">Sin dato</option>${ACTIVIDADES.map(a=>`<option ${f.act===a?'selected':''}>${a}</option>`).join('')}</select></div>
       <div class="campo"><label>Ingresos mensuales aproximados</label><input class="inp num" value="${f.ing?money(f.ing):''}" placeholder="$ 0" oninput="G.pf.ing=soloNum(this.value)||''"></div>
       <div class="campo"><label>Capacidad de pago mensual</label><input class="inp num" value="${f.cap?money(f.cap):''}" placeholder="$ 0" oninput="G.pf.cap=soloNum(this.value)||''"></div>
-      <div class="campo"><label>Ingresos adicionales</label>${filtroPill('pfAdi', 'Ingresos adicionales', [...INGRESOS_ADIC, ...adicLista(f.adi).filter(x=>!INGRESOS_ADIC.includes(x))].map(x=>({v:x, t:x})), adicLista(f.adi), 'aplicarAdic', {ic:'recaudo', todos:'Ninguno', pista:'Marca todos los que tenga'})}</div>
+      <div class="campo"><label>Ingresos adicionales</label>${filtroPill('pfAdi', 'Ingresos adicionales', [...INGRESOS_ADIC, ...adicLista(f.adi).filter(x=>!INGRESOS_ADIC.includes(x))].map(x=>({v:x, t:x})), adicLista(f.adi), 'aplicarAdic', {ic:'recaudo', todos:'Ninguno', pista:'Marca todos los que tenga', sinRotulo:1})}</div>
     </div></details>`;
 }
 function perfilEnFicha(t){

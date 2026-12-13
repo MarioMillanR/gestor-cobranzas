@@ -355,7 +355,7 @@ function filtroPill(id, etiqueta, opciones, sel, alAplicar, o={}){
   FP[id] = {opciones, sel:new Set(sel||[]), alAplicar, unico:!!o.unico, todos:o.todos ?? 'Todos', pista:o.pista};
   const el = (sel||[]).map(v=>opciones.find(x=>x.v===v)?.t).filter(Boolean);
   const txt = !el.length ? (o.unico ? etiqueta : `${FP[id].todos}`) : el.length===1 ? el[0] : el.length===2 ? el.join(' y ') : `${el.length} elegidos`;
-  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${jsq(id)}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
+  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${jsq(id)}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico || o.sinRotulo ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
 }
 function fpAbrir(ev, id){
   ev.stopPropagation(); const f = FP[id]; f.borrador = new Set(f.sel);

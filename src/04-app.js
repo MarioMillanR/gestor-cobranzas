@@ -149,8 +149,8 @@ function verTitular(ced){ if(typeof bloqueoPorAlertas==='function' && bloqueoPor
 /* Revisión de Mario 13/12 (2): el menú SIEMPRE queda angosto (solo íconos) y se abre al pasar el mouse; el botón lo abre
    un momento (no queda fijo). Antes, si alguien lo dejaba en "completo", quedaba fijo para siempre. */
 const menuAngosto = () => true;
-function cambiarMenu(){ const a = $('.app'); if(a) a.classList.toggle('rail-abierto'); }
-document.addEventListener('click', e=>{ const a = $('.app.rail-abierto'); if(a && !e.target.closest('.lateral') && !e.target.closest('.btn-rail')) a.classList.remove('rail-abierto'); });
+function cambiarMenu(){ R.railAbierto = !R.railAbierto; $('.app')?.classList.toggle('rail-abierto', R.railAbierto); }
+document.addEventListener('click', e=>{ const a = $('.app.rail-abierto'); if(a && !e.target.closest('.lateral') && !e.target.closest('.btn-rail')){ a.classList.remove('rail-abierto'); R.railAbierto = false; } });
 let HEAD = {t:'', s:'', acc:''};
 const head = (t, s='', acc='', pila='') => { HEAD = {t, s, acc, pila}; };   // pila: va encima de la fecha (asesor asignado, Mario 13/12)
 /* color por módulo (pedido de la directora, 2026-10-21) */
@@ -164,7 +164,7 @@ function render(){
   HEAD = {t:'', s:'', acc:''};
   const cuerpo = v();                               // la vista llama head() y devuelve su HTML
   const c = casa(SES.casa);
-  $('#raiz').innerHTML = `<div class="app${menuAngosto() ? ' rail' : ''}" style="--mod:var(--mod-${modDe(R.vista)})">
+  $('#raiz').innerHTML = `<div class="app${menuAngosto() ? ' rail' : ''}${R.railAbierto ? ' rail-abierto' : ''}" style="--mod:var(--mod-${modDe(R.vista)})">
     <aside class="lateral oscuro">
       <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
       <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
