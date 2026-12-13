@@ -663,18 +663,20 @@ function decidirExcepcion(id, estado){
     if(!vj || !(vj.estado==='VIGENTE' || vj.estado==='INCUMPLIDO') || (vigE && vigE.id !== e.reemplaza))
       return toast('err','Ya no se puede aprobar este cambio', `El acuerdo ${e.reemplaza} ya ${vj?.estado==='REEMPLAZADO' ? `fue cambiado por ${vj.reemplazadoPor}` : vj?.estado==='CUMPLIDO' ? 'se cumplió' : 'no está vigente'}. Niégalo con una nota o pide reconsiderar.`);
   }
-  if(fNueva){ e.f0Anterior = e.propuesta.f0; e.propuesta.f0 = fNueva; }
-  e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: (nota || 'Aprobado por comité.') + (fNueva ? ` Primer pago movido del ${fecha(e.f0Anterior)} al ${fecha(fNueva)}.` : '')});
   const o = ob(e.ob);
-  const vig = acuerdoVigente(o.id);
-  if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
+  const vig = acuerdoVigente(o.id), creaAcuerdo = estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza);   // (un cambio que ya no aplica se detuvo arriba)
+  if(!creaAcuerdo) fNueva = '';   // auditoría 13/12: la fecha solo se mueve si de verdad se crea el acuerdo
+  const txtFecha = fNueva ? ` Primer pago movido del ${fecha(e.propuesta.f0)} al ${fecha(fNueva)}.` : '';
+  if(fNueva){ e.f0Anterior = e.propuesta.f0; e.propuesta.f0 = fNueva; }
+  e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: (nota || 'Aprobado por comité.') + txtFecha});
+  if(creaAcuerdo){
     const a = S.asig[o.id], {dz, plan} = planDesagregado(e.propuesta.valor, e.propuesta.modalidad, e.propuesta.cuotas, e.propuesta.f0 || sumarHabiles(iso(HOY),2), a?.casa || e.casa, e.propuesta.desg);   // con el % con que se radicó
     const {id:aid, ref} = nuevoIdAcuerdo(); e.acuerdo = aid;
     S.acuerdos.push({id:aid, ref, ob:o.id, ced:o.ced, ts:ahora(), u:e.u, casa:a?.casa||e.casa, modalidad:e.propuesta.modalidad, correoEnvio:tit(o.ced)?.email || '', correo:!!tit(o.ced)?.email, saldoBase:o.saldo, descPct:e.propuesta.descPct, valor:dz.total, desg:desgGuardado(dz), cuotas:plan, estado:'VIGENTE', origen:'EXCEPCION', aprobadoPor:SES.id, correo:true, cuotasRompe:cfg().acuerdos.cuotasRompe});
     o.estado = 'ACUERDO';
     if(e.reemplaza) reemplazarAcuerdo(e.reemplaza, aid, e.reemplazoMotivo || 'Cambio de acuerdo aprobado', SES.id);
   }
-  auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}`); indexar(); guardar(); render();
+  auditar(SES.id, 'Decisión de excepción', `${id} ${estado.toLowerCase()} · ${nota}${txtFecha}`); indexar(); guardar(); render();
   if(estado==='APROBADO' && e.acuerdo && S.acuerdos.some(x=>x.id===e.acuerdo)) verDocAcuerdo(e.acuerdo);   // fase 3.2: el comité ve el acuerdo y su PDF
   toast(estado==='APROBADO'?'ok':'info', `Excepción ${estado.toLowerCase()}`, estado==='APROBADO' ? (e.acuerdo ? 'Se creó el acuerdo y se envió al titular' : 'No se creó acuerdo: la obligación ya no está en gestión o tiene otro acuerdo vigente') : 'El asesor recibe la decisión en el historial');
 }
