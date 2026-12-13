@@ -1124,9 +1124,9 @@ function informesDatos(){
   R.push({id:'pro', titulo:'Promesas de pago', desc:'Promesas registradas en el mes y si se cumplieron', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
     {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'conf', t:'Pendientes de confirmación', num:1, tipo:'num'},
-    {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
+    {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct', txt:x=>x.pc==null ? 'Sin dato' : pct(x.pc), html:x=>x.pc==null ? '<span class="mini">Sin dato</span>' : pct(x.pc)}],
     filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente') - c('porconfirmar');   // la que espera confirmación no está vencida
-      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), conf:c('porconfirmar'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
+      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), conf:c('porconfirmar'), pag:sum(l,x=>x.pagado), pc: venc ? (c('cumplida')+c('parcial'))/venc*100 : null}; }),
     totales:['n','prom','cum','par','inc','vig','conf','pag']});
   // 6 · excepciones del mes
   const casasV = S.casas.filter(c=>!cId || c.id===cId), exs = S.excepciones.filter(e=>enMes(e.ts) && (!cId || e.casa===cId));

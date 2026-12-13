@@ -71,7 +71,7 @@ const tieneCoordinador = casaId => !!casaId && S.usuarios.some(u=>u.rol==='coord
 function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual, valorPropuesto){   // valorPropuesto: el valor exacto del simulador (el % del deslizador es entero)
   const max = descuentoMaxPolitica(o, modalidad, cuotas), a = S.atrib;
   const promo = promoVigente(o.id);
-  if(promo && modalidad==='TOTAL' && (valorPropuesto ?? Math.round(o.saldo*(1-descPct/100))) >= promo.valor)
+  if(promo && modalidad==='TOTAL' && (valorPropuesto ?? valorConDescuento(o.saldo, descPct)) >= promo.valor)
     return {nivel:'asesor', enLinea:true, fueraPolitica:false, promo:true, max, motivo:'SMS promo vigente: el valor respeta la promoción y no pasa por la tabla de política.'};
   if(descPct <= 0) return {nivel:'asesor', enLinea:true, max, motivo:'Sin descuento.'};
   const fuera = descPct > max;

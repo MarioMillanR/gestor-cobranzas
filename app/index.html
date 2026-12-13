@@ -3280,7 +3280,7 @@ const tieneCoordinador = casaId => !!casaId && S.usuarios.some(u=>u.rol==='coord
 function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual, valorPropuesto){   // valorPropuesto: el valor exacto del simulador (el % del deslizador es entero)
   const max = descuentoMaxPolitica(o, modalidad, cuotas), a = S.atrib;
   const promo = promoVigente(o.id);
-  if(promo && modalidad==='TOTAL' && (valorPropuesto ?? Math.round(o.saldo*(1-descPct/100))) >= promo.valor)
+  if(promo && modalidad==='TOTAL' && (valorPropuesto ?? valorConDescuento(o.saldo, descPct)) >= promo.valor)
     return {nivel:'asesor', enLinea:true, fueraPolitica:false, promo:true, max, motivo:'SMS promo vigente: el valor respeta la promoción y no pasa por la tabla de política.'};
   if(descPct <= 0) return {nivel:'asesor', enLinea:true, max, motivo:'Sin descuento.'};
   const fuera = descPct > max;
@@ -5426,9 +5426,9 @@ function informesDatos(){
   R.push({id:'pro', titulo:'Promesas de pago', desc:'Promesas registradas en el mes y si se cumplieron', cols:[
     {k:'casa', t:'Casa'}, {k:'asesor', t:'Asesor'}, {k:'n', t:'Promesas', num:1, tipo:'num'}, {k:'prom', t:'Valor prometido', num:1, tipo:'money'},
     {k:'cum', t:'Cumplidas', num:1, tipo:'num'}, {k:'par', t:'Pago parcial', num:1, tipo:'num'}, {k:'inc', t:'Incumplidas', num:1, tipo:'num'}, {k:'vig', t:'Vigentes', num:1, tipo:'num'}, {k:'conf', t:'Pendientes de confirmación', num:1, tipo:'num'},
-    {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct'}],
+    {k:'pag', t:'Valor pagado', num:1, tipo:'money'}, {k:'pc', t:'% cumplimiento (vencidas)', num:1, tipo:'pct', txt:x=>x.pc==null ? 'Sin dato' : pct(x.pc), html:x=>x.pc==null ? '<span class="mini">Sin dato</span>' : pct(x.pc)}],
     filas: gestores.map(u=>{ const l = proms.filter(x=>x.g.u===u.id), c = k => l.filter(x=>x.estado===k).length, venc = l.length - c('vigente') - c('porconfirmar');   // la que espera confirmación no está vencida
-      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), conf:c('porconfirmar'), pag:sum(l,x=>x.pagado), pc: venc ? c('cumplida')/venc*100 : 0}; }),
+      return {casa:cn(u.casa), asesor:u.nombre, n:l.length, prom:sum(l,x=>x.prometido), cum:c('cumplida'), par:c('parcial'), inc:c('incumplida'), vig:c('vigente'), conf:c('porconfirmar'), pag:sum(l,x=>x.pagado), pc: venc ? (c('cumplida')+c('parcial'))/venc*100 : null}; }),
     totales:['n','prom','cum','par','inc','vig','conf','pag']});
   // 6 · excepciones del mes
   const casasV = S.casas.filter(c=>!cId || c.id===cId), exs = S.excepciones.filter(e=>enMes(e.ts) && (!cId || e.casa===cId));
@@ -6190,7 +6190,7 @@ function modalReenviarExcepcion(id){
       <div class="campo"><label>Valor resultante</label><div class="gest-fija" id="reV">${money(e.propuesta.valor)}</div></div>
       <div class="campo span2"><label>Qué cambió *</label><textarea class="inp" id="reJ" rows="3" placeholder="Ajuste según la nota del comité"></textarea></div></div></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${jsq(e.id)}')">${svg('flecha')} Reenviar al comité</button></div>`);
-  $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(Math.round(ob(e.ob).saldo*(1-d/100)/1000)*1000); };
+  $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(valorConDescuento(ob(e.ob).saldo, d)); };
 }
 function reenviarExcepcion(id){
   const e = S.excepciones.find(x=>x.id===id); if(!e || e.estado!=='RECONSIDERADO') return cerrarModal();

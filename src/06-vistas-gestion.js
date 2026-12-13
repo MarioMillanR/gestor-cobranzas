@@ -716,7 +716,7 @@ function modalReenviarExcepcion(id){
       <div class="campo"><label>Valor resultante</label><div class="gest-fija" id="reV">${money(e.propuesta.valor)}</div></div>
       <div class="campo span2"><label>Qué cambió *</label><textarea class="inp" id="reJ" rows="3" placeholder="Ajuste según la nota del comité"></textarea></div></div></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${jsq(e.id)}')">${svg('flecha')} Reenviar al comité</button></div>`);
-  $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(Math.round(ob(e.ob).saldo*(1-d/100)/1000)*1000); };
+  $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(valorConDescuento(ob(e.ob).saldo, d)); };
 }
 function reenviarExcepcion(id){
   const e = S.excepciones.find(x=>x.id===id); if(!e || e.estado!=='RECONSIDERADO') return cerrarModal();
