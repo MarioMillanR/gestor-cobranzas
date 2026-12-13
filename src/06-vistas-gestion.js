@@ -163,7 +163,7 @@ function panelNegociacion(ced, obs){
       <div class="campo span2"><label>Obligación</label><select class="inp" id="ngOb" onchange="calcNegociacion(true)">${vivas.map(o=>`<option value="${o.id}" ${o.id===sel?'selected':''}>${o.id} · ${esc(o.banco)} · ${esc(o.producto)} · saldo ${money(o.saldo)} · ${num(diasMora(o))} días</option>`).join('')}</select></div>
       <div class="campo span2"><label>Modalidad${mods.length===1 ? ' <span class="mini">· la que elegiste al ingresar la gestión</span>' : ''}</label><div class="seg" id="ngMod">${[['TOTAL','Pago total'],['CUOTAS','Acuerdo a cuotas'],['ABONO','Abono']].filter(([k])=>mods.includes(k)).map(([k,t])=>`<button type="button" class="${k===mod?'on':''}" data-k="${k}" onclick="$$('#ngMod button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${jsq(k)}'));calcNegociacion(true)">${t}</button>`).join('')}</div></div>
       <div class="campo" id="ngCuoC"><label>Número de cuotas</label><select class="inp" id="ngCuo" onchange="calcNegociacion()">${[2,3,4,5,6,8,10,12,18,24].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select></div>
-      <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
+      <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" min="${iso(HOY)}" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
       <div class="campo span2" id="ngAboC" style="display:none"><label>Valor del abono</label><input class="inp num" id="ngAbo" value="500000" oninput="calcNegociacion()"></div>
       <div class="campo span2" id="ngDescC"><label>Descuento sobre el saldo: <b class="dato" id="ngDv" style="color:var(--txt)">0 %</b></label><div class="desc-ctl"><button type="button" class="btn-ic desc-pm" onclick="ajustarDesc(-1)" aria-label="Bajar 1 %">−</button><input type="range" class="rango" id="ngD" min="0" max="90" step="1" value="0" oninput="calcNegociacion()"><button type="button" class="btn-ic desc-pm" onclick="ajustarDesc(1)" aria-label="Subir 1 %">+</button><span class="desc-num"><input class="inp num" id="ngDn" inputmode="numeric" value="0" oninput="escribirDesc(this.value)" aria-label="Descuento en %"> %</span></div><div class="fila-sp mini"><span>0 %</span><span id="ngMaxTxt"></span><span>90 %</span></div></div>
     </div><div id="ngSug" style="margin-top:14px"></div>`)}
@@ -242,6 +242,9 @@ function aplicarSugerencia(){
 }
 function confirmarNegociacion(){
   const {o, mod, n, d, valor, plan, nv, dz} = R._negCalc, rp = R.reemplazo?.ob === o.id ? R.reemplazo : null;
+  const f0 = $('#ngF')?.value || '';   // auditoría 13/12: sin fecha válida el plan salía con fechas NaN
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(f0) || plan.some(c=>!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha))) return toast('err','Falta la fecha del primer pago','Elige la fecha en que el titular hace el primer pago.');
+  if(f0 < iso(HOY)) return toast('err','La fecha del primer pago ya pasó','Elige hoy o una fecha futura.');
   if(nv.enLinea){ R._crear = {o, mod, d, valor, plan, dz, origen: nv.promo ? 'SMS_PROMO' : 'POLITICA'}; return elegirCorreo(o.ced, 'crear'); }   // antes de enviar: confirmar el correo con el cliente
   const sop = $$('.ngSop').filter(x=>x.checked).map(x=>x.value), jus = $('#ngJus').value.trim(), archivos = $('#ngArch')?.files?.length ? $('#ngArch').files : R._negArch;
   if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
@@ -331,7 +334,7 @@ function verDocAcuerdo(id, recien){
     <div style="background:#F6F7F9;color:#39424F;border-radius:12px;padding:24px;font-size:12.5px">
       <div class="fila-sp"><div><b style="font-family:var(--f-tit);font-size:20px;color:#0B0E15">${esc(CONFIG.empresa)}</b><div>NIT ${CONFIG.nitEmpresa}</div></div><div style="text-align:right"><b style="font-family:var(--f-tit);font-size:18px;color:#0B0E15">${excepcionDeAcuerdo(a) ? 'ACUERDO DE PAGO POR EXCEPCIÓN' : 'ACUERDO DE PAGO'}</b><div class="dato">${a.id}</div><div>${fecha(a.ts)}</div></div></div>
       <hr style="border:0;border-top:1px solid #D5D9E0;margin:14px 0">
-      <p><b>Titular:</b> ${esc(t.nombre)} · ${docCorto(t.ced)}</p><p><b>Obligación:</b> ${o.id} (Nro. ${o.numOrig}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
+      <p><b>Titular:</b> ${esc(t.nombre)} · ${docCorto(t.ced)}</p><p><b>Obligación:</b> ${o.id} (Nro. ${esc(o.numOrig ?? '—')}) adquirida a ${esc(o.banco)}</p>${excepcionDeAcuerdo(a) ? `<p><b>Acuerdo por excepción:</b> ${esc(excepcionDeAcuerdo(a))}</p>` : ''}
       <p style="margin-top:10px">El titular se compromete a pagar <b>${money(a.valor)}</b> ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.</p>
       ${a.desg?.hon ? `<p>Este valor se compone de <b>${money(a.desg.sol)}</b> de solución de la obligación, <b>${money(a.desg.hon)}</b> de honorarios de cobranza (${pct(a.desg.pctHon,0)}) y <b>${money(a.desg.iva)}</b> de IVA sobre los honorarios (${pct(a.desg.pctIva,0)}).</p>` : ''}
       <table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:12px"><tr style="background:#0B0E15;color:#F0559E"><th style="text-align:left;padding:6px">Cuota</th><th style="text-align:left;padding:6px">Fecha límite</th><th style="text-align:right;padding:6px">Valor</th></tr>${a.cuotas.map(c=>`<tr><td style="padding:6px;border-bottom:1px solid #E1E4EA">${c.n}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA">${fecha(c.fecha)}</td><td style="padding:6px;border-bottom:1px solid #E1E4EA;text-align:right" class="dato">${money(c.valor)}</td></tr>`).join('')}</table>
@@ -391,7 +394,7 @@ function pdfAcuerdo(id, soloBytes){
   doc.setFont('courier','bold'); doc.setFontSize(10); doc.setTextColor(255,255,255); doc.text(`${a.id} · ${fecha(a.ts)}`, W-M, 22, {align:'right'});
   y = 42;
   parrafo(`Titular: ${t.nombre} · ${docCorto(t.ced)}`, 10.5, OSC, 'bold');
-  parrafo(`Obligación: ${o.id} (Nro. ${o.numOrig}) adquirida a ${o.banco}`);
+  parrafo(`Obligación: ${o.id} (Nro. ${o.numOrig ?? '—'}) adquirida a ${o.banco}`);
   if(exc) parrafo(`Acuerdo por excepción: ${exc}.`, 10, MENTA, 'bold');
   y += 2;
   parrafo(`El titular se compromete a pagar ${money(a.valor)} ${a.modalidad==='TOTAL'?'en un solo pago':a.modalidad==='CUOTAS'?`en ${a.cuotas.length} cuotas mensuales`:'como abono a capital'}, sobre un saldo de capital de ${money(a.saldoBase)}${a.descPct?` con un descuento del ${pct(a.descPct,0)}`:''}.`);
