@@ -70,7 +70,7 @@ VISTAS.tablero = function(){
   const ult = new Date(HOY.getFullYear(), HOY.getMonth()+1, 0).getDate();
   const obs = S.obligaciones.filter(o=>fO(o) && o.estado!=='DEVUELTA'), vivas = obs.filter(enMarcador);
   const acs = S.acuerdos.filter(a=>a.estado==='VIGENTE' && (!cId || a.casa===cId));
-  const sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE');
+  const sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');   // auditoría 13/12 (2.2): igual que Conciliación
   const excs = S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && (!cId || e.casa===cId));
   const prev = periodosAnteriores(3), prevM = periodosAnteriores(1)[0];
   const recPrevMismoDia = sum(pagosPeriodo(prevM, p=>fP(p) && +p.fecha.slice(8) <= HOY.getDate()), p=>p.valor);
@@ -110,7 +110,7 @@ VISTAS.tablero = function(){
     ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${jsq(per)}', ${cId?`p=>p.casa==='${jsq(cId)}'`:'()=>true'}))`})}
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}
     ${kpi(2,'Cartera en gestión', cuenta(sum(vivas,o=>o.saldo)), `${num(vivas.length)} obligaciones · ${num(unico(vivas.map(o=>o.ced)).length)} titulares`, {ic:'cartera', c:'var(--azul)', click:`verDatosObs('Cartera en gestión', S.obligaciones.filter(o=>enMarcador(o) && alcance()(o)))`})}
-    ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
+    ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${cumplimientoAcuerdos(acs)===null ? 'sin dato' : pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
     ${cId ? kpi(4,'Pagos por confirmar', cuenta(sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId),s=>s.valor)), `${S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId).length} soportes cargados por la casa`, {ic:'documento', c:'var(--azul)'})
       : kpi(4,'Plata sin dueño', cuenta(vSin), `${sinId.length} movimientos en bancos sin saber de quién son`, {ic:'alerta', c:'var(--fucsia)', click:`ir('conciliacion')`})}
     ${kpi(5,'Excepciones en comité', cuenta(excs.length,'num'), `${money(sum(excs,e=>e.propuesta.valor))} en propuestas`, {ic:'comite', c:'var(--azul)', click:`ir('comite')`})}
@@ -193,7 +193,7 @@ function lecturaAutomatica(cId){
 VISTAS.cartera = function(){
   const tab = !veCompra() && (!R.tab || R.tab==='portafolios') ? 'auditoria' : (R.tab || 'portafolios');   // el precio de compra es reservado
   const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA'), vivas = obs.filter(enMarcador);
-  const recaudoPort = p => p.recaudoAntes + sum(S.pagos.filter(x=>ob(x.ob)?.port===p.id), x=>x.valor);
+  const recaudoPort = p => p.recaudoAntes + sum(S.pagos.filter(x=>ob(x.ob)?.port===p.id && x.estado!=='EN_TRANSITO' && x.estado!=='RECHAZADO'), x=>x.valor);   // auditoría 13/12 (2.6)
   const capTot = sum(S.portafolios,p=>p.capital), precioTot = sum(S.portafolios,p=>p.precio), recTot = sum(S.portafolios, recaudoPort);
   const dif = diferenciasSaldo();
   head('Cartera y portafolios', 'Lo que se compró, lo que se ha recuperado y si los saldos cuadran',
@@ -419,7 +419,7 @@ function dashMes(per){
   const tiles = `<div class="tiles tiles-boton">
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo de mi cartera', v:cuenta(d.rec), s: d.meta ? `${pct(d.rec/d.meta*100,0)} de la meta de ${money(d.meta)}` : 'Sin meta', click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(d.gest,'num'), s:`meta diaria ${num(mt.gestDia)}`, click:clic('gestiones')})}
-    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('gestiones','directo')})}
+    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v: d.gest ? `${pct(pCont)}` : 'Sin dato', s: d.gest ? `${num(d.dir)} contactos directos` : 'sin gestiones en el mes', click:clic('gestiones','directo')})}
     ${tileDash(3, {c:'azul', ic:'diana', anim:'gira', tit:'Efectividad', v: pEf === null ? 'Sin dato' : `${pct(pEf)}`, s: pEf === null ? 'necesita el mes completo con detalle' : 'contactos efectivos sobre directos', click: pEf === null ? '' : clic('gestiones','efectivo')})}
     ${tileDash(4, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(d.acs.length,'num')} <small>${money(sum(d.acs, valorLogrado))}</small>`, click:clic('acuerdos')})}
     ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v: d.proms === null ? 'Sin dato' : `${cuenta(pr.length,'num')} <small>${money(sum(pr, p=>p.prometido))}</small>`, s: d.proms === null ? 'sin registro de promesas en este mes' : resumenProm(pr), click: d.proms === null ? '' : clic('promesas')})}
@@ -518,10 +518,10 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
     filas = ds.flatMap(d=>d.acs).filter(a=>(!tiene('e') || estadoAcDash(a)===f('e')) && (!tiene('m') || a.modalidad===f('m')) && (!tiene('cumplido') || a.estado==='CUMPLIDO'))
       .map(a=>{ const av = avanceAcuerdo(a); return {id:a.id, ts:a.ts, ced:a.ced, nombre:tit(a.ced)?.nombre||'—', ob:a.ob, modalidad:a.modalidad==='CUOTAS' ? `${a.cuotas.length} cuotas` : MOD_TXT[a.modalidad], valor:a.valor, pagado:sum(a.cuotas||[], q=>q.pagado||0), avance:av.texto, estado:estadoAcDash(a), vSuma:valorLogrado(a)}; })
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
+    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'vSuma', t:'Solución (suma al logro)', num:1, tipo:'money'},
       {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado) + (x.vSuma === 0 && x.valor ? '<div class="mini">no suma al total (cambiado sin cuota completa)</div>' : '')},
       {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${jsq(x.id)}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
-    tot = ['valor','pagado'];
+    tot = ['valor','vSuma','pagado'];
     if(tiene('e')) etq.push(f('e').toLowerCase()); if(tiene('m')) etq.push(MOD_TXT[f('m')]?.toLowerCase()); if(tiene('cumplido')) etq.push('pagados completos');
   } else {
     titulo = 'Promesas de pago'; ic = 'calendario'; anim = 'late'; c = 'marca';
@@ -540,7 +540,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${anim}" style="--c:var(--${c})">${svg(ic, 22)}</span>
       <div><h3>${titulo}${etq.filter(Boolean).length ? ' · ' + esc(etq.filter(Boolean).join(' · ')) : ''}</h3><p>${periodo} · ${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el cliente` : 'Sin registros'}</p></div></div>
     <div class="fila" style="gap:10px;flex-wrap:nowrap">${volver}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
-    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${jsq(x.ced)}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
+    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...{}, click:x=>`abrirDesdeIndicador('${jsq(x.ced)}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
 }
 function dashHistorico(meses){
   const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
@@ -1144,11 +1144,11 @@ VISTAS.informes = function(){
     `<button class="btn" onclick="informeCompleto()">${svg('descargar')} Informe completo (Excel)</button>`);
   const resumen = {cont:f=>`${num(sum(f,x=>x.dir))} contactos directos de ${num(sum(f,x=>x.g))} gestiones`, acu:f=>`${num(sum(f,x=>x.n))} acuerdos por ${money(sum(f,x=>x.valor))}`,
     mnp:f=>`${num(f.length-1)} motivos · ${num(f.at(-1)?.obs||0)} obligaciones sin motivo`, rec:f=>`${money(sum(f,x=>x.rec))} de ${money(sum(f,x=>x.meta))} de meta`,
-    pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum))} cumplidas · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
+    pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum+x.par))} cumplidas (total o en parte) · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
   return `<div class="g-inf">${R.map((r,i)=>`<div class="card" style="animation-delay:${i*.05}s"><div class="card-h"><div><h2>${r.titulo}</h2><p>${r.desc}</p></div></div>
     <div class="card-b"><div style="font-size:14px;font-weight:600;margin-bottom:12px">${resumen[r.id](r.filas)}</div>
       <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${jsq(r.id)}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${jsq(r.id)}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
-    <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: lo que suma un informe es lo mismo que muestran Productividad, Acuerdos y el tablero.</p>`;
+    <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: las filas de los asesores suman lo mismo que Productividad; los coordinadores y los acuerdos automáticos del sistema (SMS promo) van en filas aparte.</p>`;
 };
 function verInforme(id){
   const r = informesDatos().find(x=>x.id===id); if(!r) return;

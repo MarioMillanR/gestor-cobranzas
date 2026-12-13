@@ -164,7 +164,7 @@ def obligacion_s(o: dict, ctx: dict, compras: dict, ve_compra: bool) -> dict:
     comp = compras.get(o["compra_id"]) or {}
     x = {"id": _oid(o["id"]), "port": f"P{o['compra_id']}", "ced": o["identificacion"], "banco": comp.get("cartera") or comp.get("nombre") or "",
          "producto": o["tipo_producto"] or "", "numOrig": o["operacion"], "capital": None if ctx["perfil"] == "asesor" else _n(o["capital_inicial"]),
-         "pagadoAntes": _n(o["valor_pagado"]), "fMora": _iso(o["fecha_inicio_mora"] or o["fecha_castigo"]) or "2020-01-01",
+         "pagadoAntes": _n(o["valor_pagado"]), "fMora": _iso(o["fecha_inicio_mora"] or o["fecha_castigo"]),
          "saldo": _n(o["capital_actual"]), "condonado": _n(o["condonacion_capital"]) + _n(o["condonado_fallecido"]),
          "estado": est, "esp": esp, "mnp": None, "saldoADA": _n(o["capital_actual"]), "estadoCliente": o["estado"],
          "dueno": comp.get("dueno") or "", "lote": comp.get("nombre") or "", "desembolso": _n(o["valor_desembolso"]),
@@ -239,14 +239,14 @@ def mi_cartera(cur, u: dict) -> dict:
     CG = ["id", "ob", "ced", "ts", "contacto", "tip", "casaExt"]
     tits, ofil, afil, gfil, usados, desde_def = {}, [], [], [], set(), _iso(per)
     for r in filas(cur):
-        ced, oid = r["identificacion"], _oid(r["id"])
+        ced, oid = r["identificacion"] or f"SIN-{r['titular_id']}", _oid(r["id"])   # auditoría 13/12 (2.16): sin cédula, llave por titular
         if ced not in tits:
             tits[ced] = [ced, _titulo(r["nombre"]), _titulo(r["ciudad"]) or ""]
         est, esp = ESTADO.get(r["estado"] or "", ("ACTIVA", None))
         comp = compras.get(r["compra_id"]) or {}
         saldo = _n(r["capital_actual"]); usados.add(r["compra_id"])
         ofil.append([oid, f"P{r['compra_id']}", ced, comp.get("cartera") or comp.get("nombre") or "", r["tipo_producto"] or "", r["operacion"],
-                     None if ctx["perfil"] == "asesor" else _n(r["capital_inicial"]), _n(r["valor_pagado"]), _iso(r["fecha_inicio_mora"] or r["fecha_castigo"]) or "2020-01-01", saldo,
+                     None if ctx["perfil"] == "asesor" else _n(r["capital_inicial"]), _n(r["valor_pagado"]), _iso(r["fecha_inicio_mora"] or r["fecha_castigo"]), saldo,
                      _n(r["condonacion_capital"]) + _n(r["condonado_fallecido"]), est, esp, saldo, r["estado"]])
         d = _iso(r["desde"])
         afil.append([oid, _cid(r["casa_id"]), asesor_de_titular(ctx, r["titular_id"]), d if d != desde_def else None])
@@ -264,7 +264,7 @@ def mi_cartera(cur, u: dict) -> dict:
                     JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
                     JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
                     WHERE p.empresa_id=? AND p.fecha_pago>=?{cond} ORDER BY p.fecha_pago""", per, emp, desde_p, *par)
-    pfil = [[f"PX{x['id']}", _oid(x["obligacion_id"]), x["identificacion"], _iso(x["fecha_pago"]), _n(x["valor"]), x["canal_pago"] or "Consignación",
+    pfil = [[f"PX{x['id']}", _oid(x["obligacion_id"]), x["identificacion"] or f"SIN-{x['titular_id']}", _iso(x["fecha_pago"]), _n(x["valor"]), x["canal_pago"] or "Consignación",
              _cid(x["casa_id"]) if x["casa_id"] else None, asesor_de_titular(ctx, x["titular_id"]) if ctx["casa"] is not None else None,
              TIPO_PAGO.get(x["tipo_pago"], "Abono"), _ms(x["fecha_pago"])] for x in filas(cur)]
     return {"modo": "cartera", "periodo": _iso(per), "casa": {"id": _cid(ctx["casa"]), "nombre": casas.get(ctx["casa"], "")},
@@ -296,7 +296,9 @@ def titular(cur, u: dict, ced: str) -> dict:
     ctx = contexto(cur, u)
     emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], None if ctx["todo"] else ctx["casa"])
     sup = _superada(cur, emp, per)
-    cands = filas(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND identificacion=? ORDER BY id", emp, str(ced)[:30]))
+    sin = re.fullmatch(r"SIN-(\d+)", str(ced))                        # titular sin cédula en la base (llave propia)
+    cands = filas(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND id=? AND identificacion IS NULL", emp, int(sin.group(1)))) if sin else \
+        filas(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND identificacion=? ORDER BY id", emp, str(ced)[:30]))
     t = next((c for c in cands if _puede_ver_titular(cur, ctx, c["id"], per)), None)   # hay cédulas repetidas con distinto tipo de documento
     if not t:
         raise HTTPException(404, "Titular no encontrado en su cartera")
@@ -324,9 +326,17 @@ def titular(cur, u: dict, ced: str) -> dict:
                    FROM cb_gestiones g WHERE g.empresa_id=? AND g.obligacion_id IN (SELECT id FROM cb_obligaciones WHERE empresa_id=? AND titular_id=?)
                    AND g.origen='HISTORICO' ORDER BY g.fecha""", emp, emp, t["id"])
     gest = [gestion_s(g, casas, None) for g in filas(cur)]
+    if t["identificacion"] and rows:   # auditoría 13/12 (2.16): 234.850 gestiones de la base vienen solo con la cédula
+        cur.execute("""SELECT g.id, g.obligacion_id, g.identificacion, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id, g.observacion, g.telefono
+                       FROM cb_gestiones g WHERE g.empresa_id=? AND g.obligacion_id IS NULL AND g.identificacion=? AND g.origen='HISTORICO' ORDER BY g.fecha""", emp, t["identificacion"])
+        for g in filas(cur):
+            x = gestion_s({**g, "obligacion_id": rows[0]["id"]}, casas, None)
+            x["nota"] = ("(Gestión registrada a la cédula, sin obligación) " + (x.get("nota") or "")).strip()
+            gest.append(x)
+        gest.sort(key=lambda x: x["ts"] or 0)
     cur.execute("""SELECT id, obligacion_id, fecha_pago, valor, tipo_pago, canal_pago, casa_id FROM cb_pagos
                    WHERE empresa_id=? AND obligacion_id IN (SELECT id FROM cb_obligaciones WHERE empresa_id=? AND titular_id=?) ORDER BY fecha_pago""", emp, emp, t["id"])
-    pagos = [{"id": f"PX{p['id']}", "ob": _oid(p["obligacion_id"]), "ced": t["identificacion"], "fecha": _iso(p["fecha_pago"]), "valor": _n(p["valor"]),
+    pagos = [{"id": f"PX{p['id']}", "ob": _oid(p["obligacion_id"]), "ced": t["identificacion"] or f"SIN-{t['id']}", "fecha": _iso(p["fecha_pago"]), "valor": _n(p["valor"]),
               "canal": p["canal_pago"] or "Consignación", "cuenta": None, "origen": "SOPORTE", "estado": "APLICADO", "casa": _cid(p["casa_id"]) if p["casa_id"] else None,
               "asesor": asig.get(_oid(p["obligacion_id"]), {}).get("asesor"), "acuerdo": None, "tipo": TIPO_PAGO.get(p["tipo_pago"], "Abono"), "aplicadoTs": _ms(p["fecha_pago"]), "_srv": 1} for p in filas(cur)]
     pagado = {}
@@ -334,7 +344,12 @@ def titular(cur, u: dict, ced: str) -> dict:
         pagado[p["ob"]] = pagado.get(p["ob"], 0) + p["valor"]
     for o in obls:                          # en el prototipo pagadoAntes + pagos = pagado total
         o["pagadoAntes"] = max(0.0, round(o["pagadoAntes"] - pagado.get(o["id"], 0), 2))   # 6 obligaciones traen valor_pagado menor que sus pagos (hallazgo de calidad)
-    tit = {"ced": t["identificacion"], "nombre": _titulo(t["nombre"]), "ciudad": _titulo(t["ciudad"]) or "", "tels": tels,
+    ced_t = t["identificacion"] or f"SIN-{t['id']}"
+    for x in gest:
+        x["ced"] = ced_t
+    for o in obls:
+        o["ced"] = ced_t
+    tit = {"ced": ced_t, "nombre": _titulo(t["nombre"]), "ciudad": _titulo(t["ciudad"]) or "", "tels": tels,
            "email": mails[0] if mails else None, "direccion": t["direccion"], "terceros": [], "tipoDoc": t["tipo_doc"] or "CC",
            "genero": t["genero"] or "", "fNac": _iso(t["fecha_nac"]), "depto": t["departamento"] or "", "deCargue": True, "_srv": 1}
     if len(mails) > 1:
@@ -438,7 +453,8 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
                   AND g.fecha >= ? AND g.fecha < DATEADD(month, 1, CAST(? AS date))""", emp, *pg, u0, u0).fetchone()[0]
     filtro_p = "" if ctx["todo"] else " AND p.casa_id=?"
     rec = filas(cur.execute(f"""SELECT DATEFROMPARTS(YEAR(p.fecha_pago), MONTH(p.fecha_pago), 1) mes, COUNT(*) n, SUM(p.valor) v FROM cb_pagos p WHERE p.empresa_id=?{filtro_p}
-                  AND p.fecha_pago >= DATEADD(month, -12, CAST(? AS date)) GROUP BY DATEFROMPARTS(YEAR(p.fecha_pago), MONTH(p.fecha_pago), 1) ORDER BY mes""", emp, *pg, corte))
+                  AND p.fecha_pago >= DATEADD(month, -12, DATEFROMPARTS(YEAR(CAST(? AS date)), MONTH(CAST(? AS date)), 1))
+                  GROUP BY DATEFROMPARTS(YEAR(p.fecha_pago), MONTH(p.fecha_pago), 1) ORDER BY mes""", emp, *pg, corte, corte))   # auditoría 13/12: el primer mes completo
     for r in rec:
         r["mes"] = r["mes"].isoformat()[:7]
     num = lambda lista: [{**r, "v": _n(r.get("v")), "n": int(r.get("n") or 0)} for r in lista]

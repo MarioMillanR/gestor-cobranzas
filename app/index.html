@@ -2882,7 +2882,22 @@ function construirEstado(){
   return S0;
 }
 /** Suma días hábiles (lunes a viernes) a una fecha ISO. */
-function sumarHabiles(f, n){ let d = aFecha(f), k = 0; while(k < n){ d = new Date(d.getTime()+DIA); if(d.getDay()!==0 && d.getDay()!==6) k++; } return iso(d); }
+/* Auditoría 13/12 (2.12): los días hábiles saltan los festivos de Colombia (Ley 51 de 1983 "Ley Emiliani": los que caen
+   entre semana y se trasladan al lunes, más los de Semana Santa). Antes el paz y salvo salía un día hábil antes. */
+const _FEST = {};
+function festivosCO(y){
+  if(_FEST[y]) return _FEST[y];
+  const f = new Set(), d = (m, dd) => new Date(y, m-1, dd, 12), add = x => f.add(iso(x));
+  const lunes = x => { const k = (8 - x.getDay()) % 7; return new Date(x.getTime() + k*DIA); };   // se traslada al lunes siguiente (o queda si ya es lunes)
+  const a = y%19, b = Math.floor(y/100), c = y%100, dd = Math.floor(b/4), e = b%4, g = Math.floor((8*b+13)/25), h = (19*a+b-dd-g+15)%30,
+        i = Math.floor(c/4), k = c%4, l = (32+2*e+2*i-h-k)%7, m = Math.floor((a+11*h+19*l)/433), mes = Math.floor((h+l-7*m+90)/25), dia = (h+l-7*m+33*mes+19)%32;
+  const pascua = new Date(y, mes-1, dia, 12), mas = n => new Date(pascua.getTime() + n*DIA);
+  [d(1,1), d(5,1), d(7,20), d(8,7), d(12,8), d(12,25), mas(-3), mas(-2)].forEach(add);
+  [d(1,6), d(3,19), d(6,29), d(8,15), d(10,12), d(11,1), d(11,11), mas(43), mas(64), mas(71)].map(lunes).forEach(add);
+  return _FEST[y] = f;
+}
+const esHabil = d => d.getDay()!==0 && d.getDay()!==6 && !festivosCO(d.getFullYear()).has(iso(d));
+function sumarHabiles(f, n){ let d = aFecha(f), k = 0; const paso = n < 0 ? -1 : 1; while(k < Math.abs(n)){ d = new Date(d.getTime()+paso*DIA); if(esHabil(d)) k++; } return iso(d); }
 
 /* Promesas de los datos de prueba sin valor prometido (decisión de Mario 2026-10-18): se les pone un valor calculado,
    sin tocar el generador (la secuencia aleatoria queda igual). Si entró un pago en la ventana de la promesa (misma regla
@@ -3199,7 +3214,7 @@ function completarBloque5Demo(){
    ============================================================================ */
 
 /* ---------------------------------------------------------------- mora y franjas */
-const diasMora = o => Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA));
+const diasMora = o => o.fMora ? Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA)) : 0;   // sin fecha de mora en la base: 0 (antes la API inventaba 2020-01-01)
 const franjaDe = o => FRANJAS.find(f=>{ const d = diasMora(o); return d >= f.min && d <= f.max; }) || FRANJAS[0];
 /* franjas = escala de severidad en una sola tinta (marca: máximo 3 series; la mora es negativa → fucsia) */
 const COL_FRANJA = {F1:'#A3115840', F2:'#A3115866', F3:'#A3115899', F4:'#A31158CC', F5:'#A31158'};   // tema del cliente
@@ -3282,7 +3297,8 @@ function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual, valorPropuest
 /** Plan de cuotas: la última absorbe el redondeo. */
 function planCuotas(valor, n, f0){
   const base = Math.floor(valor/n/1000)*1000, out = [];
-  for(let k=0;k<n;k++) out.push({n:k+1, fecha:iso(new Date(aFecha(f0).getTime() + k*30*DIA)), valor: k===n-1 ? valor - base*(n-1) : base, pagado:0});
+  const d0 = aFecha(f0), mesK = k => { const y = d0.getFullYear(), m = d0.getMonth() + k, ult = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(d0.getDate(), ult), 12)); };   // auditoría 13/12 (2.13): cada mes, no cada 30 días
+  for(let k=0;k<n;k++) out.push({n:k+1, fecha:mesK(k), valor: k===n-1 ? valor - base*(n-1) : base, pagado:0});
   return out;
 }
 
@@ -3327,7 +3343,7 @@ const desgGuardado = dz => ({sol:dz.sol, hon:dz.hon, iva:dz.iva, pctHon:dz.pctHo
 function pagoMinimoAtrib(obs, rol){
   const at = S.atrib[rol==='coordinador' ? 'coordinador' : 'asesor'] || 0;
   return obs.filter(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA' && o.saldo > 0).reduce((acc, o)=>{
-    const d = Math.min(at, descuentoMaxPolitica(o, 'TOTAL', 1)), sol = Math.round(o.saldo*(1-d/100)/1000)*1000;
+    const d = Math.min(at, descuentoMaxPolitica(o, 'TOTAL', 1)), sol = valorConDescuento(o.saldo, d);
     const dz = desglosar(sol, honDeCasa(S.asig[o.id]?.casa)), promo = promoVigente(o.id);
     const v = promo && promo.valor < dz.total ? promo.valor : dz.total;
     return {total:acc.total + v, sol:acc.sol + (promo && promo.valor < dz.total ? desglosarBruto(promo.valor, honDeCasa(S.asig[o.id]?.casa)).sol : sol), n:acc.n + 1, desc:Math.max(acc.desc, d), promo:acc.promo || (promo && promo.valor < dz.total)};
@@ -3384,9 +3400,13 @@ function resumenObligaciones(obs){
   const n = {}; obs.forEach(o=>{ const s = situacionOb(o); n[s] = (n[s]||0) + 1; });
   return Object.keys(SITUACION_TXT).filter(k=>n[k]).map(k=>({k, n:n[k], t:(n[k]>1 && SITUACION_TXT[k][1]) || SITUACION_TXT[k][0]}));
 }
+/** Auditoría 13/12 (2.14): valor con descuento redondeado a $ 1.000 HACIA ARRIBA y nunca mayor que el saldo; así el
+    redondeo nunca condona más de lo que dice el porcentaje ni pide más que la deuda. */
+const valorConDescuento = (saldo, d) => Math.min(saldo, Math.ceil(saldo*(1-d/100)/1000)*1000);
+/** % de acuerdos exigibles al día, o null si todavía no hay cuotas exigibles (se muestra "Sin dato", nunca 0 %). */
 function cumplimientoAcuerdos(lista){
   const exigibles = lista.flatMap(a=>a.cuotas.filter(c=>c.fecha <= iso(HOY)));
-  return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : 0;
+  return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : null;
 }
 /* ---------------------------------------------------------------- PAZ Y SALVO AUTOMÁTICO (Mario 2026-10-22)
    Se genera apenas la obligación queda en cero (queda en la pestaña "Paz y salvo" de la ficha) y se envía solo a los 3
@@ -3567,6 +3587,7 @@ function aplicarPago(p, uId){
     o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
   if(excedente > 0){ p.excedente = Math.round(excedente); p.saldoAFavor = true;
     auditar(uId || 'SISTEMA', 'Pago con excedente', `${p.id} de ${money(p.valor)} a ${o.id}: sobran ${money(p.excedente)} sobre lo que se debía · revisar devolución o aplicarlo a otra obligación del titular`); }
+  p.estado = 'APLICADO';                                         // auditoría 13/12 (2.11): ya está en las cuotas; no cuenta otra vez como "en camino"
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
     if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
@@ -3616,7 +3637,7 @@ function periodosAnteriores(n, desde=PER_ACTUAL){
 function proyeccionCierre(f=()=>true){
   const dia = HOY.getDate(), prev = periodosAnteriores(3);
   const accHoy = (acumuladoDiario(PER_ACTUAL, f, dia)[dia-1]) || 0;
-  const accPrev = prev.map(per=>acumuladoDiario(per, f)[dia-1] || 0), totPrev = prev.map(per=>recaudoPeriodo(per, f));
+  const accPrev = prev.map(per=>{ const a = acumuladoDiario(per, f); return a[Math.min(dia, a.length)-1] || 0; }), totPrev = prev.map(per=>recaudoPeriodo(per, f));
   const promAcc = sum(accPrev)/prev.length, promTot = sum(totPrev)/prev.length;
   const ritmo = promAcc ? accHoy/promAcc : 0;
   return {accHoy, promAcc, promTot, ritmo, proyeccion: Math.round(promTot*ritmo), dia};
@@ -3875,7 +3896,7 @@ function sugerenciaOferta(o){
   const t = tit(o.ced), motivo = o.mnp || null, r = reglaOferta(motivo), cap = +(t.perfil?.cap) || 0, razones = [], cMin = S.politica.cuotaMin;
   razones.push(motivo ? `Motivo de no pago: ${motivo}` : 'Sin motivo de no pago registrado (regla general)');
   if(r.enf==='VALIDAR') return {enf:'VALIDAR', motivo, cap, razones:[...razones, 'Antes de ofrecer, valida la deuda o pide el soporte del pago que dice haber hecho.']};
-  const valorCon = d => Math.round(o.saldo*(1-d/100)/1000)*1000;
+  const valorCon = d => valorConDescuento(o.saldo, d);
   const pisoDe = dMax => Math.min(dMax, Math.floor(dMax * r.piso / 100));          // nunca por encima del máximo (verificación)
   /* plan a cuotas empezando por el mínimo descuento: la cuota más alta (la última lleva el residuo) y la más baja */
   const planDe = k => { const dMax = descuentoMaxPolitica(o,'CUOTAS',k), dMin = pisoDe(dMax), vMax = valorCon(dMin), vMin = valorCon(dMax), base = Math.floor(vMax/k/1000)*1000;
@@ -4351,7 +4372,7 @@ VISTAS.tablero = function(){
   const ult = new Date(HOY.getFullYear(), HOY.getMonth()+1, 0).getDate();
   const obs = S.obligaciones.filter(o=>fO(o) && o.estado!=='DEVUELTA'), vivas = obs.filter(enMarcador);
   const acs = S.acuerdos.filter(a=>a.estado==='VIGENTE' && (!cId || a.casa===cId));
-  const sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE');
+  const sinId = S.movimientos.filter(m=>m.estado==='SIN_IDENTIFICAR');   // auditoría 13/12 (2.2): igual que Conciliación
   const excs = S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && (!cId || e.casa===cId));
   const prev = periodosAnteriores(3), prevM = periodosAnteriores(1)[0];
   const recPrevMismoDia = sum(pagosPeriodo(prevM, p=>fP(p) && +p.fecha.slice(8) <= HOY.getDate()), p=>p.valor);
@@ -4391,7 +4412,7 @@ VISTAS.tablero = function(){
     ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${jsq(per)}', ${cId?`p=>p.casa==='${jsq(cId)}'`:'()=>true'}))`})}
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}
     ${kpi(2,'Cartera en gestión', cuenta(sum(vivas,o=>o.saldo)), `${num(vivas.length)} obligaciones · ${num(unico(vivas.map(o=>o.ced)).length)} titulares`, {ic:'cartera', c:'var(--azul)', click:`verDatosObs('Cartera en gestión', S.obligaciones.filter(o=>enMarcador(o) && alcance()(o)))`})}
-    ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
+    ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${cumplimientoAcuerdos(acs)===null ? 'sin dato' : pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
     ${cId ? kpi(4,'Pagos por confirmar', cuenta(sum(S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId),s=>s.valor)), `${S.soportes.filter(s=>s.estado==='PENDIENTE' && s.casa===cId).length} soportes cargados por la casa`, {ic:'documento', c:'var(--azul)'})
       : kpi(4,'Plata sin dueño', cuenta(vSin), `${sinId.length} movimientos en bancos sin saber de quién son`, {ic:'alerta', c:'var(--fucsia)', click:`ir('conciliacion')`})}
     ${kpi(5,'Excepciones en comité', cuenta(excs.length,'num'), `${money(sum(excs,e=>e.propuesta.valor))} en propuestas`, {ic:'comite', c:'var(--azul)', click:`ir('comite')`})}
@@ -4474,7 +4495,7 @@ function lecturaAutomatica(cId){
 VISTAS.cartera = function(){
   const tab = !veCompra() && (!R.tab || R.tab==='portafolios') ? 'auditoria' : (R.tab || 'portafolios');   // el precio de compra es reservado
   const obs = S.obligaciones.filter(o=>o.estado!=='DEVUELTA'), vivas = obs.filter(enMarcador);
-  const recaudoPort = p => p.recaudoAntes + sum(S.pagos.filter(x=>ob(x.ob)?.port===p.id), x=>x.valor);
+  const recaudoPort = p => p.recaudoAntes + sum(S.pagos.filter(x=>ob(x.ob)?.port===p.id && x.estado!=='EN_TRANSITO' && x.estado!=='RECHAZADO'), x=>x.valor);   // auditoría 13/12 (2.6)
   const capTot = sum(S.portafolios,p=>p.capital), precioTot = sum(S.portafolios,p=>p.precio), recTot = sum(S.portafolios, recaudoPort);
   const dif = diferenciasSaldo();
   head('Cartera y portafolios', 'Lo que se compró, lo que se ha recuperado y si los saldos cuadran',
@@ -4700,7 +4721,7 @@ function dashMes(per){
   const tiles = `<div class="tiles tiles-boton">
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo de mi cartera', v:cuenta(d.rec), s: d.meta ? `${pct(d.rec/d.meta*100,0)} de la meta de ${money(d.meta)}` : 'Sin meta', click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(d.gest,'num'), s:`meta diaria ${num(mt.gestDia)}`, click:clic('gestiones')})}
-    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('gestiones','directo')})}
+    ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v: d.gest ? `${pct(pCont)}` : 'Sin dato', s: d.gest ? `${num(d.dir)} contactos directos` : 'sin gestiones en el mes', click:clic('gestiones','directo')})}
     ${tileDash(3, {c:'azul', ic:'diana', anim:'gira', tit:'Efectividad', v: pEf === null ? 'Sin dato' : `${pct(pEf)}`, s: pEf === null ? 'necesita el mes completo con detalle' : 'contactos efectivos sobre directos', click: pEf === null ? '' : clic('gestiones','efectivo')})}
     ${tileDash(4, {c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos logrados', v:`${cuenta(d.acs.length,'num')} <small>${money(sum(d.acs, valorLogrado))}</small>`, click:clic('acuerdos')})}
     ${tileDash(5, {c:'marca', ic:'calendario', anim:'late', tit:'Promesas de pago', v: d.proms === null ? 'Sin dato' : `${cuenta(pr.length,'num')} <small>${money(sum(pr, p=>p.prometido))}</small>`, s: d.proms === null ? 'sin registro de promesas en este mes' : resumenProm(pr), click: d.proms === null ? '' : clic('promesas')})}
@@ -4799,10 +4820,10 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
     filas = ds.flatMap(d=>d.acs).filter(a=>(!tiene('e') || estadoAcDash(a)===f('e')) && (!tiene('m') || a.modalidad===f('m')) && (!tiene('cumplido') || a.estado==='CUMPLIDO'))
       .map(a=>{ const av = avanceAcuerdo(a); return {id:a.id, ts:a.ts, ced:a.ced, nombre:tit(a.ced)?.nombre||'—', ob:a.ob, modalidad:a.modalidad==='CUOTAS' ? `${a.cuotas.length} cuotas` : MOD_TXT[a.modalidad], valor:a.valor, pagado:sum(a.cuotas||[], q=>q.pagado||0), avance:av.texto, estado:estadoAcDash(a), vSuma:valorLogrado(a)}; })
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
+    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'vSuma', t:'Solución (suma al logro)', num:1, tipo:'money'},
       {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado) + (x.vSuma === 0 && x.valor ? '<div class="mini">no suma al total (cambiado sin cuota completa)</div>' : '')},
       {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${jsq(x.id)}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
-    tot = ['valor','pagado'];
+    tot = ['valor','vSuma','pagado'];
     if(tiene('e')) etq.push(f('e').toLowerCase()); if(tiene('m')) etq.push(MOD_TXT[f('m')]?.toLowerCase()); if(tiene('cumplido')) etq.push('pagados completos');
   } else {
     titulo = 'Promesas de pago'; ic = 'calendario'; anim = 'late'; c = 'marca';
@@ -4821,7 +4842,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${anim}" style="--c:var(--${c})">${svg(ic, 22)}</span>
       <div><h3>${titulo}${etq.filter(Boolean).length ? ' · ' + esc(etq.filter(Boolean).join(' · ')) : ''}</h3><p>${periodo} · ${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el cliente` : 'Sin registros'}</p></div></div>
     <div class="fila" style="gap:10px;flex-wrap:nowrap">${volver}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
-    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${jsq(x.ced)}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
+    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...{}, click:x=>`abrirDesdeIndicador('${jsq(x.ced)}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
 }
 function dashHistorico(meses){
   const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
@@ -5425,11 +5446,11 @@ VISTAS.informes = function(){
     `<button class="btn" onclick="informeCompleto()">${svg('descargar')} Informe completo (Excel)</button>`);
   const resumen = {cont:f=>`${num(sum(f,x=>x.dir))} contactos directos de ${num(sum(f,x=>x.g))} gestiones`, acu:f=>`${num(sum(f,x=>x.n))} acuerdos por ${money(sum(f,x=>x.valor))}`,
     mnp:f=>`${num(f.length-1)} motivos · ${num(f.at(-1)?.obs||0)} obligaciones sin motivo`, rec:f=>`${money(sum(f,x=>x.rec))} de ${money(sum(f,x=>x.meta))} de meta`,
-    pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum))} cumplidas · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
+    pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum+x.par))} cumplidas (total o en parte) · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
   return `<div class="g-inf">${R.map((r,i)=>`<div class="card" style="animation-delay:${i*.05}s"><div class="card-h"><div><h2>${r.titulo}</h2><p>${r.desc}</p></div></div>
     <div class="card-b"><div style="font-size:14px;font-weight:600;margin-bottom:12px">${resumen[r.id](r.filas)}</div>
       <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${jsq(r.id)}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${jsq(r.id)}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
-    <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: lo que suma un informe es lo mismo que muestran Productividad, Acuerdos y el tablero.</p>`;
+    <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: las filas de los asesores suman lo mismo que Productividad; los coordinadores y los acuerdos automáticos del sistema (SMS promo) van en filas aparte.</p>`;
 };
 function verInforme(id){
   const r = informesDatos().find(x=>x.id===id); if(!r) return;
@@ -5635,7 +5656,7 @@ function calcNegociacion(reset){
   if(reset){ $('#ngD').value = R.neg?.exc ? Math.max(minExc, Math.min(max, minExc)) : mod==='TOTAL' && promo ? Math.round((1-promo.valor/o.saldo)*100) : Math.min(max, atribPropia); }
   const d = mod==='ABONO' ? 0 : +$('#ngD').value;
   $('#ngDv').textContent = pct(d,0); const dn = $('#ngDn'); if(dn && document.activeElement !== dn) dn.value = d; $('#ngMaxTxt').innerHTML = `${R.neg?.exc ? `excepción desde <b style="color:var(--fucsia)">${pct(minExc,0)}</b> · ` : ''}máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
-  let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
+  let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : valorConDescuento(o.saldo, d);
   /* el deslizador va en % enteros y no siempre cae exacto en el valor del SMS: si está en el % de la promoción, el valor es el de la promoción (Mario 2026-12-02) */
   if(promo && mod==='TOTAL' && (Math.abs(valor - promo.valor) < 1000 || d === Math.round((1-promo.valor/o.saldo)*100))) valor = promo.valor;
   const nv = nivelAprobacion(o, mod, n, d, SES.rol, valor); let {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
@@ -5711,7 +5732,7 @@ function confirmarNegociacion(){
 function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio, dz){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
   dz ||= desglosar(valor, 0);   // valor = solución; el acuerdo vale lo que paga el titular (suma de las cuotas)
-  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor:dz.total, desg:desgGuardado(dz), cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct: o.saldo > 0 ? Math.round((1 - dz.sol/o.saldo)*1000)/10 : d, valor:dz.total, desg:desgGuardado(dz), cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
   if(R.reemplazo?.ob === o.id){ reemplazarAcuerdo(R.reemplazo.ac, id, R.reemplazo.motivo, SES.id); R.reemplazo = null; }   // cambio de acuerdo
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
@@ -6035,7 +6056,7 @@ VISTAS.acuerdos = function(){
     ${kpi(0,'Acuerdos vigentes', cuenta(vig.length,'num'), `${money(sum(vig,porRecaudarAcuerdo))} por recaudar`, {ic:'acuerdo'})}
     ${kpi(1,'Cuotas de esta semana', cuenta(sum(semana,c=>c.valor)), `${semana.length} cuotas vencen en 7 días`, {ic:'calendario', c:'var(--azul)'})}
     ${kpi(2,'Cuotas vencidas', cuenta(sum(vencidas,c=>c.valor-c.pagado)), `${vencidas.length} sin pago`, {ic:'alerta', c:'var(--fucsia)'})}
-    ${kpi(3,'Cumplimiento', `<span data-cuenta="${cumplimientoAcuerdos(acs)}" data-fmt="pct">${pct(cumplimientoAcuerdos(acs))}</span>`, 'cuotas exigibles pagadas', {ic:'check', w:cumplimientoAcuerdos(acs)})}
+    ${(()=>{ const cu = cumplimientoAcuerdos(acs); return kpi(3,'Cumplimiento', cu===null ? 'Sin dato' : `<span data-cuenta="${cu}" data-fmt="pct">${pct(cu)}</span>`, cu===null ? 'aún no hay cuotas exigibles' : 'cuotas exigibles pagadas', {ic:'check', w:cu||0}); })()}
   </div>
   <div class="ac-filtros">${filtroMes}<div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['REEMPLAZADO','Renegociados']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div></div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
@@ -6178,7 +6199,7 @@ function reenviarExcepcion(id){
   if(!jus) return toast('err','Escribe qué cambió','El comité necesita saber qué ajustaste.');
   const o = ob(e.ob);
   if(!puedeGestionar() || !alcance()(o)) return toast('err','Sin permiso','Esa excepción no es de tu cartera.');
-  const valor = Math.round(o.saldo*(1-d/100)/1000)*1000;           // sobre el saldo actual
+  const valor = valorConDescuento(o.saldo, d);           // sobre el saldo actual
   const nv = nivelAprobacion(o, e.propuesta.modalidad, e.propuesta.cuotas||1, d, 'asesor');
   e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe
   e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;
@@ -6524,7 +6545,7 @@ function carteraAsesor(){
       const a = acuerdosDe(o.id).slice().sort((x,y)=>x.ts-y.ts).pop(), pr = proms.filter(p=>p.ob===o.id).sort((x,y)=>x.g.ts-y.g.ts).pop();
       const pagada = obPagada(o), mora = pagada || o.estado==='DEVUELTA' ? 0 : diasMora(o);
       obs.push({ced, nombre:t.nombre, genero:t.genero || '', ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
-        franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
+        franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : !o.fMora ? 'Sin fecha de mora' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
         acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Renegociado' : a.estado,
         acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
@@ -6540,7 +6561,7 @@ function carteraAsesor(){
   obs.sort((a,b)=>llave(b)-llave(a) || b.saldo-a.saldo);
   /* indicadores: acuerdos que se trabajan en el mes (creados en el mes o con cuotas que vencen en el mes) y promesas
      registradas en el mes, sobre la cartera del asesor */
-  const acsMes = filas.flatMap(f=>f.acs.filter(a=>cuentaComoLogrado(a) && (iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per)))).map(a=>({a, ced:f.ced})));   // un renegociado no suma
+  const acsMes = filas.flatMap(f=>f.acs.filter(a=>cuentaComoLogrado(a) && iso(a.ts).startsWith(per) && a.u===SES.id).map(a=>({a, ced:f.ced})));   // auditoría 13/12 (2.3): los que el asesor logró en el mes, igual que Mi dashboard
   const promsMes = filas.flatMap(f=>f.proms.filter(p=>p.g.u===SES.id && iso(p.g.ts).startsWith(per)).map(p=>({p, ced:f.ced})));
   return {filas, obs, acsMes, promsMes, rec:recaudoPeriodo(per, p=>p.asesor===SES.id), meta:metaAsesor(SES.id).recaudo};
 }
@@ -6561,7 +6582,7 @@ function filtrosCartera(d){
     proHoyTodas:['Promesas de hoy (para hoy o hechas hoy)', new Set(d.filas.filter(f=>f.proms.some(p=>(p.fecha===hoy && p.estado==='vigente') || (p.g.u===SES.id && iso(p.g.ts)===hoy))).map(f=>f.ced))],
     proHoy:['Promesas para hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.fecha===hoy && p.estado==='vigente')).map(f=>f.ced))],
     proHechaHoy:['Promesas hechas hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.g.u===SES.id && iso(p.g.ts)===hoy)).map(f=>f.ced))],
-    sinGestion:[`Sin gestión hace más de ${SIN_GESTION_ALERTA} días`, new Set(d.filas.filter(f=>!f.esp && f.saldo > 0 && (f.sinGes===null || f.sinGes > SIN_GESTION_ALERTA)).map(f=>f.ced))],
+    sinGestion:[`Sin gestión hace más de ${SIN_GESTION_ALERTA} días`, new Set(d.obs.filter(x=>semaforoGestion(x)==='roja').map(x=>x.ced))],   // auditoría 13/12 (2.4): las mismas filas rojas
   };
 }
 function filtrarCartera(k){ R.cartF = R.cartF===k ? null : k; render(); requestAnimationFrame(()=>$('#cartTabla')?.scrollIntoView({behavior:'smooth', block:'start'})); }
@@ -6686,7 +6707,7 @@ function jornada(cola){
   const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${jsq(t)}','${jsq(q)}','${jsq(r)}')"`;
   return `<div class="jornada">
     <div class="jor" style="--i:0" ${clic('gestiones','hoy')}>${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
-    <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
+    <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos${gs.length ? ' · '+pct(dir/gs.length*100,0) : ''}</span></div></div>
     <div class="jor" style="--i:2" ${clic('acuerdos','hoy')}>${svg('acuerdo')}<div><b>${num(acs.length)}</b> <span>acuerdos hoy · ${money(sum(acs,valorLogrado))}</span></div></div>
     <div class="jor" style="--i:3" ${clic('recaudo','mes')}>${svg('recaudo')}<div><b>${money(rec)}</b> <span>recaudo del mes · ${metaMes ? pct(rec/metaMes*100,0)+' de la meta' : 'sin meta de recaudo'}</span></div></div>
     <div class="jor" style="--i:4;--c:var(--azul)" ${clic('promesas','hoy')}>${svg('calendario')}<div><b>${num(proms.length)}</b> <span>${proms.length===1?'promesa':'promesas'} hoy${sum(proms,g=>g.valor||0) ? ' · '+money(sum(proms,g=>g.valor||0)) : ''}</span></div></div>
@@ -7061,11 +7082,11 @@ function verIndicador(tipo, quien, rango){
     filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts)) && cuentaComoLogrado(a)).map(a=>{ const av = avanceAcuerdo(a);
       return {ts:a.ts, id:a.id, ced:a.ced, nombre:tit(a.ced).nombre, ob:a.ob, modalidad:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad], valor:a.valor, vSuma:valorLogrado(a), avance:av.texto, estado:estadoAcuerdoTxt(a), asesor:usr(a.u).nombre}; })
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
-    tot = ['valor'];
+    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'vSuma', t:'Solución (suma al logro)', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
+    tot = ['valor','vSuma'];
   } else if(tipo==='recaudo'){
     titulo = 'Recaudo';
-    filas = S.pagos.filter(p=>ids.includes(p.asesor) && enRango(p.fecha))
+    filas = S.pagos.filter(p=>ids.includes(p.asesor) && enRango(p.fecha) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO')   // auditoría 13/12 (2.1): igual que recaudoPeriodo
       .map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced).nombre, ob:p.ob, valor:p.valor, canal:p.canal, tipo:p.tipo, estado:estadoPago(p), asesor:usr(p.asesor).nombre}))
       .sort((a,b)=>b.fecha.localeCompare(a.fecha));
     cols = [{k:'fecha', t:'Fecha', tipo:'fecha'}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'tipo', t:'Tipo'}, {k:'canal', t:'Canal'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
@@ -7080,7 +7101,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, titulo, totales:tot.length?tot:null, alto:520, ...{}}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -7393,7 +7414,7 @@ function detalleObligacion(o){
       veCompra() ? fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`) : '', veCompra() && o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
     ${grupo('Crédito original', [fila('Producto', esc(o.producto)), o.numTarjeta ? fila('Número de tarjeta', esc(o.numTarjeta)) : '', fila('Número de operación', esc(o.numOrig)),
       fila('Valor desembolsado', `<span class="dato">${money(o.desembolso||0)}</span>`), fila('Fecha de desembolso', o.fDesembolso ? fecha(o.fDesembolso) : '—'),
-      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Castigo (desde aquí cuenta la mora)', fecha(o.fMora))])}
+      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Castigo (desde aquí cuenta la mora)', !o.fMora ? 'Sin fecha en la base' : fecha(o.fMora))])}
     ${(()=>{ const dd = deudaDe(o); return grupo('Deuda', [fila('Saldo de capital', `<span class="dato">${money(dd.cap)}</span>`), fila('Intereses corrientes', `<span class="dato">${money(dd.intCte)}</span>`),
       fila('Intereses de mora', `<span class="dato">${money(dd.intMora)}</span>`), fila('Seguros', `<span class="dato">${money(dd.seguros)}</span>`),
       fila('Otros conceptos', `<span class="dato">${money(dd.otros)}</span>`), `<div class="od-f od-tot"><span>Total de la obligación</span><b class="dato">${money(deudaTotal(o))}</b></div>`,

@@ -122,7 +122,7 @@ function carteraAsesor(){
       const a = acuerdosDe(o.id).slice().sort((x,y)=>x.ts-y.ts).pop(), pr = proms.filter(p=>p.ob===o.id).sort((x,y)=>x.g.ts-y.g.ts).pop();
       const pagada = obPagada(o), mora = pagada || o.estado==='DEVUELTA' ? 0 : diasMora(o);
       obs.push({ced, nombre:t.nombre, genero:t.genero || '', ob:o.id, numOrig:o.numOrig, producto:o.producto, banco:o.banco, saldo:o.saldo, mora,
-        franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
+        franja: pagada ? 'Pagada' : o.estado==='DEVUELTA' ? 'Devuelta' : !o.fMora ? 'Sin fecha de mora' : franjaDiasCliente(mora), sinGes, rango, alerta: !o.esp && !pagada && o.estado!=='DEVUELTA',
         ultima: ug ? (TIP[ug.tip]?.n || ug.tip) : 'Nunca gestionado', fUlt: ug ? ug.ts : 0,
         acuerdo: !a ? 'No tiene' : a.estado==='VIGENTE' ? (avanceAcuerdo(a).alDia ? 'Al día' : 'Con cuota vencida') : a.estado==='CUMPLIDO' ? 'Pagado completo' : a.estado==='INCUMPLIDO' ? 'Incumplido' : a.estado==='REEMPLAZADO' ? 'Renegociado' : a.estado,
         acuerdoTxt: a && a.estado==='VIGENTE' ? `${avanceAcuerdo(a).texto} cuotas` : a ? `${a.cuotas.length} ${a.cuotas.length===1 ? 'cuota' : 'cuotas'}` : '',
@@ -138,7 +138,7 @@ function carteraAsesor(){
   obs.sort((a,b)=>llave(b)-llave(a) || b.saldo-a.saldo);
   /* indicadores: acuerdos que se trabajan en el mes (creados en el mes o con cuotas que vencen en el mes) y promesas
      registradas en el mes, sobre la cartera del asesor */
-  const acsMes = filas.flatMap(f=>f.acs.filter(a=>cuentaComoLogrado(a) && (iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per)))).map(a=>({a, ced:f.ced})));   // un renegociado no suma
+  const acsMes = filas.flatMap(f=>f.acs.filter(a=>cuentaComoLogrado(a) && iso(a.ts).startsWith(per) && a.u===SES.id).map(a=>({a, ced:f.ced})));   // auditoría 13/12 (2.3): los que el asesor logró en el mes, igual que Mi dashboard
   const promsMes = filas.flatMap(f=>f.proms.filter(p=>p.g.u===SES.id && iso(p.g.ts).startsWith(per)).map(p=>({p, ced:f.ced})));
   return {filas, obs, acsMes, promsMes, rec:recaudoPeriodo(per, p=>p.asesor===SES.id), meta:metaAsesor(SES.id).recaudo};
 }
@@ -159,7 +159,7 @@ function filtrosCartera(d){
     proHoyTodas:['Promesas de hoy (para hoy o hechas hoy)', new Set(d.filas.filter(f=>f.proms.some(p=>(p.fecha===hoy && p.estado==='vigente') || (p.g.u===SES.id && iso(p.g.ts)===hoy))).map(f=>f.ced))],
     proHoy:['Promesas para hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.fecha===hoy && p.estado==='vigente')).map(f=>f.ced))],
     proHechaHoy:['Promesas hechas hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.g.u===SES.id && iso(p.g.ts)===hoy)).map(f=>f.ced))],
-    sinGestion:[`Sin gestión hace más de ${SIN_GESTION_ALERTA} días`, new Set(d.filas.filter(f=>!f.esp && f.saldo > 0 && (f.sinGes===null || f.sinGes > SIN_GESTION_ALERTA)).map(f=>f.ced))],
+    sinGestion:[`Sin gestión hace más de ${SIN_GESTION_ALERTA} días`, new Set(d.obs.filter(x=>semaforoGestion(x)==='roja').map(x=>x.ced))],   // auditoría 13/12 (2.4): las mismas filas rojas
   };
 }
 function filtrarCartera(k){ R.cartF = R.cartF===k ? null : k; render(); requestAnimationFrame(()=>$('#cartTabla')?.scrollIntoView({behavior:'smooth', block:'start'})); }
@@ -284,7 +284,7 @@ function jornada(cola){
   const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${jsq(t)}','${jsq(q)}','${jsq(r)}')"`;
   return `<div class="jornada">
     <div class="jor" style="--i:0" ${clic('gestiones','hoy')}>${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
-    <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
+    <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos${gs.length ? ' · '+pct(dir/gs.length*100,0) : ''}</span></div></div>
     <div class="jor" style="--i:2" ${clic('acuerdos','hoy')}>${svg('acuerdo')}<div><b>${num(acs.length)}</b> <span>acuerdos hoy · ${money(sum(acs,valorLogrado))}</span></div></div>
     <div class="jor" style="--i:3" ${clic('recaudo','mes')}>${svg('recaudo')}<div><b>${money(rec)}</b> <span>recaudo del mes · ${metaMes ? pct(rec/metaMes*100,0)+' de la meta' : 'sin meta de recaudo'}</span></div></div>
     <div class="jor" style="--i:4;--c:var(--azul)" ${clic('promesas','hoy')}>${svg('calendario')}<div><b>${num(proms.length)}</b> <span>${proms.length===1?'promesa':'promesas'} hoy${sum(proms,g=>g.valor||0) ? ' · '+money(sum(proms,g=>g.valor||0)) : ''}</span></div></div>
@@ -659,11 +659,11 @@ function verIndicador(tipo, quien, rango){
     filas = S.acuerdos.filter(a=>ids.includes(a.u) && enRango(iso(a.ts)) && cuentaComoLogrado(a)).map(a=>{ const av = avanceAcuerdo(a);
       return {ts:a.ts, id:a.id, ced:a.ced, nombre:tit(a.ced).nombre, ob:a.ob, modalidad:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad], valor:a.valor, vSuma:valorLogrado(a), avance:av.texto, estado:estadoAcuerdoTxt(a), asesor:usr(a.u).nombre}; })
       .sort((a,b)=>b.ts-a.ts);
-    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
-    tot = ['valor'];
+    cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'vSuma', t:'Solución (suma al logro)', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
+    tot = ['valor','vSuma'];
   } else if(tipo==='recaudo'){
     titulo = 'Recaudo';
-    filas = S.pagos.filter(p=>ids.includes(p.asesor) && enRango(p.fecha))
+    filas = S.pagos.filter(p=>ids.includes(p.asesor) && enRango(p.fecha) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO')   // auditoría 13/12 (2.1): igual que recaudoPeriodo
       .map(p=>({fecha:p.fecha, ced:p.ced, nombre:tit(p.ced).nombre, ob:p.ob, valor:p.valor, canal:p.canal, tipo:p.tipo, estado:estadoPago(p), asesor:usr(p.asesor).nombre}))
       .sort((a,b)=>b.fecha.localeCompare(a.fecha));
     cols = [{k:'fecha', t:'Fecha', tipo:'fecha'}, titular, {k:'ob', t:'Obligación'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'tipo', t:'Tipo'}, {k:'canal', t:'Canal'}, {k:'estado', t:'Estado'}, {k:'asesor', t:'Asesor'}];
@@ -678,7 +678,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, titulo, totales:tot.length?tot:null, alto:520, ...{}}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -991,7 +991,7 @@ function detalleObligacion(o){
       veCompra() ? fila('Valor de compra', `<span class="dato">${money(o.valorCompra||0)}</span>`) : '', veCompra() && o.capital ? fila('% sobre el capital', pct((o.valorCompra||0)/o.capital*100, 2)) : '']) }
     ${grupo('Crédito original', [fila('Producto', esc(o.producto)), o.numTarjeta ? fila('Número de tarjeta', esc(o.numTarjeta)) : '', fila('Número de operación', esc(o.numOrig)),
       fila('Valor desembolsado', `<span class="dato">${money(o.desembolso||0)}</span>`), fila('Fecha de desembolso', o.fDesembolso ? fecha(o.fDesembolso) : '—'),
-      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Castigo (desde aquí cuenta la mora)', fecha(o.fMora))])}
+      fila('Último pago al banco', o.fUltPagoBanco ? fecha(o.fUltPagoBanco) : 'Sin registro'), fila('Castigo (desde aquí cuenta la mora)', !o.fMora ? 'Sin fecha en la base' : fecha(o.fMora))])}
     ${(()=>{ const dd = deudaDe(o); return grupo('Deuda', [fila('Saldo de capital', `<span class="dato">${money(dd.cap)}</span>`), fila('Intereses corrientes', `<span class="dato">${money(dd.intCte)}</span>`),
       fila('Intereses de mora', `<span class="dato">${money(dd.intMora)}</span>`), fila('Seguros', `<span class="dato">${money(dd.seguros)}</span>`),
       fila('Otros conceptos', `<span class="dato">${money(dd.otros)}</span>`), `<div class="od-f od-tot"><span>Total de la obligación</span><b class="dato">${money(deudaTotal(o))}</b></div>`,

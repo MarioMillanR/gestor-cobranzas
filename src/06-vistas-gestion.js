@@ -182,7 +182,7 @@ function calcNegociacion(reset){
   if(reset){ $('#ngD').value = R.neg?.exc ? Math.max(minExc, Math.min(max, minExc)) : mod==='TOTAL' && promo ? Math.round((1-promo.valor/o.saldo)*100) : Math.min(max, atribPropia); }
   const d = mod==='ABONO' ? 0 : +$('#ngD').value;
   $('#ngDv').textContent = pct(d,0); const dn = $('#ngDn'); if(dn && document.activeElement !== dn) dn.value = d; $('#ngMaxTxt').innerHTML = `${R.neg?.exc ? `excepción desde <b style="color:var(--fucsia)">${pct(minExc,0)}</b> · ` : ''}máx. política <b style="color:var(--azul)">${pct(max,1)}</b>`;
-  let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : Math.round(o.saldo*(1-d/100)/1000)*1000;
+  let valor = mod==='ABONO' ? Math.min(o.saldo, soloNum($('#ngAbo').value)) : valorConDescuento(o.saldo, d);
   /* el deslizador va en % enteros y no siempre cae exacto en el valor del SMS: si está en el % de la promoción, el valor es el de la promoción (Mario 2026-12-02) */
   if(promo && mod==='TOTAL' && (Math.abs(valor - promo.valor) < 1000 || d === Math.round((1-promo.valor/o.saldo)*100))) valor = promo.valor;
   const nv = nivelAprobacion(o, mod, n, d, SES.rol, valor); let {dz, plan} = planDesagregado(valor, mod, n, $('#ngF').value, S.asig[o.id]?.casa || SES.casa);
@@ -258,7 +258,7 @@ function confirmarNegociacion(){
 function crearAcuerdo(o, mod, d, valor, plan, origen, aprobador, correoEnvio, dz){
   const {id, ref} = nuevoIdAcuerdo(), a = S.asig[o.id];
   dz ||= desglosar(valor, 0);   // valor = solución; el acuerdo vale lo que paga el titular (suma de las cuotas)
-  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct:d, valor:dz.total, desg:desgGuardado(dz), cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
+  const ac = {id, ref, ob:o.id, ced:o.ced, ts:ahora(), u:a?.asesor || SES.id, casa:a?.casa || SES.casa, modalidad:mod, saldoBase:o.saldo, descPct: o.saldo > 0 ? Math.round((1 - dz.sol/o.saldo)*1000)/10 : d, valor:dz.total, desg:desgGuardado(dz), cuotas:plan.map(c=>({...c, pagado:0})), estado:'VIGENTE', origen, aprobadoPor:aprobador, correo:!!correoEnvio, correoEnvio:correoEnvio || '', cuotasRompe:cfg().acuerdos.cuotasRompe};
   S.acuerdos.push(ac); o.estado = 'ACUERDO';
   if(R.reemplazo?.ob === o.id){ reemplazarAcuerdo(R.reemplazo.ac, id, R.reemplazo.motivo, SES.id); R.reemplazo = null; }   // cambio de acuerdo
   const cierre = G.chk && typeof cierreDe==='function' ? cierreDe(o.ced) : null;   // fase 3.5
@@ -582,7 +582,7 @@ VISTAS.acuerdos = function(){
     ${kpi(0,'Acuerdos vigentes', cuenta(vig.length,'num'), `${money(sum(vig,porRecaudarAcuerdo))} por recaudar`, {ic:'acuerdo'})}
     ${kpi(1,'Cuotas de esta semana', cuenta(sum(semana,c=>c.valor)), `${semana.length} cuotas vencen en 7 días`, {ic:'calendario', c:'var(--azul)'})}
     ${kpi(2,'Cuotas vencidas', cuenta(sum(vencidas,c=>c.valor-c.pagado)), `${vencidas.length} sin pago`, {ic:'alerta', c:'var(--fucsia)'})}
-    ${kpi(3,'Cumplimiento', `<span data-cuenta="${cumplimientoAcuerdos(acs)}" data-fmt="pct">${pct(cumplimientoAcuerdos(acs))}</span>`, 'cuotas exigibles pagadas', {ic:'check', w:cumplimientoAcuerdos(acs)})}
+    ${(()=>{ const cu = cumplimientoAcuerdos(acs); return kpi(3,'Cumplimiento', cu===null ? 'Sin dato' : `<span data-cuenta="${cu}" data-fmt="pct">${pct(cu)}</span>`, cu===null ? 'aún no hay cuotas exigibles' : 'cuotas exigibles pagadas', {ic:'check', w:cu||0}); })()}
   </div>
   <div class="ac-filtros">${filtroMes}<div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['REEMPLAZADO','Renegociados']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div></div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
@@ -725,7 +725,7 @@ function reenviarExcepcion(id){
   if(!jus) return toast('err','Escribe qué cambió','El comité necesita saber qué ajustaste.');
   const o = ob(e.ob);
   if(!puedeGestionar() || !alcance()(o)) return toast('err','Sin permiso','Esa excepción no es de tu cartera.');
-  const valor = Math.round(o.saldo*(1-d/100)/1000)*1000;           // sobre el saldo actual
+  const valor = valorConDescuento(o.saldo, d);           // sobre el saldo actual
   const nv = nivelAprobacion(o, e.propuesta.modalidad, e.propuesta.cuotas||1, d, 'asesor');
   e.propuesta = {...e.propuesta, descPct:d, valor, saldo:o.saldo}; delete e.propuesta.f0;   // el plan arranca cuando se apruebe
   e.nivel = nv.nivel==='asesor' ? (tieneCoordinador(e.casa) ? 'coordinador' : 'direccion') : nv.nivel;

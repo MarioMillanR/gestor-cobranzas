@@ -610,7 +610,22 @@ function construirEstado(){
   return S0;
 }
 /** Suma días hábiles (lunes a viernes) a una fecha ISO. */
-function sumarHabiles(f, n){ let d = aFecha(f), k = 0; while(k < n){ d = new Date(d.getTime()+DIA); if(d.getDay()!==0 && d.getDay()!==6) k++; } return iso(d); }
+/* Auditoría 13/12 (2.12): los días hábiles saltan los festivos de Colombia (Ley 51 de 1983 "Ley Emiliani": los que caen
+   entre semana y se trasladan al lunes, más los de Semana Santa). Antes el paz y salvo salía un día hábil antes. */
+const _FEST = {};
+function festivosCO(y){
+  if(_FEST[y]) return _FEST[y];
+  const f = new Set(), d = (m, dd) => new Date(y, m-1, dd, 12), add = x => f.add(iso(x));
+  const lunes = x => { const k = (8 - x.getDay()) % 7; return new Date(x.getTime() + k*DIA); };   // se traslada al lunes siguiente (o queda si ya es lunes)
+  const a = y%19, b = Math.floor(y/100), c = y%100, dd = Math.floor(b/4), e = b%4, g = Math.floor((8*b+13)/25), h = (19*a+b-dd-g+15)%30,
+        i = Math.floor(c/4), k = c%4, l = (32+2*e+2*i-h-k)%7, m = Math.floor((a+11*h+19*l)/433), mes = Math.floor((h+l-7*m+90)/25), dia = (h+l-7*m+33*mes+19)%32;
+  const pascua = new Date(y, mes-1, dia, 12), mas = n => new Date(pascua.getTime() + n*DIA);
+  [d(1,1), d(5,1), d(7,20), d(8,7), d(12,8), d(12,25), mas(-3), mas(-2)].forEach(add);
+  [d(1,6), d(3,19), d(6,29), d(8,15), d(10,12), d(11,1), d(11,11), mas(43), mas(64), mas(71)].map(lunes).forEach(add);
+  return _FEST[y] = f;
+}
+const esHabil = d => d.getDay()!==0 && d.getDay()!==6 && !festivosCO(d.getFullYear()).has(iso(d));
+function sumarHabiles(f, n){ let d = aFecha(f), k = 0; const paso = n < 0 ? -1 : 1; while(k < Math.abs(n)){ d = new Date(d.getTime()+paso*DIA); if(esHabil(d)) k++; } return iso(d); }
 
 /* Promesas de los datos de prueba sin valor prometido (decisión de Mario 2026-10-18): se les pone un valor calculado,
    sin tocar el generador (la secuencia aleatoria queda igual). Si entró un pago en la ventana de la promesa (misma regla

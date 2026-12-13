@@ -5,7 +5,7 @@
    ============================================================================ */
 
 /* ---------------------------------------------------------------- mora y franjas */
-const diasMora = o => Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA));
+const diasMora = o => o.fMora ? Math.max(0, Math.round((HOY - aFecha(o.fMora)) / DIA)) : 0;   // sin fecha de mora en la base: 0 (antes la API inventaba 2020-01-01)
 const franjaDe = o => FRANJAS.find(f=>{ const d = diasMora(o); return d >= f.min && d <= f.max; }) || FRANJAS[0];
 /* franjas = escala de severidad en una sola tinta (marca: máximo 3 series; la mora es negativa → fucsia) */
 const COL_FRANJA = {F1:'#A3115840', F2:'#A3115866', F3:'#A3115899', F4:'#A31158CC', F5:'#A31158'};   // tema del cliente
@@ -88,7 +88,8 @@ function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual, valorPropuest
 /** Plan de cuotas: la última absorbe el redondeo. */
 function planCuotas(valor, n, f0){
   const base = Math.floor(valor/n/1000)*1000, out = [];
-  for(let k=0;k<n;k++) out.push({n:k+1, fecha:iso(new Date(aFecha(f0).getTime() + k*30*DIA)), valor: k===n-1 ? valor - base*(n-1) : base, pagado:0});
+  const d0 = aFecha(f0), mesK = k => { const y = d0.getFullYear(), m = d0.getMonth() + k, ult = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(d0.getDate(), ult), 12)); };   // auditoría 13/12 (2.13): cada mes, no cada 30 días
+  for(let k=0;k<n;k++) out.push({n:k+1, fecha:mesK(k), valor: k===n-1 ? valor - base*(n-1) : base, pagado:0});
   return out;
 }
 
@@ -133,7 +134,7 @@ const desgGuardado = dz => ({sol:dz.sol, hon:dz.hon, iva:dz.iva, pctHon:dz.pctHo
 function pagoMinimoAtrib(obs, rol){
   const at = S.atrib[rol==='coordinador' ? 'coordinador' : 'asesor'] || 0;
   return obs.filter(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA' && o.saldo > 0).reduce((acc, o)=>{
-    const d = Math.min(at, descuentoMaxPolitica(o, 'TOTAL', 1)), sol = Math.round(o.saldo*(1-d/100)/1000)*1000;
+    const d = Math.min(at, descuentoMaxPolitica(o, 'TOTAL', 1)), sol = valorConDescuento(o.saldo, d);
     const dz = desglosar(sol, honDeCasa(S.asig[o.id]?.casa)), promo = promoVigente(o.id);
     const v = promo && promo.valor < dz.total ? promo.valor : dz.total;
     return {total:acc.total + v, sol:acc.sol + (promo && promo.valor < dz.total ? desglosarBruto(promo.valor, honDeCasa(S.asig[o.id]?.casa)).sol : sol), n:acc.n + 1, desc:Math.max(acc.desc, d), promo:acc.promo || (promo && promo.valor < dz.total)};
@@ -190,9 +191,13 @@ function resumenObligaciones(obs){
   const n = {}; obs.forEach(o=>{ const s = situacionOb(o); n[s] = (n[s]||0) + 1; });
   return Object.keys(SITUACION_TXT).filter(k=>n[k]).map(k=>({k, n:n[k], t:(n[k]>1 && SITUACION_TXT[k][1]) || SITUACION_TXT[k][0]}));
 }
+/** Auditoría 13/12 (2.14): valor con descuento redondeado a $ 1.000 HACIA ARRIBA y nunca mayor que el saldo; así el
+    redondeo nunca condona más de lo que dice el porcentaje ni pide más que la deuda. */
+const valorConDescuento = (saldo, d) => Math.min(saldo, Math.ceil(saldo*(1-d/100)/1000)*1000);
+/** % de acuerdos exigibles al día, o null si todavía no hay cuotas exigibles (se muestra "Sin dato", nunca 0 %). */
 function cumplimientoAcuerdos(lista){
   const exigibles = lista.flatMap(a=>a.cuotas.filter(c=>c.fecha <= iso(HOY)));
-  return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : 0;
+  return exigibles.length ? sum(exigibles, c=>c.pagado >= c.valor ? 1 : 0) / exigibles.length * 100 : null;
 }
 /* ---------------------------------------------------------------- PAZ Y SALVO AUTOMÁTICO (Mario 2026-10-22)
    Se genera apenas la obligación queda en cero (queda en la pestaña "Paz y salvo" de la ficha) y se envía solo a los 3
@@ -373,6 +378,7 @@ function aplicarPago(p, uId){
     o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
   if(excedente > 0){ p.excedente = Math.round(excedente); p.saldoAFavor = true;
     auditar(uId || 'SISTEMA', 'Pago con excedente', `${p.id} de ${money(p.valor)} a ${o.id}: sobran ${money(p.excedente)} sobre lo que se debía · revisar devolución o aplicarlo a otra obligación del titular`); }
+  p.estado = 'APLICADO';                                         // auditoría 13/12 (2.11): ya está en las cuotas; no cuenta otra vez como "en camino"
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
     if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
@@ -422,7 +428,7 @@ function periodosAnteriores(n, desde=PER_ACTUAL){
 function proyeccionCierre(f=()=>true){
   const dia = HOY.getDate(), prev = periodosAnteriores(3);
   const accHoy = (acumuladoDiario(PER_ACTUAL, f, dia)[dia-1]) || 0;
-  const accPrev = prev.map(per=>acumuladoDiario(per, f)[dia-1] || 0), totPrev = prev.map(per=>recaudoPeriodo(per, f));
+  const accPrev = prev.map(per=>{ const a = acumuladoDiario(per, f); return a[Math.min(dia, a.length)-1] || 0; }), totPrev = prev.map(per=>recaudoPeriodo(per, f));
   const promAcc = sum(accPrev)/prev.length, promTot = sum(totPrev)/prev.length;
   const ritmo = promAcc ? accHoy/promAcc : 0;
   return {accHoy, promAcc, promTot, ritmo, proyeccion: Math.round(promTot*ritmo), dia};
@@ -681,7 +687,7 @@ function sugerenciaOferta(o){
   const t = tit(o.ced), motivo = o.mnp || null, r = reglaOferta(motivo), cap = +(t.perfil?.cap) || 0, razones = [], cMin = S.politica.cuotaMin;
   razones.push(motivo ? `Motivo de no pago: ${motivo}` : 'Sin motivo de no pago registrado (regla general)');
   if(r.enf==='VALIDAR') return {enf:'VALIDAR', motivo, cap, razones:[...razones, 'Antes de ofrecer, valida la deuda o pide el soporte del pago que dice haber hecho.']};
-  const valorCon = d => Math.round(o.saldo*(1-d/100)/1000)*1000;
+  const valorCon = d => valorConDescuento(o.saldo, d);
   const pisoDe = dMax => Math.min(dMax, Math.floor(dMax * r.piso / 100));          // nunca por encima del máximo (verificación)
   /* plan a cuotas empezando por el mínimo descuento: la cuota más alta (la última lleva el residuo) y la más baja */
   const planDe = k => { const dMax = descuentoMaxPolitica(o,'CUOTAS',k), dMin = pisoDe(dMax), vMax = valorCon(dMin), vMin = valorCon(dMax), base = Math.floor(vMax/k/1000)*1000;
