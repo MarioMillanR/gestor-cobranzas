@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Fecha nueva del comité en vivo en prueba-cobranzas** (e145aa5; Infraestructura verificó la página 91885b96 a las 17:14; API sin cambio). Prueba rápida: mi-cartera del asesor en 1,2 s, tablero del asesor 403 y salud 200.
+
 - **2026-12-13** · **Cuotas de fin de mes y fechas de excepción en vivo en prueba-cobranzas** (9d6f9ee; botón de Mario 16:57, Infraestructura verificó la página ca633f4e a las 17:02; API sin cambio). Prueba rápida: mi-cartera del asesor en 1,3 s, tablero del asesor 403 y salud 200.
 
 - **2026-12-13** · **Excepción aprobada después de la fecha del primer pago: se pide otra fecha** (Mario: "Pedir otra fecha"). Si la fecha ya pasó, la tarjeta del comité muestra el campo "fecha nueva del primer pago" y no deja aprobar sin ella; la decisión anota el cambio y el acuerdo arranca en la fecha nueva. Probado en el navegador. Ajustes del auditor aprobados por Mario: la fecha solo se mueve si de verdad se crea el acuerdo, y el registro de auditoría guarda la fecha nueva. Verificado por el auditor; página 91885B96 pasada a Infraestructura, falta el botón de Mario.
