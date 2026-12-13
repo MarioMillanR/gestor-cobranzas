@@ -88,7 +88,7 @@ function nivelAprobacion(o, modalidad, cuotas, descPct, rolActual, valorPropuest
 /** Plan de cuotas: la última absorbe el redondeo. */
 function planCuotas(valor, n, f0){
   const base = Math.floor(valor/n/1000)*1000, out = [];
-  const d0 = aFecha(f0), mesK = k => { const y = d0.getFullYear(), m = d0.getMonth() + k, ult = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(d0.getDate(), ult), 12)); };   // auditoría 13/12 (2.13): cada mes, no cada 30 días
+  const d0 = aFecha(f0), mesK = k => { const y = d0.getFullYear(), m = d0.getMonth() + k, ult = new Date(y, m + 1, 0).getDate(); let f = new Date(y, m, Math.min(d0.getDate(), ult), 12); while(!esHabil(f)) f = new Date(f.getTime() + DIA); return iso(f); };   // Mario 13/12: si cae en sábado, domingo o festivo, pasa al siguiente día hábil   // auditoría 13/12 (2.13): cada mes, no cada 30 días
   for(let k=0;k<n;k++) out.push({n:k+1, fecha:mesK(k), valor: k===n-1 ? valor - base*(n-1) : base, pagado:0});
   return out;
 }
