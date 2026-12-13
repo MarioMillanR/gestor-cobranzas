@@ -12,7 +12,7 @@ VISTAS.conciliacion = function(){
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
   const enRev = S.movimientos.filter(m=>m.estado==='REVISION').length;
-  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['liquidacion','Liquidación a casas'],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['liquidacion','Liquidación a casas'],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -28,7 +28,7 @@ VISTAS.conciliacion = function(){
     cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Lo de la pasarela no se aplica hasta verlo en el banco</b><p>La pasarela reporta el pago, pero el dinero llega después (supuesto: ${cfg().pasarela.diasCaida} día(s) hábil(es), configurable en Políticas). Confirma el abono de cada día cuando lo veas en el extracto; si no cuadra, queda la diferencia para revisarla con la pasarela.</p></div></div>
       ${card('Pagos de la pasarela por confirmar', `${lotes.length} lote(s) · ${money(sum(lotes,l=>l.total))}`, lotes.length ? lotes.map((l,i)=>`<div class="item" style="--i:${i};--c:${l.dif?'var(--fucsia)':l.atrasado?'var(--fucsia)':'var(--azul)'}"><div class="item-ic">${svg(l.dif||l.atrasado?'alerta':'reloj')}</div>
         <div class="item-b"><b>${fecha(l.fecha)} · ${money(l.total)} · ${l.pagos.length} pago(s)</b><p>${l.dif ? `<span class="neg">Diferencia: la pasarela reportó ${money(l.dif.reportado)} y el banco abonó ${money(l.dif.banco)}</span>` : l.atrasado ? `<span class="neg">Debió llegar al banco el ${fecha(l.llega)} y no se ha confirmado</span>` : `Debe llegar al banco el ${fecha(l.llega)}`}</p></div>
-        ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${l.fecha}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
+        ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${jsq(l.fecha)}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
     cuerpo += soportesPorConfirmar(sops);
   }else if(tab==='sin'){
     cuerpo = vistaPlataSinDueno();   // solicitudes de asesores con comprobante y plata sin dueño con pistas (Mario 2026-10-23)
@@ -37,7 +37,7 @@ VISTAS.conciliacion = function(){
       ...sopNo.map(s=>({fecha:s.fecha, ced:s.ced, nombre:tit(s.ced)?.nombre||'—', ob:s.ob, valor:s.valor, como:'Soporte del asesor', motivo:s.motivoNoLlego||'', cuando:s.noLlegoTs}))].sort((a,b)=>b.fecha.localeCompare(a.fecha));
     cuerpo = card('Pagos que no llegaron', 'Se reportaron pero nunca aparecieron en el banco · revisar con el cliente o con la pasarela', filasNo.length ? tablaX('noLlego', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'},
       {k:'ob', t:'Obligación'}, {k:'como', t:'Cómo se reportó'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'motivo', t:'Motivo'}, {k:'cuando', t:'Marcado', tipo:'fechahora', txt:f=>f.cuando ? fechaHora(f.cuando) : '—', val:f=>f.cuando||0}],
-      filasNo, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
+      filasNo, {totales:['valor'], click:f=>`verTitular('${jsq(f.ced)}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
   }else if(tab==='liquidacion'){
     cuerpo = vistaLiquidacion(per);
   }else{
@@ -50,7 +50,7 @@ VISTAS.conciliacion = function(){
     const listo = checks.every(c=>c[1]);
     cuerpo = `<div class="g-21">${card(`Cierre de ${mesNombre(per)}`, `Meta: cierre oficial al día 3 hábil (${fecha(sumarHabiles(iso(new Date(HOY.getFullYear(), HOY.getMonth()+1, 0)),3))})`, `
       ${checks.map(([t,ok,d],i)=>`<div class="item" style="--i:${i};--c:${ok?'var(--menta)':'var(--fucsia)'}"><div class="item-ic">${svg(ok?'check':'alerta')}</div><div class="item-b"><b>${t}</b><p>${d}</p></div><span class="bdg ${ok?'bdg-menta':'bdg-fucsia'}">${ok?'Listo':'Pendiente'}</span></div>`).join('')}
-      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="cerrarMes('${per}')" ${S.cierres.some(c=>c.periodo===per)?'disabled':''}>${svg('candado')} ${S.cierres.some(c=>c.periodo===per) ? `${mesNombre(per)} cerrado el ${fecha(S.cierres.find(c=>c.periodo===per).fechaCierre)}` : `Cerrar ${mesNombre(per)}`}</button>
+      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="cerrarMes('${jsq(per)}')" ${S.cierres.some(c=>c.periodo===per)?'disabled':''}>${svg('candado')} ${S.cierres.some(c=>c.periodo===per) ? `${mesNombre(per)} cerrado el ${fecha(S.cierres.find(c=>c.periodo===per).fechaCierre)}` : `Cerrar ${mesNombre(per)}`}</button>
       ${listo?'':`<p class="mini" style="text-align:center;margin-top:8px">El cierre se habilita cuando todos los puntos estén listos.</p>`}
       <p class="mini" style="text-align:center;margin-top:6px">El mes se cierra cuando ya terminó, a más tardar el día 3 hábil del mes siguiente.</p>`)}
       ${card('Cierres anteriores', 'Recaudo frente a la meta y día de cierre', tablaX('cierres', [{k:'per', t:'Mes'}, {k:'meta', t:'Meta', num:1, tipo:'money'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'}, {k:'cumpl', t:'Cumplimiento', num:1, tipo:'pct'}, {k:'fechaCierre', t:'Cerrado el', tipo:'fecha'}],
@@ -93,15 +93,15 @@ function soportesPorConfirmar(sops){
   const puede = ['recaudo','direccion','admin'].includes(SES.rol);
   return card('Soportes cargados que esperan aparecer en el banco', 'Normal: la plata se ve en el extracto al día hábil siguiente · si nunca aparece, márcalo como "No llegó"', sops.length ? tablaX('sopPend', [
       {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Asesor que lo cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
-      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>f.vencido ? `<button class="btn btn-sec btn-xs" title="Pasaron ${DIAS_NO_LLEGO} días hábiles y el pago no aparece en el extracto: márcalo para revisarlo con el cliente. No se aplica al saldo." onclick="event.stopPropagation();modalNoLlego('${f.id}')">Marcar: no llegó al banco</button>` : `<span class="mini" title="Se puede marcar como no llegado desde el día hábil ${DIAS_NO_LLEGO}">Esperando</span>`}] : [])],
+      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>f.vencido ? `<button class="btn btn-sec btn-xs" title="Pasaron ${DIAS_NO_LLEGO} días hábiles y el pago no aparece en el extracto: márcalo para revisarlo con el cliente. No se aplica al saldo." onclick="event.stopPropagation();modalNoLlego('${jsq(f.id)}')">Marcar: no llegó al banco</button>` : `<span class="mini" title="Se puede marcar como no llegado desde el día hábil ${DIAS_NO_LLEGO}">Esperando</span>`}] : [])],
       sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA)), vencido:sumarHabiles(s.fecha, DIAS_NO_LLEGO) <= iso(HOY)})),
-      {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('No hay soportes esperando'), {flush:true});
+      {totales:['valor'], click:f=>`verTitular('${jsq(f.ced)}')`}) : vacio('No hay soportes esperando'), {flush:true});
 }
 function modalNoLlego(spId){
   const s = S.soportes.find(x=>x.id===spId); if(!s) return;
   modal(`<div class="modal-h"><div><h3>Marcar como "No llegó"</h3><p>${esc(tit(s.ced)?.nombre||'')} · ${money(s.valor)} · pago del ${fecha(s.fecha)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Motivo *</label><input class="inp" id="nlM" placeholder="Ej.: no aparece en el extracto después de 5 días hábiles"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarNoLlego('${spId}')">${svg('check')} Marcar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarNoLlego('${jsq(spId)}')">${svg('check')} Marcar</button></div>`);
 }
 function confirmarNoLlego(spId){
   if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
@@ -124,14 +124,14 @@ VISTAS.pazysalvos = function(){
     ${kpi(2,'Emitidos', cuenta(S.pys.filter(p=>p.estado==='EMITIDO').length,'num'), 'enviados al titular', {ic:'pazysalvo'})}
   </div>
   <div class="alerta al-azul">${svg('escudo')}<div><b>Doble validación antes de emitir</b><p>El sistema revisa que el pago aplicado iguale el valor acordado, que el acuerdo sea de pago total y que la tipificación del asesor coincida. Si algo no cuadra, el paz y salvo se retiene para revisión humana.</p></div></div>
-  <div class="tabs">${[['PROGRAMADO','Programados'],['RETENIDO','Retenidos'],['EMITIDO','Emitidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?S.pys.length:S.pys.filter(p=>p.estado===k).length}</span></button>`).join('')}</div>
+  <div class="tabs">${[['PROGRAMADO','Programados'],['RETENIDO','Retenidos'],['EMITIDO','Emitidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}<span class="cnt">${k==='TODOS'?S.pys.length:S.pys.filter(p=>p.estado===k).length}</span></button>`).join('')}</div>
   ${card(`Paz y salvos · ${({PROGRAMADO:'programados',RETENIDO:'retenidos',EMITIDO:'emitidos',TODOS:'todos'})[tab]}`, 'Con la cédula del titular, también en el Excel · clic en una fila para abrir el titular', lista.length ? tablaX('pys-'+tab, [
     {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='RETENIDO'?'bdg-fucsia':f.estado==='EMITIDO'?'bdg-menta':'bdg-azul'}">${f.estadoN}</span>`},
     {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'ob', t:'Obligación'}, {k:'banco', t:'Banco'},
     {k:'fechaPago', t:'Fecha del pago', tipo:'fecha'}, {k:'emision', t:'Emisión', tipo:'fecha'}, {k:'motivo', t:'Motivo de retención'},
-    {k:'acc', t:'Acciones', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()">${f.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${f.ced}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${f.id}')">Liberar y emitir</button>`:''}${f.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${f.id}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${f.id}')">${svg('documento')} Ver</button></div>`}],
+    {k:'acc', t:'Acciones', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()">${f.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${jsq(f.ced)}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${jsq(f.id)}')">Liberar y emitir</button>`:''}${f.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${jsq(f.id)}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${jsq(f.id)}')">${svg('documento')} Ver</button></div>`}],
     lista.map(p=>({id:p.id, estado:p.estado, estadoN:({PROGRAMADO:'Programado',RETENIDO:'Retenido',EMITIDO:'Emitido'})[p.estado]||p.estado, nombre:tit(p.ced).nombre, ced:p.ced, ob:p.ob, banco:ob(p.ob).banco, fechaPago:p.fechaPago, emision:p.emision, motivo:p.motivo||'', acc:''})),
-    {click:f=>`verTitular('${f.ced}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
+    {click:f=>`verTitular('${jsq(f.ced)}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
 };
 function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); enviarPys(p, destinoPys(ob(p.ob), S.acuerdos.find(a=>a.id===p.acuerdo)), SES.id); guardar(); render(); verPys(id); }
 function verPys(id){
@@ -146,7 +146,7 @@ function verPys(id){
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div>
     ${(p.envios||[]).length ? `<div class="mini" style="margin-top:10px">Envíos: ${p.envios.map(e=>`${fechaHora(e.ts)} a ${esc(e.correo)} (${esc(usr(e.u).nombre)})`).join(' · ')}</div>` : ''}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && puedeEnviarCliente(p.ced, 'pys') ? `<button class="btn" onclick="elegirCorreo('${p.ced}', 'pys', '${p.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && puedeEnviarCliente(p.ced, 'pys') ? `<button class="btn" onclick="elegirCorreo('${jsq(p.ced)}', 'pys', '${jsq(p.id)}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
 }
 
 /* ---------------------------------------------------------------- cierre de mes real (corrección 2026-10-18)
@@ -173,7 +173,7 @@ function modalAbonoPasarela(fechaLote){
       <div class="ante" style="margin:12px 0 6px">Pagos que llegaron</div>
       ${l.pagos.map(p=>`<label class="tx-chk" style="display:flex;margin-bottom:5px"><input type="checkbox" class="abP" value="${p.id}" checked> ${money(p.valor)} · ${esc(tit(p.ced).nombre)} · ${p.ob}</label>`).join('')}
       <p class="mini" style="margin-top:8px">El valor debe cuadrar con los pagos marcados. Los que desmarques quedan como "No llegó", para reclamarlos a la pasarela, y no bloquean el cierre.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarAbonoUI('${l.fecha}')">${svg('check')} Confirmar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarAbonoUI('${jsq(l.fecha)}')">${svg('check')} Confirmar</button></div>`);
 }
 function confirmarAbonoUI(fechaLote){
   const v = soloNum($('#abV').value); if(!(v > 0)) return toast('err','Escribe el valor abonado');
@@ -200,10 +200,10 @@ function vistaLiquidacion(per){
     ${card(`Liquidación de ${mesNombre(per)} por casa`, 'Lo que se le paga a cada casa · clic para ver sus pagos', tablaX('liqCasas', [
       {k:'casa', t:'Casa', html:f=>`<b>${esc(f.casa)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'pctHon', t:'Honorarios', num:1, txt:f=>f.pctHon+' %'}, {k:'n', t:'Pagos', num:1, tipo:'num'},
       {k:'bruto', t:'Pagó el titular', num:1, tipo:'money'}, {k:'sol', t:'Solución empresa', num:1, tipo:'money'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'},
-      {k:'pagar', t:'A pagar a la casa', num:1, tipo:'money'}], ext, {totales:['n','bruto','sol','hon','iva','pagar'], click:f=>`R._liqCasa='${f.id}';render()`}), {flush:true})}
+      {k:'pagar', t:'A pagar a la casa', num:1, tipo:'money'}], ext, {totales:['n','bruto','sol','hon','iva','pagar'], click:f=>`R._liqCasa='${jsq(f.id)}';render()`}), {flush:true})}
     ${card(c ? `Pagos de ${esc(c.casa)}` : 'Detalle por pago', `${num(l.length)} pagos de ${mesNombre(per)}`, tablaX('liqDet', [
       {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ob', t:'Obligación'}, {k:'casa', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'bruto', t:'Pagó', num:1, tipo:'money'}, {k:'sol', t:'Solución', num:1, tipo:'money'}, {k:'pctHon', t:'% hon.', num:1, txt:f=>f.pctHon+' %'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'}, {k:'pagar', t:'A la casa', num:1, tipo:'money'}],
-      l.map(d=>({...d, nombre:tit(d.ced)?.nombre || '—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {alto:420, totales:['bruto','sol','hon','iva','pagar'], click:f=>`verTitular('${f.ced}')`}),
+      l.map(d=>({...d, nombre:tit(d.ced)?.nombre || '—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {alto:420, totales:['bruto','sol','hon','iva','pagar'], click:f=>`verTitular('${jsq(f.ced)}')`}),
       {flush:true, acc: c ? `<button class="btn btn-sec btn-xs" onclick="R._liqCasa=null;render()">${svg('x')} Ver todas</button>` : ''})}`;
 }

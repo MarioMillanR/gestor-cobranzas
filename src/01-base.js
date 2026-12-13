@@ -342,7 +342,7 @@ function txCuerpo(id){
   if(barraFuera) requestAnimationFrame(()=>{ const b = $('#txb-'+id); if(b) b.innerHTML = txBarra(id); });
   return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
   ${barraFuera ? '' : txBarra(id, fs)}
-  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
+  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${jsq(id)}','${jsq(c.k)}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
   <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''} ${st.opts.claseFila ? st.opts.claseFila(f) : ''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
 }
@@ -355,7 +355,7 @@ function filtroPill(id, etiqueta, opciones, sel, alAplicar, o={}){
   FP[id] = {opciones, sel:new Set(sel||[]), alAplicar, unico:!!o.unico, todos:o.todos ?? 'Todos'};
   const el = (sel||[]).map(v=>opciones.find(x=>x.v===v)?.t).filter(Boolean);
   const txt = !el.length ? (o.unico ? etiqueta : `${FP[id].todos}`) : el.length===1 ? el[0] : `${el.length} elegidos`;
-  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${id}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
+  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${jsq(id)}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
 }
 function fpAbrir(ev, id){
   ev.stopPropagation(); const f = FP[id]; f.borrador = new Set(f.sel);
@@ -363,9 +363,9 @@ function fpAbrir(ev, id){
   const tot = Math.max(1, sum(f.opciones, x=>x.n||0));
   pop.innerHTML = `<input class="inp" placeholder="Buscar…" oninput="fpBuscar(this.value)">
     <div class="mini" style="margin:6px 2px">${f.unico ? 'Elige una opción' : 'Ninguno marcado = todos'}</div>
-    <div class="fp-lista">${f.opciones.map(x=>`<label class="fp-op" data-v="${esc(normTxt(x.t))}"><input type="${f.unico?'radio':'checkbox'}" name="fp-${id}" value="${esc(x.v)}" ${f.borrador.has(x.v)?'checked':''} onchange="fpMarcar('${id}','${jsq(x.v)}',this.checked)">
+    <div class="fp-lista">${f.opciones.map(x=>`<label class="fp-op" data-v="${esc(normTxt(x.t))}"><input type="${f.unico?'radio':'checkbox'}" name="fp-${id}" value="${esc(x.v)}" ${f.borrador.has(x.v)?'checked':''} onchange="fpMarcar('${jsq(id)}','${jsq(x.v)}',this.checked)">
       <span class="fp-op-t">${esc(x.t)}${x.n!=null ? `<i style="width:${Math.max(4, x.n/tot*100)}%"></i>` : ''}</span>${x.n!=null ? `<em>${pct(x.n/tot*100,0)}<small>${num(x.n)}</small></em>` : ''}</label>`).join('') || '<div class="mini">Sin opciones</div>'}</div>
-    ${f.unico ? '' : `<div class="fp-pie"><button class="btn-link" onclick="fpTodos('${id}')">${esc(f.todos)}</button><span style="flex:1"></span><button class="btn btn-sec btn-xs" onclick="fpCerrar()">Cancelar</button><button class="btn btn-xs" onclick="fpAplicar('${id}')">Aplicar</button></div>`}`;
+    ${f.unico ? '' : `<div class="fp-pie"><button class="btn-link" onclick="fpTodos('${jsq(id)}')">${esc(f.todos)}</button><span style="flex:1"></span><button class="btn btn-sec btn-xs" onclick="fpCerrar()">Cancelar</button><button class="btn btn-xs" onclick="fpAplicar('${jsq(id)}')">Aplicar</button></div>`}`;
   const r = ev.currentTarget.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + innerWidth - 330)) + 'px'; pop.classList.add('on');
   setTimeout(()=>document.addEventListener('click', fpFuera), 0);
 }
@@ -379,9 +379,9 @@ function fpAplicar(id){ const f = FP[id]; f.sel = new Set(f.borrador); fpCerrar(
 function txBarra(id, fs){
   const st = TX[id]; fs ||= txVisibles(id); const nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
   return `<div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
-    <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
-    <button class="btn btn-sec btn-xs" onclick="txDescargar('${id}')">${svg('descargar')} Excel</button>
-    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>`;
+    <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${jsq(id)}')">${svg('x')} Quitar filtros</button>`:''}
+    <button class="btn btn-sec btn-xs" onclick="txDescargar('${jsq(id)}')">${svg('descargar')} Excel</button>
+    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${jsq(id)}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>`;
 }
 function txTotal(st, c, fs){ const v = st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k]);
   return c.tipo==='money' ? money(v) : c.tipo==='pct' ? pct(v) : num(v); }
@@ -396,12 +396,12 @@ function txAbrir(ev, id, k){
   const sel = st.filtros[k], esNum = st.filas.some(f=>typeof txVal(c,f)==='number');
   let pop = $('#txPop'); if(!pop){ pop = document.createElement('div'); pop.id = 'txPop'; document.body.appendChild(pop); }
   const esFecha = c.tipo==='fecha' || c.tipo==='fechahora'; pop.dataset.modo = esFecha ? 'fecha' : '';
-  pop.innerHTML = `<button class="tx-op" onclick="txOrdenar('${id}','${k}',1)">${svg('productividad',14)} ${esNum?'De menor a mayor':'De A a Z'}</button>
-    <button class="tx-op" onclick="txOrdenar('${id}','${k}',-1)">${svg('productividad',14)} ${esNum?'De mayor a menor':'De Z a A'}</button><div class="tx-sep"></div>
+  pop.innerHTML = `<button class="tx-op" onclick="txOrdenar('${jsq(id)}','${jsq(k)}',1)">${svg('productividad',14)} ${esNum?'De menor a mayor':'De A a Z'}</button>
+    <button class="tx-op" onclick="txOrdenar('${jsq(id)}','${jsq(k)}',-1)">${svg('productividad',14)} ${esNum?'De mayor a menor':'De Z a A'}</button><div class="tx-sep"></div>
     <input class="inp" style="padding:6px 9px;font-size:12.5px" placeholder="Buscar" oninput="txBuscar(this.value)">
     <label class="tx-chk"><input type="checkbox" ${!sel?'checked':''} onchange="txTodos(this.checked)"> <b>Seleccionar todo</b></label>
     ${esFecha ? arbolFechas(st, c, sel) : `<div class="tx-lista">${valores.slice(0,800).map(v=>`<label class="tx-chk" data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${!sel||sel.has(v)?'checked':''}> <span>${esc(v||'(vacío)')}</span><em>${conteo[v]}</em></label>`).join('')}</div>`}
-    <div class="tx-pie"><button class="btn btn-sec btn-xs" onclick="txCerrar()">Cancelar</button><button class="btn btn-xs" onclick="txAplicar('${id}','${k}')">Aceptar</button></div>`;
+    <div class="tx-pie"><button class="btn btn-sec btn-xs" onclick="txCerrar()">Cancelar</button><button class="btn btn-xs" onclick="txAplicar('${jsq(id)}','${jsq(k)}')">Aceptar</button></div>`;
   pop.classList.add('on'); if(esFecha) txPadres();
   const r = ev.currentTarget.getBoundingClientRect(), w = Math.min(280, innerWidth-16);
   pop.style.width = w+'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth-w-8))+'px';
@@ -582,14 +582,14 @@ const card = (titulo, sub, cuerpo, o={}) => `<div class="card ${o.clase||''}" ${
 const GRAF = {_abierta:null};
 function cardGraf(id, titulo, sub, cuerpo, o={}){
   GRAF[id] = {titulo, sub, cuerpo, ...o}; delete TX['graf-'+id];               // al repintar, la tabla de datos arranca sin filtros
-  const acc = `<button class="btn btn-sec btn-xs" onclick="verGraf('${id}')" aria-label="Pantalla completa">${svg('ampliar')} Ampliar</button>`;
+  const acc = `<button class="btn btn-sec btn-xs" onclick="verGraf('${jsq(id)}')" aria-label="Pantalla completa">${svg('ampliar')} Ampliar</button>`;
   const tit = `<span class="fila" style="gap:8px;flex-wrap:nowrap"><span class="t-ic t-${o.anim||'late'} t-ic-s" style="--c:var(--${o.c||'marca'})">${svg(o.ic||'productividad', 15)}</span>${titulo}</span>`;
   return card(tit, sub, cuerpo + (o.ayuda ? `<div class="mini graf-ayuda">${svg('info', 12)} ${o.ayuda}</div>` : ''), {...o, acc:(o.acc||'') + acc});
 }
 function verGraf(id, pest){
   const g = GRAF[id]; if(!g) return;
   g.pest = pest || 'graf'; GRAF._abierta = id;
-  const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${id}','${k}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${jsq(id)}','${jsq(k)}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
   const d = g.datos;
   const cuerpo = g.pest === 'datos'
     ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, totFn:d.totFn, click:d.click, sinFull:1, compacta:1}) : vacio('Sin datos para esta gráfica'))
@@ -659,7 +659,7 @@ const tamTxt = b => b > 1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' 
 function listaAdjuntos(lista, vacioTxt='Sin documentos adjuntos'){
   if(!lista.length) return `<span class="mini">${vacioTxt}</span>`;
   return `<div class="adj-l">${lista.map(m=>`<span class="adj">${svg('documento',13)} <b>${esc(m.nombre)}</b> <span class="mini">${esc(m.categoria)} · ${tamTxt(m.tam)}</span>
-    ${m.guardado ? `<button class="btn-ic" title="Ver" onclick="verAdjunto('${m.id}')">${svg('ojo',13)}</button><button class="btn-ic" title="Descargar" onclick="bajarAdjunto('${m.id}')">${svg('descargar',13)}</button>` : '<span class="mini">(solo el nombre)</span>'}</span>`).join('')}</div>`;
+    ${m.guardado ? `<button class="btn-ic" title="Ver" onclick="verAdjunto('${jsq(m.id)}')">${svg('ojo',13)}</button><button class="btn-ic" title="Descargar" onclick="bajarAdjunto('${jsq(m.id)}')">${svg('descargar',13)}</button>` : '<span class="mini">(solo el nombre)</span>'}</span>`).join('')}</div>`;
 }
 async function verAdjunto(id){
   const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
@@ -677,7 +677,7 @@ async function verAdjunto(id){
   const url = URL.createObjectURL(b);
   modal(`<div class="modal-h"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.categoria)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} por ${esc(usr(m.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b" style="text-align:center">${m.tipo.startsWith('image/') ? `<img src="${url}" alt="${esc(m.nombre)}" style="max-width:100%;max-height:70vh;border-radius:10px">` : `<iframe src="${url}" title="${esc(m.nombre)}" style="width:100%;height:70vh;border:1px solid var(--linea);border-radius:10px"></iframe><p class="mini" style="margin-top:6px">Si no se ve, usa "Descargar".</p>`}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button></div>`, 'xl');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarAdjunto('${jsq(m.id)}')">${svg('descargar')} Descargar</button></div>`, 'xl');
 }
 async function bajarAdjunto(id){
   const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;

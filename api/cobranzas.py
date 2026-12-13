@@ -108,6 +108,19 @@ def periodo_vigente(cur, emp: int, casa: int | None = None):
     return cur.execute("SELECT MAX(periodo) FROM cb_asignaciones WHERE empresa_id=?", emp).fetchone()[0]
 
 
+# Auditoría 13/12 (1.2): una casa sin asignación del último mes seguía viendo su cartera de un mes anterior, que ya estaba
+# asignada a otras casas (unas 79.000 obligaciones en dos casas a la vez). Si el periodo de la casa es anterior al último
+# de la empresa, solo cuentan las obligaciones que NO tienen una asignación más reciente. Para el periodo vigente no
+# agrega nada (cero costo).
+SUPERADA = (" AND NOT EXISTS (SELECT 1 FROM cb_asignaciones a2 WHERE a2.empresa_id=a.empresa_id"
+            " AND a2.obligacion_id=a.obligacion_id AND a2.periodo>a.periodo)")
+
+
+def _superada(cur, emp: int, per) -> str:
+    ult = cur.execute("SELECT MAX(periodo) FROM cb_asignaciones WHERE empresa_id=?", emp).fetchone()[0]
+    return SUPERADA if per is not None and ult is not None and per < ult else ""
+
+
 def contexto(cur, u: dict) -> dict:
     """Casa del usuario, asesores de esa casa (para el reparto) y si ve toda la empresa."""
     emp, perfil = u["empresa_id"], u["perfil"]
@@ -150,7 +163,7 @@ def obligacion_s(o: dict, ctx: dict, compras: dict, ve_compra: bool) -> dict:
     est, esp = ESTADO.get(o["estado"] or "", ("ACTIVA", None))
     comp = compras.get(o["compra_id"]) or {}
     x = {"id": _oid(o["id"]), "port": f"P{o['compra_id']}", "ced": o["identificacion"], "banco": comp.get("cartera") or comp.get("nombre") or "",
-         "producto": o["tipo_producto"] or "", "numOrig": o["operacion"], "capital": _n(o["capital_inicial"]),
+         "producto": o["tipo_producto"] or "", "numOrig": o["operacion"], "capital": None if ctx["perfil"] == "asesor" else _n(o["capital_inicial"]),
          "pagadoAntes": _n(o["valor_pagado"]), "fMora": _iso(o["fecha_inicio_mora"] or o["fecha_castigo"]) or "2020-01-01",
          "saldo": _n(o["capital_actual"]), "condonado": _n(o["condonacion_capital"]) + _n(o["condonado_fallecido"]),
          "estado": est, "esp": esp, "mnp": None, "saldoADA": _n(o["capital_actual"]), "estadoCliente": o["estado"],
@@ -206,6 +219,7 @@ def mi_cartera(cur, u: dict) -> dict:
     if ctx["todo"]:                         # dirección con casa configurada: ve esa casa (la empresa completa va por búsqueda)
         ctx = {**ctx, "todo": False, "perfil": "supervisor"}
     emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], ctx["casa"])
+    sup = _superada(cur, emp, per)
     cond, par = _filtro_cartera(ctx)
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
@@ -217,7 +231,7 @@ def mi_cartera(cur, u: dict) -> dict:
                     JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
                     OUTER APPLY (SELECT TOP 1 g.id, g.fecha, g.accion, g.efecto, g.herramienta, g.casa_id FROM cb_gestiones g
                                  WHERE g.empresa_id=o.empresa_id AND g.obligacion_id=o.id ORDER BY g.fecha DESC, g.id DESC) lg
-                    WHERE a.empresa_id=? AND a.periodo=?{cond} ORDER BY t.id, o.id""", emp, per, *par)
+                    WHERE a.empresa_id=? AND a.periodo=?{sup}{cond} ORDER BY t.id, o.id""", emp, per, *par)
     # Lista liviana (13/12, coordinador 35 k obligaciones: 15,8 MB y 17–21 s en el B1): se arman solo las columnas que usa
     # Mi cartera, en filas (sin diccionarios intermedios); los valores iguales en todas las filas van una sola vez en
     # "fijos" y la última gestión lleva solo lo que pinta la tabla. La ficha trae todo lo demás al abrirse.
@@ -232,7 +246,7 @@ def mi_cartera(cur, u: dict) -> dict:
         comp = compras.get(r["compra_id"]) or {}
         saldo = _n(r["capital_actual"]); usados.add(r["compra_id"])
         ofil.append([oid, f"P{r['compra_id']}", ced, comp.get("cartera") or comp.get("nombre") or "", r["tipo_producto"] or "", r["operacion"],
-                     _n(r["capital_inicial"]), _n(r["valor_pagado"]), _iso(r["fecha_inicio_mora"] or r["fecha_castigo"]) or "2020-01-01", saldo,
+                     None if ctx["perfil"] == "asesor" else _n(r["capital_inicial"]), _n(r["valor_pagado"]), _iso(r["fecha_inicio_mora"] or r["fecha_castigo"]) or "2020-01-01", saldo,
                      _n(r["condonacion_capital"]) + _n(r["condonado_fallecido"]), est, esp, saldo, r["estado"]])
         d = _iso(r["desde"])
         afil.append([oid, _cid(r["casa_id"]), asesor_de_titular(ctx, r["titular_id"]), d if d != desde_def else None])
@@ -241,6 +255,17 @@ def mi_cartera(cur, u: dict) -> dict:
             tip = EFECTO.get(r["g_efecto"] or "") or ("MST" if acc.startswith("02") else "VLL" if acc.startswith("01") else "NCT")
             gfil.append([f"GX{r['g_id']}", oid, ced, _ms(r["g_fecha"]), GRUPO[tip], tip, casas.get(r["g_casa"], "")])
     usados = {f"P{k}" for k in usados}
+    # Auditoría 13/12 (1.5): los pagos reales llegaban sin asesor y solo al abrir la ficha, así que "Recaudo del mes" salía
+    # en $ 0. Se mandan los pagos de los últimos 12 meses de la cartera visible, con el asesor de la obligación.
+    desde_p = (date.today().replace(day=1) - timedelta(days=366)).replace(day=1)
+    cur.execute(f"""SELECT p.id, p.obligacion_id, t.identificacion, o.titular_id, p.fecha_pago, p.valor, p.tipo_pago, p.canal_pago, p.casa_id
+                    FROM cb_pagos p JOIN cb_obligaciones o ON o.id=p.obligacion_id AND o.empresa_id=p.empresa_id
+                    JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
+                    JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
+                    WHERE p.empresa_id=? AND p.fecha_pago>=?{cond} ORDER BY p.fecha_pago""", per, emp, desde_p, *par)
+    pfil = [[f"PX{x['id']}", _oid(x["obligacion_id"]), x["identificacion"], _iso(x["fecha_pago"]), _n(x["valor"]), x["canal_pago"] or "Consignación",
+             _cid(x["casa_id"]) if x["casa_id"] else None, asesor_de_titular(ctx, x["titular_id"]) if ctx["casa"] is not None else None,
+             TIPO_PAGO.get(x["tipo_pago"], "Abono"), _ms(x["fecha_pago"])] for x in filas(cur)]
     return {"modo": "cartera", "periodo": _iso(per), "casa": {"id": _cid(ctx["casa"]), "nombre": casas.get(ctx["casa"], "")},
             "yo": _ref(ctx["asesores"][ctx["yo"]]) if ctx.get("yo") is not None else None,
             "asesores": [{"referencia": _ref(a), "nombre": a["nombre"], "casa": _cid(ctx["casa"])} for a in ctx["asesores"]],
@@ -252,20 +277,24 @@ def mi_cartera(cur, u: dict) -> dict:
             "obligaciones": {"cols": CO, "filas": ofil,
                              "fijos": {"deCargue": True, "judBase": None, "centBase": None, "pagBase": None, "_srv": 1, "_parcial": 1}},
             "gestiones": {"cols": CG, "filas": gfil, "fijos": {"u": "EXT", "canal": "Llamada saliente", "_srv": 1}},
-            "asig": {"cols": ["id", "casa", "asesor", "desde"], "filas": afil, "fijos": {"desde": desde_def}}}
+            "asig": {"cols": ["id", "casa", "asesor", "desde"], "filas": afil, "fijos": {"desde": desde_def}},
+            "pagos": {"cols": ["id", "ob", "ced", "fecha", "valor", "canal", "casa", "asesor", "tipo", "aplicadoTs"], "filas": pfil,
+                      "fijos": {"cuenta": None, "origen": "SOPORTE", "estado": "APLICADO", "acuerdo": None, "_srv": 1}}}
 
 
 def _puede_ver_titular(cur, ctx: dict, titular_id: int, per) -> bool:
     if ctx["todo"]:
         return True
     cond, par = _filtro_cartera(ctx)
+    sup = _superada(cur, ctx["emp"], per)
     return bool(cur.execute(f"""SELECT TOP 1 1 FROM cb_asignaciones a JOIN cb_obligaciones o ON o.id=a.obligacion_id AND o.empresa_id=a.empresa_id
-                               WHERE a.empresa_id=? AND a.periodo=? AND o.titular_id=?{cond}""", ctx["emp"], per, titular_id, *par).fetchone())
+                               WHERE a.empresa_id=? AND a.periodo=?{sup} AND o.titular_id=?{cond}""", ctx["emp"], per, titular_id, *par).fetchone())
 
 
 def titular(cur, u: dict, ced: str) -> dict:
     ctx = contexto(cur, u)
     emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], None if ctx["todo"] else ctx["casa"])
+    sup = _superada(cur, emp, per)
     cands = filas(cur.execute("SELECT * FROM cb_titulares WHERE empresa_id=? AND identificacion=? ORDER BY id", emp, str(ced)[:30]))
     t = next((c for c in cands if _puede_ver_titular(cur, ctx, c["id"], per)), None)   # hay cédulas repetidas con distinto tipo de documento
     if not t:
@@ -273,7 +302,7 @@ def titular(cur, u: dict, ced: str) -> dict:
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
     cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
-                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
                     WHERE o.empresa_id=? AND o.titular_id=? ORDER BY o.id""", per, emp, t["id"])
     rows = filas(cur)
     asesor = asesor_de_titular(ctx, t["id"]) if ctx["casa"] is not None else None
@@ -298,7 +327,7 @@ def titular(cur, u: dict, ced: str) -> dict:
                    WHERE empresa_id=? AND obligacion_id IN (SELECT id FROM cb_obligaciones WHERE empresa_id=? AND titular_id=?) ORDER BY fecha_pago""", emp, emp, t["id"])
     pagos = [{"id": f"PX{p['id']}", "ob": _oid(p["obligacion_id"]), "ced": t["identificacion"], "fecha": _iso(p["fecha_pago"]), "valor": _n(p["valor"]),
               "canal": p["canal_pago"] or "Consignación", "cuenta": None, "origen": "SOPORTE", "estado": "APLICADO", "casa": _cid(p["casa_id"]) if p["casa_id"] else None,
-              "asesor": None, "acuerdo": None, "tipo": TIPO_PAGO.get(p["tipo_pago"], "Abono"), "aplicadoTs": _ms(p["fecha_pago"]), "_srv": 1} for p in filas(cur)]
+              "asesor": asig.get(_oid(p["obligacion_id"]), {}).get("asesor"), "acuerdo": None, "tipo": TIPO_PAGO.get(p["tipo_pago"], "Abono"), "aplicadoTs": _ms(p["fecha_pago"]), "_srv": 1} for p in filas(cur)]
     pagado = {}
     for p in pagos:
         pagado[p["ob"]] = pagado.get(p["ob"], 0) + p["valor"]
@@ -319,6 +348,7 @@ def buscar(cur, u: dict, q: str) -> dict:
     if len(q) < 3:
         return {"titulares": [], "obligaciones": [], "asig": {}}
     emp, per = ctx["emp"], periodo_vigente(cur, ctx["emp"], None if ctx["todo"] else ctx["casa"])
+    sup = _superada(cur, emp, per)
     cond, par = _filtro_cartera(ctx)
     dig = re.sub(r"\D", "", q)
     if len(dig) < max(3, len(q.replace(" ", "")) * 0.8):     # números solo si la búsqueda es casi toda numérica
@@ -326,7 +356,7 @@ def buscar(cur, u: dict, q: str) -> dict:
     esc = lambda v: re.sub(r"([\\%_\[])", r"\\\1", v)
     cur.execute(f"""SELECT DISTINCT TOP 50 t.identificacion, t.nombre, t.ciudad FROM cb_titulares t
                     JOIN cb_obligaciones o ON o.titular_id=t.id AND o.empresa_id=t.empresa_id
-                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
                     WHERE t.empresa_id=?{cond} AND (t.identificacion LIKE ? ESCAPE '\\' OR t.nombre LIKE ? ESCAPE '\\' OR o.operacion LIKE ? ESCAPE '\\'
                       OR (? <> '' AND t.id IN (SELECT titular_id FROM cb_telefonos WHERE empresa_id=? AND numero LIKE ?)))""",
                 per, emp, *par, esc(dig or q) + "%", "%" + esc(q) + "%", esc(dig or q) + "%", dig, emp, (dig or "x") + "%")
@@ -337,8 +367,8 @@ def buscar(cur, u: dict, q: str) -> dict:
     ve = u["perfil"] in VEN_COMPRA
     ceds = [r["identificacion"] for r in halla]
     cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
-                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
-                    WHERE o.empresa_id=? AND t.identificacion IN ({','.join('?' * len(ceds))}){cond.replace('a.casa_id', 'a.casa_id')}""", per, emp, *ceds, *par)
+                    LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
+                    WHERE o.empresa_id=? AND t.identificacion IN ({','.join('?' * len(ceds))}){cond}""", per, emp, *ceds, *par)
     obls, asig = [], {}
     for r in filas(cur):
         o = {k: v for k, v in obligacion_s(r, ctx, compras, ve).items() if k in LISTA_O}
@@ -358,13 +388,14 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
         raise HTTPException(403, "Su perfil no ve el tablero")
     emp = ctx["emp"]
     per = periodo_vigente(cur, emp, None if ctx["todo"] else ctx["casa"])
+    sup = _superada(cur, emp, per)
     corte = corte or (date.today().isoformat())
     if ctx["todo"]:
         base, par = "FROM cb_obligaciones o WHERE o.empresa_id=?", [emp]
     else:
         if ctx["casa"] is None:
             raise HTTPException(409, "Su usuario no tiene casa asignada en Cobranzas.")
-        base, par = ("FROM cb_obligaciones o JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=? AND a.casa_id=? "
+        base, par = (f"FROM cb_obligaciones o JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup} AND a.casa_id=? "
                      "WHERE o.empresa_id=?"), [per, ctx["casa"], emp]
     def q(sql, *extra):
         return filas(cur.execute(sql, *par, *extra))
@@ -389,7 +420,7 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
                   {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id WHERE', 1)} AND o.estado IN ('ACTIVO','ABONANDO','INSOLVENCIA')
                   GROUP BY c.nombre ORDER BY v DESC""")
     casas = filas(cur.execute(f"""SELECT COALESCE(k.nombre, '(sin casa vigente)') k, COUNT(*) n, SUM(o.capital_actual) v FROM cb_obligaciones o
-                  LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?
+                  LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
                   LEFT JOIN cb_casas k ON k.id=a.casa_id WHERE o.empresa_id=? {'' if ctx['todo'] else 'AND a.casa_id=?'}
                   GROUP BY k.nombre ORDER BY v DESC""", per, emp, *([] if ctx["todo"] else [ctx["casa"]])))
     filtro_g = "" if ctx["todo"] else " AND g.casa_id=?"
@@ -450,7 +481,15 @@ if router is not None:
         response.headers["Cache-Control"] = "no-store"
         if corte and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", corte):
             raise HTTPException(422, "corte debe ser AAAA-MM-DD")
-        clave = (u["empresa_id"], u.get("casa"), u["perfil"] in VEN_TODO, corte)
+        if u["perfil"] not in VEN_TODO and u["perfil"] != "supervisor":   # auditoría 13/12 (1.3): permiso ANTES de la caché
+            raise HTTPException(403, "Su perfil no ve el tablero")
+        try:
+            date.fromisoformat(corte) if corte else None
+        except ValueError:
+            raise HTTPException(422, "corte no es una fecha válida")
+        clave = (u["empresa_id"], u.get("casa"), u["perfil"], corte)
+        if len(_CACHE_TABLERO) > 200:
+            _CACHE_TABLERO.clear()
         hit = _CACHE_TABLERO.get(clave)
         if hit and time.time() - hit[0] < 600:                # 10 min: el cálculo recorre 2,9 M gestiones
             return hit[1]

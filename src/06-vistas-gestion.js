@@ -18,7 +18,7 @@ VISTAS.bandeja = function(){
     ${kpi(3,'Recaudo de mi cartera', cuenta(p.recaudo), `${pct(p.recaudo/meta*100)} de mi meta de ${money(meta)}`, {ic:'recaudo', w:clamp(p.recaudo/meta*100,0,100)})}
   </div>
   <div class="fila-sp" style="margin-bottom:14px;flex-wrap:wrap">
-    <div class="seg">${[['prioridad','Prioridades'],['promo','SMS promo'],['sin','Sin gestión reciente'],['todas','Toda mi cartera']].map(([k,t])=>`<button class="${filtro===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>
+    <div class="seg">${[['prioridad','Prioridades'],['promo','SMS promo'],['sin','Sin gestión reciente'],['todas','Toda mi cartera']].map(([k,t])=>`<button class="${filtro===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>
     <div class="buscador" style="min-width:260px"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por cédula o nombre" oninput="filtrarBandeja(this.value)"></div>
   </div>
   <div id="bandejaLista">${pintarBandeja(lista)}</div>`;
@@ -26,7 +26,7 @@ VISTAS.bandeja = function(){
 function pintarBandeja(lista){
   if(!lista.length) return card('Sin pendientes', '', vacio('No hay obligaciones en este filtro', 'Prueba con "Toda mi cartera".'));
   return lista.slice(0, 120).map((x,i)=>{ const t = tit(x.o.ced);
-    return `<div class="item click" style="--i:${i};--c:var(--${x.col==='gris'?'suave':x.col})" onclick="verTitular('${x.o.ced}')" data-b="${esc((t.nombre+' '+t.ced).toLowerCase())}">
+    return `<div class="item click" style="--i:${i};--c:var(--${x.col==='gris'?'suave':x.col})" onclick="verTitular('${jsq(x.o.ced)}')" data-b="${esc((t.nombre+' '+t.ced).toLowerCase())}">
       <div class="item-ic">${svg(x.ic)}</div>
       <div class="item-b"><b>${esc(t.nombre)}</b><p>${t.ced} · ${esc(x.o.banco)} · ${esc(x.o.producto)} · ${franjaDe(x.o).nombre}</p></div>
       <div style="flex:none;text-align:right;margin-right:8px" class="mini">${x.razon}${x.ug?`<div class="tenue">Última: ${TIP[x.ug.tip]?.n||''}</div>`:''}</div>
@@ -46,7 +46,7 @@ function buscarTitular(q){
   if(q.length < 3){ out.innerHTML = vacio('Escribe al menos 3 caracteres'); return; }
   const f = alcance(), ref = S.acuerdos.find(a=>a.ref.toLowerCase()===q);
   const ceds = unico(S.obligaciones.filter(o=>f(o) && (o.ced.includes(q) || o.id.toLowerCase()===q || (ref && ref.ob===o.id) || tit(o.ced).nombre.toLowerCase().includes(q))).map(o=>o.ced)).slice(0, 40);
-  out.innerHTML = ceds.length ? ceds.map((c,i)=>{ const t = tit(c), obs = IX.obsDe[c]; return `<div class="item click" style="--i:${i}" onclick="verTitular('${c}')"><div class="item-ic"><span class="tit" style="font-size:16px">${iniciales(t.nombre)}</span></div>
+  out.innerHTML = ceds.length ? ceds.map((c,i)=>{ const t = tit(c), obs = IX.obsDe[c]; return `<div class="item click" style="--i:${i}" onclick="verTitular('${jsq(c)}')"><div class="item-ic"><span class="tit" style="font-size:16px">${iniciales(t.nombre)}</span></div>
     <div class="item-b"><b>${esc(t.nombre)}</b><p>${c} · ${esc(t.ciudad)} · ${obs.length} obligación(es) · ${tipoCartera(c)}</p></div><div class="item-v"><b>${money(saldoTitular(c))}</b><span>saldo total</span></div></div>`; }).join('')
     : vacio('Sin resultados en tu alcance');
 }
@@ -92,7 +92,7 @@ VISTAS.cliente = function(){
     ${obs.map((o,i)=>`<tr class="anim" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. banco ${o.numOrig}</div></td><td>${esc(o.banco)}<div class="mini">${o.port} · compra ${fecha(IX.port[o.port].compra)}</div></td><td>${esc(o.producto)}</td>
       <td class="num">${money(o.capital)}</td><td class="num"><b>${money(o.saldo)}</b>${o.condonado?`<div class="mini">condonado ${money(o.condonado)}</div>`:''}</td><td class="num">${num(diasMora(o))}</td>
       <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':o.estado==='ACUERDO'?'bdg-azul':'bdg-gris'}">${estadoOb(o)}</span>`}</td></tr>`).join('')}</tbody></table></div>`, {flush:true})}
-  <div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>
   ${cuerpo}`;
 };
 
@@ -106,7 +106,7 @@ function formGestion(ced, obs){
     <div class="form-g">
       <div class="campo"><label>Obligación</label><select class="inp" id="gOb">${obs.map(o=>`<option value="${o.id}" ${!enMarcador(o)?'':''}>${o.id} · ${esc(o.banco)} · ${money(o.saldo)}</option>`).join('')}</select></div>
       <div class="campo"><label>Canal</label><select class="inp" id="gCanal"><option>Llamada saliente</option><option>Llamada entrante</option><option>WhatsApp</option><option>SMS</option><option>Correo</option><option>Visita</option></select></div>
-      <div class="campo span2"><label>Tipo de contacto</label><div class="seg" id="gCont">${Object.entries(TIPIF).map(([k,g],i)=>`<button type="button" class="${i===0?'on':''}" data-k="${k}" onclick="elegirContacto('${k}')">${g.nombre}</button>`).join('')}</div></div>
+      <div class="campo span2"><label>Tipo de contacto</label><div class="seg" id="gCont">${Object.entries(TIPIF).map(([k,g],i)=>`<button type="button" class="${i===0?'on':''}" data-k="${k}" onclick="elegirContacto('${jsq(k)}')">${g.nombre}</button>`).join('')}</div></div>
       <div class="campo span2"><label>Resultado</label><select class="inp" id="gTip" onchange="cambioTip()"></select></div>
       <div class="campo" id="gTerc1" style="display:none"><label>Nombre del tercero</label><input class="inp" id="gTercero" placeholder="Obligatorio"></div>
       <div class="campo" id="gTerc2" style="display:none"><label>Parentesco</label><select class="inp" id="gParen"><option value="">Selecciona</option>${PARENTESCOS.map(p=>`<option>${p}</option>`).join('')}</select></div>
@@ -114,7 +114,7 @@ function formGestion(ced, obs){
       <div class="campo" id="gAgC"><label>Próximo contacto / fecha de promesa</label><input class="inp" id="gAg" type="date" value="${sumarHabiles(iso(HOY),2)}"></div>
       <div class="campo span2"><label>Observación</label><textarea class="inp" id="gNota" placeholder="Qué dijo el titular, compromisos y próximos pasos"></textarea></div>
     </div>
-    <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${ced}')">${svg('check')} Guardar gestión</button></div>`)}
+    <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${jsq(ced)}')">${svg('check')} Guardar gestión</button></div>`)}
     ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}</div>${g.tipCliente?`<div class="mini">Tipificación de la casa: ${esc(g.tipCliente)}</div>`:''}<p>${esc(g.nota||'')}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
   </div>`;
 }
@@ -161,7 +161,7 @@ function panelNegociacion(ced, obs){
   return avisos + `<div class="g-21">
     ${card('Simulador de negociación', 'Política del mes + atribución de tu cargo, en vivo', `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="ngOb" onchange="calcNegociacion(true)">${vivas.map(o=>`<option value="${o.id}" ${o.id===sel?'selected':''}>${o.id} · ${esc(o.banco)} · ${esc(o.producto)} · saldo ${money(o.saldo)} · ${num(diasMora(o))} días</option>`).join('')}</select></div>
-      <div class="campo span2"><label>Modalidad${mods.length===1 ? ' <span class="mini">· la que elegiste al ingresar la gestión</span>' : ''}</label><div class="seg" id="ngMod">${[['TOTAL','Pago total'],['CUOTAS','Acuerdo a cuotas'],['ABONO','Abono']].filter(([k])=>mods.includes(k)).map(([k,t])=>`<button type="button" class="${k===mod?'on':''}" data-k="${k}" onclick="$$('#ngMod button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'));calcNegociacion(true)">${t}</button>`).join('')}</div></div>
+      <div class="campo span2"><label>Modalidad${mods.length===1 ? ' <span class="mini">· la que elegiste al ingresar la gestión</span>' : ''}</label><div class="seg" id="ngMod">${[['TOTAL','Pago total'],['CUOTAS','Acuerdo a cuotas'],['ABONO','Abono']].filter(([k])=>mods.includes(k)).map(([k,t])=>`<button type="button" class="${k===mod?'on':''}" data-k="${k}" onclick="$$('#ngMod button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${jsq(k)}'));calcNegociacion(true)">${t}</button>`).join('')}</div></div>
       <div class="campo" id="ngCuoC"><label>Número de cuotas</label><select class="inp" id="ngCuo" onchange="calcNegociacion()">${[2,3,4,5,6,8,10,12,18,24].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select></div>
       <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
       <div class="campo span2" id="ngAboC" style="display:none"><label>Valor del abono</label><input class="inp num" id="ngAbo" value="500000" oninput="calcNegociacion()"></div>
@@ -171,6 +171,7 @@ function panelNegociacion(ced, obs){
   </div>`;
 }
 function calcNegociacion(reset){
+  if(!$('#ngMod button.on')) $('#ngMod button')?.classList.add('on');   // nunca queda sin modalidad marcada
   const o = ob($('#ngOb').value), mod = $('#ngMod button.on').dataset.k, n = mod==='CUOTAS' ? +$('#ngCuo').value : 1;
   $('#ngCuoC').style.display = mod==='CUOTAS' ? '' : 'none'; $('#ngAboC').style.display = mod==='ABONO' ? '' : 'none'; $('#ngDescC').style.display = mod==='ABONO' ? 'none' : '';
   const max = descuentoMaxPolitica(o, mod, n), promo = promoVigente(o.id);
@@ -227,6 +228,11 @@ function cajaSugerencia(o, promo){
 }
 function aplicarSugerencia(){
   const o = ob($('#ngOb').value), s = sugerenciaOferta(o); if(s.enf==='VALIDAR') return;
+  /* auditoría 13/12 (1.9): si la sugerencia es de una modalidad que el simulador no muestra, no se cambia la modalidad
+     (eso dejaba el simulador trabado): se aplica solo el descuento mínimo sugerido */
+  if(!$(`#ngMod button[data-k="${s.mod}"]`)){
+    calcNegociacion(true); if(s.mod!=='ABONO'){ $('#ngD').value = Math.max(+$('#ngD').min||0, s.dMin); calcNegociacion(); }
+    return toast('info','Sugerencia de otra modalidad', `La sugerencia es ${s.mod==='TOTAL'?'pago total':s.mod==='CUOTAS'?'a cuotas':'un abono'}; aquí se aplicó solo el descuento mínimo (${pct(s.dMin,0)}).`); }
   $$('#ngMod button').forEach(b=>b.classList.toggle('on', b.dataset.k===s.mod));
   if(s.mod==='CUOTAS') $('#ngCuo').value = s.n;
   if(s.mod==='ABONO') $('#ngAbo').value = money(s.abono);
@@ -274,7 +280,7 @@ function panelAcuerdos(obs){
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
         return `<tr><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td><td class="num">${money(c.pagado)}</td><td><span class="bdg bdg-${est[1]}">${est[0]}</span></td></tr>`; }).join('')}</tbody></table>`,
-      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Renegociado' : '')}</span>${a.estado==='VIGENTE' && puedeCambiarAcuerdo(a) ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`})
+      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Renegociado' : '')}</span>${a.estado==='VIGENTE' && puedeCambiarAcuerdo(a) ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${jsq(a.id)}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${jsq(a.id)}')">${svg('documento')} Ver acuerdo</button>`})
       .replace('<div class="dl">', () => (a.reemplazadoPor ? `<div class="alerta ${a.estado==='INCUMPLIDO' ? 'al-fucsia' : 'al-azul'}" style="margin:0 0 12px">${svg('reiniciar')}<div><b>${a.estado==='INCUMPLIDO' ? `Incumplido: se cambió sin pagar ninguna cuota completa · nuevo acuerdo ${esc(a.reemplazadoPor)}` : `Renegociado · nuevo acuerdo ${esc(a.reemplazadoPor)}`}</b><p>${fechaHora(a.reemplazoTs)} · ${esc(usr(a.reemplazoU).nombre)} · ${esc(a.reemplazoMotivo || '')}</p></div></div>` : '')
         + (a.reemplazaA ? `<div class="alerta al-azul" style="margin:0 0 12px">${svg('reiniciar')}<div><b>Viene del acuerdo ${esc(a.reemplazaA)}</b><p>Parte del saldo que quedaba en ese momento (${money(a.saldoBase)}).</p></div></div>` : '') + '<div class="dl">'); }).join('');
 }
@@ -291,13 +297,13 @@ function avisoAcuerdoVigente(a){
       <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''}` : 'al día'}</div></div>
       <div class="dt"><div class="dt-l">Pagado</div><div class="dt-v pos">${money(pag)}</div><div class="dt-s">saldo de hoy ${money(o.saldo)}</div></div></div>
     ${cambioPendiente(a) ? `<div class="alerta al-azul" style="margin:14px 0 0">${svg('comite')}<div><b>Ya hay un cambio de este acuerdo en estudio (${esc(cambioPendiente(a).id)})</b><p>Espera la decisión antes de pedir otro.</p></div></div>` : ''}
-    ${puedeCambiarAcuerdo(a) && !cambioPendiente(a) ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
+    ${puedeCambiarAcuerdo(a) && !cambioPendiente(a) ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${jsq(a.id)}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
 }
 function modalAcuerdoVigente(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a) return;
   modal(`<div class="modal-h"><div><h3>Ya tiene un acuerdo de pago vigente</h3><p>${esc(tit(a.ced)?.nombre || '')} · ${docCorto(a.ced)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${avisoAcuerdoVigente(a)}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver el acuerdo actual</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="verDocAcuerdo('${jsq(a.id)}')">${svg('documento')} Ver el acuerdo actual</button></div>`, 'ancho');
 }
 function modalCambiarAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
@@ -307,7 +313,7 @@ function modalCambiarAcuerdo(acId){
   modal(`<div class="modal-h"><div><h3>Cambiar el acuerdo ${esc(a.id)}</h3><p>${esc(tit(a.ced)?.nombre || '')} · ${esc(a.ob)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="alerta al-azul" style="margin:0 0 14px">${svg('info')}<div><b>Así funciona</b><p>Lo pagado (${money(pag)}) ya bajó la deuda y no se pierde. El nuevo acuerdo se arma sobre el saldo de hoy (${money(o.saldo)}), con la política y tu atribución. ${cuotaCompletaPagada(a) ? 'Ya pagó al menos una cuota completa: el actual quedará <b>Renegociado</b> y solo contará el nuevo.' : 'No ha pagado ninguna cuota completa: el actual quedará <b>Incumplido</b> en el registro del cliente, y cuentan los dos.'} Pasa cuando el nuevo se cree (si necesita aprobación, el actual sigue vigente hasta que se apruebe).</p></div></div>
       <div class="campo"><label>Motivo del cambio *</label><textarea class="inp" id="caMot" rows="3" placeholder="Ej.: el cliente pide pasar de 6 a 12 cuotas por disminución de ingresos"></textarea></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="iniciarCambioAcuerdo('${a.id}')">${svg('reiniciar')} Armar el nuevo acuerdo</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="iniciarCambioAcuerdo('${jsq(a.id)}')">${svg('reiniciar')} Armar el nuevo acuerdo</button></div>`, 'ancho');
 }
 function iniciarCambioAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
@@ -333,7 +339,7 @@ function verDocAcuerdo(id, recien){
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button>${puedeEnviarCliente(a.ced) ? `<button class="btn" onclick="elegirCorreo('${a.ced}','acuerdo','${a.id}')">${svg('correo')} Reenviar al correo</button>` : ''}</div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${jsq(a.id)}')">${svg('descargar')} Descargar PDF</button>${puedeEnviarCliente(a.ced) ? `<button class="btn" onclick="elegirCorreo('${jsq(a.ced)}','acuerdo','${jsq(a.id)}')">${svg('correo')} Reenviar al correo</button>` : ''}</div>`, 'ancho');
 }
 
 const envioOk = a => a.ultEnvio ? ['enviado','simulado'].includes(a.ultEnvio.estado) : !!a.correoEnvio && !GC_API;   // acuerdos viejos de la demo
@@ -501,13 +507,14 @@ function panelPagos(ced, obs){
       <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>
       <div class="campo span2"><label>Cuenta donde consignó</label><select class="inp" id="spC">${cuentasBanco().map(c=>`<option value="${c.id}">${esc(nombreCuenta(c))}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Comprobante</label><input class="inp" type="file" id="spA" accept="image/*,application/pdf"></div></div>
-      <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${ced}')">${svg('subir')} Cargar soporte</button>
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${jsq(ced)}')">${svg('subir')} Cargar soporte</button>
       ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':s.estado==='NO_LLEGO'?'var(--fucsia)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</p></div><span class="bdg ${BDG_PAGO[estadoSoporte(s)]}">${ayuda(estadoSoporte(s), estadoSoporte(s))}</span>${s.estado==='PENDIENTE' && s.alertaTs ? '<div class="mini neg">No se pudo aplicar: verifica con el cliente</div>' : ''}</div>`).join('')}`:''}`)}
   </div>`;
 }
 function cargarSoporte(ced){
   const v = soloNum($('#spV').value), obId = $('#spOb').value, a = S.asig[obId];
   if(v <= 0) return toast('err','Escribe el valor del pago');
+  if(soporteRepetido(obId, v, $('#spF').value)) return toast('err','Ese comprobante ya está cargado','Hay uno pendiente de la misma obligación, por el mismo valor y en fechas cercanas.');   // auditoría 13/12 (1.6)
   const malo = adjInvalido($('#spA').files[0]); if(malo) return toast('err','Comprobante no válido', malo);
   const spId = 'SP'+String(S.seq.sop++).padStart(6,'0'), arch = $('#spA').files;
   S.soportes.push({id:spId, ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:arch[0]?.name || `soporte_${ced}.jpg`});
@@ -544,7 +551,7 @@ function panelHistorial(obs){
     ...obs.filter(o=>o.judManual).map(o=>({ts:o.judManual.ts, c:'var(--azul)', t:`Proceso judicial registrado: ${o.judManual.radicado}`, s:`${usr(o.judManual.registradoPor).nombre} · ${o.id} · ${o.judManual.tipo} · juzgado ${o.judManual.juzgadoNum} ${o.judManual.juzgadoTipo} de ${o.judManual.juzgadoCiudad}`, p:`Etapa: ${o.judManual.etapa}`})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
-  const boton = mg ? `<button class="mejor-g" style="--c:${COLOR_PESO[nivelPeso(mg.tip)]}" onclick="verMejorGestion('${mg.id}')" title="La gestión más cercana al pago">${svg('estrella',14)}<span><small>Mejor gestión</small><b>${esc(TIP[mg.tip]?.n||mg.tip)}</b><em>${fechaCorta(mg.ts)}</em></span></button>` : '';
+  const boton = mg ? `<button class="mejor-g" style="--c:${COLOR_PESO[nivelPeso(mg.tip)]}" onclick="verMejorGestion('${jsq(mg.id)}')" title="La gestión más cercana al pago">${svg('estrella',14)}<span><small>Mejor gestión</small><b>${esc(TIP[mg.tip]?.n||mg.tip)}</b><em>${fechaCorta(mg.ts)}</em></span></button>` : '';
   return `<div class="card"><div class="card-h"><div><h2>Historial del titular</h2><p>${ev.length===1 ? '1 movimiento del cliente' : num(ev.length)+' movimientos del cliente'}</p></div>${boton}</div><div class="card-b">${ev.length ? `<div class="tl">${ev.slice(0,60).map(tlItem).join('')}</div>` : vacio('Sin movimientos', gs.length ? '' : 'Este cliente no tiene gestiones cargadas ni registradas.')}</div></div>`;
 }
 function panelContacto(t){
@@ -577,7 +584,7 @@ VISTAS.acuerdos = function(){
     ${kpi(2,'Cuotas vencidas', cuenta(sum(vencidas,c=>c.valor-c.pagado)), `${vencidas.length} sin pago`, {ic:'alerta', c:'var(--fucsia)'})}
     ${kpi(3,'Cumplimiento', `<span data-cuenta="${cumplimientoAcuerdos(acs)}" data-fmt="pct">${pct(cumplimientoAcuerdos(acs))}</span>`, 'cuotas exigibles pagadas', {ic:'check', w:cumplimientoAcuerdos(acs)})}
   </div>
-  <div class="ac-filtros">${filtroMes}<div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['REEMPLAZADO','Renegociados']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div></div>
+  <div class="ac-filtros">${filtroMes}<div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['REEMPLAZADO','Renegociados']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div></div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
     {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)} · ${f.ob} · ${esc(f.banco)}</div>`},
     {k:'ced', t:'Cédula', soloXl:1}, {k:'ob', t:'Obligación', soloXl:1}, {k:'banco', t:'Banco', soloXl:1}, {k:'modalidadN', t:'Modalidad'},
@@ -587,11 +594,11 @@ VISTAS.acuerdos = function(){
     {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estadoC}">${esc(f.estadoN)}</span>`},
     {k:'origenN', t:'Origen'}, {k:'casaN', t:'Casa'}, {k:'asesorN', t:'Asesor'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', tipo:'fecha', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''},
-    {k:'doc', t:'Documento', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${f.id}')">${svg('documento')} Ver acuerdo</button>`}],
+    {k:'doc', t:'Documento', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${jsq(f.id)}')">${svg('documento')} Ver acuerdo</button>`}],
     lista.map(a=>{ const pc = proximaCuota(a), av = avanceAcuerdo(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
       ob:a.ob, banco:ob(a.ob)?.banco||'', cuota:(pc || a.cuotas[0]).valor, avanceN:av.texto, pagas:av.pagas, total:av.total, vencidas: a.estado==='CUMPLIDO' ? 0 : av.vencidas, estadoN:estadoAcuerdoTxt(a), estadoC:colEstadoAcuerdo(a), orden:a.estado==='VIGENTE' ? (av.vencidas ? 0 : 1) : a.estado==='INCUMPLIDO' ? 2 : 3,
       origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null}; })
-    .sort((a,b)=>a.orden-b.orden || b.vencidas-a.vencidas || (a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${f.ced}')`, totales:['valor','pagado']}), {flush:true})}`;
+    .sort((a,b)=>a.orden-b.orden || b.vencidas-a.vencidas || (a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${jsq(f.ced)}')`, totales:['valor','pagado']}), {flush:true})}`;
 };
 
 /* ================================================================ COMITÉ DE EXCEPCIONES */
@@ -613,14 +620,14 @@ VISTAS.comite = function(){
     {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor propuesto', num:1, tipo:'money'}, {k:'estado', t:'Decisión', html:f=>`<span class="bdg ${f.estado==='APROBADO'?'bdg-menta':f.estado==='NEGADO'?'bdg-fucsia':'bdg-azul'}">${f.estado.toLowerCase()}</span>`},
     {k:'decide', t:'Decidió'}, {k:'nota', t:'Nota'}],
     hist.map(e=>{ const d = e.decisiones[e.decisiones.length-1]; return {id:e.id, fecha:iso(e.ts), ced:e.ced, nombre:tit(e.ced).nombre, casaN:casa(e.casa).nombre, descPct:e.propuesta.descPct, valor:e.propuesta.valor, estado:e.estado, decide:d?usr(d.u).nombre:'—', nota:d?.nota||''}; }),
-    {click:f=>`verTitular('${f.ced}')`}), {flush:true})}`;
+    {click:f=>`verTitular('${jsq(f.ced)}')`}), {flush:true})}`;
 };
 function tarjetaExcepcion(e, i){
   const o = ob(e.ob), t = tit(e.ced), max = descuentoMaxPolitica(o, e.propuesta.modalidad, e.propuesta.cuotas);
   const prom = promesasIncumplidas(e.ced), prev = S.excepciones.filter(x=>x.ced===e.ced && x.id!==e.id);
   const pagos12 = sum((IX.pagDe[o.id]||[]), p=>p.valor), horas = Math.round((ahora()-e.ts)/3600000);
   return `<div class="card" style="animation-delay:${i*.06}s"><div class="card-h"><div><span class="ante">${e.id} · radicada hace ${horas < 48 ? horas+' h' : Math.round(horas/24)+' días'} por ${esc(usr(e.u).nombre)} (${esc(casa(e.casa).nombre)})</span>
-      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">${docCorto(e.ced)}</span></h2></div>
+      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${jsq(e.ced)}')">${esc(t.nombre)} <span class="mini">${docCorto(e.ced)}</span></h2></div>
       <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
     <div class="card-b"><div class="dl">
       <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
@@ -632,9 +639,9 @@ function tarjetaExcepcion(e, i){
     <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('check',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes marcados</span>'}</div>
     <div style="margin-top:8px">${listaAdjuntos(adjuntosDe(m=>m.ref.tipo==='excepcion' && m.ref.id===e.id), 'Sin archivos adjuntos')}</div>
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><input class="inp" id="nota-${e.id}" placeholder="Nota de la decisión (obligatoria para negar o reconsiderar)" style="flex:1;min-width:220px">
-      <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${e.id}','NEGADO')">${svg('x')} Negar</button>
-      <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${e.id}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
-      <button class="btn btn-sm" onclick="decidirExcepcion('${e.id}','APROBADO')">${svg('check')} Aprobar</button></div>
+      <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','NEGADO')">${svg('x')} Negar</button>
+      <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
+      <button class="btn btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','APROBADO')">${svg('check')} Aprobar</button></div>
   </div></div>`;
 }
 function decidirExcepcion(id, estado){
@@ -693,13 +700,13 @@ function tarjetaAprobadasSinPago(dir){
     tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
       l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,
-        aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${f.ced}')`, totales:['valor']}), {flush:true});
+        aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${jsq(f.ced)}')`, totales:['valor']}), {flush:true});
 }
 function avisoReconsideradas(obs){
   const rs = obs.flatMap(o=>IX.excDe[o.id]||[]).filter(e=>e.estado==='RECONSIDERADO'); if(!rs.length || !puedeGestionar()) return '';
   return rs.map(e=>{ const d = e.decisiones[e.decisiones.length-1];
     return `<div class="alerta al-azul">${svg('comite')}<div style="flex:1"><b>Excepción ${e.id} reconsiderada por el comité</b><p>${esc(usr(d?.u).nombre)}: “${esc(d?.nota||'')}”. Ajusta la propuesta y reenvíala.</p></div>
-      <button class="btn btn-sm" onclick="modalReenviarExcepcion('${e.id}')">${svg('flecha')} Reenviar ajustada</button></div>`; }).join('');
+      <button class="btn btn-sm" onclick="modalReenviarExcepcion('${jsq(e.id)}')">${svg('flecha')} Reenviar ajustada</button></div>`; }).join('');
 }
 function modalReenviarExcepcion(id){
   const e = S.excepciones.find(x=>x.id===id); if(!e) return;
@@ -708,7 +715,7 @@ function modalReenviarExcepcion(id){
       <div class="campo"><label>Nuevo descuento (%) *</label><input class="inp num" id="reD" type="number" min="0" max="95" step="0.5" value="${e.propuesta.descPct}"></div>
       <div class="campo"><label>Valor resultante</label><div class="gest-fija" id="reV">${money(e.propuesta.valor)}</div></div>
       <div class="campo span2"><label>Qué cambió *</label><textarea class="inp" id="reJ" rows="3" placeholder="Ajuste según la nota del comité"></textarea></div></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${e.id}')">${svg('flecha')} Reenviar al comité</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${jsq(e.id)}')">${svg('flecha')} Reenviar al comité</button></div>`);
   $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(Math.round(ob(e.ob).saldo*(1-d/100)/1000)*1000); };
 }
 function reenviarExcepcion(id){

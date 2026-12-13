@@ -163,7 +163,9 @@ function ponerCambios(clave, x){ const c = S.realCambios?.[clave]; if(c) Object.
 /* forma compacta del servidor: {cols, filas, fijos}; "fijos" son los valores iguales en todas las filas (y el valor por
    defecto donde la fila trae null), para que la cartera grande pese menos (13/12) */
 const expandir = t => !t || !t.cols ? (t || []) : t.filas.map(f => { const o = Object.fromEntries(t.cols.map((k, i) => [k, f[i]]));
-  if(t.fijos) for(const k in t.fijos) if(o[k] == null) o[k] = t.fijos[k];
+  /* auditoría 13/12 (1.1): un fijo que es lista u objeto se COPIA por fila; antes todos los titulares compartían el mismo
+     arreglo de teléfonos y terceros, y un teléfono agregado a uno quedaba en todos */
+  if(t.fijos) for(const k in t.fijos) if(o[k] == null){ const v = t.fijos[k]; o[k] = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; }
   return o; });
 function realMezclar(datos, completo){
   const yo = REAL.cartera?.yo, cambia = a => (a && yo && SES && a === yo) ? SES.id : a;
@@ -178,7 +180,7 @@ function realMezclar(datos, completo){
   if(datos.titular) porId(S.titulares, [datos.titular], 'ced', 'T:'); else porId(S.titulares, expandir(datos.titulares), 'ced', 'T:');
   porId(S.obligaciones, expandir(datos.obligaciones));
   porId(S.gestiones, expandir(datos.gestiones).map(g => ({...g, u: cambia(g.u)})));
-  S.pagos ||= []; porId(S.pagos, expandir(datos.pagos));
+  S.pagos ||= []; porId(S.pagos, expandir(datos.pagos).map(p => ({...p, asesor: cambia(p.asesor)})));   // 1.5: el asesor de la obligación
   const asigs = datos.asig?.cols ? Object.fromEntries(expandir(datos.asig).map(({id, ...a}) => [id, a])) : (datos.asig || {});
   for(const [k, a] of Object.entries(asigs)) if(!S.asig[k] || S.asig[k]._srv) S.asig[k] = {...a, asesor: cambia(a.asesor), _srv:1};
   if(completo) S.gestiones.sort((a, b) => a.ts - b.ts);

@@ -80,7 +80,7 @@ function vPortada(){
         <div class="ante" style="color:var(--menta)">Ingreso</div>
         <h2>Bienvenido</h2>
         <div class="mini">Elige un perfil de demostración o escribe tu usuario.</div>
-        <div class="perfiles">${PERFILES_DEMO.map(([u,c,r],i)=>`<button type="button" class="perfil" style="--i:${i}" data-u="${u}" onclick="elegirPerfil('${u}','${c}')">${svg(ROLES[r].ic)}<span>${ROLES[r].corto}</span></button>`).join('')}</div>
+        <div class="perfiles">${PERFILES_DEMO.map(([u,c,r],i)=>`<button type="button" class="perfil" style="--i:${i}" data-u="${u}" onclick="elegirPerfil('${jsq(u)}','${jsq(c)}')">${svg(ROLES[r].ic)}<span>${ROLES[r].corto}</span></button>`).join('')}</div>
         <div class="campo" style="margin-bottom:12px"><label>Usuario</label><input class="inp" id="lgU" autocomplete="username" placeholder="usuario"></div>
         <div class="campo" style="margin-bottom:18px"><label>Clave</label><input class="inp" id="lgC" type="password" autocomplete="current-password" placeholder="••••••"></div>
         <button class="btn btn-bloque" id="lgBtn">${svg('flecha')} Ingresar</button>
@@ -166,7 +166,7 @@ function render(){
       <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
       <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
       <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo" style="--mod:var(--mod-${modDe(g.items[0][0])})"><div class="ante"><i></i>${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
-        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${id}')" title="${t}"><span class="lat-ic">${svg(ic)}</span><span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
+        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${jsq(id)}')" title="${t}"><span class="lat-ic">${svg(ic)}</span><span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
       <div class="lat-pie"><div class="avatar">${iniciales(SES.nombre)}</div><div style="min-width:0;flex:1"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SES.nombre)}</b><span class="mini">${esc(ROLES[SES.rol].nombre)}</span></div>
         <button class="btn-ic" title="Cerrar sesión" onclick="salir()">${svg('salir')}</button></div>
     </aside>

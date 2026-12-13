@@ -60,7 +60,11 @@ function leerExtracto(filas, cuenta){
   const otro = nums.find(d=>!coincide(d));
   if(otro) return {err:`El extracto es de la cuenta terminada en ${otro.padStart(4, '0').slice(-4)}, no de ${nombreCuenta(cuenta)}. No se puede cargar.`, rechazo:true};
   const col = k => cab.findIndex(h=>F.cols[k].includes(h)), jF = col('fecha'), jD = col('desc'), jR = col('ref'), jV = col('valor');
-  const ya = new Map(); S.movimientos.filter(x=>x.cuenta===cuenta.id).forEach(x=>{ const k = `${x.fecha}|${x.valor}|${x.ref || x.desc}`; ya.set(k, (ya.get(k) || 0) + 1); });   // cuántas veces ya está cada uno
+  /* auditoría 13/12 (1.6): la llave contra duplicados normaliza la referencia (solo dígitos sin ceros a la izquierda, o el
+     texto sin espacios ni mayúsculas): el mismo extracto en CSV ("0012345") y en Excel (12345) ya no entra dos veces */
+  const refK = v => { const t = String(v ?? '').trim(); const d = t.replace(/\D/g, ''); return d && d.length >= t.replace(/[\s.\-]/g, '').length ? d.replace(/^0+/, '') : t.toLowerCase().replace(/\s+/g, ' '); };
+  const llaveMov = (f, v, ref, desc) => `${f}|${Math.round(v)}|${refK(ref) || refK(desc)}`;
+  const ya = new Map(); S.movimientos.filter(x=>x.cuenta===cuenta.id).forEach(x=>{ const k = llaveMov(x.fecha, x.valor, x.ref, x.desc); ya.set(k, (ya.get(k) || 0) + 1); });   // cuántas veces ya está cada uno
   const movs = [], errores = []; let debitos = 0, duplicados = 0;
   for(const f of filas.slice(hdr + 1)){
     if(!f.c.some(x=>String(x ?? '').trim() !== '')) continue;
@@ -68,7 +72,7 @@ function leerExtracto(filas, cuenta){
     if(fecha?.err || !fecha || valor?.err || valor === ''){ errores.push({fila:f.n, motivo: fecha?.err || valor?.err || 'Fila sin fecha o sin valor'}); continue; }
     if(fecha > iso(HOY)){ errores.push({fila:f.n, motivo:`fecha futura (${fecha})`}); continue; }
     if(!(valor > 0)){ debitos++; continue; }                                          // solo las consignaciones son pagos
-    const k = `${fecha}|${Math.round(valor)}|${ref || desc}`;
+    const k = llaveMov(fecha, valor, ref, desc);
     if(ya.get(k) > 0){ ya.set(k, ya.get(k) - 1); duplicados++; continue; }        // ya cargado antes (dos iguales en el archivo son dos pagos)
     movs.push({fecha, valor:Math.round(valor), desc, ref});
   }
@@ -111,6 +115,7 @@ function planCruce(cuentaId){
   return {movs, sops, pares, revision, sin};
 }
 function conciliarCuenta(cuentaId, uId){
+  ligarAbonosPasarela();   // 1.6: el abono de un lote de pasarela ya confirmado no es plata sin dueño
   const c = cuentaDe(cuentaId), plan = planCruce(cuentaId), antes = plan.sops.length;
   plan.revision.forEach(({m, cands, otraCuenta})=>{ m.estado = 'REVISION'; m.candidatos = cands.map(s=>s.id); m.otraCuenta = otraCuenta; });
   const res = [...plan.pares.map(({m, s})=>({m, par:{tipo:'SOPORTE', s}})), ...plan.sin.map(m=>({m, par:null}))];
@@ -163,7 +168,7 @@ function verComprobantesSinAplicar(){
   modal(`<div class="modal-h"><div><h3>Comprobantes que no se han podido aplicar</h3><p>Verifica con el cliente la fecha, el valor y la cuenta donde consignó</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${tablaX('compSinAp', [{k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
       {k:'cuentaN', t:'Cuenta que dijo'}, {k:'alerta', t:'Sin aplicar desde', tipo:'fechahora', txt:f=>fechaHora(f.alertaTs), val:f=>f.alertaTs}],
-      l.map(s=>({...s, nombre:tit(s.ced)?.nombre || s.ced, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), alerta:s.alertaTs})), {click:f=>`abrirDesdeIndicador('${f.ced}')`, totales:['valor'], sinFull:1})}</div>`, 'xl');
+      l.map(s=>({...s, nombre:tit(s.ced)?.nombre || s.ced, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), alerta:s.alertaTs})), {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, totales:['valor'], sinFull:1})}</div>`, 'xl');
 }
 
 /* ---------------------------------------------------------------- pantalla paso a paso */
@@ -174,7 +179,7 @@ function vistaConciliarPorCuenta(){
   const sops = S.soportes.filter(s=>s.estado==='PENDIENTE');
   const pasos = ['Cuenta','Extracto','Cruce','Resultado'].map((t, i)=>`<span class="paso ${st.paso===i+1?'on':''} ${st.paso>i+1?'hecho':''}"><b>${i+1}</b> ${t}</span>`).join('');
   const selector = `<div class="conc-sel"><button class="btn ${c ? 'btn-sec' : ''}" onclick="R.conc.menu=!R.conc.menu;render()">${svg('banco')} ${c ? esc(nombreCuenta(c)) : 'Seleccionar cuenta'} ▾</button>
-    ${st.menu ? `<div class="conc-menu">${cuentasBanco().map(k=>`<button onclick="R.conc={paso:2, cuenta:'${k.id}'};render()" class="${k.id===st.cuenta?'on':''}"><b>${esc(nombreCuenta(k))}</b><span class="mini">${sops.filter(s=>s.cuenta===k.id).length} comprobantes · ${S.movimientos.filter(m=>m.cuenta===k.id && m.estado==='PENDIENTE').length} movimientos sin cruzar</span></button>`).join('')}</div>` : ''}</div>`;
+    ${st.menu ? `<div class="conc-menu">${cuentasBanco().map(k=>`<button onclick="R.conc={paso:2, cuenta:'${jsq(k.id)}'};render()" class="${k.id===st.cuenta?'on':''}"><b>${esc(nombreCuenta(k))}</b><span class="mini">${sops.filter(s=>s.cuenta===k.id).length} comprobantes · ${S.movimientos.filter(m=>m.cuenta===k.id && m.estado==='PENDIENTE').length} movimientos sin cruzar</span></button>`).join('')}</div>` : ''}</div>`;
   let cuerpo = '';
   if(st.paso === 1 || !c){
     cuerpo = `${selector}<p class="mini" style="margin-top:10px">${sops.length} comprobantes de pago por confirmar. Escoge la cuenta del extracto que vas a cargar.</p>
@@ -182,7 +187,7 @@ function vistaConciliarPorCuenta(){
   } else if(st.paso === 2){
     const x = st.extracto, pend = S.movimientos.filter(m=>m.cuenta===c.id && m.estado==='PENDIENTE').length;
     cuerpo = `${selector}
-      ${puede ? `<div class="fila" style="gap:8px;flex-wrap:wrap;margin-top:12px"><input class="inp" type="file" accept=".csv,.txt,.xlsx" onchange="leerArchivoExtracto(this)" aria-label="Extracto" style="max-width:360px"><button class="btn btn-sec btn-sm" onclick="descargarExtractoEjemplo('${c.id}')">${svg('descargar')} Extracto de ejemplo</button></div>` : vacio('Tu perfil no carga extractos')}
+      ${puede ? `<div class="fila" style="gap:8px;flex-wrap:wrap;margin-top:12px"><input class="inp" type="file" accept=".csv,.txt,.xlsx" onchange="leerArchivoExtracto(this)" aria-label="Extracto" style="max-width:360px"><button class="btn btn-sec btn-sm" onclick="descargarExtractoEjemplo('${jsq(c.id)}')">${svg('descargar')} Extracto de ejemplo</button></div>` : vacio('Tu perfil no carga extractos')}
       <p class="mini" style="margin-top:8px">CSV o Excel del banco. Se revisa que sea de ${esc(c.banco)} (por sus columnas) y de la cuenta ****${esc(c.numero)} (por el número que trae).</p>
       ${x ? (x.err ? `<div class="alerta al-fucsia" style="margin-top:12px">${svg('x')}<div><b>Rechazado: ${esc(x.archivo)}</b><p>${esc(x.err)}</p></div></div>`
         : `<div class="alerta al-menta" style="margin-top:12px">${svg('check')}<div><b>Extracto de ${esc(FORMATOS_EXTRACTO[x.formato].banco)} ****${esc(c.numero)}: ${x.movs.length} consignaciones nuevas por ${money(sum(x.movs, m=>m.valor))}</b><p>${esc(x.archivo)} · ${x.duplicados} ya cargadas antes · ${x.debitos} débitos ignorados · ${x.errores.length} filas con error</p></div></div>
@@ -205,7 +210,7 @@ function vistaConciliarPorCuenta(){
     const r = st.resumen || {};
     cuerpo = `<div class="fila-sp" style="margin-bottom:12px"><b style="font-size:16px">${svg('check', 16)} ${esc(nombreCuenta(c))} conciliada</b><span class="mini">${r.ts ? fechaHora(r.ts) : ''}</span></div>
       <p>${r.aplicados || 0} pagos aplicados por ${money(r.valor || 0)} · ${r.sinDueno || 0} movimientos sin comprobante · ${r.revision || 0} a revisión · quedan ${r.comprobantesDespues || 0} comprobantes por confirmar.</p>
-      <div class="fila" style="gap:8px;margin-top:10px">${r.id ? `<button class="btn btn-sec" onclick="modalInformeConciliacion('${r.id}')">${svg('documento')} Ver informe</button>` : ''}
+      <div class="fila" style="gap:8px;margin-top:10px">${r.id ? `<button class="btn btn-sec" onclick="modalInformeConciliacion('${jsq(r.id)}')">${svg('documento')} Ver informe</button>` : ''}
         ${S.soportes.some(s=>s.estado==='PENDIENTE') ? `<button class="btn" onclick="R.conc={paso:1, menu:true};render()">${svg('flecha')} Siguiente cuenta</button>` : `<span class="bdg bdg-menta">No quedan comprobantes por confirmar</span>`}
         ${r.revision ? `<button class="btn btn-sec" onclick="R.tab='revision';render()">${svg('comite')} Ver revisión</button>` : ''}</div>`;
   }
@@ -249,7 +254,7 @@ function modalInformeConciliacion(id){
       ${kpi(4,'Comprobantes pendientes', cuenta(r.comprobantesDespues,'num'), `de ${num(r.comprobantesAntes)} que había`, {ic:'documento', c:'var(--azul)'})}
       ${kpi(5,'Asesores alertados', cuenta(r.alertados,'num'), 'comprobantes de esta cuenta que no cruzaron', {ic:'persona', c:'var(--azul)'})}
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="excelConciliacion('${r.id}')">${svg('descargar')} Excel del informe</button></div>`, 'xl');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="excelConciliacion('${jsq(r.id)}')">${svg('descargar')} Excel del informe</button></div>`, 'xl');
 }
 /** Excel del informe: aplicados · movimientos del extracto sin comprobante · comprobantes sin movimiento. */
 function excelConciliacion(id){
@@ -269,8 +274,8 @@ function vistaRevision(){
   const ms = S.movimientos.filter(m=>m.estado==='REVISION'), puede = ['recaudo','direccion','admin'].includes(SES.rol);
   if(!ms.length) return card('En revisión', '', vacio('No hay cruces en revisión', 'Aquí llegan los movimientos que coinciden con dos o más comprobantes.'));
   return ms.map((m, i)=>card(`${money(m.valor)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}`, `${fecha(m.fecha)} · ${esc(m.desc || '')}${m.ref ? ` · ref. ${esc(m.ref)}` : ''} · escoge de quién es`,
-    `${m.otraCuenta ? '<div class="mini" style="margin-bottom:6px">Ningún comprobante decía esta cuenta: el que coincide decía otra.</div>' : ''}${(m.candidatos||[]).map(id=>S.soportes.find(s=>s.id===id)).filter(s=>s && s.estado==='PENDIENTE').map(s=>`<div class="fila-sp" style="padding:8px 0;border-top:1px solid var(--linea)"><div><b>${esc(tit(s.ced)?.nombre || s.ced)}</b><div class="mini">${esc(s.ob)} · comprobante del ${fecha(s.fecha)} · cargó ${esc(usr(s.u).nombre)} · dijo ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</div></div>${puede ? `<button class="btn btn-sm" onclick="resolverRevision('${m.id}','${s.id}')">${svg('check')} Es este</button>` : ''}</div>`).join('')}
-     ${puede ? `<div class="fila" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sec btn-sm" onclick="resolverRevision('${m.id}', null)">Ninguno: plata sin dueño</button></div>` : ''}`)).join('');
+    `${m.otraCuenta ? '<div class="mini" style="margin-bottom:6px">Ningún comprobante decía esta cuenta: el que coincide decía otra.</div>' : ''}${(m.candidatos||[]).map(id=>S.soportes.find(s=>s.id===id)).filter(s=>s && s.estado==='PENDIENTE').map(s=>`<div class="fila-sp" style="padding:8px 0;border-top:1px solid var(--linea)"><div><b>${esc(tit(s.ced)?.nombre || s.ced)}</b><div class="mini">${esc(s.ob)} · comprobante del ${fecha(s.fecha)} · cargó ${esc(usr(s.u).nombre)} · dijo ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</div></div>${puede ? `<button class="btn btn-sm" onclick="resolverRevision('${jsq(m.id)}','${jsq(s.id)}')">${svg('check')} Es este</button>` : ''}</div>`).join('')}
+     ${puede ? `<div class="fila" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sec btn-sm" onclick="resolverRevision('${jsq(m.id)}', null)">Ninguno: plata sin dueño</button></div>` : ''}`)).join('');
 }
 /** Extracto de ejemplo de una cuenta, en el formato de su banco: trae los comprobantes que dicen esa cuenta y otros movimientos. */
 function descargarExtractoEjemplo(cuentaId){
@@ -292,7 +297,7 @@ function tarjetaCuentasBancarias(){
   const editable = SES.rol==='direccion' || SES.rol==='admin';
   return card('Cuentas bancarias', 'Las cuentas donde consignan los clientes · el extracto de cada una se concilia en Recaudo', tablaX('ctasBanco', [
       {k:'nombre', t:'Cuenta', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'formatoN', t:'Formato del extracto'}, {k:'estadoN', t:'Estado'},
-      {k:'acc', t:'', noXl:1, html:f=>editable && !f.pasarela ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarCuentaActiva('${f.id}')">${f.activa === false ? 'Activar' : 'Desactivar'}</button>` : ''}],
+      {k:'acc', t:'', noXl:1, html:f=>editable && !f.pasarela ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarCuentaActiva('${jsq(f.id)}')">${f.activa === false ? 'Activar' : 'Desactivar'}</button>` : ''}],
     cuentas().map(c=>({...c, nombre:nombreCuenta(c), formatoN: c.pasarela ? 'Reporte de la pasarela' : FORMATOS_EXTRACTO[c.formato]?.banco || c.formato, estadoN: c.activa === false ? 'Inactiva' : 'Activa'}))),
     {flush:true, acc: editable ? `<button class="btn btn-sm" onclick="modalNuevaCuenta()">${svg('mas')} Agregar cuenta</button>` : ''});
 }

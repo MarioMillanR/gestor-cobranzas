@@ -1171,6 +1171,7 @@ details.ant .mini{margin-top:3px}
 .tiles-boton .tile[role="button"]:hover{border-color:var(--c);transform:translateY(-2px)}
 .t-ver{display:none}
 .tiles-boton .t-ver{display:inline-flex;align-items:center;gap:3px;position:absolute;right:12px;bottom:7px;font-size:11.5px;font-weight:600;color:var(--c)}
+.bdg-amarillo{background:#FFF4D6;color:#8A6200;border-color:#F0D98A}
 
 </style>
 </head>
@@ -1924,7 +1925,7 @@ function txCuerpo(id){
   if(barraFuera) requestAnimationFrame(()=>{ const b = $('#txb-'+id); if(b) b.innerHTML = txBarra(id); });
   return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
   ${barraFuera ? '' : txBarra(id, fs)}
-  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
+  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${jsq(id)}','${jsq(c.k)}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
   <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''} ${st.opts.claseFila ? st.opts.claseFila(f) : ''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
 }
@@ -1937,7 +1938,7 @@ function filtroPill(id, etiqueta, opciones, sel, alAplicar, o={}){
   FP[id] = {opciones, sel:new Set(sel||[]), alAplicar, unico:!!o.unico, todos:o.todos ?? 'Todos'};
   const el = (sel||[]).map(v=>opciones.find(x=>x.v===v)?.t).filter(Boolean);
   const txt = !el.length ? (o.unico ? etiqueta : `${FP[id].todos}`) : el.length===1 ? el[0] : `${el.length} elegidos`;
-  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${id}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
+  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${jsq(id)}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
 }
 function fpAbrir(ev, id){
   ev.stopPropagation(); const f = FP[id]; f.borrador = new Set(f.sel);
@@ -1945,9 +1946,9 @@ function fpAbrir(ev, id){
   const tot = Math.max(1, sum(f.opciones, x=>x.n||0));
   pop.innerHTML = `<input class="inp" placeholder="Buscar…" oninput="fpBuscar(this.value)">
     <div class="mini" style="margin:6px 2px">${f.unico ? 'Elige una opción' : 'Ninguno marcado = todos'}</div>
-    <div class="fp-lista">${f.opciones.map(x=>`<label class="fp-op" data-v="${esc(normTxt(x.t))}"><input type="${f.unico?'radio':'checkbox'}" name="fp-${id}" value="${esc(x.v)}" ${f.borrador.has(x.v)?'checked':''} onchange="fpMarcar('${id}','${jsq(x.v)}',this.checked)">
+    <div class="fp-lista">${f.opciones.map(x=>`<label class="fp-op" data-v="${esc(normTxt(x.t))}"><input type="${f.unico?'radio':'checkbox'}" name="fp-${id}" value="${esc(x.v)}" ${f.borrador.has(x.v)?'checked':''} onchange="fpMarcar('${jsq(id)}','${jsq(x.v)}',this.checked)">
       <span class="fp-op-t">${esc(x.t)}${x.n!=null ? `<i style="width:${Math.max(4, x.n/tot*100)}%"></i>` : ''}</span>${x.n!=null ? `<em>${pct(x.n/tot*100,0)}<small>${num(x.n)}</small></em>` : ''}</label>`).join('') || '<div class="mini">Sin opciones</div>'}</div>
-    ${f.unico ? '' : `<div class="fp-pie"><button class="btn-link" onclick="fpTodos('${id}')">${esc(f.todos)}</button><span style="flex:1"></span><button class="btn btn-sec btn-xs" onclick="fpCerrar()">Cancelar</button><button class="btn btn-xs" onclick="fpAplicar('${id}')">Aplicar</button></div>`}`;
+    ${f.unico ? '' : `<div class="fp-pie"><button class="btn-link" onclick="fpTodos('${jsq(id)}')">${esc(f.todos)}</button><span style="flex:1"></span><button class="btn btn-sec btn-xs" onclick="fpCerrar()">Cancelar</button><button class="btn btn-xs" onclick="fpAplicar('${jsq(id)}')">Aplicar</button></div>`}`;
   const r = ev.currentTarget.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + innerWidth - 330)) + 'px'; pop.classList.add('on');
   setTimeout(()=>document.addEventListener('click', fpFuera), 0);
 }
@@ -1961,9 +1962,9 @@ function fpAplicar(id){ const f = FP[id]; f.sel = new Set(f.borrador); fpCerrar(
 function txBarra(id, fs){
   const st = TX[id]; fs ||= txVisibles(id); const nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
   return `<div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
-    <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
-    <button class="btn btn-sec btn-xs" onclick="txDescargar('${id}')">${svg('descargar')} Excel</button>
-    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>`;
+    <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${jsq(id)}')">${svg('x')} Quitar filtros</button>`:''}
+    <button class="btn btn-sec btn-xs" onclick="txDescargar('${jsq(id)}')">${svg('descargar')} Excel</button>
+    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${jsq(id)}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>`;
 }
 function txTotal(st, c, fs){ const v = st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k]);
   return c.tipo==='money' ? money(v) : c.tipo==='pct' ? pct(v) : num(v); }
@@ -1978,12 +1979,12 @@ function txAbrir(ev, id, k){
   const sel = st.filtros[k], esNum = st.filas.some(f=>typeof txVal(c,f)==='number');
   let pop = $('#txPop'); if(!pop){ pop = document.createElement('div'); pop.id = 'txPop'; document.body.appendChild(pop); }
   const esFecha = c.tipo==='fecha' || c.tipo==='fechahora'; pop.dataset.modo = esFecha ? 'fecha' : '';
-  pop.innerHTML = `<button class="tx-op" onclick="txOrdenar('${id}','${k}',1)">${svg('productividad',14)} ${esNum?'De menor a mayor':'De A a Z'}</button>
-    <button class="tx-op" onclick="txOrdenar('${id}','${k}',-1)">${svg('productividad',14)} ${esNum?'De mayor a menor':'De Z a A'}</button><div class="tx-sep"></div>
+  pop.innerHTML = `<button class="tx-op" onclick="txOrdenar('${jsq(id)}','${jsq(k)}',1)">${svg('productividad',14)} ${esNum?'De menor a mayor':'De A a Z'}</button>
+    <button class="tx-op" onclick="txOrdenar('${jsq(id)}','${jsq(k)}',-1)">${svg('productividad',14)} ${esNum?'De mayor a menor':'De Z a A'}</button><div class="tx-sep"></div>
     <input class="inp" style="padding:6px 9px;font-size:12.5px" placeholder="Buscar" oninput="txBuscar(this.value)">
     <label class="tx-chk"><input type="checkbox" ${!sel?'checked':''} onchange="txTodos(this.checked)"> <b>Seleccionar todo</b></label>
     ${esFecha ? arbolFechas(st, c, sel) : `<div class="tx-lista">${valores.slice(0,800).map(v=>`<label class="tx-chk" data-v="${esc(v.toLowerCase())}"><input type="checkbox" value="${esc(v)}" ${!sel||sel.has(v)?'checked':''}> <span>${esc(v||'(vacío)')}</span><em>${conteo[v]}</em></label>`).join('')}</div>`}
-    <div class="tx-pie"><button class="btn btn-sec btn-xs" onclick="txCerrar()">Cancelar</button><button class="btn btn-xs" onclick="txAplicar('${id}','${k}')">Aceptar</button></div>`;
+    <div class="tx-pie"><button class="btn btn-sec btn-xs" onclick="txCerrar()">Cancelar</button><button class="btn btn-xs" onclick="txAplicar('${jsq(id)}','${jsq(k)}')">Aceptar</button></div>`;
   pop.classList.add('on'); if(esFecha) txPadres();
   const r = ev.currentTarget.getBoundingClientRect(), w = Math.min(280, innerWidth-16);
   pop.style.width = w+'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth-w-8))+'px';
@@ -2164,14 +2165,14 @@ const card = (titulo, sub, cuerpo, o={}) => `<div class="card ${o.clase||''}" ${
 const GRAF = {_abierta:null};
 function cardGraf(id, titulo, sub, cuerpo, o={}){
   GRAF[id] = {titulo, sub, cuerpo, ...o}; delete TX['graf-'+id];               // al repintar, la tabla de datos arranca sin filtros
-  const acc = `<button class="btn btn-sec btn-xs" onclick="verGraf('${id}')" aria-label="Pantalla completa">${svg('ampliar')} Ampliar</button>`;
+  const acc = `<button class="btn btn-sec btn-xs" onclick="verGraf('${jsq(id)}')" aria-label="Pantalla completa">${svg('ampliar')} Ampliar</button>`;
   const tit = `<span class="fila" style="gap:8px;flex-wrap:nowrap"><span class="t-ic t-${o.anim||'late'} t-ic-s" style="--c:var(--${o.c||'marca'})">${svg(o.ic||'productividad', 15)}</span>${titulo}</span>`;
   return card(tit, sub, cuerpo + (o.ayuda ? `<div class="mini graf-ayuda">${svg('info', 12)} ${o.ayuda}</div>` : ''), {...o, acc:(o.acc||'') + acc});
 }
 function verGraf(id, pest){
   const g = GRAF[id]; if(!g) return;
   g.pest = pest || 'graf'; GRAF._abierta = id;
-  const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${id}','${k}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs graf-tabs">${[['graf','Gráfica','productividad'],['datos','Datos','documento']].map(([k, t, ic])=>`<button class="tab ${g.pest===k?'on':''}" onclick="verGraf('${jsq(id)}','${jsq(k)}')"><span class="tab-ic">${svg(ic, 14)}</span>${t}</button>`).join('')}</div>`;
   const d = g.datos;
   const cuerpo = g.pest === 'datos'
     ? (d && d.filas.length ? tablaX('graf-'+id, d.cols, d.filas, {titulo:g.titulo, totales:d.totales||null, totFn:d.totFn, click:d.click, sinFull:1, compacta:1}) : vacio('Sin datos para esta gráfica'))
@@ -2241,7 +2242,7 @@ const tamTxt = b => b > 1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' 
 function listaAdjuntos(lista, vacioTxt='Sin documentos adjuntos'){
   if(!lista.length) return `<span class="mini">${vacioTxt}</span>`;
   return `<div class="adj-l">${lista.map(m=>`<span class="adj">${svg('documento',13)} <b>${esc(m.nombre)}</b> <span class="mini">${esc(m.categoria)} · ${tamTxt(m.tam)}</span>
-    ${m.guardado ? `<button class="btn-ic" title="Ver" onclick="verAdjunto('${m.id}')">${svg('ojo',13)}</button><button class="btn-ic" title="Descargar" onclick="bajarAdjunto('${m.id}')">${svg('descargar',13)}</button>` : '<span class="mini">(solo el nombre)</span>'}</span>`).join('')}</div>`;
+    ${m.guardado ? `<button class="btn-ic" title="Ver" onclick="verAdjunto('${jsq(m.id)}')">${svg('ojo',13)}</button><button class="btn-ic" title="Descargar" onclick="bajarAdjunto('${jsq(m.id)}')">${svg('descargar',13)}</button>` : '<span class="mini">(solo el nombre)</span>'}</span>`).join('')}</div>`;
 }
 async function verAdjunto(id){
   const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
@@ -2259,7 +2260,7 @@ async function verAdjunto(id){
   const url = URL.createObjectURL(b);
   modal(`<div class="modal-h"><div><h3>${esc(m.nombre)}</h3><p>${esc(m.categoria)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} por ${esc(usr(m.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b" style="text-align:center">${m.tipo.startsWith('image/') ? `<img src="${url}" alt="${esc(m.nombre)}" style="max-width:100%;max-height:70vh;border-radius:10px">` : `<iframe src="${url}" title="${esc(m.nombre)}" style="width:100%;height:70vh;border:1px solid var(--linea);border-radius:10px"></iframe><p class="mini" style="margin-top:6px">Si no se ve, usa "Descargar".</p>`}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button></div>`, 'xl');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarAdjunto('${jsq(m.id)}')">${svg('descargar')} Descargar</button></div>`, 'xl');
 }
 async function bajarAdjunto(id){
   const m = (S.adjuntos||[]).find(x=>x.id===id); if(!m) return;
@@ -2434,7 +2435,9 @@ function ponerCambios(clave, x){ const c = S.realCambios?.[clave]; if(c) Object.
 /* forma compacta del servidor: {cols, filas, fijos}; "fijos" son los valores iguales en todas las filas (y el valor por
    defecto donde la fila trae null), para que la cartera grande pese menos (13/12) */
 const expandir = t => !t || !t.cols ? (t || []) : t.filas.map(f => { const o = Object.fromEntries(t.cols.map((k, i) => [k, f[i]]));
-  if(t.fijos) for(const k in t.fijos) if(o[k] == null) o[k] = t.fijos[k];
+  /* auditoría 13/12 (1.1): un fijo que es lista u objeto se COPIA por fila; antes todos los titulares compartían el mismo
+     arreglo de teléfonos y terceros, y un teléfono agregado a uno quedaba en todos */
+  if(t.fijos) for(const k in t.fijos) if(o[k] == null){ const v = t.fijos[k]; o[k] = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v; }
   return o; });
 function realMezclar(datos, completo){
   const yo = REAL.cartera?.yo, cambia = a => (a && yo && SES && a === yo) ? SES.id : a;
@@ -2449,7 +2452,7 @@ function realMezclar(datos, completo){
   if(datos.titular) porId(S.titulares, [datos.titular], 'ced', 'T:'); else porId(S.titulares, expandir(datos.titulares), 'ced', 'T:');
   porId(S.obligaciones, expandir(datos.obligaciones));
   porId(S.gestiones, expandir(datos.gestiones).map(g => ({...g, u: cambia(g.u)})));
-  S.pagos ||= []; porId(S.pagos, expandir(datos.pagos));
+  S.pagos ||= []; porId(S.pagos, expandir(datos.pagos).map(p => ({...p, asesor: cambia(p.asesor)})));   // 1.5: el asesor de la obligación
   const asigs = datos.asig?.cols ? Object.fromEntries(expandir(datos.asig).map(({id, ...a}) => [id, a])) : (datos.asig || {});
   for(const [k, a] of Object.entries(asigs)) if(!S.asig[k] || S.asig[k]._srv) S.asig[k] = {...a, asesor: cambia(a.asesor), _srv:1};
   if(completo) S.gestiones.sort((a, b) => a.ts - b.ts);
@@ -3206,6 +3209,7 @@ const COL_FRANJA = {F1:'#A3115840', F2:'#A3115866', F3:'#A3115899', F4:'#A31158C
 const PLAZO_PRODUCTO = {'Tarjeta de crédito':36, 'Libre inversión':60, 'Crédito rotativo':24, 'Libranza':72, 'Vehículo':60, 'Microcrédito':24};
 function cuotaOriginal(o){
   if(o.cuotaOrig) return o.cuotaOrig;
+  if(!(o.capital > 0)) return 0;   // el asesor no recibe el capital comprado (auditoría 13/12)
   const n = PLAZO_PRODUCTO[o.producto] || 36, i = .018;
   return Math.round(o.capital * i / (1 - Math.pow(1 + i, -n)) / 1000) * 1000;
 }
@@ -3471,7 +3475,7 @@ function registrarCruce(res, uId){
       origen:par.tipo, estado: par.tipo==='PASARELA' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo: par.tipo==='PASARELA' ? par.ac.id : (acuerdoVigente(obId)?.id||null),
       tipo: par.tipo==='PASARELA' ? (par.ac.modalidad==='TOTAL' ? 'Pago total' : 'Cuota de acuerdo') : 'Cuota de acuerdo', mov:m.id};
     S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id; if(p.estado==='IDENTIFICADO') nuevos.push(p);
-    if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; }
+    if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; cerrarDuplicadosSoporte(par.s); }
     ok++;
   });
   indexar(); nuevos.forEach(p=>aplicarPago(p, uId));
@@ -3485,8 +3489,24 @@ function registrarCruce(res, uId){
    banco). La plata que entra sin saber de quién es no es un estado del pago: es la bandeja "Plata sin dueño". */
 const ESTADO_PAGO = {APLICADO:'Aplicado', IDENTIFICADO:'Por confirmar', EN_TRANSITO:'Por confirmar', RECHAZADO:'No llegó'};
 const estadoPago = p => ESTADO_PAGO[p.estado] || 'Por confirmar';
-const estadoSoporte = s => s.estado==='CONCILIADO' ? 'Aplicado' : s.estado==='NO_LLEGO' ? 'No llegó' : 'Por confirmar';
-const BDG_PAGO = {'Aplicado':'bdg-menta', 'Por confirmar':'bdg-azul', 'No llegó':'bdg-fucsia'};
+const estadoSoporte = s => s.estado==='CONCILIADO' ? 'Aplicado' : s.estado==='NO_LLEGO' ? 'No llegó' : s.estado==='DUPLICADO' ? 'Duplicado' : 'Por confirmar';
+const BDG_PAGO = {'Aplicado':'bdg-menta', 'Por confirmar':'bdg-azul', 'No llegó':'bdg-fucsia', 'Duplicado':'bdg-gris'};
+/* Auditoría 13/12 (1.6): la misma plata no puede aplicarse dos veces.
+   · Un comprobante pendiente igual a otro de la misma obligación (mismo valor, ±3 días) es el mismo pago: se rechaza al cargarlo.
+   · Cuando un comprobante cruza, los iguales que quedaban de esa obligación pasan a DUPLICADO (ya no esperan otra consignación).
+   · Cuando cartera aplica plata sin dueño a una obligación (solicitud o a mano), el comprobante pendiente de esa obligación
+     que corresponde (valor ±2 % o ±$ 5.000, ±7 días; el más cercano) se cierra con ese movimiento. */
+const mismoPagoSop = (a, b) => a.ob===b.ob && a.valor===b.valor && Math.abs(aFecha(a.fecha) - aFecha(b.fecha)) <= 3*DIA;
+const soporteRepetido = (obId, valor, fechaP) => S.soportes.find(x=>x.estado==='PENDIENTE' && mismoPagoSop(x, {ob:obId, valor, fecha:fechaP})) || null;
+function cerrarDuplicadosSoporte(s){
+  S.soportes.filter(x=>x!==s && x.estado==='PENDIENTE' && mismoPagoSop(x, s)).forEach(x=>{ x.estado = 'DUPLICADO'; x.dupDe = s.id; x.dupTs = ahora();
+    auditar('SISTEMA', 'Comprobante duplicado', `${x.id} es el mismo pago que ${s.id} (${money(x.valor)} · ${x.ob})`); });
+}
+function soporteDeMovimiento(obId, m){
+  const tol = Math.max(5000, m.valor*0.02);
+  return S.soportes.filter(x=>x.estado==='PENDIENTE' && x.ob===obId && Math.abs(x.valor - m.valor) <= tol && Math.abs(aFecha(x.fecha) - aFecha(m.fecha)) <= 7*DIA)
+    .sort((a,b)=>Math.abs(aFecha(a.fecha) - aFecha(m.fecha)) - Math.abs(aFecha(b.fecha) - aFecha(m.fecha)) || Math.abs(a.valor - m.valor) - Math.abs(b.valor - m.valor))[0] || null;
+}
 /** Recaudo marca un soporte que nunca apareció en el extracto: deja de esperar y queda "No llegó". */
 function marcarSoporteNoLlego(spId, motivo, uId){
   const s = S.soportes.find(x=>x.id===spId); if(!s || s.estado!=='PENDIENTE') return false;
@@ -3501,7 +3521,8 @@ function identificarManual(movId, obId, uId, spId){
   const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal:'Consignación', cuenta:m.cuenta,
     origen:'MANUAL', estado: m.cuenta==='PAS' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
   S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
-  const sp = spId && S.soportes.find(s=>s.id===spId && s.estado==='PENDIENTE'); if(sp){ sp.estado = 'CONCILIADO'; sp.mov = m.id; p.origen = 'SOPORTE'; }
+  const sp = (spId && S.soportes.find(s=>s.id===spId && s.estado==='PENDIENTE')) || soporteDeMovimiento(obId, m);   // 1.6: el comprobante de esa obligación se cierra con este movimiento
+  if(sp){ sp.estado = 'CONCILIADO'; sp.mov = m.id; if(spId) p.origen = 'SOPORTE'; else sp.cerradoCon = 'aplicación manual o solicitud'; cerrarDuplicadosSoporte(sp); }
   auditar(uId, 'Identificación manual', `${m.id} (${money(m.valor)}) asignado a ${obId} · ${tit(o.ced).nombre}`);
   indexar(); if(p.estado==='IDENTIFICADO') aplicarPago(p, uId);   // plata sin dueño asignada: se aplica de una vez
   indexar(); guardar(); return p;
@@ -3525,8 +3546,10 @@ function aplicarPago(p, uId){
   /* pago desagregado: al saldo va solo la solución; honorarios e IVA son de la casa (quedan guardados en el pago) */
   p.desg = desgGuardado(desglosePago(p, ac)); let neto = p.desg.sol;
   let resto = p.valor, cerrado = false; const saldoAntes = o.saldo;
+  let excedente = 0;   // auditoría 13/12 (1.7): lo que sobra no baja saldo ni causa honorarios; queda para revisar la devolución
   if(ac && ac.estado==='VIGENTE'){
     for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
+    if(resto > 0 && ac.cuotas.every(c=>c.pagado >= c.valor)){ excedente = resto; p.desg = desgGuardado(desglosePago({...p, valor:p.valor - resto, desg:null}, ac)); neto = p.desg.sol; }
     if(ac.cuotas.every(c=>c.pagado >= c.valor)){
       ac.estado = 'CUMPLIDO';
       if(ac.desg?.hon > 0){   // el pago que cumple el acuerdo absorbe el redondeo: solución, honorarios e IVA suman exacto lo pactado
@@ -3535,11 +3558,15 @@ function aplicarPago(p, uId){
         if(sU >= 0 && hU >= 0 && iU >= 0 && Math.abs(sU - p.desg.sol) <= tol && Math.abs(hU - p.desg.hon) <= tol){ p.desg = {...p.desg, sol:sU, hon:hU, iva:iU}; neto = sU; }
       }
       /* el abono es un pago parcial sin descuento: cumplirlo no condona el resto de la deuda (verificación 2026-10-22) */
-      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - neto); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
+      if(ac.modalidad !== 'ABONO'){ if(neto > o.saldo){ excedente += neto - o.saldo; p.desg.sol -= neto - o.saldo; neto = o.saldo; }
+        o.condonado += Math.max(0, o.saldo - neto); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
       else if(o.estado === 'ACUERDO' && !acuerdoVigente(o.id)) o.estado = 'ACTIVA';   // abono cumplido: vuelve a gestión con el saldo que queda
     }
   }
-  if(!cerrado){ o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  if(!cerrado){ if(neto > o.saldo){ excedente += neto - o.saldo; p.desg.sol -= neto - o.saldo; neto = o.saldo; }
+    o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  if(excedente > 0){ p.excedente = Math.round(excedente); p.saldoAFavor = true;
+    auditar(uId || 'SISTEMA', 'Pago con excedente', `${p.id} de ${money(p.valor)} a ${o.id}: sobran ${money(p.excedente)} sobre lo que se debía · revisar devolución o aplicarlo a otra obligación del titular`); }
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
     if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
@@ -3547,7 +3574,7 @@ function aplicarPago(p, uId){
   o.saldoADA = (o.saldoADA ?? saldoAntes) - (saldoAntes - o.saldo);   // puede quedar negativa: la diferencia por explicar no se pierde
   p.estado = 'APLICADO'; p.aplicadoTs = ahora();
   if(cerrado){
-    const ug = ultimaGestion(o.id), tipOk = !ug || ['ACT','CPT','SMP'].includes(ug.tip) || (ac && ac.modalidad==='TOTAL');
+    const ug = ultimaGestion(o.id), tipOk = !ug || ['ACT','ACC','CPT','CPC','CPA','CPP','PNR','SMP'].includes(ug.tip) || (ac && ac.modalidad==='TOTAL');   // auditoría 13/12 (1.8)
     const val = ['Pago aplicado y obligación en cero'];
     if(ac) val.push(ac.modalidad==='TOTAL' ? 'Acuerdo de pago total cumplido' : 'Plan de cuotas cumplido');
     let fueraVigencia = false;
@@ -3798,6 +3825,15 @@ function lotesPasarela(){
   return [...m.values()].map(l=>({...l, llega:sumarHabiles(l.fecha, cfg().pasarela.diasCaida), atrasado: sumarHabiles(l.fecha, cfg().pasarela.diasCaida) < iso(HOY),
     dif: (S.cfg.pasarelaDif||{})[l.fecha] || null})).sort((a,b)=>a.fecha.localeCompare(b.fecha));
 }
+function abonoPasarelaEnBanco(total, fechaLote){
+  const hasta = sumarHabiles(fechaLote, 5);
+  return S.movimientos.filter(m=>m.cuenta!=='PAS' && (m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE') && m.valor===total && m.fecha >= fechaLote && m.fecha <= hasta)
+    .sort((a,b)=>(/pasarel/i.test(b.desc||'') - /pasarel/i.test(a.desc||'')) || a.fecha.localeCompare(b.fecha))[0] || null;
+}
+/** Liga los abonos de lotes ya confirmados que estaban esperando el extracto (lo llama conciliarCuenta). */
+function ligarAbonosPasarela(){
+  (S.lotesSinAbono||[]).slice().forEach(l=>{ const m = abonoPasarelaEnBanco(l.total, l.fecha); if(m){ m.estado = 'ABONO_PASARELA'; m.lote = l.fecha; S.lotesSinAbono = S.lotesSinAbono.filter(x=>x!==l); } });
+}
 function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
   const l0 = lotesPasarela().find(x=>x.fecha===fechaLote); if(!l0) return {ok:false, motivo:'No hay lote en tránsito de esa fecha'};
   const l = llegaron ? {...l0, pagos:l0.pagos.filter(p=>llegaron.includes(p.id)), total:sum(l0.pagos.filter(p=>llegaron.includes(p.id)), p=>p.valor)} : l0;
@@ -3806,6 +3842,10 @@ function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
     auditar(uId, 'Pasarela con diferencia', `Lote del ${fecha(fechaLote)}: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)}`);
     guardar(); return {ok:false, motivo:`No cuadra: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)} (diferencia ${money(l.total - valorBanco)})`};
   }
+  /* auditoría 13/12 (1.6): el abono de este lote en el extracto del banco queda ligado y deja de ser "plata sin dueño";
+     si el extracto aún no llega, el lote queda esperando su abono y conciliarCuenta lo liga al cargarlo */
+  const abono = abonoPasarelaEnBanco(l.total, fechaLote);
+  if(abono){ abono.estado = 'ABONO_PASARELA'; abono.lote = fechaLote; } else (S.lotesSinAbono ||= []).push({fecha:fechaLote, total:l.total, ts:ahora()});
   l.pagos.forEach(p=>{ p.estado = 'IDENTIFICADO'; p.abonoBancoTs = ahora(); });
   indexar(); l.pagos.forEach(p=>aplicarPago(p, uId));                  // confirmado en el banco: se aplica de una vez
   const noLlego = l0.pagos.filter(p=>!l.pagos.includes(p));
@@ -4086,7 +4126,7 @@ function vPortada(){
         <div class="ante" style="color:var(--menta)">Ingreso</div>
         <h2>Bienvenido</h2>
         <div class="mini">Elige un perfil de demostración o escribe tu usuario.</div>
-        <div class="perfiles">${PERFILES_DEMO.map(([u,c,r],i)=>`<button type="button" class="perfil" style="--i:${i}" data-u="${u}" onclick="elegirPerfil('${u}','${c}')">${svg(ROLES[r].ic)}<span>${ROLES[r].corto}</span></button>`).join('')}</div>
+        <div class="perfiles">${PERFILES_DEMO.map(([u,c,r],i)=>`<button type="button" class="perfil" style="--i:${i}" data-u="${u}" onclick="elegirPerfil('${jsq(u)}','${jsq(c)}')">${svg(ROLES[r].ic)}<span>${ROLES[r].corto}</span></button>`).join('')}</div>
         <div class="campo" style="margin-bottom:12px"><label>Usuario</label><input class="inp" id="lgU" autocomplete="username" placeholder="usuario"></div>
         <div class="campo" style="margin-bottom:18px"><label>Clave</label><input class="inp" id="lgC" type="password" autocomplete="current-password" placeholder="••••••"></div>
         <button class="btn btn-bloque" id="lgBtn">${svg('flecha')} Ingresar</button>
@@ -4172,7 +4212,7 @@ function render(){
       <div class="lat-marca"><div class="fila" style="gap:10px;flex-wrap:nowrap">${isotipo(34, true)}<div><div class="prod">${esc(CONFIG.producto)}</div><div class="by">by ${logoTexto(11)}</div></div></div></div>
       <div class="lat-empresa"><span class="ante" style="font-size:9.5px">Empresa</span><b>${esc(CONFIG.empresa)}</b>${SES.rol==='coordinador'||SES.rol==='asesor'?`<span class="mini">${esc(c.nombre)}</span>`:''}</div>
       <nav class="lat-nav">${(MENUS[SES.rol]||[]).map(g=>`<div class="lat-grupo" style="--mod:var(--mod-${modDe(g.items[0][0])})"><div class="ante"><i></i>${g.g}</div>${g.items.map(([id,t,ic,cnt])=>{ const n = cnt ? contador(cnt) : 0;
-        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${id}')" title="${t}"><span class="lat-ic">${svg(ic)}</span><span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
+        return `<button class="lat-it ${R.vista===id?'on':''}" style="--mod:var(--mod-${modDe(id)})" onclick="ir('${jsq(id)}')" title="${t}"><span class="lat-ic">${svg(ic)}</span><span>${t}</span>${n?`<span class="cnt ${cnt==='cola'?'az':''}">${n}</span>`:''}</button>`; }).join('')}</div>`).join('')}</nav>
       <div class="lat-pie"><div class="avatar">${iniciales(SES.nombre)}</div><div style="min-width:0;flex:1"><b style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SES.nombre)}</b><span class="mini">${esc(ROLES[SES.rol].nombre)}</span></div>
         <button class="btn-ic" title="Cerrar sesión" onclick="salir()">${svg('salir')}</button></div>
     </aside>
@@ -4260,11 +4300,11 @@ const COLS_OB = [
 const filaOb = o => { const a = S.asig[o.id]; return {id:o.id, ced:o.ced, nombre:tit(o.ced).nombre, banco:o.banco, producto:o.producto, franja:franjaDe(o).nombre, dias:diasMora(o),
   capital:o.capital, saldo:o.saldo, casaN:a ? casa(a.casa).nombre : '—', asesorN:a ? usr(a.asesor).nombre : '—', estado: o.esp ? ESPECIALES[o.esp].nombre : estadoOb(o)}; };
 const estadoOb = o => ({ACTIVA:'En gestión', ACUERDO:'Con acuerdo vigente', PAGADA:'Pagada', DEVUELTA:'Devuelta al banco'})[o.estado] || o.estado;
-const verDatosObs = (titulo, obs) => verDatos(titulo, COLS_OB, obs.map(filaOb), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['capital','saldo']});
+const verDatosObs = (titulo, obs) => verDatos(titulo, COLS_OB, obs.map(filaOb), {click:f=>`cerrarModal();verTitular('${jsq(f.ced)}')`, totales:['capital','saldo']});
 const COLS_PAGO = [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'},
   {k:'tipo', t:'Tipo'}, {k:'casaN', t:'Casa'}, {k:'estado', t:'Estado'}, {k:'valor', t:'Valor', num:1, tipo:'money'}];
 const filaPago = p => ({...p, nombre:tit(p.ced)?.nombre || '—', casaN:casa(p.casa).nombre, estado:estadoPago(p)});
-const verDatosPagos = (titulo, ps) => verDatos(titulo, COLS_PAGO, ps.map(filaPago).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['valor']});
+const verDatosPagos = (titulo, ps) => verDatos(titulo, COLS_PAGO, ps.map(filaPago).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {click:f=>`cerrarModal();verTitular('${jsq(f.ced)}')`, totales:['valor']});
 
 /* ================================================================ TABLERO */
 /* TABLERO CON LA CARTERA REAL (2026-12-12): cifras calculadas en el servidor sobre las tablas cb_* (toda la empresa para
@@ -4316,7 +4356,7 @@ VISTAS.tablero = function(){
   const prev = periodosAnteriores(3), prevM = periodosAnteriores(1)[0];
   const recPrevMismoDia = sum(pagosPeriodo(prevM, p=>fP(p) && +p.fecha.slice(8) <= HOY.getDate()), p=>p.valor);
   head(coord ? `Tablero · ${esc(casa(cId).nombre)}` : 'Tablero de dirección', `${mesNombre(per)} · corte al ${fecha(HOY)} · día ${HOY.getDate()} de ${ult}`,
-    `<button class="btn btn-sec btn-sm" onclick="verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${per}', ${cId?`p=>p.casa==='${cId}'`:'()=>true'}))">${svg('descargar')} Recaudo del mes</button>`);
+    `<button class="btn btn-sec btn-sm" onclick="verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${jsq(per)}', ${cId?`p=>p.casa==='${jsq(cId)}'`:'()=>true'}))">${svg('descargar')} Recaudo del mes</button>`);
 
   /* series del acumulado diario */
   const actual = acumuladoDiario(per, fP, HOY.getDate());
@@ -4348,7 +4388,7 @@ VISTAS.tablero = function(){
   const nSinA = cId ? 0 : sinAsignar().length;
   return `${avisoComprobantes()}${nSinA ? `<div class="alerta al-fucsia">${svg('alerta')}<div style="flex:1"><b>${num(nSinA)} obligaciones sin asignar</b><p>Entraron por el cargue de cartera nueva y nadie las gestiona todavía (${money(sum(sinAsignar(), o=>o.saldo))}).</p></div><button class="btn btn-sm" onclick="ir('reparto')">${svg('reparto')} Asignar</button></div>` : ''}
   <div class="kpis k6">
-    ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${per}', ${cId?`p=>p.casa==='${cId}'`:'()=>true'}))`})}
+    ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${jsq(per)}', ${cId?`p=>p.casa==='${jsq(cId)}'`:'()=>true'}))`})}
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}
     ${kpi(2,'Cartera en gestión', cuenta(sum(vivas,o=>o.saldo)), `${num(vivas.length)} obligaciones · ${num(unico(vivas.map(o=>o.ced)).length)} titulares`, {ic:'cartera', c:'var(--azul)', click:`verDatosObs('Cartera en gestión', S.obligaciones.filter(o=>enMarcador(o) && alcance()(o)))`})}
     ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
@@ -4378,7 +4418,7 @@ VISTAS.tablero = function(){
 
   <div class="grid2">
     ${card(cId ? 'Recaudo por asesor' : 'Recaudo por casa de cobranza', cId ? 'Mes en curso' : 'Mes en curso · % de su meta', grafBarrasH(porGrupo.map((g,i)=>({l:g.l, v:g.v, c: i===0 ? COL.menta : COL.azul,
-      extra: g.meta ? `${pct(g.v/g.meta*100)} de ${money(g.meta)}` : '', onclick:`verDatosPagos('Recaudo · ${esc(g.l)}', pagosPeriodo('${per}', p=>p.${cId?'asesor':'casa'}==='${g.id}'))`}))),
+      extra: g.meta ? `${pct(g.v/g.meta*100)} de ${money(g.meta)}` : '', onclick:`verDatosPagos('Recaudo · ${esc(g.l)}', pagosPeriodo('${jsq(per)}', p=>p.${cId?'asesor':'casa'}==='${jsq(g.id)}'))`}))),
       {acc:`<button class="btn btn-sec btn-xs" onclick="ir('productividad')">${svg('productividad')} Productividad</button>`})}
     ${card('Recaudo mensual frente a la meta', 'Seis meses cerrados y el mes en curso', `${grafBarras(mensual, {alto:250})}
       <div class="leyenda"><span><i style="background:${COL.menta}"></i>Recaudo</span><span><i style="background:${COL.azul}"></i>Meta</span></div>`)}
@@ -4439,7 +4479,7 @@ VISTAS.cartera = function(){
   const dif = diferenciasSaldo();
   head('Cartera y portafolios', 'Lo que se compró, lo que se ha recuperado y si los saldos cuadran',
     `<button class="btn btn-sec btn-sm" onclick="verDatosObs('Base completa de obligaciones', S.obligaciones)">${svg('descargar')} Base completa</button>`);
-  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`], ...(puedeBaseMaestra() ? [['base','Base maestra']] : [])].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`], ...(puedeBaseMaestra() ? [['base','Base maestra']] : [])].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k5">
     ${kpi(0,'Capital comprado', cuenta(capTot), `${S.portafolios.length} portafolios · ${num(S.obligaciones.length)} obligaciones`, {ic:'banco', c:'var(--azul)'})}
     ${veCompra() ? kpi(1,'Precio pagado', cuenta(precioTot), `${pct(precioTot/capTot*100)} del capital`, {ic:'cartera', c:'var(--azul)'}) : ''}
@@ -4457,8 +4497,8 @@ VISTAS.cartera = function(){
           <div class="dt"><div class="dt-l">Recaudo acumulado</div><div class="dt-v pos">${cuenta(rc)}</div><div class="dt-s">${pct(rc/p.precio*100)} del precio</div></div>
           <div class="dt"><div class="dt-l">Saldo de capital</div><div class="dt-v">${money(saldo)}</div><div class="dt-s">${num(os.filter(enMarcador).length)} en gestión</div></div></div>
           <div style="margin-top:16px"><div class="fila-sp mini" style="margin-bottom:6px"><span>Recuperación del precio pagado</span><b class="dato" style="color:var(--txt)">${pct(rc/p.precio*100)}</b></div>${barra(rc/p.precio*100, rc>=p.precio?'var(--menta)':'var(--azul)', .3+i*.15)}</div>
-          <div class="fila" style="margin-top:14px"><button class="btn btn-sec btn-xs" onclick="verDatosObs('Obligaciones · ${jsq(p.banco)}', S.obligaciones.filter(o=>o.port==='${p.id}'))">${svg('ojo')} Ver obligaciones</button>
-          <button class="btn btn-sec btn-xs" onclick="verDatosPagos('Recaudo · ${jsq(p.banco)}', S.pagos.filter(x=>ob(x.ob)?.port==='${p.id}'))">${svg('recaudo')} Ver recaudo</button></div>
+          <div class="fila" style="margin-top:14px"><button class="btn btn-sec btn-xs" onclick="verDatosObs('Obligaciones · ${jsq(p.banco)}', S.obligaciones.filter(o=>o.port==='${jsq(p.id)}'))">${svg('ojo')} Ver obligaciones</button>
+          <button class="btn btn-sec btn-xs" onclick="verDatosPagos('Recaudo · ${jsq(p.banco)}', S.pagos.filter(x=>ob(x.ob)?.port==='${jsq(p.id)}'))">${svg('recaudo')} Ver recaudo</button></div>
         </div></div>`; }).join('')}</div>`;
   }else if(tab==='composicion'){
     const tipos = ['Monoproducto','Multiproducto','Multibanco'].map(t=>{ const ceds = unico(vivas.map(o=>o.ced)).filter(c=>tipoCartera(c)===t); return {l:t, n:ceds.length, v:sum(ceds, saldoTitular)}; });
@@ -4467,12 +4507,12 @@ VISTAS.cartera = function(){
     const maxCelda = Math.max(...S.portafolios.flatMap(p=>FRANJAS.map(f=>sum(vivas.filter(o=>o.port===p.id && franjaDe(o).id===f.id),o=>o.saldo))));
     cuerpo = `${card('Saldo en gestión por portafolio y franja de mora', 'Intensidad = concentración del saldo', `<div class="tbl-wrap"><table class="t"><thead><tr><th>Portafolio</th>${FRANJAS.map(f=>`<th class="num">${f.nombre}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>
       ${S.portafolios.map((p,i)=>{ const fila = FRANJAS.map(f=>{ const os = vivas.filter(o=>o.port===p.id && franjaDe(o).id===f.id); return {v:sum(os,o=>o.saldo), n:os.length, f}; });
-        return `<tr class="anim" style="--i:${i}"><td><b>${esc(p.banco)}</b><div class="mini">${p.id}</div></td>${fila.map(c=>`<td class="num" style="background:rgba(163,17,88,${(c.v/maxCelda*.32).toFixed(3)});cursor:pointer" onclick="verDatosObs('${jsq(p.banco)} · ${c.f.nombre}', S.obligaciones.filter(o=>enMarcador(o) && o.port==='${p.id}' && franjaDe(o).id==='${c.f.id}'))" ${tipAttr(`${num(c.n)} obligaciones`)}>${money(c.v)}</td>`).join('')}<td class="num"><b>${money(sum(fila,c=>c.v))}</b></td></tr>`; }).join('')}
+        return `<tr class="anim" style="--i:${i}"><td><b>${esc(p.banco)}</b><div class="mini">${p.id}</div></td>${fila.map(c=>`<td class="num" style="background:rgba(163,17,88,${(c.v/maxCelda*.32).toFixed(3)});cursor:pointer" onclick="verDatosObs('${jsq(p.banco)} · ${c.f.nombre}', S.obligaciones.filter(o=>enMarcador(o) && o.port==='${jsq(p.id)}' && franjaDe(o).id==='${jsq(c.f.id)}'))" ${tipAttr(`${num(c.n)} obligaciones`)}>${money(c.v)}</td>`).join('')}<td class="num"><b>${money(sum(fila,c=>c.v))}</b></td></tr>`; }).join('')}
       </tbody><tfoot><tr><td>TOTAL</td>${FRANJAS.map(f=>`<td class="num">${money(sum(vivas.filter(o=>franjaDe(o).id===f.id),o=>o.saldo))}</td>`).join('')}<td class="num">${money(sum(vivas,o=>o.saldo))}</td></tr></tfoot></table></div>`, {flush:true})}
       <div class="grid3">
         ${card('Tipo de cartera del titular', 'Mono, multiproducto y multibanco', grafBarrasH(tipos.map((t,i)=>({l:t.l, v:t.v, c:SERIES[i], extra:`${num(t.n)} titulares`}))))}
         ${card('Saldo por producto', 'Obligaciones en gestión', grafBarrasH(prods.slice(0,3).map((p,i)=>({l:p.l, v:p.v, c:SERIES[i], extra:`${num(p.n)} obligaciones`})).concat(prods.length>3?[{l:'Otros productos', v:sum(prods.slice(3),p=>p.v), c:COL.gris, extra:`${num(sum(prods.slice(3),p=>p.n))} obligaciones`}]:[])))}
-        ${card('Fuera del marcador', 'Estados especiales: no se llaman', esp.map((e,i)=>`<div class="item click" style="--i:${i};--c:var(--azul)" onclick="verDatosObs('${e.l}', S.obligaciones.filter(o=>o.esp==='${e.k}'))"><div class="item-ic">${svg('candado')}</div><div class="item-b"><b>${e.l}</b><p>${num(e.n)} obligaciones</p></div><div class="item-v"><b>${money(e.v)}</b></div></div>`).join(''))}
+        ${card('Fuera del marcador', 'Estados especiales: no se llaman', esp.map((e,i)=>`<div class="item click" style="--i:${i};--c:var(--azul)" onclick="verDatosObs('${jsq(e.l)}', S.obligaciones.filter(o=>o.esp==='${jsq(e.k)}'))"><div class="item-ic">${svg('candado')}</div><div class="item-b"><b>${e.l}</b><p>${num(e.n)} obligaciones</p></div><div class="item-v"><b>${money(e.v)}</b></div></div>`).join(''))}
       </div>`;
   }else if(tab==='base' && puedeBaseMaestra()){
     cuerpo = vistaBaseMaestra();                                       // descarga en el formato del cliente y cargue de novedades (09)
@@ -4492,7 +4532,7 @@ VISTAS.cartera = function(){
         {k:'dif', t:'Diferencia', num:1, tipo:'money', html:f=>`<b class="${f.dif<0?'neg':'azul'}">${money(f.dif)}</b>`}],
         dif.map(x=>({tipo:x.o.difTipo || 'Diferencia sin clasificar', id:x.o.id, ced:x.o.ced, nombre:tit(x.o.ced).nombre, banco:x.o.banco, capital:x.o.capital,
           pagos:x.o.pagadoAntes + sum((IX.pagDe[x.o.id]||[]).filter(p=>p.estado==='APLICADO'),p=>desglosePago(p).sol), condonado:x.o.condonado, esperado:x.esperado, ada:x.ada, dif:x.dif})).sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif)),
-        {click:f=>`verTitular('${f.ced}')`, totales:['esperado','ada','dif'], alto:460}), {flush:true})}`;
+        {click:f=>`verTitular('${jsq(f.ced)}')`, totales:['esperado','ada','dif'], alto:460}), {flush:true})}`;
   }
   return kpis + tabs + cuerpo;
 };
@@ -4532,7 +4572,7 @@ VISTAS.reparto = function(){
         {k:'n', t:'Obligaciones', num:1, tipo:'num'}, {k:'saldo', t:'Saldo asignado', num:1, tipo:'money'}, {k:'rec', t:'Recaudo del mes', num:1, tipo:'money'},
         {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'avance', t:'% meta', num:1, tipo:'pct', html:f=>f.meta?`<div style="min-width:90px">${barra(f.avance, f.avance>=45?'var(--menta)':'var(--fucsia)')}<span class="mini">${pct(f.avance)}</span></div>`:'<span class="mini">—</span>'},
         {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Honorarios + IVA del mes', num:1, tipo:'money'}], filas,
-        {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${f.id}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
+        {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${jsq(f.id)}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
       ${card('Participación del saldo', 'Cómo quedó repartido', `${grafDona(filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>({l:f.casa, v:f.saldo, c:i<3?SERIES[i]:COL.gris})), `<div style="font-size:10px;color:var(--suave)">Repartido</div><div style="font-size:12px;font-weight:700">${money(tot)}</div>`)}
         <div class="leyenda" style="justify-content:center">${filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>`<span><i style="background:${i<3?SERIES[i]:COL.gris}"></i>${esc(f.casa)}</span>`).join('')}</div>
         <div class="alerta al-azul" style="margin:14px 0 0">${svg('info')}<div><b>Regla de reparto</b><p>Insolvencias a la casa jurídica · saldos mayores a ${money(30000000)} al equipo interno · lo que tiene acuerdo se queda con quien lo logró · el resto por participación de cada casa.</p></div></div>`)}
@@ -4654,7 +4694,7 @@ function vistaMiDashboard(){
 }
 function dashMes(per){
   const u = SES.id, d = datosDashboard(u, per), actual = per === PER_ACTUAL, mt = metaAsesor(u);
-  const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;   // cualquier mes abre su detalle (antes solo el mes en curso)
+  const clic = (tipo, f='') => `detDash('${jsq(tipo)}','${jsq(u)}','${jsq(per)}','${jsq(per)}','${jsq(f)}')`;   // cualquier mes abre su detalle (antes solo el mes en curso)
   const CLIC = 'Clic en una barra o porción para ver el detalle';
   const pCont = d.gest ? d.dir/d.gest*100 : 0, pEf = d.efect !== null && d.dir ? d.efect/d.dir*100 : null, pr = d.proms || [];
   const tiles = `<div class="tiles tiles-boton">
@@ -4688,7 +4728,7 @@ function dashMes(per){
 function dashAcuerdosRecaudo(d, per, u){
   const actual = per === PER_ACTUAL, [y, m] = per.split('-').map(Number), fin = new Date(y, m, 0).getDate();
   const ult = actual ? Math.max(HOY.getDate(), ...d.pagos.map(p=>+p.fecha.slice(8, 10))) : fin;   // un pago con fecha posterior a hoy también entra en la línea y en Datos
-  const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;
+  const clic = (tipo, f='') => `detDash('${jsq(tipo)}','${jsq(u)}','${jsq(per)}','${jsq(per)}','${jsq(f)}')`;
   const porEst = Object.keys(COL_AC_DASH).map(e=>{ const l = d.acs.filter(a=>estadoAcDash(a)===e); return {l:e, v:l.length, valor:sum(l, valorLogrado), c:COL_AC_DASH[e], onclick:clic('acuerdos','e:'+e)}; });
   const porMod = [['TOTAL','Pago total'],['CUOTAS','A cuotas'],['ABONO','Abono']].map(([k, l], i)=>{ const x = d.acs.filter(a=>a.modalidad===k); return {l, v:x.length, valor:sum(x, valorLogrado), valorLey:sum(x, valorLogrado), c:SERIES[i], tip:`${l}<br><b>${num(x.length)}</b> acuerdos<br>Valor acordado: <b>${money(sum(x, valorLogrado))}</b>`, onclick:clic('acuerdos','m:'+k)}; });
   const proms = EST_PRO.map(([k, l, c])=>{ const x = (d.proms||[]).filter(p=>p.estado===k); return {l, v:x.length, valor:sum(x, p=>p.prometido), c, onclick:clic('promesas','p:'+k)}; });
@@ -4761,7 +4801,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
       .sort((a,b)=>b.ts-a.ts);
     cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
       {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado) + (x.vSuma === 0 && x.valor ? '<div class="mini">no suma al total (cambiado sin cuota completa)</div>' : '')},
-      {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${x.id}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
+      {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${jsq(x.id)}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
     tot = ['valor','pagado'];
     if(tiene('e')) etq.push(f('e').toLowerCase()); if(tiene('m')) etq.push(MOD_TXT[f('m')]?.toLowerCase()); if(tiene('cumplido')) etq.push('pagados completos');
   } else {
@@ -4776,12 +4816,12 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
     if(ds.some(d=>d.proms === null)) aviso = `<div class="alerta al-azul">${svg('info')}<div><b>Sin registro de promesas en parte del período</b><p>Las promesas existen desde el ${fecha(inicioDetalle())}, cuando empezó el registro de gestiones una por una.</p></div></div>`;
   }
   const periodo = dia ? fecha(dia) : desde === hasta ? mesNombre(desde) : `${mesNombre(desde)} a ${mesNombre(hasta)}`;
-  const volver = GRAF._abierta ? `<button class="btn btn-sec btn-sm" onclick="verGraf('${GRAF._abierta}','${GRAF[GRAF._abierta]?.pest||'graf'}')">${svg('atras')} Volver a la gráfica</button>` : '';
+  const volver = GRAF._abierta ? `<button class="btn btn-sec btn-sm" onclick="verGraf('${jsq(GRAF._abierta)}','${GRAF[GRAF._abierta]?.pest||'graf'}')">${svg('atras')} Volver a la gráfica</button>` : '';
   delete TX['det-dash'];
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${anim}" style="--c:var(--${c})">${svg(ic, 22)}</span>
       <div><h3>${titulo}${etq.filter(Boolean).length ? ' · ' + esc(etq.filter(Boolean).join(' · ')) : ''}</h3><p>${periodo} · ${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el cliente` : 'Sin registros'}</p></div></div>
     <div class="fila" style="gap:10px;flex-wrap:nowrap">${volver}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
-    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${x.ced}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
+    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${jsq(x.ced)}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
 }
 function dashHistorico(meses){
   const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
@@ -4789,7 +4829,7 @@ function dashHistorico(meses){
   const tot = {rec:sum(ds, d=>d.rec), acs:acsTodos.length, proms:promsTodas.length, gest:sum(ds, d=>d.gest)}, conResumen = ds.some(d=>d.resumen), inicio = inicioDetalle();
   const cumpl = acsTodos.filter(a=>a.estado==='CUMPLIDO').length, incum = acsTodos.filter(a=>a.estado==='INCUMPLIDO').length;
   const desdeDet = meses.find(conDetalle), de = meses[0], a = meses[meses.length-1];
-  const clic = (tipo, f='', d1=de, d2=a) => `detDash('${tipo}','${u}','${d1}','${d2}','${f}')`;
+  const clic = (tipo, f='', d1=de, d2=a) => `detDash('${jsq(tipo)}','${jsq(u)}','${jsq(d1)}','${jsq(d2)}','${jsq(f)}')`;
   const tiles = `<div class="tiles">
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del período', v:cuenta(tot.rec), s:`${meses.length} ${meses.length===1 ? 'mes' : 'meses'} · promedio ${money(tot.rec/Math.max(1, meses.length))}`, click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(tot.gest,'num'), s: conResumen ? 'meses cerrados: resumen mensual' : 'con detalle', click:clic('gestiones')})}
@@ -4846,7 +4886,7 @@ VISTAS.productividad = function(){
     ${kpi(4,'Recaudo de su cartera', cuenta(tot.r), 'pagos del mes', {ic:'recaudo', click:`verIndicador('recaudo','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
   </div>
   <div class="g-12">
-    ${card('Ranking por recaudo', 'Mes en curso · cumplimiento de la meta de cada asesor', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, onclick:`verIndicador('recaudo','${f.id}','mes')`,
+    ${card('Ranking por recaudo', 'Mes en curso · cumplimiento de la meta de cada asesor', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, onclick:`verIndicador('recaudo','${jsq(f.id)}','mes')`,
       extra:`${f.metaR ? pct(f.pctMeta,0)+' de '+money(f.metaR) : 'sin meta'} · ${num(f.gestiones)} gestiones`}))))}
     ${card('Detalle por asesor', 'Contactabilidad = contacto directo ÷ gestiones · efectividad = contacto efectivo ÷ directo', tablaX('prodAse', [
       {k:'nombre', t:'Asesor', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'casa', t:'Casa'}, {k:'gestiones', t:'Gestiones', num:1, tipo:'num'},
@@ -4854,7 +4894,7 @@ VISTAS.productividad = function(){
       {k:'contactabilidad', t:'Contactabilidad', num:1, tipo:'pct'}, {k:'efectividad', t:'Efectividad', num:1, tipo:'pct'},
       {k:'acuerdos', t:'Acuerdos', num:1, tipo:'num'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'},
       {k:'metaR', t:'Meta de recaudo del mes', num:1, tipo:'money'}, {k:'pctMeta', t:'% de la meta', num:1, tipo:'pct'}, {k:'metaG', t:'Meta de gestiones diarias', num:1, tipo:'num'}],
-      filas, {totales:['gestiones','acuerdos','recaudo','metaR'], click:f=>`verIndicador('gestiones','${f.id}','mes')`}), {flush:true})}
+      filas, {totales:['gestiones','acuerdos','recaudo','metaR'], click:f=>`verIndicador('gestiones','${jsq(f.id)}','mes')`}), {flush:true})}
   </div>
   ${!cId ? card('Casas frente a su meta', 'Recaudo del mes y cumplimiento de la meta de cada casa', grafBarrasH(S.casas.map(c=>({c, r:recaudoPeriodo(per, p=>p.casa===c.id), m:metaDe(per, c.id)})).sort((a,b)=>b.r-a.r)
     .map((x,i)=>({l:x.c.nombre, v:x.r, c:i<3?COL.menta:COL.azul, extra: x.m ? `${pct(x.r/x.m*100,0)} de ${money(x.m)}` : 'sin meta de recaudo'})))) : ''}
@@ -4938,14 +4978,14 @@ VISTAS.campanas = function(){
         ${kpi(i*4+3,'Recaudado', cuenta(sum(pagos,p=>p.valor)), 'dentro de la vigencia', {ic:'recaudo'})}
       </div>
       <div class="dt" style="font-family:var(--f-dato);font-size:12.5px"><span class="ante">Mensaje</span><div style="margin-top:6px">${esc(c.mensaje)}</div></div>`,
-      {acc:`<span class="bdg ${vig?'bdg-menta vivo':'bdg-gris'}">${vig?'Vigente':'Vencida'}</span>${c.extensiones?.length?`<span class="bdg bdg-azul">extendida</span>`:''}${puede ? `<button class="btn btn-sec btn-xs" onclick="modalExtenderCampana('${c.id}')">${svg('calendario')} Extender</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDatosCampana('${c.id}')">${svg('ojo')} Ver datos</button>`});
+      {acc:`<span class="bdg ${vig?'bdg-menta vivo':'bdg-gris'}">${vig?'Vigente':'Vencida'}</span>${c.extensiones?.length?`<span class="bdg bdg-azul">extendida</span>`:''}${puede ? `<button class="btn btn-sec btn-xs" onclick="modalExtenderCampana('${jsq(c.id)}')">${svg('calendario')} Extender</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDatosCampana('${jsq(c.id)}')">${svg('ojo')} Ver datos</button>`});
   }).join('');
 };
 function verDatosCampana(id){
   const c = S.campanas.find(x=>x.id===id);
   verDatos(`Campaña ${c.id}`, [{k:'ob', t:'Obligación'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'saldo', t:'Saldo actual', num:1, tipo:'money'}, {k:'valor', t:'Valor promo', num:1, tipo:'money'}, {k:'pago', t:'Pagó en vigencia', num:1, tipo:'money'}, {k:'casaN', t:'Casa'}],
     c.items.map(it=>{ const o = ob(it.ob); return {ob:it.ob, ced:o.ced, nombre:tit(o.ced).nombre, saldo:o.saldo, valor:it.valor, pago:sum(S.pagos.filter(p=>p.ob===it.ob && p.fecha>=c.desde && p.fecha<=c.hasta),p=>p.valor), casaN:casa(S.asig[it.ob]?.casa).nombre}; }),
-    {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['saldo','valor','pago']});
+    {click:f=>`cerrarModal();verTitular('${jsq(f.ced)}')`, totales:['saldo','valor','pago']});
 }
 function modalCampana(){
   R._campItems = null;
@@ -4985,7 +5025,7 @@ VISTAS.usuarios = function(){
   const tabla = card(coord ? 'Asesores' : 'Usuarios', 'Un usuario desactivado no puede entrar; su historial se conserva', tablaX('usuarios', [
       {k:'nombre', t:'Nombre', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'usuario', t:'Usuario'}, {k:'doc', t:'Cédula', txt:f=>f.doc || '—'}, {k:'rolN', t:'Perfil'}, {k:'casaN', t:'Casa'}, {k:'cargaN', t:'Obligaciones', num:1, tipo:'num'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.activo?'bdg-menta':'bdg-gris'}">${f.estadoN}</span>`},
-      {k:'acc', t:'', noXl:1, html:f=>f.editable ? `<div class="fila" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalCedulaUsuario('${f.id}')">Cédula</button><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarActivo('${f.id}')">${f.activo?'Desactivar':'Activar'}</button></div>` : ''}],
+      {k:'acc', t:'', noXl:1, html:f=>f.editable ? `<div class="fila" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalCedulaUsuario('${jsq(f.id)}')">Cédula</button><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarActivo('${jsq(f.id)}')">${f.activo?'Desactivar':'Activar'}</button></div>` : ''}],
     lista.map(u=>({id:u.id, nombre:u.nombre, usuario:u.usuario, doc:u.doc || '', rolN:ROLES[u.rol].nombre, casaN:casa(u.casa)?.nombre||'—', cargaN:Object.values(S.asig).filter(a=>a.asesor===u.id).length,
       activo:activo(u), estadoN:activo(u)?'Activo':'Desactivado', editable: puedeEditarUsuario(u)}))), {flush:true});
   if(coord) return tabla;
@@ -5036,7 +5076,7 @@ function modalCedulaUsuario(id){
   modal(`<div class="modal-h"><div><h3>Cédula de ${esc(u.nombre)}</h3><p>${ROLES[u.rol].nombre} · ${esc(casa(u.casa).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Cédula${u.rol==='asesor' ? ' *' : ''}</label><input class="inp" id="cdU" inputmode="numeric" value="${esc(u.doc || '')}" placeholder="Solo números"></div>
       <p class="mini" style="margin-top:8px">El cargue de asignación identifica al asesor por su cédula.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCedulaUsuario('${id}')">${svg('check')} Guardar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCedulaUsuario('${jsq(id)}')">${svg('check')} Guardar</button></div>`);
 }
 function guardarCedulaUsuario(id){
   const u = S.usuarios.find(x=>x.id === id); if(!u || !puedeEditarUsuario(u)) return toast('err','Sin permiso');
@@ -5197,7 +5237,7 @@ function tarjetaGuiones(editable){
   const gs = cfg().guiones; editable = editable && SES.rol==='direccion';
   return card('Guiones de llamada', 'Salen plegados en "Ingresar gestión" según el tipo de cliente · los de la demo son textos de ejemplo', `
     ${gs.map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:var(--azul)">${svg('documento')}</div><div class="item-b"><b>${esc(g.nombre)}</b><p>${esc(APLICA_GUION[g.aplica]||g.aplica)} · ${g.perfil.length} preguntas · ${g.objeciones.length} objeciones · ${g.cierre.length} puntos de cierre</p></div>
-      ${editable ? `<button class="btn btn-sec btn-xs" onclick="editarGuion('${g.id}')">${svg('engranaje')} Editar</button>` : ''}</div>`).join('') || vacio('Sin guiones')}
+      ${editable ? `<button class="btn btn-sec btn-xs" onclick="editarGuion('${jsq(g.id)}')">${svg('engranaje')} Editar</button>` : ''}</div>`).join('') || vacio('Sin guiones')}
     ${editable ? `<button class="btn btn-sec btn-bloque" style="margin-top:12px" onclick="editarGuion(null)">${svg('mas')} Nuevo guion</button>` : ''}`);
 }
 function editarGuion(id){
@@ -5212,7 +5252,7 @@ function editarGuion(id){
       <div class="campo span2"><label>Objeciones (objeción | respuesta)</label><textarea class="inp" id="guOb" rows="5">${esc(g.objeciones.map(x=>x.o+' | '+x.r).join('\n'))}</textarea></div>
       <div class="campo span2"><label>Lista de cierre (antes de colgar)</label><textarea class="inp" id="guCi" rows="4">${esc(g.cierre.join('\n'))}</textarea></div>
     </div></div>
-    <div class="modal-f">${id && cfg().guiones.length > 1 ? `<button class="btn btn-fu" onclick="borrarGuion('${id}')">${svg('x')} Quitar</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarGuion(${id?`'${id}'`:'null'})">${svg('check')} Guardar</button></div>`, 'lg');
+    <div class="modal-f">${id && cfg().guiones.length > 1 ? `<button class="btn btn-fu" onclick="borrarGuion('${jsq(id)}')">${svg('x')} Quitar</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarGuion(${id?`'${jsq(id)}'`:'null'})">${svg('check')} Guardar</button></div>`, 'lg');
 }
 function guardarGuion(id){
   if(SES.rol!=='direccion') return;
@@ -5306,7 +5346,7 @@ function modalExtenderCampana(cid){
   modal(`<div class="modal-h"><div><h3>Extender la vigencia</h3><p>${esc(c.nombre)} · hoy vence el ${fecha(c.hasta)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Nueva fecha de vencimiento *</label><input class="inp" type="date" id="exH" min="${iso(new Date(aFecha(c.hasta > iso(HOY) ? c.hasta : iso(HOY)).getTime()+DIA))}" value="${sumarHabiles(c.hasta > iso(HOY) ? c.hasta : iso(HOY), 5)}"></div>
       <p class="mini" style="margin-top:8px">Los pagos que entren hasta la nueva fecha cumplen la promoción. El cambio queda en la auditoría.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="extenderCampana('${c.id}')">${svg('check')} Extender</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="extenderCampana('${jsq(c.id)}')">${svg('check')} Extender</button></div>`);
 }
 function extenderCampana(cid){
   const c = S.campanas.find(x=>x.id===cid), h = $('#exH').value; if(!c || !puedePromo()) return cerrarModal();
@@ -5388,14 +5428,14 @@ VISTAS.informes = function(){
     pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum))} cumplidas · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
   return `<div class="g-inf">${R.map((r,i)=>`<div class="card" style="animation-delay:${i*.05}s"><div class="card-h"><div><h2>${r.titulo}</h2><p>${r.desc}</p></div></div>
     <div class="card-b"><div style="font-size:14px;font-weight:600;margin-bottom:12px">${resumen[r.id](r.filas)}</div>
-      <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${r.id}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${r.id}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
+      <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${jsq(r.id)}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${jsq(r.id)}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
     <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: lo que suma un informe es lo mismo que muestran Productividad, Acuerdos y el tablero.</p>`;
 };
 function verInforme(id){
   const r = informesDatos().find(x=>x.id===id); if(!r) return;
   modal(`<div class="modal-h"><div><h3>${r.titulo}</h3><p>${r.desc} · ${mesNombre(PER_ACTUAL)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${tablaX('inf_'+id, r.cols, r.filas, {totales:r.totales, archivo:'informe_'+id+'_'+PER_ACTUAL, titulo:r.titulo})}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${id}')">${svg('descargar')} Excel</button></div>`, 'xl');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${jsq(id)}')">${svg('descargar')} Excel</button></div>`, 'xl');
 }
 const hojaInforme = r => { const cols = conCedula(r.cols, r.filas).filter(c=>c.t);   // mismas columnas que el Excel de la tabla (con el tipo de documento)
   return {nombre:r.titulo, cols:cols.map(c=>({t:c.t, tipo:c.tipo||'txt'})), filas:r.filas.map(f=>cols.map(c=>c.k==='tipoDoc' ? c.txt(f) : f[c.k])),
@@ -5431,7 +5471,7 @@ VISTAS.bandeja = function(){
     ${kpi(3,'Recaudo de mi cartera', cuenta(p.recaudo), `${pct(p.recaudo/meta*100)} de mi meta de ${money(meta)}`, {ic:'recaudo', w:clamp(p.recaudo/meta*100,0,100)})}
   </div>
   <div class="fila-sp" style="margin-bottom:14px;flex-wrap:wrap">
-    <div class="seg">${[['prioridad','Prioridades'],['promo','SMS promo'],['sin','Sin gestión reciente'],['todas','Toda mi cartera']].map(([k,t])=>`<button class="${filtro===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>
+    <div class="seg">${[['prioridad','Prioridades'],['promo','SMS promo'],['sin','Sin gestión reciente'],['todas','Toda mi cartera']].map(([k,t])=>`<button class="${filtro===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>
     <div class="buscador" style="min-width:260px"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por cédula o nombre" oninput="filtrarBandeja(this.value)"></div>
   </div>
   <div id="bandejaLista">${pintarBandeja(lista)}</div>`;
@@ -5439,7 +5479,7 @@ VISTAS.bandeja = function(){
 function pintarBandeja(lista){
   if(!lista.length) return card('Sin pendientes', '', vacio('No hay obligaciones en este filtro', 'Prueba con "Toda mi cartera".'));
   return lista.slice(0, 120).map((x,i)=>{ const t = tit(x.o.ced);
-    return `<div class="item click" style="--i:${i};--c:var(--${x.col==='gris'?'suave':x.col})" onclick="verTitular('${x.o.ced}')" data-b="${esc((t.nombre+' '+t.ced).toLowerCase())}">
+    return `<div class="item click" style="--i:${i};--c:var(--${x.col==='gris'?'suave':x.col})" onclick="verTitular('${jsq(x.o.ced)}')" data-b="${esc((t.nombre+' '+t.ced).toLowerCase())}">
       <div class="item-ic">${svg(x.ic)}</div>
       <div class="item-b"><b>${esc(t.nombre)}</b><p>${t.ced} · ${esc(x.o.banco)} · ${esc(x.o.producto)} · ${franjaDe(x.o).nombre}</p></div>
       <div style="flex:none;text-align:right;margin-right:8px" class="mini">${x.razon}${x.ug?`<div class="tenue">Última: ${TIP[x.ug.tip]?.n||''}</div>`:''}</div>
@@ -5459,7 +5499,7 @@ function buscarTitular(q){
   if(q.length < 3){ out.innerHTML = vacio('Escribe al menos 3 caracteres'); return; }
   const f = alcance(), ref = S.acuerdos.find(a=>a.ref.toLowerCase()===q);
   const ceds = unico(S.obligaciones.filter(o=>f(o) && (o.ced.includes(q) || o.id.toLowerCase()===q || (ref && ref.ob===o.id) || tit(o.ced).nombre.toLowerCase().includes(q))).map(o=>o.ced)).slice(0, 40);
-  out.innerHTML = ceds.length ? ceds.map((c,i)=>{ const t = tit(c), obs = IX.obsDe[c]; return `<div class="item click" style="--i:${i}" onclick="verTitular('${c}')"><div class="item-ic"><span class="tit" style="font-size:16px">${iniciales(t.nombre)}</span></div>
+  out.innerHTML = ceds.length ? ceds.map((c,i)=>{ const t = tit(c), obs = IX.obsDe[c]; return `<div class="item click" style="--i:${i}" onclick="verTitular('${jsq(c)}')"><div class="item-ic"><span class="tit" style="font-size:16px">${iniciales(t.nombre)}</span></div>
     <div class="item-b"><b>${esc(t.nombre)}</b><p>${c} · ${esc(t.ciudad)} · ${obs.length} obligación(es) · ${tipoCartera(c)}</p></div><div class="item-v"><b>${money(saldoTitular(c))}</b><span>saldo total</span></div></div>`; }).join('')
     : vacio('Sin resultados en tu alcance');
 }
@@ -5505,7 +5545,7 @@ VISTAS.cliente = function(){
     ${obs.map((o,i)=>`<tr class="anim" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. banco ${o.numOrig}</div></td><td>${esc(o.banco)}<div class="mini">${o.port} · compra ${fecha(IX.port[o.port].compra)}</div></td><td>${esc(o.producto)}</td>
       <td class="num">${money(o.capital)}</td><td class="num"><b>${money(o.saldo)}</b>${o.condonado?`<div class="mini">condonado ${money(o.condonado)}</div>`:''}</td><td class="num">${num(diasMora(o))}</td>
       <td>${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':o.estado==='ACUERDO'?'bdg-azul':'bdg-gris'}">${estadoOb(o)}</span>`}</td></tr>`).join('')}</tbody></table></div>`, {flush:true})}
-  <div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="tabs">${tabs.map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>
   ${cuerpo}`;
 };
 
@@ -5519,7 +5559,7 @@ function formGestion(ced, obs){
     <div class="form-g">
       <div class="campo"><label>Obligación</label><select class="inp" id="gOb">${obs.map(o=>`<option value="${o.id}" ${!enMarcador(o)?'':''}>${o.id} · ${esc(o.banco)} · ${money(o.saldo)}</option>`).join('')}</select></div>
       <div class="campo"><label>Canal</label><select class="inp" id="gCanal"><option>Llamada saliente</option><option>Llamada entrante</option><option>WhatsApp</option><option>SMS</option><option>Correo</option><option>Visita</option></select></div>
-      <div class="campo span2"><label>Tipo de contacto</label><div class="seg" id="gCont">${Object.entries(TIPIF).map(([k,g],i)=>`<button type="button" class="${i===0?'on':''}" data-k="${k}" onclick="elegirContacto('${k}')">${g.nombre}</button>`).join('')}</div></div>
+      <div class="campo span2"><label>Tipo de contacto</label><div class="seg" id="gCont">${Object.entries(TIPIF).map(([k,g],i)=>`<button type="button" class="${i===0?'on':''}" data-k="${k}" onclick="elegirContacto('${jsq(k)}')">${g.nombre}</button>`).join('')}</div></div>
       <div class="campo span2"><label>Resultado</label><select class="inp" id="gTip" onchange="cambioTip()"></select></div>
       <div class="campo" id="gTerc1" style="display:none"><label>Nombre del tercero</label><input class="inp" id="gTercero" placeholder="Obligatorio"></div>
       <div class="campo" id="gTerc2" style="display:none"><label>Parentesco</label><select class="inp" id="gParen"><option value="">Selecciona</option>${PARENTESCOS.map(p=>`<option>${p}</option>`).join('')}</select></div>
@@ -5527,7 +5567,7 @@ function formGestion(ced, obs){
       <div class="campo" id="gAgC"><label>Próximo contacto / fecha de promesa</label><input class="inp" id="gAg" type="date" value="${sumarHabiles(iso(HOY),2)}"></div>
       <div class="campo span2"><label>Observación</label><textarea class="inp" id="gNota" placeholder="Qué dijo el titular, compromisos y próximos pasos"></textarea></div>
     </div>
-    <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${ced}')">${svg('check')} Guardar gestión</button></div>`)}
+    <div class="fila" style="margin-top:14px;justify-content:flex-end"><button class="btn" onclick="guardarGestion('${jsq(ced)}')">${svg('check')} Guardar gestión</button></div>`)}
     ${card('Últimas gestiones', 'Quién tocó al titular y qué pasó', ug.length ? `<div class="tl">${ug.map((g,i)=>`<div class="tl-it" style="--i:${i};--c:${esContactoDirecto(g)?'var(--menta)':g.contacto==='TERCERO'?'var(--azul)':'var(--tenue)'}"><b>${TIP[g.tip]?.n||g.tip}</b><div class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}</div>${g.tipCliente?`<div class="mini">Tipificación de la casa: ${esc(g.tipCliente)}</div>`:''}<p>${esc(g.nota||'')}</p></div>`).join('')}</div>` : vacio('Sin gestiones previas'))}
   </div>`;
 }
@@ -5574,7 +5614,7 @@ function panelNegociacion(ced, obs){
   return avisos + `<div class="g-21">
     ${card('Simulador de negociación', 'Política del mes + atribución de tu cargo, en vivo', `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="ngOb" onchange="calcNegociacion(true)">${vivas.map(o=>`<option value="${o.id}" ${o.id===sel?'selected':''}>${o.id} · ${esc(o.banco)} · ${esc(o.producto)} · saldo ${money(o.saldo)} · ${num(diasMora(o))} días</option>`).join('')}</select></div>
-      <div class="campo span2"><label>Modalidad${mods.length===1 ? ' <span class="mini">· la que elegiste al ingresar la gestión</span>' : ''}</label><div class="seg" id="ngMod">${[['TOTAL','Pago total'],['CUOTAS','Acuerdo a cuotas'],['ABONO','Abono']].filter(([k])=>mods.includes(k)).map(([k,t])=>`<button type="button" class="${k===mod?'on':''}" data-k="${k}" onclick="$$('#ngMod button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${k}'));calcNegociacion(true)">${t}</button>`).join('')}</div></div>
+      <div class="campo span2"><label>Modalidad${mods.length===1 ? ' <span class="mini">· la que elegiste al ingresar la gestión</span>' : ''}</label><div class="seg" id="ngMod">${[['TOTAL','Pago total'],['CUOTAS','Acuerdo a cuotas'],['ABONO','Abono']].filter(([k])=>mods.includes(k)).map(([k,t])=>`<button type="button" class="${k===mod?'on':''}" data-k="${k}" onclick="$$('#ngMod button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${jsq(k)}'));calcNegociacion(true)">${t}</button>`).join('')}</div></div>
       <div class="campo" id="ngCuoC"><label>Número de cuotas</label><select class="inp" id="ngCuo" onchange="calcNegociacion()">${[2,3,4,5,6,8,10,12,18,24].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('')}</select></div>
       <div class="campo"><label>Fecha del primer pago</label><input class="inp" type="date" id="ngF" value="${sumarHabiles(iso(HOY),2)}" onchange="calcNegociacion()"></div>
       <div class="campo span2" id="ngAboC" style="display:none"><label>Valor del abono</label><input class="inp num" id="ngAbo" value="500000" oninput="calcNegociacion()"></div>
@@ -5584,6 +5624,7 @@ function panelNegociacion(ced, obs){
   </div>`;
 }
 function calcNegociacion(reset){
+  if(!$('#ngMod button.on')) $('#ngMod button')?.classList.add('on');   // nunca queda sin modalidad marcada
   const o = ob($('#ngOb').value), mod = $('#ngMod button.on').dataset.k, n = mod==='CUOTAS' ? +$('#ngCuo').value : 1;
   $('#ngCuoC').style.display = mod==='CUOTAS' ? '' : 'none'; $('#ngAboC').style.display = mod==='ABONO' ? '' : 'none'; $('#ngDescC').style.display = mod==='ABONO' ? 'none' : '';
   const max = descuentoMaxPolitica(o, mod, n), promo = promoVigente(o.id);
@@ -5640,6 +5681,11 @@ function cajaSugerencia(o, promo){
 }
 function aplicarSugerencia(){
   const o = ob($('#ngOb').value), s = sugerenciaOferta(o); if(s.enf==='VALIDAR') return;
+  /* auditoría 13/12 (1.9): si la sugerencia es de una modalidad que el simulador no muestra, no se cambia la modalidad
+     (eso dejaba el simulador trabado): se aplica solo el descuento mínimo sugerido */
+  if(!$(`#ngMod button[data-k="${s.mod}"]`)){
+    calcNegociacion(true); if(s.mod!=='ABONO'){ $('#ngD').value = Math.max(+$('#ngD').min||0, s.dMin); calcNegociacion(); }
+    return toast('info','Sugerencia de otra modalidad', `La sugerencia es ${s.mod==='TOTAL'?'pago total':s.mod==='CUOTAS'?'a cuotas':'un abono'}; aquí se aplicó solo el descuento mínimo (${pct(s.dMin,0)}).`); }
   $$('#ngMod button').forEach(b=>b.classList.toggle('on', b.dataset.k===s.mod));
   if(s.mod==='CUOTAS') $('#ngCuo').value = s.n;
   if(s.mod==='ABONO') $('#ngAbo').value = money(s.abono);
@@ -5687,7 +5733,7 @@ function panelAcuerdos(obs){
       <div style="margin:14px 0 6px">${barra(p, a.estado==='INCUMPLIDO'?'var(--fucsia)':'var(--menta)', .2+i*.1)}</div>
       <table class="t"><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th class="num">Pagado</th><th>Estado</th></tr></thead><tbody>${a.cuotas.map(c=>{ const est = c.pagado>=c.valor ? ['Pagada','menta'] : c.fecha < iso(HOY) ? ['Vencida','fucsia'] : ['Pendiente','gris'];
         return `<tr><td>${c.n}</td><td>${fecha(c.fecha)}</td><td class="num">${money(c.valor)}</td><td class="num">${money(c.pagado)}</td><td><span class="bdg bdg-${est[1]}">${est[0]}</span></td></tr>`; }).join('')}</tbody></table>`,
-      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Renegociado' : '')}</span>${a.estado==='VIGENTE' && puedeCambiarAcuerdo(a) ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver acuerdo</button>`})
+      {acc:`<span class="bdg ${colEstadoAcuerdo(a)}">${ayuda(estadoAcuerdoTxt(a), a.estado==='REEMPLAZADO' ? 'acuerdo:Renegociado' : '')}</span>${a.estado==='VIGENTE' && puedeCambiarAcuerdo(a) ? `<button class="btn btn-sec btn-xs" onclick="modalCambiarAcuerdo('${jsq(a.id)}')">${svg('reiniciar')} Cambiar el acuerdo</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDocAcuerdo('${jsq(a.id)}')">${svg('documento')} Ver acuerdo</button>`})
       .replace('<div class="dl">', () => (a.reemplazadoPor ? `<div class="alerta ${a.estado==='INCUMPLIDO' ? 'al-fucsia' : 'al-azul'}" style="margin:0 0 12px">${svg('reiniciar')}<div><b>${a.estado==='INCUMPLIDO' ? `Incumplido: se cambió sin pagar ninguna cuota completa · nuevo acuerdo ${esc(a.reemplazadoPor)}` : `Renegociado · nuevo acuerdo ${esc(a.reemplazadoPor)}`}</b><p>${fechaHora(a.reemplazoTs)} · ${esc(usr(a.reemplazoU).nombre)} · ${esc(a.reemplazoMotivo || '')}</p></div></div>` : '')
         + (a.reemplazaA ? `<div class="alerta al-azul" style="margin:0 0 12px">${svg('reiniciar')}<div><b>Viene del acuerdo ${esc(a.reemplazaA)}</b><p>Parte del saldo que quedaba en ese momento (${money(a.saldoBase)}).</p></div></div>` : '') + '<div class="dl">'); }).join('');
 }
@@ -5704,13 +5750,13 @@ function avisoAcuerdoVigente(a){
       <div class="dt"><div class="dt-l">Cuotas pagas</div><div class="dt-v">${av.texto}</div><div class="dt-s ${av.vencidas?'neg':''}">${av.vencidas ? `${av.vencidas} vencida${av.vencidas>1?'s':''}` : 'al día'}</div></div>
       <div class="dt"><div class="dt-l">Pagado</div><div class="dt-v pos">${money(pag)}</div><div class="dt-s">saldo de hoy ${money(o.saldo)}</div></div></div>
     ${cambioPendiente(a) ? `<div class="alerta al-azul" style="margin:14px 0 0">${svg('comite')}<div><b>Ya hay un cambio de este acuerdo en estudio (${esc(cambioPendiente(a).id)})</b><p>Espera la decisión antes de pedir otro.</p></div></div>` : ''}
-    ${puedeCambiarAcuerdo(a) && !cambioPendiente(a) ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${a.id}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
+    ${puedeCambiarAcuerdo(a) && !cambioPendiente(a) ? `<div class="fila" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="modalCambiarAcuerdo('${jsq(a.id)}')">${svg('reiniciar')} Cambiar el acuerdo</button></div>` : ''}`;
 }
 function modalAcuerdoVigente(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a) return;
   modal(`<div class="modal-h"><div><h3>Ya tiene un acuerdo de pago vigente</h3><p>${esc(tit(a.ced)?.nombre || '')} · ${docCorto(a.ced)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${avisoAcuerdoVigente(a)}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="verDocAcuerdo('${a.id}')">${svg('documento')} Ver el acuerdo actual</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="verDocAcuerdo('${jsq(a.id)}')">${svg('documento')} Ver el acuerdo actual</button></div>`, 'ancho');
 }
 function modalCambiarAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
@@ -5720,7 +5766,7 @@ function modalCambiarAcuerdo(acId){
   modal(`<div class="modal-h"><div><h3>Cambiar el acuerdo ${esc(a.id)}</h3><p>${esc(tit(a.ced)?.nombre || '')} · ${esc(a.ob)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="alerta al-azul" style="margin:0 0 14px">${svg('info')}<div><b>Así funciona</b><p>Lo pagado (${money(pag)}) ya bajó la deuda y no se pierde. El nuevo acuerdo se arma sobre el saldo de hoy (${money(o.saldo)}), con la política y tu atribución. ${cuotaCompletaPagada(a) ? 'Ya pagó al menos una cuota completa: el actual quedará <b>Renegociado</b> y solo contará el nuevo.' : 'No ha pagado ninguna cuota completa: el actual quedará <b>Incumplido</b> en el registro del cliente, y cuentan los dos.'} Pasa cuando el nuevo se cree (si necesita aprobación, el actual sigue vigente hasta que se apruebe).</p></div></div>
       <div class="campo"><label>Motivo del cambio *</label><textarea class="inp" id="caMot" rows="3" placeholder="Ej.: el cliente pide pasar de 6 a 12 cuotas por disminución de ingresos"></textarea></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="iniciarCambioAcuerdo('${a.id}')">${svg('reiniciar')} Armar el nuevo acuerdo</button></div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="iniciarCambioAcuerdo('${jsq(a.id)}')">${svg('reiniciar')} Armar el nuevo acuerdo</button></div>`, 'ancho');
 }
 function iniciarCambioAcuerdo(acId){
   const a = S.acuerdos.find(x=>x.id===acId); if(!a || a.estado!=='VIGENTE') return toast('err','Ese acuerdo ya no está vigente');
@@ -5746,7 +5792,7 @@ function verDocAcuerdo(id, recien){
       <p style="margin-top:8px">${a.modalidad==='TOTAL'?'Cumplido el pago, la obligación queda cancelada y el paz y salvo se emite en un máximo de 3 días hábiles.':clausulaVigencia(a)}</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · generado por ${esc(CONFIG.producto)} · DATAMARK360</p>
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${a.id}')">${svg('descargar')} Descargar PDF</button>${puedeEnviarCliente(a.ced) ? `<button class="btn" onclick="elegirCorreo('${a.ced}','acuerdo','${a.id}')">${svg('correo')} Reenviar al correo</button>` : ''}</div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn btn-sec" onclick="pdfAcuerdo('${jsq(a.id)}')">${svg('descargar')} Descargar PDF</button>${puedeEnviarCliente(a.ced) ? `<button class="btn" onclick="elegirCorreo('${jsq(a.ced)}','acuerdo','${jsq(a.id)}')">${svg('correo')} Reenviar al correo</button>` : ''}</div>`, 'ancho');
 }
 
 const envioOk = a => a.ultEnvio ? ['enviado','simulado'].includes(a.ultEnvio.estado) : !!a.correoEnvio && !GC_API;   // acuerdos viejos de la demo
@@ -5914,13 +5960,14 @@ function panelPagos(ced, obs){
       <div class="campo"><label>Valor</label><input class="inp num" id="spV" placeholder="$ 0"></div><div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="spF" value="${iso(HOY)}"></div>
       <div class="campo span2"><label>Cuenta donde consignó</label><select class="inp" id="spC">${cuentasBanco().map(c=>`<option value="${c.id}">${esc(nombreCuenta(c))}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Comprobante</label><input class="inp" type="file" id="spA" accept="image/*,application/pdf"></div></div>
-      <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${ced}')">${svg('subir')} Cargar soporte</button>
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="cargarSoporte('${jsq(ced)}')">${svg('subir')} Cargar soporte</button>
       ${sops.length?`<div class="ante" style="margin-top:18px">Soportes cargados</div>${sops.slice(0,5).map((s,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${s.estado==='CONCILIADO'?'var(--menta)':s.estado==='NO_LLEGO'?'var(--fucsia)':'var(--azul)'}">${svg('documento')}</div><div class="item-b"><b>${money(s.valor)}</b><p>${fecha(s.fecha)} · ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</p></div><span class="bdg ${BDG_PAGO[estadoSoporte(s)]}">${ayuda(estadoSoporte(s), estadoSoporte(s))}</span>${s.estado==='PENDIENTE' && s.alertaTs ? '<div class="mini neg">No se pudo aplicar: verifica con el cliente</div>' : ''}</div>`).join('')}`:''}`)}
   </div>`;
 }
 function cargarSoporte(ced){
   const v = soloNum($('#spV').value), obId = $('#spOb').value, a = S.asig[obId];
   if(v <= 0) return toast('err','Escribe el valor del pago');
+  if(soporteRepetido(obId, v, $('#spF').value)) return toast('err','Ese comprobante ya está cargado','Hay uno pendiente de la misma obligación, por el mismo valor y en fechas cercanas.');   // auditoría 13/12 (1.6)
   const malo = adjInvalido($('#spA').files[0]); if(malo) return toast('err','Comprobante no válido', malo);
   const spId = 'SP'+String(S.seq.sop++).padStart(6,'0'), arch = $('#spA').files;
   S.soportes.push({id:spId, ob:obId, ced, valor:v, fecha:$('#spF').value, cuenta:$('#spC').value, u:SES.id, casa:a?.casa||SES.casa, estado:'PENDIENTE', mov:null, ts:ahora(), archivo:arch[0]?.name || `soporte_${ced}.jpg`});
@@ -5957,7 +6004,7 @@ function panelHistorial(obs){
     ...obs.filter(o=>o.judManual).map(o=>({ts:o.judManual.ts, c:'var(--azul)', t:`Proceso judicial registrado: ${o.judManual.radicado}`, s:`${usr(o.judManual.registradoPor).nombre} · ${o.id} · ${o.judManual.tipo} · juzgado ${o.judManual.juzgadoNum} ${o.judManual.juzgadoTipo} de ${o.judManual.juzgadoCiudad}`, p:`Etapa: ${o.judManual.etapa}`})),
     ...obs.flatMap(o=>IX.excDe[o.id]||[]).map(e=>({ts:e.ts, c:'var(--azul)', t:`Excepción ${e.id}: ${e.estado.replace('_',' ').toLowerCase()}`, s:`${pct(e.propuesta.descPct,0)} de descuento · ${money(e.propuesta.valor)}`, p:e.motivo + (e.decisiones.length?` — Decisión: ${e.decisiones[e.decisiones.length-1].nota}`:'')})),
   ].sort((a,b)=>b.ts-a.ts);
-  const boton = mg ? `<button class="mejor-g" style="--c:${COLOR_PESO[nivelPeso(mg.tip)]}" onclick="verMejorGestion('${mg.id}')" title="La gestión más cercana al pago">${svg('estrella',14)}<span><small>Mejor gestión</small><b>${esc(TIP[mg.tip]?.n||mg.tip)}</b><em>${fechaCorta(mg.ts)}</em></span></button>` : '';
+  const boton = mg ? `<button class="mejor-g" style="--c:${COLOR_PESO[nivelPeso(mg.tip)]}" onclick="verMejorGestion('${jsq(mg.id)}')" title="La gestión más cercana al pago">${svg('estrella',14)}<span><small>Mejor gestión</small><b>${esc(TIP[mg.tip]?.n||mg.tip)}</b><em>${fechaCorta(mg.ts)}</em></span></button>` : '';
   return `<div class="card"><div class="card-h"><div><h2>Historial del titular</h2><p>${ev.length===1 ? '1 movimiento del cliente' : num(ev.length)+' movimientos del cliente'}</p></div>${boton}</div><div class="card-b">${ev.length ? `<div class="tl">${ev.slice(0,60).map(tlItem).join('')}</div>` : vacio('Sin movimientos', gs.length ? '' : 'Este cliente no tiene gestiones cargadas ni registradas.')}</div></div>`;
 }
 function panelContacto(t){
@@ -5990,7 +6037,7 @@ VISTAS.acuerdos = function(){
     ${kpi(2,'Cuotas vencidas', cuenta(sum(vencidas,c=>c.valor-c.pagado)), `${vencidas.length} sin pago`, {ic:'alerta', c:'var(--fucsia)'})}
     ${kpi(3,'Cumplimiento', `<span data-cuenta="${cumplimientoAcuerdos(acs)}" data-fmt="pct">${pct(cumplimientoAcuerdos(acs))}</span>`, 'cuotas exigibles pagadas', {ic:'check', w:cumplimientoAcuerdos(acs)})}
   </div>
-  <div class="ac-filtros">${filtroMes}<div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['REEMPLAZADO','Renegociados']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div></div>
+  <div class="ac-filtros">${filtroMes}<div class="tabs">${[['TODOS','Todos'],['VIGENTE','Vigentes'],['CUMPLIDO','Cumplidos'],['INCUMPLIDO','Incumplidos'],['REEMPLAZADO','Renegociados']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}<span class="cnt">${k==='TODOS'?acs.length:acs.filter(a=>a.estado===k).length}</span></button>`).join('')}</div></div>
   ${card('Acuerdos', 'Avance de cada plan sin abrir el titular · clic para abrir el titular', tablaX('acuerdos-'+tab, [
     {k:'id', t:'Acuerdo'}, {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)} · ${f.ob} · ${esc(f.banco)}</div>`},
     {k:'ced', t:'Cédula', soloXl:1}, {k:'ob', t:'Obligación', soloXl:1}, {k:'banco', t:'Banco', soloXl:1}, {k:'modalidadN', t:'Modalidad'},
@@ -6000,11 +6047,11 @@ VISTAS.acuerdos = function(){
     {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estadoC}">${esc(f.estadoN)}</span>`},
     {k:'origenN', t:'Origen'}, {k:'casaN', t:'Casa'}, {k:'asesorN', t:'Asesor'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
     {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'prox', t:'Próxima cuota', tipo:'fecha', txt:f=>f.prox?fecha(f.prox):'—', val:f=>f.prox||''},
-    {k:'doc', t:'Documento', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${f.id}')">${svg('documento')} Ver acuerdo</button>`}],
+    {k:'doc', t:'Documento', noXl:1, html:f=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${jsq(f.id)}')">${svg('documento')} Ver acuerdo</button>`}],
     lista.map(a=>{ const pc = proximaCuota(a), av = avanceAcuerdo(a); return {id:a.id, fecha:iso(a.ts), ced:a.ced, nombre:tit(a.ced).nombre, modalidadN:{TOTAL:'Pago total',CUOTAS:a.cuotas.length+' cuotas',ABONO:'Abono'}[a.modalidad],
       ob:a.ob, banco:ob(a.ob)?.banco||'', cuota:(pc || a.cuotas[0]).valor, avanceN:av.texto, pagas:av.pagas, total:av.total, vencidas: a.estado==='CUMPLIDO' ? 0 : av.vencidas, estadoN:estadoAcuerdoTxt(a), estadoC:colEstadoAcuerdo(a), orden:a.estado==='VIGENTE' ? (av.vencidas ? 0 : 1) : a.estado==='INCUMPLIDO' ? 2 : 3,
       origenN:{POLITICA:'Política',EXCEPCION:'Excepción',SMS_PROMO:'SMS promo'}[a.origen], casaN:casa(a.casa).nombre, asesorN:usr(a.u).nombre, descPct:a.descPct, valor:a.valor, pagado:sum(a.cuotas,c=>c.pagado), prox:a.estado==='VIGENTE'&&pc?pc.fecha:null}; })
-    .sort((a,b)=>a.orden-b.orden || b.vencidas-a.vencidas || (a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${f.ced}')`, totales:['valor','pagado']}), {flush:true})}`;
+    .sort((a,b)=>a.orden-b.orden || b.vencidas-a.vencidas || (a.prox||'9').localeCompare(b.prox||'9')), {click:f=>`verTitular('${jsq(f.ced)}')`, totales:['valor','pagado']}), {flush:true})}`;
 };
 
 /* ================================================================ COMITÉ DE EXCEPCIONES */
@@ -6026,14 +6073,14 @@ VISTAS.comite = function(){
     {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor propuesto', num:1, tipo:'money'}, {k:'estado', t:'Decisión', html:f=>`<span class="bdg ${f.estado==='APROBADO'?'bdg-menta':f.estado==='NEGADO'?'bdg-fucsia':'bdg-azul'}">${f.estado.toLowerCase()}</span>`},
     {k:'decide', t:'Decidió'}, {k:'nota', t:'Nota'}],
     hist.map(e=>{ const d = e.decisiones[e.decisiones.length-1]; return {id:e.id, fecha:iso(e.ts), ced:e.ced, nombre:tit(e.ced).nombre, casaN:casa(e.casa).nombre, descPct:e.propuesta.descPct, valor:e.propuesta.valor, estado:e.estado, decide:d?usr(d.u).nombre:'—', nota:d?.nota||''}; }),
-    {click:f=>`verTitular('${f.ced}')`}), {flush:true})}`;
+    {click:f=>`verTitular('${jsq(f.ced)}')`}), {flush:true})}`;
 };
 function tarjetaExcepcion(e, i){
   const o = ob(e.ob), t = tit(e.ced), max = descuentoMaxPolitica(o, e.propuesta.modalidad, e.propuesta.cuotas);
   const prom = promesasIncumplidas(e.ced), prev = S.excepciones.filter(x=>x.ced===e.ced && x.id!==e.id);
   const pagos12 = sum((IX.pagDe[o.id]||[]), p=>p.valor), horas = Math.round((ahora()-e.ts)/3600000);
   return `<div class="card" style="animation-delay:${i*.06}s"><div class="card-h"><div><span class="ante">${e.id} · radicada hace ${horas < 48 ? horas+' h' : Math.round(horas/24)+' días'} por ${esc(usr(e.u).nombre)} (${esc(casa(e.casa).nombre)})</span>
-      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${e.ced}')">${esc(t.nombre)} <span class="mini">${docCorto(e.ced)}</span></h2></div>
+      <h2 style="margin-top:4px;cursor:pointer" onclick="verTitular('${jsq(e.ced)}')">${esc(t.nombre)} <span class="mini">${docCorto(e.ced)}</span></h2></div>
       <span class="bdg ${e.propuesta.descPct>max?'bdg-fucsia':'bdg-azul'}">${e.propuesta.descPct>max?'Fuera de política':'Supera atribución'}</span></div>
     <div class="card-b"><div class="dl">
       <div class="dt"><div class="dt-l">Saldo</div><div class="dt-v">${money(e.propuesta.saldo)}</div><div class="dt-s">${esc(o.banco)} · ${num(diasMora(o))} días</div></div>
@@ -6045,9 +6092,9 @@ function tarjetaExcepcion(e, i){
     <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('check',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes marcados</span>'}</div>
     <div style="margin-top:8px">${listaAdjuntos(adjuntosDe(m=>m.ref.tipo==='excepcion' && m.ref.id===e.id), 'Sin archivos adjuntos')}</div>
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><input class="inp" id="nota-${e.id}" placeholder="Nota de la decisión (obligatoria para negar o reconsiderar)" style="flex:1;min-width:220px">
-      <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${e.id}','NEGADO')">${svg('x')} Negar</button>
-      <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${e.id}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
-      <button class="btn btn-sm" onclick="decidirExcepcion('${e.id}','APROBADO')">${svg('check')} Aprobar</button></div>
+      <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','NEGADO')">${svg('x')} Negar</button>
+      <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
+      <button class="btn btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','APROBADO')">${svg('check')} Aprobar</button></div>
   </div></div>`;
 }
 function decidirExcepcion(id, estado){
@@ -6106,13 +6153,13 @@ function tarjetaAprobadasSinPago(dir){
     tablaX('excSinPago', [{k:'id', t:'Excepción'}, {k:'nombre', t:'Titular', html:f=>`<b>${esc(f.nombre)}</b><div class="mini">${docCorto(f.ced)}</div>`}, {k:'casaN', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'estadoA', t:'Estado del acuerdo'}, {k:'avance', t:'Cuotas pagas'}, {k:'descPct', t:'Descuento', num:1, tipo:'pct'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'}, {k:'aprobo', t:'Aprobó'}],
       l.map(({e,a})=>({id:e ? e.id : '—', ced:a.ced, nombre:tit(a.ced).nombre, casaN:casa(a.casa).nombre, acuerdo:a.id, estadoA:estadoAcuerdoTxt(a), avance:avanceAcuerdo(a).texto, descPct:a.descPct, valor:a.valor,
-        aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${f.ced}')`, totales:['valor']}), {flush:true});
+        aprobo: e ? usr(e.decisiones.find(d=>d.estado==='APROBADO')?.u).nombre : usr(a.aprobadoPor).nombre})), {click:f=>`verTitular('${jsq(f.ced)}')`, totales:['valor']}), {flush:true});
 }
 function avisoReconsideradas(obs){
   const rs = obs.flatMap(o=>IX.excDe[o.id]||[]).filter(e=>e.estado==='RECONSIDERADO'); if(!rs.length || !puedeGestionar()) return '';
   return rs.map(e=>{ const d = e.decisiones[e.decisiones.length-1];
     return `<div class="alerta al-azul">${svg('comite')}<div style="flex:1"><b>Excepción ${e.id} reconsiderada por el comité</b><p>${esc(usr(d?.u).nombre)}: “${esc(d?.nota||'')}”. Ajusta la propuesta y reenvíala.</p></div>
-      <button class="btn btn-sm" onclick="modalReenviarExcepcion('${e.id}')">${svg('flecha')} Reenviar ajustada</button></div>`; }).join('');
+      <button class="btn btn-sm" onclick="modalReenviarExcepcion('${jsq(e.id)}')">${svg('flecha')} Reenviar ajustada</button></div>`; }).join('');
 }
 function modalReenviarExcepcion(id){
   const e = S.excepciones.find(x=>x.id===id); if(!e) return;
@@ -6121,7 +6168,7 @@ function modalReenviarExcepcion(id){
       <div class="campo"><label>Nuevo descuento (%) *</label><input class="inp num" id="reD" type="number" min="0" max="95" step="0.5" value="${e.propuesta.descPct}"></div>
       <div class="campo"><label>Valor resultante</label><div class="gest-fija" id="reV">${money(e.propuesta.valor)}</div></div>
       <div class="campo span2"><label>Qué cambió *</label><textarea class="inp" id="reJ" rows="3" placeholder="Ajuste según la nota del comité"></textarea></div></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${e.id}')">${svg('flecha')} Reenviar al comité</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="reenviarExcepcion('${jsq(e.id)}')">${svg('flecha')} Reenviar al comité</button></div>`);
   $('#reD').oninput = ()=>{ const d = clamp(+$('#reD').value||0, 0, 95); $('#reV').textContent = money(Math.round(ob(e.ob).saldo*(1-d/100)/1000)*1000); };
 }
 function reenviarExcepcion(id){
@@ -6156,7 +6203,7 @@ VISTAS.conciliacion = function(){
   head('Recaudo y conciliación', 'Del extracto del banco al saldo del titular, sin Excel de por medio',
     `<button class="btn btn-sec btn-sm" onclick="verDatosMovs()">${svg('descargar')} Extracto del mes</button>`);
   const enRev = S.movimientos.filter(m=>m.estado==='REVISION').length;
-  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['liquidacion','Liquidación a casas'],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['cruce',`Conciliar por cuenta<span class="cnt">${pend.length}</span>`],['revision',`En revisión<span class="cnt">${enRev}</span>`],['confirmar',`Por confirmar<span class="cnt">${nConf}</span>`],['sin',`Plata sin dueño<span class="cnt">${sinId.length}</span>${reclamos().some(r=>r.estado==='PENDIENTE') ? `<span class="cnt" title="Solicitudes de asesores por revisar">${reclamos().filter(r=>r.estado==='PENDIENTE').length} sol.</span>` : ''}`],['nollego',`No llegó<span class="cnt">${rech.length + sopNo.length}</span>`],['liquidacion','Liquidación a casas'],['cierre','Cierre de mes']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k4">
     ${kpi(0,'Recaudo aplicado del mes', cuenta(identificado), `${pct(identificado/Math.max(total,1)*100)} de lo que entró a los bancos`, {ic:'check', w:identificado/Math.max(total,1)*100})}
     ${kpi(1,'Por cruzar hoy', cuenta(sum(pend,m=>m.valor)), `${pend.length} movimientos del extracto`, {ic:'conciliar', c:'var(--azul)'})}
@@ -6172,7 +6219,7 @@ VISTAS.conciliacion = function(){
     cuerpo = `<div class="alerta al-azul">${svg('info')}<div><b>Lo de la pasarela no se aplica hasta verlo en el banco</b><p>La pasarela reporta el pago, pero el dinero llega después (supuesto: ${cfg().pasarela.diasCaida} día(s) hábil(es), configurable en Políticas). Confirma el abono de cada día cuando lo veas en el extracto; si no cuadra, queda la diferencia para revisarla con la pasarela.</p></div></div>
       ${card('Pagos de la pasarela por confirmar', `${lotes.length} lote(s) · ${money(sum(lotes,l=>l.total))}`, lotes.length ? lotes.map((l,i)=>`<div class="item" style="--i:${i};--c:${l.dif?'var(--fucsia)':l.atrasado?'var(--fucsia)':'var(--azul)'}"><div class="item-ic">${svg(l.dif||l.atrasado?'alerta':'reloj')}</div>
         <div class="item-b"><b>${fecha(l.fecha)} · ${money(l.total)} · ${l.pagos.length} pago(s)</b><p>${l.dif ? `<span class="neg">Diferencia: la pasarela reportó ${money(l.dif.reportado)} y el banco abonó ${money(l.dif.banco)}</span>` : l.atrasado ? `<span class="neg">Debió llegar al banco el ${fecha(l.llega)} y no se ha confirmado</span>` : `Debe llegar al banco el ${fecha(l.llega)}`}</p></div>
-        ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${l.fecha}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
+        ${SES.rol==='recaudo' || SES.rol==='direccion' || SES.rol==='admin' ? `<button class="btn btn-sm" onclick="modalAbonoPasarela('${jsq(l.fecha)}')">${svg('check')} Confirmar abono</button>` : ''}</div>`).join('') : vacio('Nada en tránsito', 'Lo que reporte la pasarela aparece aquí hasta que se vea en el banco.'))}`;
     cuerpo += soportesPorConfirmar(sops);
   }else if(tab==='sin'){
     cuerpo = vistaPlataSinDueno();   // solicitudes de asesores con comprobante y plata sin dueño con pistas (Mario 2026-10-23)
@@ -6181,7 +6228,7 @@ VISTAS.conciliacion = function(){
       ...sopNo.map(s=>({fecha:s.fecha, ced:s.ced, nombre:tit(s.ced)?.nombre||'—', ob:s.ob, valor:s.valor, como:'Soporte del asesor', motivo:s.motivoNoLlego||'', cuando:s.noLlegoTs}))].sort((a,b)=>b.fecha.localeCompare(a.fecha));
     cuerpo = card('Pagos que no llegaron', 'Se reportaron pero nunca aparecieron en el banco · revisar con el cliente o con la pasarela', filasNo.length ? tablaX('noLlego', [{k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'},
       {k:'ob', t:'Obligación'}, {k:'como', t:'Cómo se reportó'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'motivo', t:'Motivo'}, {k:'cuando', t:'Marcado', tipo:'fechahora', txt:f=>f.cuando ? fechaHora(f.cuando) : '—', val:f=>f.cuando||0}],
-      filasNo, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
+      filasNo, {totales:['valor'], click:f=>`verTitular('${jsq(f.ced)}')`}) : vacio('Ningún pago reportado se ha quedado sin llegar'), {flush:true});
   }else if(tab==='liquidacion'){
     cuerpo = vistaLiquidacion(per);
   }else{
@@ -6194,7 +6241,7 @@ VISTAS.conciliacion = function(){
     const listo = checks.every(c=>c[1]);
     cuerpo = `<div class="g-21">${card(`Cierre de ${mesNombre(per)}`, `Meta: cierre oficial al día 3 hábil (${fecha(sumarHabiles(iso(new Date(HOY.getFullYear(), HOY.getMonth()+1, 0)),3))})`, `
       ${checks.map(([t,ok,d],i)=>`<div class="item" style="--i:${i};--c:${ok?'var(--menta)':'var(--fucsia)'}"><div class="item-ic">${svg(ok?'check':'alerta')}</div><div class="item-b"><b>${t}</b><p>${d}</p></div><span class="bdg ${ok?'bdg-menta':'bdg-fucsia'}">${ok?'Listo':'Pendiente'}</span></div>`).join('')}
-      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="cerrarMes('${per}')" ${S.cierres.some(c=>c.periodo===per)?'disabled':''}>${svg('candado')} ${S.cierres.some(c=>c.periodo===per) ? `${mesNombre(per)} cerrado el ${fecha(S.cierres.find(c=>c.periodo===per).fechaCierre)}` : `Cerrar ${mesNombre(per)}`}</button>
+      <button class="btn btn-bloque" style="margin-top:10px" ${listo?'':'disabled'} onclick="cerrarMes('${jsq(per)}')" ${S.cierres.some(c=>c.periodo===per)?'disabled':''}>${svg('candado')} ${S.cierres.some(c=>c.periodo===per) ? `${mesNombre(per)} cerrado el ${fecha(S.cierres.find(c=>c.periodo===per).fechaCierre)}` : `Cerrar ${mesNombre(per)}`}</button>
       ${listo?'':`<p class="mini" style="text-align:center;margin-top:8px">El cierre se habilita cuando todos los puntos estén listos.</p>`}
       <p class="mini" style="text-align:center;margin-top:6px">El mes se cierra cuando ya terminó, a más tardar el día 3 hábil del mes siguiente.</p>`)}
       ${card('Cierres anteriores', 'Recaudo frente a la meta y día de cierre', tablaX('cierres', [{k:'per', t:'Mes'}, {k:'meta', t:'Meta', num:1, tipo:'money'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'}, {k:'cumpl', t:'Cumplimiento', num:1, tipo:'pct'}, {k:'fechaCierre', t:'Cerrado el', tipo:'fecha'}],
@@ -6237,15 +6284,15 @@ function soportesPorConfirmar(sops){
   const puede = ['recaudo','direccion','admin'].includes(SES.rol);
   return card('Soportes cargados que esperan aparecer en el banco', 'Normal: la plata se ve en el extracto al día hábil siguiente · si nunca aparece, márcalo como "No llegó"', sops.length ? tablaX('sopPend', [
       {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'nombre', t:'Titular'}, {k:'casaN', t:'Casa'}, {k:'usuario', t:'Asesor que lo cargó'}, {k:'cuentaN', t:'Cuenta'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
-      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>f.vencido ? `<button class="btn btn-sec btn-xs" title="Pasaron ${DIAS_NO_LLEGO} días hábiles y el pago no aparece en el extracto: márcalo para revisarlo con el cliente. No se aplica al saldo." onclick="event.stopPropagation();modalNoLlego('${f.id}')">Marcar: no llegó al banco</button>` : `<span class="mini" title="Se puede marcar como no llegado desde el día hábil ${DIAS_NO_LLEGO}">Esperando</span>`}] : [])],
+      {k:'dias', t:'Días esperando', num:1, tipo:'num'}, ...(puede ? [{k:'acc', t:'', noXl:1, html:f=>f.vencido ? `<button class="btn btn-sec btn-xs" title="Pasaron ${DIAS_NO_LLEGO} días hábiles y el pago no aparece en el extracto: márcalo para revisarlo con el cliente. No se aplica al saldo." onclick="event.stopPropagation();modalNoLlego('${jsq(f.id)}')">Marcar: no llegó al banco</button>` : `<span class="mini" title="Se puede marcar como no llegado desde el día hábil ${DIAS_NO_LLEGO}">Esperando</span>`}] : [])],
       sops.map(s=>({...s, nombre:tit(s.ced)?.nombre||'—', casaN:casa(s.casa).nombre, usuario:usr(s.u).nombre, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), dias:Math.max(0, Math.round((HOY - aFecha(s.fecha))/DIA)), vencido:sumarHabiles(s.fecha, DIAS_NO_LLEGO) <= iso(HOY)})),
-      {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('No hay soportes esperando'), {flush:true});
+      {totales:['valor'], click:f=>`verTitular('${jsq(f.ced)}')`}) : vacio('No hay soportes esperando'), {flush:true});
 }
 function modalNoLlego(spId){
   const s = S.soportes.find(x=>x.id===spId); if(!s) return;
   modal(`<div class="modal-h"><div><h3>Marcar como "No llegó"</h3><p>${esc(tit(s.ced)?.nombre||'')} · ${money(s.valor)} · pago del ${fecha(s.fecha)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Motivo *</label><input class="inp" id="nlM" placeholder="Ej.: no aparece en el extracto después de 5 días hábiles"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarNoLlego('${spId}')">${svg('check')} Marcar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarNoLlego('${jsq(spId)}')">${svg('check')} Marcar</button></div>`);
 }
 function confirmarNoLlego(spId){
   if(!['recaudo','direccion','admin'].includes(SES.rol)) return toast('err','Sin permiso');
@@ -6268,14 +6315,14 @@ VISTAS.pazysalvos = function(){
     ${kpi(2,'Emitidos', cuenta(S.pys.filter(p=>p.estado==='EMITIDO').length,'num'), 'enviados al titular', {ic:'pazysalvo'})}
   </div>
   <div class="alerta al-azul">${svg('escudo')}<div><b>Doble validación antes de emitir</b><p>El sistema revisa que el pago aplicado iguale el valor acordado, que el acuerdo sea de pago total y que la tipificación del asesor coincida. Si algo no cuadra, el paz y salvo se retiene para revisión humana.</p></div></div>
-  <div class="tabs">${[['PROGRAMADO','Programados'],['RETENIDO','Retenidos'],['EMITIDO','Emitidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}<span class="cnt">${k==='TODOS'?S.pys.length:S.pys.filter(p=>p.estado===k).length}</span></button>`).join('')}</div>
+  <div class="tabs">${[['PROGRAMADO','Programados'],['RETENIDO','Retenidos'],['EMITIDO','Emitidos'],['TODOS','Todos']].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}<span class="cnt">${k==='TODOS'?S.pys.length:S.pys.filter(p=>p.estado===k).length}</span></button>`).join('')}</div>
   ${card(`Paz y salvos · ${({PROGRAMADO:'programados',RETENIDO:'retenidos',EMITIDO:'emitidos',TODOS:'todos'})[tab]}`, 'Con la cédula del titular, también en el Excel · clic en una fila para abrir el titular', lista.length ? tablaX('pys-'+tab, [
     {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='RETENIDO'?'bdg-fucsia':f.estado==='EMITIDO'?'bdg-menta':'bdg-azul'}">${f.estadoN}</span>`},
     {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'ob', t:'Obligación'}, {k:'banco', t:'Banco'},
     {k:'fechaPago', t:'Fecha del pago', tipo:'fecha'}, {k:'emision', t:'Emisión', tipo:'fecha'}, {k:'motivo', t:'Motivo de retención'},
-    {k:'acc', t:'Acciones', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()">${f.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${f.ced}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${f.id}')">Liberar y emitir</button>`:''}${f.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${f.id}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${f.id}')">${svg('documento')} Ver</button></div>`}],
+    {k:'acc', t:'Acciones', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()">${f.estado==='RETENIDO'?`<button class="btn btn-sec btn-xs" onclick="verTitular('${jsq(f.ced)}')">Revisar</button><button class="btn btn-xs" onclick="liberarPys('${jsq(f.id)}')">Liberar y emitir</button>`:''}${f.estado==='PROGRAMADO'?`<button class="btn btn-sec btn-xs" onclick="liberarPys('${jsq(f.id)}')">Emitir ya</button>`:''}<button class="btn btn-sec btn-xs" onclick="verPys('${jsq(f.id)}')">${svg('documento')} Ver</button></div>`}],
     lista.map(p=>({id:p.id, estado:p.estado, estadoN:({PROGRAMADO:'Programado',RETENIDO:'Retenido',EMITIDO:'Emitido'})[p.estado]||p.estado, nombre:tit(p.ced).nombre, ced:p.ced, ob:p.ob, banco:ob(p.ob).banco, fechaPago:p.fechaPago, emision:p.emision, motivo:p.motivo||'', acc:''})),
-    {click:f=>`verTitular('${f.ced}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
+    {click:f=>`verTitular('${jsq(f.ced)}')`, archivo:'paz_y_salvos_'+tab.toLowerCase()}) : vacio('Nada en esta pestaña'), {flush:true})}`;
 };
 function liberarPys(id){ const p = S.pys.find(x=>x.id===id); p.estado = 'EMITIDO'; p.emision = iso(HOY); auditar(SES.id, 'Paz y salvo', `${id} emitido`); enviarPys(p, destinoPys(ob(p.ob), S.acuerdos.find(a=>a.id===p.acuerdo)), SES.id); guardar(); render(); verPys(id); }
 function verPys(id){
@@ -6290,7 +6337,7 @@ function verPys(id){
       <p style="margin-top:16px">Expedido el ${fecha(p.emision)}.</p>
       <p style="margin-top:14px;font-size:10.5px;color:#79828F">DOCUMENTO DE DEMOSTRACIÓN · datos ficticios · ${esc(CONFIG.producto)} · DATAMARK360</p></div>
     ${(p.envios||[]).length ? `<div class="mini" style="margin-top:10px">Envíos: ${p.envios.map(e=>`${fechaHora(e.ts)} a ${esc(e.correo)} (${esc(usr(e.u).nombre)})`).join(' · ')}</div>` : ''}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && puedeEnviarCliente(p.ced, 'pys') ? `<button class="btn" onclick="elegirCorreo('${p.ced}', 'pys', '${p.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>${p.estado==='EMITIDO' && puedeEnviarCliente(p.ced, 'pys') ? `<button class="btn" onclick="elegirCorreo('${jsq(p.ced)}', 'pys', '${jsq(p.id)}')">${svg('correo')} Reenviar</button>` : ''}</div>`, 'ancho');
 }
 
 /* ---------------------------------------------------------------- cierre de mes real (corrección 2026-10-18)
@@ -6317,7 +6364,7 @@ function modalAbonoPasarela(fechaLote){
       <div class="ante" style="margin:12px 0 6px">Pagos que llegaron</div>
       ${l.pagos.map(p=>`<label class="tx-chk" style="display:flex;margin-bottom:5px"><input type="checkbox" class="abP" value="${p.id}" checked> ${money(p.valor)} · ${esc(tit(p.ced).nombre)} · ${p.ob}</label>`).join('')}
       <p class="mini" style="margin-top:8px">El valor debe cuadrar con los pagos marcados. Los que desmarques quedan como "No llegó", para reclamarlos a la pasarela, y no bloquean el cierre.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarAbonoUI('${l.fecha}')">${svg('check')} Confirmar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="confirmarAbonoUI('${jsq(l.fecha)}')">${svg('check')} Confirmar</button></div>`);
 }
 function confirmarAbonoUI(fechaLote){
   const v = soloNum($('#abV').value); if(!(v > 0)) return toast('err','Escribe el valor abonado');
@@ -6344,11 +6391,11 @@ function vistaLiquidacion(per){
     ${card(`Liquidación de ${mesNombre(per)} por casa`, 'Lo que se le paga a cada casa · clic para ver sus pagos', tablaX('liqCasas', [
       {k:'casa', t:'Casa', html:f=>`<b>${esc(f.casa)}</b>`}, {k:'tipo', t:'Tipo'}, {k:'pctHon', t:'Honorarios', num:1, txt:f=>f.pctHon+' %'}, {k:'n', t:'Pagos', num:1, tipo:'num'},
       {k:'bruto', t:'Pagó el titular', num:1, tipo:'money'}, {k:'sol', t:'Solución empresa', num:1, tipo:'money'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'},
-      {k:'pagar', t:'A pagar a la casa', num:1, tipo:'money'}], ext, {totales:['n','bruto','sol','hon','iva','pagar'], click:f=>`R._liqCasa='${f.id}';render()`}), {flush:true})}
+      {k:'pagar', t:'A pagar a la casa', num:1, tipo:'money'}], ext, {totales:['n','bruto','sol','hon','iva','pagar'], click:f=>`R._liqCasa='${jsq(f.id)}';render()`}), {flush:true})}
     ${card(c ? `Pagos de ${esc(c.casa)}` : 'Detalle por pago', `${num(l.length)} pagos de ${mesNombre(per)}`, tablaX('liqDet', [
       {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ob', t:'Obligación'}, {k:'casa', t:'Casa'}, {k:'acuerdo', t:'Acuerdo'},
       {k:'bruto', t:'Pagó', num:1, tipo:'money'}, {k:'sol', t:'Solución', num:1, tipo:'money'}, {k:'pctHon', t:'% hon.', num:1, txt:f=>f.pctHon+' %'}, {k:'hon', t:'Honorarios', num:1, tipo:'money'}, {k:'iva', t:'IVA', num:1, tipo:'money'}, {k:'pagar', t:'A la casa', num:1, tipo:'money'}],
-      l.map(d=>({...d, nombre:tit(d.ced)?.nombre || '—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {alto:420, totales:['bruto','sol','hon','iva','pagar'], click:f=>`verTitular('${f.ced}')`}),
+      l.map(d=>({...d, nombre:tit(d.ced)?.nombre || '—'})).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {alto:420, totales:['bruto','sol','hon','iva','pagar'], click:f=>`verTitular('${jsq(f.ced)}')`}),
       {flush:true, acc: c ? `<button class="btn btn-sec btn-xs" onclick="R._liqCasa=null;render()">${svg('x')} Ver todas</button>` : ''})}`;
 }
 
@@ -6404,7 +6451,7 @@ function filtrarCola(cola){
 function itemsCola(lista){
   if(!lista.length) return `<div class="vacio" style="padding:24px 10px">${svg('check',28)}<div><b>Nada pendiente aquí</b></div><div class="mini">Prueba con el filtro "Todos".</div></div>`;
   return lista.slice(0, 200).map((x,i)=>{ const t = tit(x.o.ced);
-    return `<button class="cola-it ${R.sel===x.o.ced?'on':''} ${gestionadoHoy(x.o.ced)?'hecha':''}" style="--i:${i};--c:var(--${x.col==='gris'?'tenue':x.col})" onclick="selTitular('${x.o.ced}')" data-ced="${x.o.ced}">
+    return `<button class="cola-it ${R.sel===x.o.ced?'on':''} ${gestionadoHoy(x.o.ced)?'hecha':''}" style="--i:${i};--c:var(--${x.col==='gris'?'tenue':x.col})" onclick="selTitular('${jsq(x.o.ced)}')" data-ced="${x.o.ced}">
       <div class="n"><span>${esc(t.nombre)}</span><b>${money(x.saldo)}</b></div>
       <div class="r"><i></i>${esc(x.razon)}${x.n>1?` · ${x.n} obligaciones`:''}</div></button>`; }).join('');
 }
@@ -6460,6 +6507,7 @@ function selTitular(ced){
    registradas en el mes por el asesor; todo sobre la cartera del asesor;
    días sin gestión = desde la última gestión de cualquier usuario sobre el cliente; alerta a los 30 días. */
 const SIN_GESTION_ALERTA = 30, SIN_GESTION_AVISO = 15;
+const SEMAFORO_GESTION = {verde:5, amarillo:SIN_GESTION_ALERTA};   // b03 · una sola escala para color, insignia y rango
 const diasEntre = (a, b) => Math.round((aFecha(iso(b)) - aFecha(iso(a))) / DIA);
 function carteraAsesor(){
   const mias = S.obligaciones.filter(o=>S.asig[o.id]?.asesor===SES.id), porTit = agrupar(mias, o=>o.ced);
@@ -6468,9 +6516,9 @@ function carteraAsesor(){
     const t = tit(ced), ges = (IX.obsDe[ced]||os).flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts), ug = ges[0];   // el cliente completo, aunque otra obligación la gestione otro asesor
     const activas = os.filter(o=>!obPagada(o) && o.estado!=='DEVUELTA'), esp = os.find(o=>o.esp);
     const proms = promesasDe(ced).filter(p=>os.some(o=>o.id===p.ob)), acs = os.flatMap(o=>acuerdosDe(o.id));
-    const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO');
+    const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO' && p.asesor===SES.id);   // auditoría 13/12: igual que el recaudo del mes
     const sinGes = ug ? diasEntre(ug.ts, HOY) : null;
-    const rango = sinGes===null ? 'Nunca gestionado' : sinGes <= 7 ? 'Al día (0 a 7 días)' : sinGes <= SIN_GESTION_AVISO ? '8 a 15 días' : sinGes <= SIN_GESTION_ALERTA ? '16 a 30 días' : 'Más de 30 días';
+    const rango = sinGes===null ? 'Nunca gestionado' : sinGes <= SEMAFORO_GESTION.verde ? `Al día (0 a ${SEMAFORO_GESTION.verde} días)` : sinGes <= SEMAFORO_GESTION.amarillo ? `${SEMAFORO_GESTION.verde+1} a ${SEMAFORO_GESTION.amarillo} días` : `Más de ${SEMAFORO_GESTION.amarillo} días`;   // auditoría 13/12: misma escala que el color
     /* una fila por obligación, cada dato en su columna */
     os.forEach(o=>{
       const a = acuerdosDe(o.id).slice().sort((x,y)=>x.ts-y.ts).pop(), pr = proms.filter(p=>p.ob===o.id).sort((x,y)=>x.g.ts-y.g.ts).pop();
@@ -6527,7 +6575,6 @@ const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Mascul
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
 /* b03 (Mario 13/12, propuesta por validar): color de la fila según los días sin gestión. Verde 0 a 5, amarillo 6 a 30,
    rojo suave más de 30 o nunca. Lo que no se llama (especial, pagada, devuelta) va sin color. */
-const SEMAFORO_GESTION = {verde:5, amarillo:SIN_GESTION_ALERTA};
 const semaforoGestion = x => !x.alerta ? 'neutra' : x.sinGes===null || x.sinGes > SEMAFORO_GESTION.amarillo ? 'roja' : x.sinGes > SEMAFORO_GESTION.verde ? 'amarilla' : 'verde';
 const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia', 'Renegociado':'gris'};
 const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
@@ -6536,7 +6583,7 @@ function tablaCartera(){
   const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();
   const filas = d.obs.filter(x=>(!f || f[1].has(x.ced)) && (!q || coincideBusqueda(x.ced, q)));
   const bdg = (txt, c) => c ? `<span class="bdg bdg-${c}">${esc(txt)}</span>` : `<span class="mini">${esc(txt)}</span>`;
-  const colSinGes = x => !x.alerta ? 'gris' : x.sinGes===null || x.sinGes > SIN_GESTION_ALERTA ? 'fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'azul' : 'menta';
+  const colSinGes = x => ({roja:'fucsia', amarilla:'amarillo', verde:'menta', neutra:'gris'})[semaforoGestion(x)];
   const vac = v => v === '' || v === null || v === undefined ? '<span class="vacio-g">—</span>' : esc(v);   // vacío = guion
   return tablaX('carteraAse', [
     {k:'nombre', t:'Cliente', html:x=>`<span class="cli">${caraDe(x.genero)}<span>${esc(x.nombre)}</span></span>`},
@@ -6554,7 +6601,7 @@ function tablaCartera(){
     {k:'acuerdo', t:'Acuerdo (plan de cuotas)', html:x=>x.acuerdo==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'acuerdo:No tiene') : ayuda(bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]), 'acuerdo:'+x.acuerdo) + (x.acuerdoTxt ? ` <span class="sub-g">${esc(x.acuerdoTxt)}</span>` : '')},
     {k:'promesa', t:'Promesa (fecha de pago)', html:x=>x.promesa==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'promesa:No tiene') : ayuda(bdg(x.promesa, COLOR_PROMESA[x.promesa]), 'promesa:'+x.promesa) + (x.promesaF ? ` <span class="sub-g">${fechaCorta(x.promesaF)}</span>` : '')},
     {k:'estado', t:'Estado', html:x=>`<span class="bdg bdg-${x.estado==='En gestión' ? 'azul' : x.estado==='Pagada' ? 'menta' : 'gris'}">${esc(x.estado)}</span>`},
-  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000, barraExt:1, claseFila:x=>'fila-'+semaforoGestion(x)});
+  ], filas, {click:x=>`selTitular('${jsq(x.ced)}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000, barraExt:1, claseFila:x=>'fila-'+semaforoGestion(x)});
 }
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
@@ -6562,7 +6609,7 @@ function inicioAsesor(){
   const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length, pcf = ps.filter(x=>x.p.estado==='porconfirmar').length;
   const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
-  const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
+  const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${jsq(k)}')"><b>${num(n)}</b> ${et}</button>`;
   /* tarjeta compacta: ícono animado + título legible + cifra + detalle */
   const tile = (i, o) => `<div class="tile ${o.clase||''}${o.k!==undefined ? on(o.k) : ''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''} ${o.title ? `title="${o.title}"` : ''}>
       <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span>
@@ -6616,7 +6663,7 @@ VISTAS.gestion = function(){
     <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
     <aside class="cola ${abierta?'on':''}" aria-label="${nomC}">
       <div class="cola-h"><h3>${nomC} <span>${cola ? num(cola.length)+' titulares' : ''}</span><button class="btn-ic" onclick="abrirCola(false)" aria-label="Cerrar">${svg('x')}</button></h3>
-        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
+        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${jsq(k)}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
         <div class="buscador cola-busca"><span>${svg('buscar')}</span><input class="inp" id="colaQ2" placeholder="Nombre, cédula u obligación" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" aria-label="Buscar en ${nomC.toLowerCase()}"></div>
         <div class="mini" id="colaTit">${esc(textoBusqueda(R.colaQ||'', lista, !!cola))}</div></div>
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
@@ -6636,7 +6683,7 @@ function jornada(cola){
   const rec = recaudoPeriodo(PER_ACTUAL, p=>ases.includes(p.asesor)), metaMes = sum(metaIds, u=>metaAsesor(u).recaudo);
   const pend = cola.filter(x=>x.prio>=70 && !gestionadoHoyCasa(x.o.ced)).length;
   const proms = gs.filter(g=>g.tip==='PRO');                  // promesas de pago obtenidas hoy (fase de correcciones)
-  const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${t}','${q}','${r}')"`;
+  const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${jsq(t)}','${jsq(q)}','${jsq(r)}')"`;
   return `<div class="jornada">
     <div class="jor" style="--i:0" ${clic('gestiones','hoy')}>${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
     <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
@@ -6683,10 +6730,10 @@ function fichaCentro(ced){
       <div class="fbloques fcli2-datos fcli2-uno">
         ${bloque('Tipo de cartera', tipoCartera(ced), `${obs.length} ${obs.length===1?'obligación':'obligaciones'}<br>${unico(obs.map(o=>o.banco)).length} ${unico(obs.map(o=>o.banco)).length===1?'banco':'bancos'}`)}
       </div>
-      <div class="fcli2-sec"><span class="fcli2-tit">Contacto</span>${puedeGestionar() ? `<button class="btn-link" onclick="abrirConfirmarDatos('${ced}')">${svg('check',12)} Confirmar datos</button>` : ''}</div>
+      <div class="fcli2-sec"><span class="fcli2-tit">Contacto</span>${puedeGestionar() ? `<button class="btn-link" onclick="abrirConfirmarDatos('${jsq(ced)}')">${svg('check',12)} Confirmar datos</button>` : ''}</div>
       ${tarjetasContacto(t)}
       ${perfilEnFicha(t)}
-      <button class="btn btn-sec btn-sm fcli2-cuentas" onclick="verCuentasPago('${ced}')">${svg('recaudo')} Cuentas de pago</button>
+      <button class="btn btn-sec btn-sm fcli2-cuentas" onclick="verCuentasPago('${jsq(ced)}')">${svg('recaudo')} Cuentas de pago</button>
       ${puedeGestionar() ? `<button class="btn btn-grande fcli2-gest" ${gestionable?'':'disabled'} onclick="abrirGestion()">${svg('mas')} Ingresar gestión</button>` : ''}
     </div></aside>
 
@@ -6694,15 +6741,15 @@ function fichaCentro(ced){
   <div class="card"><div class="card-h"><div><h2>Obligaciones</h2><p>${obs.length > 1 ? `${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th>${verCapital ? '<th class="num">Capital comprado</th>' : ''}<th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
       const aDoc = ac || acuerdosDe(o.id).slice().sort((x,y)=>y.ts-x.ts)[0];   // el documento del acuerdo vigente o del último
-      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${o.id}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td>${verCapital ? `<td class="num">${money(o.capital)}</td>` : ''}
+      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${jsq(o.id)}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td>${verCapital ? `<td class="num">${money(o.capital)}</td>` : ''}
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
-      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}${aDoc ? `<div><button class="btn-link" onclick="verDocAcuerdo('${aDoc.id}')">Ver acuerdo</button></div>` : ''}</td>
+      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}${aDoc ? `<div><button class="btn-link" onclick="verDocAcuerdo('${jsq(aDoc.id)}')">Ver acuerdo</button></div>` : ''}</td>
 </tr>`; }).join('')}</tbody></table></div>
 </div></div>
 
   <div class="tabs tabs-sobrias tabs-grid">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
-    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()"><span class="tab-ic">${svg(ICO_TAB[k]?.[0]||'info', 14)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
+    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()"><span class="tab-ic">${svg(ICO_TAB[k]?.[0]||'info', 14)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
   ${cuerpo}
     </div>
   </div>`;
@@ -6732,8 +6779,8 @@ function chipAsesor(obs){
    desplegables y "+ Agregar" en cada una. Agregar desde la ficha usa las mismas reglas que "Nuevos datos" en la gestión. */
 function tarjetasContacto(t){
   const ced = t.ced, puede = puedeGestionar();
-  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic">${svg(ic,15)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${ced}','${campo}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
-  const tels = t.tels.length ? t.tels.map(x=>`<div class="ct-it"><span class="ct-v">${esc(x)}</span><small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}${puede ? `<button class="dato-baja" onclick="abrirBajaTel('${ced}','${esc(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',12)}</button>` : ''}</div>`).join('')
+  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic">${svg(ic,15)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${jsq(ced)}','${jsq(campo)}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
+  const tels = t.tels.length ? t.tels.map(x=>`<div class="ct-it"><span class="ct-v">${esc(x)}</span><small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}${puede ? `<button class="dato-baja" onclick="abrirBajaTel('${jsq(ced)}','${jsq(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',12)}</button>` : ''}</div>`).join('')
     : `<div class="ct-vacio">Sin teléfonos activos</div>`;
   return `<div class="ct-lista">
     ${tarjeta('tel', 'telefono', 'Teléfonos', t.tels.length, tels, bajasTel(t))}
@@ -6751,7 +6798,7 @@ function abrirAgregarDato(ced, campo){
       <div class="campo"><label>Tipo</label><select class="inp" id="adT">${tipos.map(x=>`<option>${x}</option>`).join('')}</select></div>
       ${campo==='tel' ? '' : `<div class="campo"><label>Cómo queda</label><select class="inp" id="adR"><option value="principal">Principal${n ? ' (el actual pasa a adicional)' : ''}</option><option value="adicional" ${n?'':'disabled'}>Adicional</option></select><span class="mini">${n} de ${MAX_DATO[campo]} activos</span></div>`}
     </div><p class="mini" style="margin-top:10px">Queda en el historial del cliente. No cuenta como gestión de cobro: si salió de una llamada, regístralo en "Ingresar gestión → Nuevos datos".</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarAgregarDato('${ced}','${campo}')">${svg('check')} Agregar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarAgregarDato('${jsq(ced)}','${jsq(campo)}')">${svg('check')} Agregar</button></div>`);
 }
 function guardarAgregarDato(ced, campo){
   if(!puedeGestionar()) return cerrarModal();
@@ -6812,20 +6859,20 @@ function contenidoGestion(ced){
   const t = G.tip && TIP[G.tip], neg = t?.neg || G.tip==='EXC', promo = G.ob && promoVigente(G.ob);
 
   /* 1 · estado (contactabilidad) */
-  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${k}'){G.contacto='${k}';G.tip=null;delete G.grupo;limpiarDetalle();}pintarPanel()">
+  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${jsq(k)}'){G.contacto='${jsq(k)}';G.tip=null;delete G.grupo;limpiarDetalle();}pintarPanel()">
     <span class="nodo-ic">${svg(g.ic,16)}</span><span class="nodo-t"><b>${g.nombre}</b><small>${g.ayuda}</small></span>${G.contacto===k?svg('flecha',15):''}</button>`).join('');
   /* 2 · subestado (resultado) */
   let col2 = `<div class="arbol-vacio">${svg('atras',18)}<span>Primero elige el estado</span></div>`;
   if(G.contacto){
     const items = Object.entries(TIPIF[G.contacto].items).filter(([c,v])=>!v.oculto && confDisponible(c, G.ob, ced)), grupos = unico(items.map(([,v])=>v.sub||''));
-    const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
+    const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${jsq(c)}'){G.tip='${jsq(c)}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
     /* grupos que se expanden y contraen (pedido de Mario 2026-10-17: la lista era demasiado larga). Uno abierto a la vez;
        de entrada todos cerrados, salvo el grupo del subestado ya elegido. G.grupo = '' significa "todos cerrados". */
     const abierto = G.grupo !== undefined ? G.grupo : (G.tip ? TIP[G.tip].sub || '' : '');
     col2 = grupos.length === 1 && !grupos[0] ? items.map(boton).join('')
       : grupos.map(gr=>{ const its = items.filter(([,v])=>(v.sub||'')===gr), on = abierto===gr, elegido = its.find(([c])=>c===G.tip);
           return `<div class="acc ${on?'on':''} ${elegido?'con-sel':''}">
-            <button class="acc-h" aria-expanded="${on}" onclick="G.grupo=${on?"''":`'${gr}'`};pintarPanel()"><span>${gr}</span><em>${elegido && !on ? esc(elegido[1].n) : its.length}</em>${svg('flecha',13)}</button>
+            <button class="acc-h" aria-expanded="${on}" onclick="G.grupo=${on?"''":`'${jsq(gr)}'`};pintarPanel()"><span>${gr}</span><em>${elegido && !on ? esc(elegido[1].n) : its.length}</em>${svg('flecha',13)}</button>
             ${on ? `<div class="acc-b">${its.map(boton).join('')}</div>` : ''}</div>`; }).join('');
   }
   /* 3 · detalle */
@@ -6885,7 +6932,7 @@ function contenidoGestion(ced){
       </div>
     </div>
     <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled title="Elige primero el estado y el subestado">${svg('candado')} Elige estado y subestado</button>`
-      : neg ? `<button class="btn" onclick="abrirNegociacion('${ced}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
+      : neg ? `<button class="btn" onclick="abrirNegociacion('${jsq(ced)}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
 /* b21 (Mario 13/12): una confirmación solo existe si antes hubo el acuerdo o la promesa de ese tipo sobre la obligación.
@@ -6894,7 +6941,7 @@ function confPrevio(c, obId, ced){
   const ac = obId && acuerdoVigente(obId);
   if(c==='CPT') return ac && ac.modalidad==='TOTAL' ? `Acuerdo ${ac.id} · pago total de ${money(ac.valor)}` : null;
   if(c==='CPC'){ const pc = ac && ac.modalidad==='CUOTAS' && proximaCuota(ac); return ac && ac.modalidad==='CUOTAS' ? `Acuerdo ${ac.id} · ${avanceAcuerdo(ac).texto} cuotas${pc ? ` · próxima ${money(pc.valor)} el ${fechaCorta(pc.fecha)}` : ''}` : null; }
-  if(c==='CPP'){ const pr = promesasDe(ced).find(p=>p.ob===obId && p.estado!=='cumplida'); return pr ? `Promesa de ${money(pr.prometido)} para el ${fechaCorta(pr.fecha)} (${({vigente:'por pagar', porconfirmar:'por confirmar', incumplida:'vencida', parcial:'pagó una parte'})[pr.estado]||pr.estado})` : null; }
+  if(c==='CPP'){ const pr = promesasDe(ced).find(p=>p.ob===obId && ['vigente','porconfirmar'].includes(p.estado) && !gestionesDe(obId).some(g=>g.tip==='CPP' && g.ts > p.g.ts)); return pr ? `Promesa de ${money(pr.prometido)} para el ${fechaCorta(pr.fecha)} (${({vigente:'por pagar', porconfirmar:'por confirmar', incumplida:'vencida', parcial:'pagó una parte'})[pr.estado]||pr.estado})` : null; }
   return '';
 }
 const confDisponible = (c, obId, ced) => !['CPT','CPC','CPP'].includes(c) || !!confPrevio(c, obId, ced);
@@ -6923,6 +6970,7 @@ function guardarGestionConsola(siguiente){
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
   if(t.conf && G.sp && adjInvalido(G.spFile)) return toast('err','Comprobante no válido', adjInvalido(G.spFile));
   if(t.conf && !G.spFile) return toast('err','Falta el comprobante','Toda confirmación de pago lleva el comprobante: así le llega a quien aplica los pagos.');   // a18 · b26
+  if(t.conf && soporteRepetido(o.id, G.valor, G.spF||iso(HOY))) return toast('err','Ese comprobante ya está cargado', 'Hay un comprobante pendiente de la misma obligación, por el mismo valor y en fechas cercanas: es el mismo pago.');
   if(['CPT','CPC','CPP'].includes(G.tip) && !confPrevio(G.tip, o.id, ced)) return toast('err','No hay qué confirmar','Esa obligación no tiene el acuerdo o la promesa de ese tipo. Usa "Pago no registrado".');
   if(!(G.nota||'').trim()) return toast('err','Escribe la observación','Toda gestión lleva el detalle de lo que pasó (qué dijo, compromisos o por qué no hubo contacto).');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
@@ -6973,7 +7021,7 @@ function guardarGestionConsola(siguiente){
 }
 function abrirNegociacion(ced){
   const av = acuerdoVigente(G.ob); if(av && R.reemplazo?.ob !== G.ob) return modalAcuerdoVigente(av.id);   // ya tiene acuerdo vigente: se avisa (Mario 2026-10-22)
-  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : 'TOTAL', mods: G.tip==='ACT' ? ['TOTAL'] : G.tip==='ACC' ? ['CUOTAS'] : ['TOTAL','CUOTAS'], exc: G.tip==='EXC'};
+  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : 'TOTAL', mods: R.reemplazo?.ob===G.ob ? ['TOTAL','CUOTAS'] : G.tip==='ACT' ? ['TOTAL'] : G.tip==='ACC' ? ['CUOTAS'] : ['TOTAL','CUOTAS'], exc: G.tip==='EXC' && R.reemplazo?.ob!==G.ob};   // auditoría 13/12: el cambio de acuerdo deja las dos modalidades
   modal(`<div class="modal-h"><div><h3>Negociación · ${esc(tit(ced).nombre)}</h3><p>Política del mes y atribución de tu cargo, en vivo. Al crear el acuerdo queda registrada la gestión.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${panelNegociacion(ced, IX.obsDe[ced]||[])}</div>`, 'xl');
   if($('#ngOb')) calcNegociacion(true);
@@ -7032,7 +7080,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -7068,7 +7116,7 @@ function abrirAlertas(){
   modal(`<div class="modal-h"><div><h3>Promesas y agendas para atender</h3><p>${textoAlertas(al)} · ${cfg().alertas.bloqueo ? `la política exige ${al.length===1?'gestionarla':'gestionarlas'} antes de seguir` : 'ya llegó la hora del compromiso'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${al.map((x,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${x.g.tip==='PRO'?'var(--menta)':'var(--azul)'}">${svg(x.g.tip==='PRO'?'acuerdo':'reloj')}</div>
       <div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${esc(x.que)} · registrado el ${fechaHora(x.g.ts)} por ${esc(x.g.u===SES.id?'ti':usr(x.g.u).nombre)}</p></div>
-      <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${x.ced}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
+      <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${jsq(x.ced)}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
 }
 function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.colaQ = ''; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
 /** true si la política de bloqueo impide abrir ese titular (y avisa). */
@@ -7129,7 +7177,7 @@ function abrirBajaTel(ced, x){
     <div class="modal-b"><p class="mini" style="margin-bottom:12px">Sale de la lista para llamar, pero queda en el histórico del titular con el motivo.</p>
       <div class="campo"><label>Motivo *</label><select class="inp" id="btMot">${MOTIVOS_BAJA_TEL.map(m=>`<option>${m}</option>`).join('')}</select></div>
       <div class="campo" style="margin-top:10px"><label>Detalle</label><input class="inp" id="btNota" placeholder="Ej.: contestó otra persona, lo compró hace un mes"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaTel('${ced}','${esc(x)}')">${svg('check')} Dar de baja</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaTel('${jsq(ced)}','${jsq(x)}')">${svg('check')} Dar de baja</button></div>`);
 }
 function darBajaTel(ced, x){
   const t = tit(ced); if(!t.tels.includes(x)) return cerrarModal();
@@ -7190,7 +7238,7 @@ function abrirBajaDato(ced, campo, idx=-1){
     <div class="modal-b"><p class="mini" style="margin-bottom:12px">Queda en el histórico del titular con el motivo. Registra ${campo==='email'?'uno nuevo':'una nueva'} con "+ Agregar" o con "Nuevos datos" en la gestión.</p>
       <div class="campo"><label>Motivo *</label><select class="inp" id="bdMot">${MOTIVOS_BAJA_DATO.map(m=>`<option>${m}</option>`).join('')}</select></div>
       <div class="campo" style="margin-top:10px"><label>Detalle</label><input class="inp" id="bdNota" placeholder="Ej.: el titular dice que ya no lo usa"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaDato('${ced}','${campo}',${idx})">${svg('check')} Dar de baja</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaDato('${jsq(ced)}','${jsq(campo)}',${idx})">${svg('check')} Dar de baja</button></div>`);
 }
 function darBajaDato(ced, campo, idx=-1){
   const t = tit(ced); if(!puedeGestionar()) return cerrarModal();
@@ -7246,7 +7294,7 @@ function abrirConfirmarDatos(ced){
   if(!it.length) return toast('err','Sin datos activos','Registra primero un dato con "+ Agregar".');
   modal(`<div class="modal-h"><div><h3>Confirmar datos con el cliente</h3><p>${esc(t.nombre)} · marca lo que el titular confirmó en esta llamada</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${it.map(([k,v,txt],i)=>`<label class="tx-chk" style="display:flex;margin-bottom:8px"><input type="checkbox" class="cdChk" data-k="${k}" data-v="${esc(v)}" ${t.confirm?.[k]?.[v]?'checked':''}> ${esc(txt)}${confirmadoTxt(t,k,v)}</label>`).join('')}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarConfirmacion('${ced}')">${svg('check')} Guardar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarConfirmacion('${jsq(ced)}')">${svg('check')} Guardar</button></div>`);
 }
 function guardarConfirmacion(ced){
   if(!puedeGestionar()) return toast('err','Sin permiso');
@@ -7268,23 +7316,23 @@ function panelPys(ced){
   return card('Paz y salvo', `${l.length} documento(s) · se envían solos a los 3 días hábiles del pago total al correo del acuerdo`, tablaX('pysTit', [
       {k:'id', t:'Paz y salvo'}, {k:'ob', t:'Obligación'}, {k:'fechaPago', t:'Pago total', tipo:'fecha'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='EMITIDO'?'bdg-menta':f.estado==='RETENIDO'?'bdg-fucsia':'bdg-azul'}">${f.estadoN}</span>`},
-      {k:'envio', t:'Envío'}, {k:'acc', t:'', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><button class="btn btn-sec btn-xs" onclick="verPys('${f.id}')">${svg('ojo')} Ver</button>${f.estado==='EMITIDO' && puede ? `<button class="btn btn-xs" onclick="elegirCorreo('${ced}','pys','${f.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`}],
+      {k:'envio', t:'Envío'}, {k:'acc', t:'', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><button class="btn btn-sec btn-xs" onclick="verPys('${jsq(f.id)}')">${svg('ojo')} Ver</button>${f.estado==='EMITIDO' && puede ? `<button class="btn btn-xs" onclick="elegirCorreo('${jsq(ced)}','pys','${jsq(f.id)}')">${svg('correo')} Reenviar</button>` : ''}</div>`}],
     l.map(p=>({id:p.id, ced:p.ced, ob:p.ob, fechaPago:p.fechaPago, estado:p.estado, estadoN:({PROGRAMADO:'Programado', RETENIDO:'Retenido', EMITIDO:'Enviado'})[p.estado] || p.estado,
       envio: p.estado==='EMITIDO' ? (p.enviadoA || p.correo || tit(p.ced)?.email ? `${p.envios?.length ? fechaHora(p.envios.at(-1).ts) + ' · ' : ''}${p.enviadoA || p.correo || tit(p.ced)?.email}` : 'Sin correo: no se pudo enviar')
         : p.estado==='RETENIDO' ? `Retenido: ${p.motivo || 'revisar'}` : `Se envía el ${fecha(p.emision)} a ${p.correo || tit(p.ced)?.email || 'sin correo'}`, acc:''})),
-    {click:f=>`verPys('${f.id}')`}), {flush:true});
+    {click:f=>`verPys('${jsq(f.id)}')`}), {flush:true});
 }
 function panelDocumentos(ced, obs){
   const docs = adjuntosDe(m=>m.ced===ced).sort((a,b)=>b.ts-a.ts), acs = obs.flatMap(o=>acuerdosDe(o.id)), exs = obs.flatMap(o=>IX.excDe[o.id]||[]);
   const refTxt = m => m.ref.tipo==='titular' ? 'Titular' : m.ref.tipo==='obligacion' ? 'Obligación '+m.ref.id : m.ref.tipo==='acuerdo' ? 'Acuerdo '+m.ref.id : m.ref.tipo==='excepcion' ? 'Excepción '+m.ref.id : m.ref.tipo==='reclamo' ? 'Solicitud de pago '+m.ref.id : m.ref.tipo==='aplicacion' ? 'Aplicación de pago '+m.ref.id : 'Soporte '+m.ref.id;
   const pysDoc = S.pys.filter(p=>p.ced===ced);
-  return `${pysDoc.length ? card('Documentos generados por el sistema', 'Paz y salvo cliente', pysDoc.map(p=>`<div class="fila-sp" style="padding:6px 0"><span>${svg('pazysalvo',14)} <b>Paz y salvo cliente</b> · ${esc(p.id)} · ${esc(p.ob)} · ${({PROGRAMADO:'programado', RETENIDO:'retenido', EMITIDO:'enviado'})[p.estado]||''}</span><button class="btn btn-sec btn-xs" onclick="verPys('${p.id}')">${svg('ojo')} Ver</button></div>`).join('')) : ''}<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
-      <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${m.id}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
+  return `${pysDoc.length ? card('Documentos generados por el sistema', 'Paz y salvo cliente', pysDoc.map(p=>`<div class="fila-sp" style="padding:6px 0"><span>${svg('pazysalvo',14)} <b>Paz y salvo cliente</b> · ${esc(p.id)} · ${esc(p.ob)} · ${({PROGRAMADO:'programado', RETENIDO:'retenido', EMITIDO:'enviado'})[p.estado]||''}</span><button class="btn btn-sec btn-xs" onclick="verPys('${jsq(p.id)}')">${svg('ojo')} Ver</button></div>`).join('')) : ''}<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
+      <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${jsq(m.id)}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${jsq(m.id)}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
     ${puedeGestionar() || SES.rol==='recaudo' ? card('Adjuntar documento', 'PDF o imagen, máximo 5 MB por archivo', `<div class="form-g">
       <div class="campo"><label>Tipo de documento</label><select class="inp" id="dcCat">${CATEGORIAS_DOC.map(c=>`<option>${c}</option>`).join('')}</select></div>
       <div class="campo"><label>Asociar a</label><select class="inp" id="dcRef"><option value="titular|${ced}">Titular</option>${obs.map(o=>`<option value="obligacion|${o.id}">Obligación ${o.id}</option>`).join('')}${acs.map(a=>`<option value="acuerdo|${a.id}">Acuerdo ${a.id}</option>`).join('')}${exs.map(e=>`<option value="excepcion|${e.id}">Excepción ${e.id}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Archivos *</label><input class="inp" type="file" id="dcArch" multiple accept="image/*,application/pdf"></div></div>
-      <button class="btn btn-bloque" style="margin-top:12px" onclick="adjuntarDocumento('${ced}')">${svg('subir')} Adjuntar</button>`) : ''}</div>`;
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="adjuntarDocumento('${jsq(ced)}')">${svg('subir')} Adjuntar</button>`) : ''}</div>`;
 }
 async function adjuntarDocumento(ced){
   const f = $('#dcArch')?.files; if(!f?.length) return toast('err','Elige al menos un archivo');
@@ -7365,19 +7413,19 @@ function filasDato(t, campo){
   const act = datosActivos(t, campo), ic = campo==='email' ? 'correo' : 'casa', ced = t.ced;
   if(!act.length) return `<div class="contacto-f">${svg(ic,15)} <span class="neg">${campo==='email' ? 'Sin correo activo' : 'Sin dirección activa'}</span>${campo==='direccion' ? ` · ${esc(t.ciudad)}` : ''}</div>`;
   return act.map(x=>`<div class="contacto-f ${x.principal ? '' : 'dato-adic'}">${svg(ic,15)} <span>${esc(x.v)}${campo==='direccion' && x.principal ? ` · ${esc(t.ciudad)}` : ''} <small class="tel-tipo">${esc(x.tipo || '')}</small>${x.principal && act.length > 1 ? ' <small class="bdg bdg-gris">Principal</small>' : ''}${confirmadoTxt(t, campo, x.v)}</span>
-    ${puedeGestionar() ? `${!x.principal ? `<button class="btn-link dato-pp" onclick="hacerPrincipal('${ced}','${campo}',${x.idx})">Hacer principal</button>` : ''}<button class="dato-baja" onclick="abrirBajaDato('${ced}','${campo}',${x.idx})" title="Ya no sirve" aria-label="Dar de baja">${svg('x',12)}</button>` : ''}</div>`).join('');
+    ${puedeGestionar() ? `${!x.principal ? `<button class="btn-link dato-pp" onclick="hacerPrincipal('${jsq(ced)}','${jsq(campo)}',${x.idx})">Hacer principal</button>` : ''}<button class="dato-baja" onclick="abrirBajaDato('${jsq(ced)}','${jsq(campo)}',${x.idx})" title="Ya no sirve" aria-label="Dar de baja">${svg('x',12)}</button>` : ''}</div>`).join('');
 }
 
 /* ---------------------------------------------------------------- PROCESO JUDICIAL EN LA FICHA (bloque 3, 2026-10-21) */
 function grupoJudicial(o, grupo, fila){
   const pj = procesoJud(o), puede = puedeGestionar();
-  if(!pj) return grupo('Proceso judicial', [fila('Judicialización', 'No'), puede && enMarcador(o) && !o.esp && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirProcesoJud('${o.id}')">${svg('balanza')} Registrar proceso judicial</button>` : '']);
+  if(!pj) return grupo('Proceso judicial', [fila('Judicialización', 'No'), puede && enMarcador(o) && !o.esp && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirProcesoJud('${jsq(o.id)}')">${svg('balanza')} Registrar proceso judicial</button>` : '']);
   return grupo('Proceso judicial', [fila('Judicialización', 'Sí'), fila('Tipo de proceso', esc(pj.tipo)), fila('Etapa', `<span class="${pj.terminado ? 'mini' : ''}">${esc(pj.etapa)}</span>`),
     fila('Radicado', pj.radicado ? `<span class="dato">${esc(pj.radicado)}</span>` : '—'), fila('Juzgado', esc(`${pj.juzgadoNum||''} ${pj.juzgadoTipo}`.trim())), fila('Ciudad del juzgado', esc(pj.juzgadoCiudad||'—')),
     fila('Abogado apoderado', pj.abogado ? esc(pj.abogado) + (pj.firma ? `<div class="mini">${esc(pj.firma)}</div>` : '') : 'Sin registrar'), fila('Contacto del abogado', `${esc(pj.abogadoTel||'')}<div class="mini">${esc(pj.abogadoCorreo||'')}</div>`),
     fila('Presentación de la demanda', pj.fDemanda ? fecha(pj.fDemanda) : '—'), fila('Última actuación', pj.fUltAct ? fecha(pj.fUltAct) : '—'),
     pj.acts.length ? `<div class="mini" style="margin-top:4px">${pj.acts.length} actuación(es) registrada(s): ${pj.acts.slice(-3).reverse().map(a=>`${fecha(a.fecha)} · ${esc(a.etapa)}`).join(' · ')}</div>` : '',
-    puede && !pj.terminado && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirActuacion('${o.id}')">${svg('mas')} Registrar actuación</button>` : pj.terminado ? '<div class="mini" style="margin-top:4px">Proceso terminado: no admite más actuaciones.</div>' : '']);
+    puede && !pj.terminado && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirActuacion('${jsq(o.id)}')">${svg('mas')} Registrar actuación</button>` : pj.terminado ? '<div class="mini" style="margin-top:4px">Proceso terminado: no admite más actuaciones.</div>' : '']);
 }
 function abrirActuacion(obId){
   if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
@@ -7388,7 +7436,7 @@ function abrirActuacion(obId){
       <div class="campo"><label>Fecha de la actuación *</label><input class="inp" type="date" id="jaF" value="${iso(HOY)}" max="${iso(HOY)}" min="${pj.fDemanda||''}"></div>
       <div class="campo span2"><label>Detalle *</label><textarea class="inp" id="jaN" rows="2" placeholder="Ej.: el juzgado aprobó la liquidación del crédito"></textarea></div></div>
       <p class="mini" style="margin-top:8px">El catálogo de etapas es un supuesto por confirmar con la directora.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarActuacion('${obId}')">${svg('check')} Guardar actuación</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarActuacion('${jsq(obId)}')">${svg('check')} Guardar actuación</button></div>`);
 }
 function guardarActuacion(obId){
   if(!puedeGestionar()) return toast('err','Sin permiso');
@@ -7420,7 +7468,7 @@ function abrirProcesoJud(obId){
       <div class="campo"><label>Abogado apoderado</label><input class="inp" id="jpAb"></div>
       <div class="campo"><label>Teléfono del abogado</label><input class="inp" id="jpAT" placeholder="3001234567"></div>
       <div class="campo"><label>Correo del abogado</label><input class="inp" id="jpAC" placeholder="abogado@firma.com"></div></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarProcesoJud('${obId}')">${svg('check')} Registrar</button></div>`, 'lg');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarProcesoJud('${jsq(obId)}')">${svg('check')} Registrar</button></div>`, 'lg');
 }
 function guardarProcesoJud(obId){
   if(!puedeGestionar()) return toast('err','Sin permiso');
@@ -7452,7 +7500,7 @@ function grupoCentrales(o, grupo, fila){
     fila('Reportado en centrales', si(c.reportado)), fila('Central de riesgo', esc(c.central||'Ninguna')),
     c.codDatacredito ? fila('Código Datacrédito', `<span class="dato">${esc(c.codDatacredito)}</span>`) : '', c.codTransunion ? fila('Código TransUnion', `<span class="dato">${esc(c.codTransunion)}</span>`) : '',
     c.alertas.length ? `<div class="cent-al">${c.alertas.map(a=>`<div>${svg('alerta',12)} ${esc(a)}</div>`).join('')}</div>` : '',
-    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirCentrales('${o.id}')">${svg('engranaje')} Actualizar cesión y centrales</button>` : '',
+    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirCentrales('${jsq(o.id)}')">${svg('engranaje')} Actualizar cesión y centrales</button>` : '',
     (o.centHist||[]).length ? `<div class="mini" style="margin-top:4px">${o.centHist.length} cambio(s) registrado(s); el último: ${fechaHora(o.centHist[o.centHist.length-1].ts)}</div>` : '']);
 }
 const CAMPOS_CENT = [['notifCesion','Notificación de la cesión'],['autCentrales','Autorización de centrales'],['pagareRecibido','Pagaré recibido'],['autReporte','Autorización de reporte'],
@@ -7473,7 +7521,7 @@ function abrirCentrales(obId){
       <div class="campo"><label>Código Datacrédito</label><input class="inp" id="ceCD" value="${esc(c.codDatacredito||'')}"></div>
       <div class="campo"><label>Código TransUnion</label><input class="inp" id="ceCT" value="${esc(c.codTransunion||'')}"></div></div>
       <p class="mini" style="margin-top:8px">Regla para reportar (supuesto por confirmar): autorización de reporte + notificación previa + mora de menos de 8 años.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCentrales('${obId}')">${svg('check')} Guardar</button></div>`, 'lg');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCentrales('${jsq(obId)}')">${svg('check')} Guardar</button></div>`, 'lg');
 }
 function guardarCentrales(obId){
   if(!puedeCentrales()) return toast('err','Sin permiso');
@@ -7513,7 +7561,7 @@ function grupoPagare(o, grupo, fila){
     fila('Codeudor', cd ? `${esc(cd.nombre)}<div class="mini">${esc(cd.tipoDoc||'CC')} ${esc(cd.ced)}</div>` : 'No'),
     cd ? fila('Contacto del codeudor', `${esc(cd.tel||'—')}<div class="mini">${esc(cd.correo||'')}</div>`) : '',
     fila('Otra garantía', esc(p.otraGarantia || 'No')),
-    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirPagare('${o.id}')">${svg('engranaje')} Actualizar pagaré y garantías</button>` : '',
+    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirPagare('${jsq(o.id)}')">${svg('engranaje')} Actualizar pagaré y garantías</button>` : '',
     (o.pagHist||[]).length ? `<div class="mini" style="margin-top:4px">${o.pagHist.length} cambio(s) registrado(s); el último: ${fechaHora(o.pagHist[o.pagHist.length-1].ts)}</div>` : '']);
 }
 function abrirPagare(obId){
@@ -7535,7 +7583,7 @@ function abrirPagare(obId){
       <div class="campo"><label>Nombre del codeudor</label><input class="inp" id="pgCdNom" value="${esc(cd.nombre||'')}"></div>
       <div class="campo"><label>Teléfono del codeudor</label><input class="inp" id="pgCdTel" value="${esc(cd.tel||'')}"></div>
       <div class="campo"><label>Correo del codeudor</label><input class="inp" id="pgCdCor" value="${esc(cd.correo||'')}"></div></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPagare('${obId}')">${svg('check')} Guardar</button></div>`, 'lg');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPagare('${jsq(obId)}')">${svg('check')} Guardar</button></div>`, 'lg');
 }
 function guardarPagare(obId){
   if(!puedeCentrales()) return toast('err','Sin permiso');
@@ -8531,7 +8579,11 @@ function leerExtracto(filas, cuenta){
   const otro = nums.find(d=>!coincide(d));
   if(otro) return {err:`El extracto es de la cuenta terminada en ${otro.padStart(4, '0').slice(-4)}, no de ${nombreCuenta(cuenta)}. No se puede cargar.`, rechazo:true};
   const col = k => cab.findIndex(h=>F.cols[k].includes(h)), jF = col('fecha'), jD = col('desc'), jR = col('ref'), jV = col('valor');
-  const ya = new Map(); S.movimientos.filter(x=>x.cuenta===cuenta.id).forEach(x=>{ const k = `${x.fecha}|${x.valor}|${x.ref || x.desc}`; ya.set(k, (ya.get(k) || 0) + 1); });   // cuántas veces ya está cada uno
+  /* auditoría 13/12 (1.6): la llave contra duplicados normaliza la referencia (solo dígitos sin ceros a la izquierda, o el
+     texto sin espacios ni mayúsculas): el mismo extracto en CSV ("0012345") y en Excel (12345) ya no entra dos veces */
+  const refK = v => { const t = String(v ?? '').trim(); const d = t.replace(/\D/g, ''); return d && d.length >= t.replace(/[\s.\-]/g, '').length ? d.replace(/^0+/, '') : t.toLowerCase().replace(/\s+/g, ' '); };
+  const llaveMov = (f, v, ref, desc) => `${f}|${Math.round(v)}|${refK(ref) || refK(desc)}`;
+  const ya = new Map(); S.movimientos.filter(x=>x.cuenta===cuenta.id).forEach(x=>{ const k = llaveMov(x.fecha, x.valor, x.ref, x.desc); ya.set(k, (ya.get(k) || 0) + 1); });   // cuántas veces ya está cada uno
   const movs = [], errores = []; let debitos = 0, duplicados = 0;
   for(const f of filas.slice(hdr + 1)){
     if(!f.c.some(x=>String(x ?? '').trim() !== '')) continue;
@@ -8539,7 +8591,7 @@ function leerExtracto(filas, cuenta){
     if(fecha?.err || !fecha || valor?.err || valor === ''){ errores.push({fila:f.n, motivo: fecha?.err || valor?.err || 'Fila sin fecha o sin valor'}); continue; }
     if(fecha > iso(HOY)){ errores.push({fila:f.n, motivo:`fecha futura (${fecha})`}); continue; }
     if(!(valor > 0)){ debitos++; continue; }                                          // solo las consignaciones son pagos
-    const k = `${fecha}|${Math.round(valor)}|${ref || desc}`;
+    const k = llaveMov(fecha, valor, ref, desc);
     if(ya.get(k) > 0){ ya.set(k, ya.get(k) - 1); duplicados++; continue; }        // ya cargado antes (dos iguales en el archivo son dos pagos)
     movs.push({fecha, valor:Math.round(valor), desc, ref});
   }
@@ -8582,6 +8634,7 @@ function planCruce(cuentaId){
   return {movs, sops, pares, revision, sin};
 }
 function conciliarCuenta(cuentaId, uId){
+  ligarAbonosPasarela();   // 1.6: el abono de un lote de pasarela ya confirmado no es plata sin dueño
   const c = cuentaDe(cuentaId), plan = planCruce(cuentaId), antes = plan.sops.length;
   plan.revision.forEach(({m, cands, otraCuenta})=>{ m.estado = 'REVISION'; m.candidatos = cands.map(s=>s.id); m.otraCuenta = otraCuenta; });
   const res = [...plan.pares.map(({m, s})=>({m, par:{tipo:'SOPORTE', s}})), ...plan.sin.map(m=>({m, par:null}))];
@@ -8634,7 +8687,7 @@ function verComprobantesSinAplicar(){
   modal(`<div class="modal-h"><div><h3>Comprobantes que no se han podido aplicar</h3><p>Verifica con el cliente la fecha, el valor y la cuenta donde consignó</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${tablaX('compSinAp', [{k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'fecha', t:'Fecha del pago', tipo:'fecha'}, {k:'valor', t:'Valor', num:1, tipo:'money'},
       {k:'cuentaN', t:'Cuenta que dijo'}, {k:'alerta', t:'Sin aplicar desde', tipo:'fechahora', txt:f=>fechaHora(f.alertaTs), val:f=>f.alertaTs}],
-      l.map(s=>({...s, nombre:tit(s.ced)?.nombre || s.ced, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), alerta:s.alertaTs})), {click:f=>`abrirDesdeIndicador('${f.ced}')`, totales:['valor'], sinFull:1})}</div>`, 'xl');
+      l.map(s=>({...s, nombre:tit(s.ced)?.nombre || s.ced, cuentaN:nombreCuenta(cuentaDe(s.cuenta)), alerta:s.alertaTs})), {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, totales:['valor'], sinFull:1})}</div>`, 'xl');
 }
 
 /* ---------------------------------------------------------------- pantalla paso a paso */
@@ -8645,7 +8698,7 @@ function vistaConciliarPorCuenta(){
   const sops = S.soportes.filter(s=>s.estado==='PENDIENTE');
   const pasos = ['Cuenta','Extracto','Cruce','Resultado'].map((t, i)=>`<span class="paso ${st.paso===i+1?'on':''} ${st.paso>i+1?'hecho':''}"><b>${i+1}</b> ${t}</span>`).join('');
   const selector = `<div class="conc-sel"><button class="btn ${c ? 'btn-sec' : ''}" onclick="R.conc.menu=!R.conc.menu;render()">${svg('banco')} ${c ? esc(nombreCuenta(c)) : 'Seleccionar cuenta'} ▾</button>
-    ${st.menu ? `<div class="conc-menu">${cuentasBanco().map(k=>`<button onclick="R.conc={paso:2, cuenta:'${k.id}'};render()" class="${k.id===st.cuenta?'on':''}"><b>${esc(nombreCuenta(k))}</b><span class="mini">${sops.filter(s=>s.cuenta===k.id).length} comprobantes · ${S.movimientos.filter(m=>m.cuenta===k.id && m.estado==='PENDIENTE').length} movimientos sin cruzar</span></button>`).join('')}</div>` : ''}</div>`;
+    ${st.menu ? `<div class="conc-menu">${cuentasBanco().map(k=>`<button onclick="R.conc={paso:2, cuenta:'${jsq(k.id)}'};render()" class="${k.id===st.cuenta?'on':''}"><b>${esc(nombreCuenta(k))}</b><span class="mini">${sops.filter(s=>s.cuenta===k.id).length} comprobantes · ${S.movimientos.filter(m=>m.cuenta===k.id && m.estado==='PENDIENTE').length} movimientos sin cruzar</span></button>`).join('')}</div>` : ''}</div>`;
   let cuerpo = '';
   if(st.paso === 1 || !c){
     cuerpo = `${selector}<p class="mini" style="margin-top:10px">${sops.length} comprobantes de pago por confirmar. Escoge la cuenta del extracto que vas a cargar.</p>
@@ -8653,7 +8706,7 @@ function vistaConciliarPorCuenta(){
   } else if(st.paso === 2){
     const x = st.extracto, pend = S.movimientos.filter(m=>m.cuenta===c.id && m.estado==='PENDIENTE').length;
     cuerpo = `${selector}
-      ${puede ? `<div class="fila" style="gap:8px;flex-wrap:wrap;margin-top:12px"><input class="inp" type="file" accept=".csv,.txt,.xlsx" onchange="leerArchivoExtracto(this)" aria-label="Extracto" style="max-width:360px"><button class="btn btn-sec btn-sm" onclick="descargarExtractoEjemplo('${c.id}')">${svg('descargar')} Extracto de ejemplo</button></div>` : vacio('Tu perfil no carga extractos')}
+      ${puede ? `<div class="fila" style="gap:8px;flex-wrap:wrap;margin-top:12px"><input class="inp" type="file" accept=".csv,.txt,.xlsx" onchange="leerArchivoExtracto(this)" aria-label="Extracto" style="max-width:360px"><button class="btn btn-sec btn-sm" onclick="descargarExtractoEjemplo('${jsq(c.id)}')">${svg('descargar')} Extracto de ejemplo</button></div>` : vacio('Tu perfil no carga extractos')}
       <p class="mini" style="margin-top:8px">CSV o Excel del banco. Se revisa que sea de ${esc(c.banco)} (por sus columnas) y de la cuenta ****${esc(c.numero)} (por el número que trae).</p>
       ${x ? (x.err ? `<div class="alerta al-fucsia" style="margin-top:12px">${svg('x')}<div><b>Rechazado: ${esc(x.archivo)}</b><p>${esc(x.err)}</p></div></div>`
         : `<div class="alerta al-menta" style="margin-top:12px">${svg('check')}<div><b>Extracto de ${esc(FORMATOS_EXTRACTO[x.formato].banco)} ****${esc(c.numero)}: ${x.movs.length} consignaciones nuevas por ${money(sum(x.movs, m=>m.valor))}</b><p>${esc(x.archivo)} · ${x.duplicados} ya cargadas antes · ${x.debitos} débitos ignorados · ${x.errores.length} filas con error</p></div></div>
@@ -8676,7 +8729,7 @@ function vistaConciliarPorCuenta(){
     const r = st.resumen || {};
     cuerpo = `<div class="fila-sp" style="margin-bottom:12px"><b style="font-size:16px">${svg('check', 16)} ${esc(nombreCuenta(c))} conciliada</b><span class="mini">${r.ts ? fechaHora(r.ts) : ''}</span></div>
       <p>${r.aplicados || 0} pagos aplicados por ${money(r.valor || 0)} · ${r.sinDueno || 0} movimientos sin comprobante · ${r.revision || 0} a revisión · quedan ${r.comprobantesDespues || 0} comprobantes por confirmar.</p>
-      <div class="fila" style="gap:8px;margin-top:10px">${r.id ? `<button class="btn btn-sec" onclick="modalInformeConciliacion('${r.id}')">${svg('documento')} Ver informe</button>` : ''}
+      <div class="fila" style="gap:8px;margin-top:10px">${r.id ? `<button class="btn btn-sec" onclick="modalInformeConciliacion('${jsq(r.id)}')">${svg('documento')} Ver informe</button>` : ''}
         ${S.soportes.some(s=>s.estado==='PENDIENTE') ? `<button class="btn" onclick="R.conc={paso:1, menu:true};render()">${svg('flecha')} Siguiente cuenta</button>` : `<span class="bdg bdg-menta">No quedan comprobantes por confirmar</span>`}
         ${r.revision ? `<button class="btn btn-sec" onclick="R.tab='revision';render()">${svg('comite')} Ver revisión</button>` : ''}</div>`;
   }
@@ -8720,7 +8773,7 @@ function modalInformeConciliacion(id){
       ${kpi(4,'Comprobantes pendientes', cuenta(r.comprobantesDespues,'num'), `de ${num(r.comprobantesAntes)} que había`, {ic:'documento', c:'var(--azul)'})}
       ${kpi(5,'Asesores alertados', cuenta(r.alertados,'num'), 'comprobantes de esta cuenta que no cruzaron', {ic:'persona', c:'var(--azul)'})}
     </div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="excelConciliacion('${r.id}')">${svg('descargar')} Excel del informe</button></div>`, 'xl');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="excelConciliacion('${jsq(r.id)}')">${svg('descargar')} Excel del informe</button></div>`, 'xl');
 }
 /** Excel del informe: aplicados · movimientos del extracto sin comprobante · comprobantes sin movimiento. */
 function excelConciliacion(id){
@@ -8740,8 +8793,8 @@ function vistaRevision(){
   const ms = S.movimientos.filter(m=>m.estado==='REVISION'), puede = ['recaudo','direccion','admin'].includes(SES.rol);
   if(!ms.length) return card('En revisión', '', vacio('No hay cruces en revisión', 'Aquí llegan los movimientos que coinciden con dos o más comprobantes.'));
   return ms.map((m, i)=>card(`${money(m.valor)} · ${esc(nombreCuenta(cuentaDe(m.cuenta)))}`, `${fecha(m.fecha)} · ${esc(m.desc || '')}${m.ref ? ` · ref. ${esc(m.ref)}` : ''} · escoge de quién es`,
-    `${m.otraCuenta ? '<div class="mini" style="margin-bottom:6px">Ningún comprobante decía esta cuenta: el que coincide decía otra.</div>' : ''}${(m.candidatos||[]).map(id=>S.soportes.find(s=>s.id===id)).filter(s=>s && s.estado==='PENDIENTE').map(s=>`<div class="fila-sp" style="padding:8px 0;border-top:1px solid var(--linea)"><div><b>${esc(tit(s.ced)?.nombre || s.ced)}</b><div class="mini">${esc(s.ob)} · comprobante del ${fecha(s.fecha)} · cargó ${esc(usr(s.u).nombre)} · dijo ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</div></div>${puede ? `<button class="btn btn-sm" onclick="resolverRevision('${m.id}','${s.id}')">${svg('check')} Es este</button>` : ''}</div>`).join('')}
-     ${puede ? `<div class="fila" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sec btn-sm" onclick="resolverRevision('${m.id}', null)">Ninguno: plata sin dueño</button></div>` : ''}`)).join('');
+    `${m.otraCuenta ? '<div class="mini" style="margin-bottom:6px">Ningún comprobante decía esta cuenta: el que coincide decía otra.</div>' : ''}${(m.candidatos||[]).map(id=>S.soportes.find(s=>s.id===id)).filter(s=>s && s.estado==='PENDIENTE').map(s=>`<div class="fila-sp" style="padding:8px 0;border-top:1px solid var(--linea)"><div><b>${esc(tit(s.ced)?.nombre || s.ced)}</b><div class="mini">${esc(s.ob)} · comprobante del ${fecha(s.fecha)} · cargó ${esc(usr(s.u).nombre)} · dijo ${esc(nombreCuenta(cuentaDe(s.cuenta)))}</div></div>${puede ? `<button class="btn btn-sm" onclick="resolverRevision('${jsq(m.id)}','${jsq(s.id)}')">${svg('check')} Es este</button>` : ''}</div>`).join('')}
+     ${puede ? `<div class="fila" style="justify-content:flex-end;margin-top:8px"><button class="btn btn-sec btn-sm" onclick="resolverRevision('${jsq(m.id)}', null)">Ninguno: plata sin dueño</button></div>` : ''}`)).join('');
 }
 /** Extracto de ejemplo de una cuenta, en el formato de su banco: trae los comprobantes que dicen esa cuenta y otros movimientos. */
 function descargarExtractoEjemplo(cuentaId){
@@ -8763,7 +8816,7 @@ function tarjetaCuentasBancarias(){
   const editable = SES.rol==='direccion' || SES.rol==='admin';
   return card('Cuentas bancarias', 'Las cuentas donde consignan los clientes · el extracto de cada una se concilia en Recaudo', tablaX('ctasBanco', [
       {k:'nombre', t:'Cuenta', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'formatoN', t:'Formato del extracto'}, {k:'estadoN', t:'Estado'},
-      {k:'acc', t:'', noXl:1, html:f=>editable && !f.pasarela ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarCuentaActiva('${f.id}')">${f.activa === false ? 'Activar' : 'Desactivar'}</button>` : ''}],
+      {k:'acc', t:'', noXl:1, html:f=>editable && !f.pasarela ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarCuentaActiva('${jsq(f.id)}')">${f.activa === false ? 'Activar' : 'Desactivar'}</button>` : ''}],
     cuentas().map(c=>({...c, nombre:nombreCuenta(c), formatoN: c.pasarela ? 'Reporte de la pasarela' : FORMATOS_EXTRACTO[c.formato]?.banco || c.formato, estadoN: c.activa === false ? 'Inactiva' : 'Activa'}))),
     {flush:true, acc: editable ? `<button class="btn btn-sm" onclick="modalNuevaCuenta()">${svg('mas')} Agregar cuenta</button>` : ''});
 }
@@ -8895,8 +8948,8 @@ function tablaPlataSinDueno(id, movs, modo){
       est: rp ? (cartera ? 'Solicitud en revisión' : rp.u === SES.id ? 'La pediste: en revisión' : 'Otro asesor la pidió') : 'Disponible'}; })
     .sort((a,b)=>b.dias - a.dias || b.valor - a.valor);
   /* el botón va primero para que siempre se vea, aunque la tabla no quepa a lo ancho */
-  const cols = [{k:'acc', t:'', noXl:1, html:f=> cartera ? (puede ? `<button class="btn btn-xs" onclick="event.stopPropagation();abrirAplicarPago('${f.id}')">${svg('check')} Aplicar pago</button>` : '')
-      : f.rp ? '' : `<button class="btn btn-xs" onclick="event.stopPropagation();abrirReclamo('${f.id}')">${svg('documento')} Es de mi cliente</button>`},
+  const cols = [{k:'acc', t:'', noXl:1, html:f=> cartera ? (puede ? `<button class="btn btn-xs" onclick="event.stopPropagation();abrirAplicarPago('${jsq(f.id)}')">${svg('check')} Aplicar pago</button>` : '')
+      : f.rp ? '' : `<button class="btn btn-xs" onclick="event.stopPropagation();abrirReclamo('${jsq(f.id)}')">${svg('documento')} Es de mi cliente</button>`},
     {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'dias', t:'Días', num:1, tipo:'num'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'cuentaN', t:'Cuenta'}, {k:'tipo', t:'Tipo'},
     {k:'desc', t:'Descripción del banco'}, {k:'ref', t:'Referencia', soloXl:1},
     ...(cartera ? [{k:'pista', t:'Posible dueño'}] : []),
@@ -8906,7 +8959,7 @@ function tablaPlataSinDueno(id, movs, modo){
 /** Pestañas por cuenta (filtro rápido); clave = variable de R donde queda la cuenta elegida. */
 function chipsCuentas(movs, sel, clave){
   return `<div class="tabs">${[[null,`Todas las cuentas<span class="cnt">${movs.length}</span>`], ...unico(movs.map(m=>m.cuenta)).map(c=>[c, `${esc(nombreCuenta(cuentaDe(c)))}<span class="cnt">${movs.filter(m=>m.cuenta===c).length}</span>`])]
-    .map(([c,x])=>`<button class="tab ${sel===c?'on':''}" onclick="R.${clave}=${c?`'${c}'`:'null'};render()">${x}</button>`).join('')}</div>`;
+    .map(([c,x])=>`<button class="tab ${sel===c?'on':''}" onclick="R.${clave}=${c?`'${jsq(c)}'`:'null'};render()">${x}</button>`).join('')}</div>`;
 }
 
 /* ---------------------------------------------------------------- vista del asesor */
@@ -8920,8 +8973,9 @@ VISTAS.sinaplicar = function(){
   const EST_SOP = {CONCILIADO:'APLICADO', NO_LLEGO:'RECHAZADO'};
   const mias = [
     ...recl.map(r=>({...r, clase:'Consignación que encontré', nombre:tit(r.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(r.cuenta)), estadoN:ESTADO_RECLAMO[r.estado], motivo:r.estado==='APLICADO' ? `Aplicado el ${fechaHora(r.decTs)}` : (r.motivo||'')})),
-    ...sops.map(x=>{ const g = x.gestion && S.gestiones.find(y=>y.id===x.gestion), est = EST_SOP[x.estado] || 'PENDIENTE', adj = (S.adjuntos||[]).find(m=>m.ref?.tipo==='soporte' && m.ref.id===x.id);
-      return {...x, clase: g ? `Comprobante de mi gestión · ${TIP[g.tip]?.n || g.tip}` : 'Soporte cargado en la ficha', nombre:tit(x.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(x.cuenta)), estado:est, estadoN:estadoSoporte(x),
+    ...sops.filter(x=>!(x.estado==='PENDIENTE' && recl.some(r=>r.estado==='PENDIENTE' && r.ob===x.ob && Math.abs(r.valor - x.valor) <= Math.max(5000, x.valor*0.02))))   // el mismo pago ya va en una solicitud: no se cuenta dos veces
+      .map(x=>{ const g = x.gestion && S.gestiones.find(y=>y.id===x.gestion), est = EST_SOP[x.estado] || 'PENDIENTE', adj = (S.adjuntos||[]).find(m=>m.ref?.tipo==='soporte' && m.ref.id===x.id);
+      return {...x, estado: x.estado==='DUPLICADO' ? 'ANULADO' : est, clase: g ? `Comprobante de mi gestión · ${TIP[g.tip]?.n || g.tip}` : 'Soporte cargado en la ficha', nombre:tit(x.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(x.cuenta)), estado:est, estadoN:estadoSoporte(x),
         motivo: x.estado==='CONCILIADO' ? 'Aplicado al saldo' : x.estado==='NO_LLEGO' ? 'El pago no llegó al banco' : x.alertaTs ? 'No se pudo aplicar: verifica con el cliente' : 'Pendiente de aplicación', adj: adj ? [adj.id] : x.adj}; }),
   ].sort((a,b)=>b.ts-a.ts);
   const enRev = mias.filter(r=>r.estado==='PENDIENTE'), apl = mias.filter(r=>r.estado==='APLICADO');
@@ -8935,9 +8989,9 @@ VISTAS.sinaplicar = function(){
   const tabla = card('Consignaciones sin aplicar', `${vis.length} por ${money(sum(vis,m=>m.valor))}${sel ? ' · ' + esc(nombreCuenta(cuentaDe(sel))) : ''} · filtra por fecha, días, cuenta o tipo en cada columna`, tablaPlataSinDueno('psdA', vis, 'asesor'), {flush:true});
   const mis = card('Mis solicitudes', 'Todo lo que mandaste a aplicar: comprobantes de tus gestiones y consignaciones que encontraste, con su estado', mias.length ? tablaX('spaMias', [
       {k:'ts', t:'Enviada', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'clase', t:'Tipo'}, {k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'cuentaN', t:'Cuenta'},
-      {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'estadoN', t:'Estado', html:f=>bdgReclamo(f)}, {k:'motivo', t:'Respuesta de cartera'},
-      {k:'comp', t:'Comprobante', noXl:1, html:f=>f.adj?.[0] ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verAdjunto('${f.adj[0]}')">${svg('ojo')} Ver</button>` : '—'}],
-      mias, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Aún no has enviado pagos a aplicar', 'Cuando confirmes un pago en la gestión o pidas una consignación, aquí ves su estado.'), {flush:true});
+      {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':(f.estado==='PENDIENTE'||f.estado==='PORCONFIRMAR')?'bdg-azul':'bdg-fucsia'}">${esc(f.estadoN)}</span>`}, {k:'motivo', t:'Respuesta de cartera'},
+      {k:'comp', t:'Comprobante', noXl:1, html:f=>f.adj?.[0] ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verAdjunto('${jsq(f.adj[0])}')">${svg('ojo')} Ver</button>` : '—'}],
+      mias, {totales:['valor'], click:f=>`verTitular('${jsq(f.ced)}')`}) : vacio('Aún no has enviado pagos a aplicar', 'Cuando confirmes un pago en la gestión o pidas una consignación, aquí ves su estado.'), {flush:true});
   return kpis + regla + chips + tabla + mis;
 };
 
@@ -8956,7 +9010,7 @@ function pintarReclamo(){
       <div class="campo"><label>1. ¿De qué obligación es? *</label>
         ${o ? `<div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}</p></div><button class="btn btn-sec btn-xs" onclick="RECL.ob=null;pintarReclamo()">Cambiar</button></div>`
         : `<div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="reclQ" value="${esc(RECL.q)}" placeholder="Busca en tu cartera: cédula, nombre u obligación" oninput="RECL.q=this.value;clearTimeout(RECL.t);RECL.t=setTimeout(()=>{pintarReclamo();const i=$('#reclQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
-          <div style="margin-top:8px">${q.length < 3 ? '<span class="mini">Escribe al menos 3 letras o números. Solo salen los clientes de tu cartera.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="RECL.ob='${x.id}';pintarReclamo()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('No está en tu cartera', 'Solo puedes pedir pagos para obligaciones asignadas a ti.')}</div>`}</div>
+          <div style="margin-top:8px">${q.length < 3 ? '<span class="mini">Escribe al menos 3 letras o números. Solo salen los clientes de tu cartera.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="RECL.ob='${jsq(x.id)}';pintarReclamo()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('No está en tu cartera', 'Solo puedes pedir pagos para obligaciones asignadas a ti.')}</div>`}</div>
       <div class="campo"><label>2. Comprobante de pago (PDF o foto) *</label><input class="inp" type="file" id="reclF" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
       <div class="campo"><label>Nota para cartera (opcional)</label><input class="inp" id="reclN" maxlength="200" placeholder="Ej.: el cliente consignó en efectivo en la sucursal"></div>
     </div>
@@ -8986,8 +9040,8 @@ function vistaPlataSinDueno(){
   const sol = card(`Solicitudes de asesores con comprobante`, pend.length ? `${pend.length} por ${money(sum(pend,r=>r.valor))} · revisa el comprobante contra el movimiento y aplica o rechaza` : 'Los asesores piden aquí los pagos de sus clientes, siempre con el comprobante', pend.length ? pend.map((r,i)=>{ const m = S.movimientos.find(x=>x.id===r.mov), o = ob(r.ob);
     return `<div class="item" style="--i:${i};--c:var(--azul)"><div class="item-ic">${svg('documento')}</div>
       <div class="item-b"><b>${money(r.valor)} → ${esc(tit(r.ced)?.nombre||'')} · ${r.ob}</b><p>Lo pide ${esc(usr(r.u).nombre)} el ${fechaHora(r.ts)} · consignación del ${fecha(m?.fecha)} en ${esc(nombreCuenta(cuentaDe(r.cuenta)))}${m?.desc ? ' · ' + esc(m.desc) : ''} · saldo de la obligación ${money(o?.saldo||0)}${r.nota ? `<br>Nota: ${esc(r.nota)}` : ''}</p></div>
-      <div class="fila" style="gap:6px;flex-wrap:nowrap">${r.adj?.[0] ? `<button class="btn btn-sec btn-sm" onclick="verAdjunto('${r.adj[0]}')">${svg('ojo')} Comprobante</button>` : ''}
-        ${puede ? `<button class="btn btn-sec btn-sm" onclick="modalRechazarReclamo('${r.id}')">Rechazar</button><button class="btn btn-sm" onclick="confirmarAprobarReclamo('${r.id}')">${svg('check')} Aplicar</button>` : ''}</div></div>`; }).join('') : vacio('No hay solicitudes por revisar'));
+      <div class="fila" style="gap:6px;flex-wrap:nowrap">${r.adj?.[0] ? `<button class="btn btn-sec btn-sm" onclick="verAdjunto('${jsq(r.adj[0])}')">${svg('ojo')} Comprobante</button>` : ''}
+        ${puede ? `<button class="btn btn-sec btn-sm" onclick="modalRechazarReclamo('${jsq(r.id)}')">Rechazar</button><button class="btn btn-sm" onclick="confirmarAprobarReclamo('${jsq(r.id)}')">${svg('check')} Aplicar</button>` : ''}</div></div>`; }).join('') : vacio('No hay solicitudes por revisar'));
   const cts = unico(sinId.map(m=>m.cuenta)), sel = cts.includes(R.psdCta) ? R.psdCta : null, vis = sinId.filter(m=>!sel || m.cuenta===sel);
   const lista = card('Plata sin dueño', `${vis.length} por ${money(sum(vis,m=>m.valor))} · entró al banco sin comprobante que la cruce · filtra por fecha, días, cuenta o tipo y pulsa "Aplicar pago"`,
     chipsCuentas(sinId, sel, 'psdCta').replace('class="tabs"', 'class="tabs" style="padding:0 16px"') + tablaPlataSinDueno('psdC', vis, 'cartera'), {flush:true});
@@ -9016,9 +9070,9 @@ function pintarAplOb(){
     box.innerHTML = `<div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div><button class="btn btn-sec btn-xs" onclick="APL.ob=null;APL.sp=null;pintarAplOb()">Cambiar</button></div>`;
     return; }
   const pis = pistasPago(m), q = APL.q, ok = normTxt(q).length >= 3, res = ok ? S.obligaciones.filter(x=>x.estado!=='DEVUELTA' && x.estado!=='PAGADA' && coincideBusqueda(x.ced, q)).slice(0, 10) : [];
-  box.innerHTML = `${pis.length ? `<div class="ante" style="margin:2px 0 6px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pis.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.ob}';APL.sp=${x.spId ? `'${x.spId}'` : 'null'};pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>` : ''}
+  box.innerHTML = `${pis.length ? `<div class="ante" style="margin:2px 0 6px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pis.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${jsq(x.ob)}';APL.sp=${x.spId ? `'${jsq(x.spId)}'` : 'null'};pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>` : ''}
     <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="aplQ" value="${esc(q)}" placeholder="Busca por cédula, nombre u obligación" oninput="APL.q=this.value;clearTimeout(APL.t);APL.t=setTimeout(()=>{pintarAplOb();const i=$('#aplQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
-    <div style="margin-top:8px">${!ok ? '<span class="mini">Escribe al menos 3 letras o números.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.id}';APL.sp=null;pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('Sin resultados')}</div>`;
+    <div style="margin-top:8px">${!ok ? '<span class="mini">Escribe al menos 3 letras o números.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${jsq(x.id)}';APL.sp=null;pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('Sin resultados')}</div>`;
 }
 async function aplicarPagoManualUI(){
   if(!puedeCartera()) return toast('err','Sin permiso');
@@ -9042,14 +9096,14 @@ function confirmarAprobarReclamo(id){
   modal(`<div class="modal-h"><div><h3>Aplicar ${money(r.valor)}</h3><p>Solicitud ${r.id} de ${esc(usr(r.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><p>Se aplica a <b>${esc(tit(r.ced).nombre)}</b> (${r.ced}), obligación <b>${r.ob}</b>, saldo ${money(o?.saldo||0)}. Confirma que revisaste el comprobante.</p>
       <div style="margin-top:10px">${listaAdjuntos(adjuntosDe(a=>(r.adj||[]).includes(a.id)))}</div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="aprobarReclamoUI('${id}')">${svg('check')} Aplicar el pago</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="aprobarReclamoUI('${jsq(id)}')">${svg('check')} Aplicar el pago</button></div>`);
 }
 function aprobarReclamoUI(id){ const x = aprobarReclamo(id, SES.id); cerrarModal(); render(); x.err ? toast('err','No se aplicó', x.err) : x.p.estado === 'APLICADO' ? toast('ok','Pago aplicado','Se descontó del saldo del cliente y le avisa al asesor en Mis solicitudes') : toast('ok','Queda por confirmar','Se aplica al saldo cuando se vea el abono en el banco'); }
 function modalRechazarReclamo(id){
   const r = reclamos().find(x=>x.id===id); if(!r) return;
   modal(`<div class="modal-h"><div><h3>Rechazar la solicitud</h3><p>${r.id} · ${esc(usr(r.u).nombre)} · ${money(r.valor)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Motivo (lo ve el asesor) *</label><input class="inp" id="rrM" placeholder="Ej.: el comprobante es de otra fecha y otro valor"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn btn-fu" onclick="rechazarReclamoUI('${id}')">Rechazar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn btn-fu" onclick="rechazarReclamoUI('${jsq(id)}')">Rechazar</button></div>`);
 }
 function rechazarReclamoUI(id){ const x = rechazarReclamo(id, SES.id, $('#rrM')?.value || ''); if(x.err) return toast('err', x.err); cerrarModal(); render(); toast('ok','Solicitud rechazada','El asesor ve el motivo en Mis solicitudes'); }
 

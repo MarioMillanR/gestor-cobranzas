@@ -15,6 +15,7 @@ const COL_FRANJA = {F1:'#A3115840', F2:'#A3115866', F3:'#A3115899', F4:'#A31158C
 const PLAZO_PRODUCTO = {'Tarjeta de crédito':36, 'Libre inversión':60, 'Crédito rotativo':24, 'Libranza':72, 'Vehículo':60, 'Microcrédito':24};
 function cuotaOriginal(o){
   if(o.cuotaOrig) return o.cuotaOrig;
+  if(!(o.capital > 0)) return 0;   // el asesor no recibe el capital comprado (auditoría 13/12)
   const n = PLAZO_PRODUCTO[o.producto] || 36, i = .018;
   return Math.round(o.capital * i / (1 - Math.pow(1 + i, -n)) / 1000) * 1000;
 }
@@ -280,7 +281,7 @@ function registrarCruce(res, uId){
       origen:par.tipo, estado: par.tipo==='PASARELA' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo: par.tipo==='PASARELA' ? par.ac.id : (acuerdoVigente(obId)?.id||null),
       tipo: par.tipo==='PASARELA' ? (par.ac.modalidad==='TOTAL' ? 'Pago total' : 'Cuota de acuerdo') : 'Cuota de acuerdo', mov:m.id};
     S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id; if(p.estado==='IDENTIFICADO') nuevos.push(p);
-    if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; }
+    if(par.s){ par.s.estado = 'CONCILIADO'; par.s.mov = m.id; cerrarDuplicadosSoporte(par.s); }
     ok++;
   });
   indexar(); nuevos.forEach(p=>aplicarPago(p, uId));
@@ -294,8 +295,24 @@ function registrarCruce(res, uId){
    banco). La plata que entra sin saber de quién es no es un estado del pago: es la bandeja "Plata sin dueño". */
 const ESTADO_PAGO = {APLICADO:'Aplicado', IDENTIFICADO:'Por confirmar', EN_TRANSITO:'Por confirmar', RECHAZADO:'No llegó'};
 const estadoPago = p => ESTADO_PAGO[p.estado] || 'Por confirmar';
-const estadoSoporte = s => s.estado==='CONCILIADO' ? 'Aplicado' : s.estado==='NO_LLEGO' ? 'No llegó' : 'Por confirmar';
-const BDG_PAGO = {'Aplicado':'bdg-menta', 'Por confirmar':'bdg-azul', 'No llegó':'bdg-fucsia'};
+const estadoSoporte = s => s.estado==='CONCILIADO' ? 'Aplicado' : s.estado==='NO_LLEGO' ? 'No llegó' : s.estado==='DUPLICADO' ? 'Duplicado' : 'Por confirmar';
+const BDG_PAGO = {'Aplicado':'bdg-menta', 'Por confirmar':'bdg-azul', 'No llegó':'bdg-fucsia', 'Duplicado':'bdg-gris'};
+/* Auditoría 13/12 (1.6): la misma plata no puede aplicarse dos veces.
+   · Un comprobante pendiente igual a otro de la misma obligación (mismo valor, ±3 días) es el mismo pago: se rechaza al cargarlo.
+   · Cuando un comprobante cruza, los iguales que quedaban de esa obligación pasan a DUPLICADO (ya no esperan otra consignación).
+   · Cuando cartera aplica plata sin dueño a una obligación (solicitud o a mano), el comprobante pendiente de esa obligación
+     que corresponde (valor ±2 % o ±$ 5.000, ±7 días; el más cercano) se cierra con ese movimiento. */
+const mismoPagoSop = (a, b) => a.ob===b.ob && a.valor===b.valor && Math.abs(aFecha(a.fecha) - aFecha(b.fecha)) <= 3*DIA;
+const soporteRepetido = (obId, valor, fechaP) => S.soportes.find(x=>x.estado==='PENDIENTE' && mismoPagoSop(x, {ob:obId, valor, fecha:fechaP})) || null;
+function cerrarDuplicadosSoporte(s){
+  S.soportes.filter(x=>x!==s && x.estado==='PENDIENTE' && mismoPagoSop(x, s)).forEach(x=>{ x.estado = 'DUPLICADO'; x.dupDe = s.id; x.dupTs = ahora();
+    auditar('SISTEMA', 'Comprobante duplicado', `${x.id} es el mismo pago que ${s.id} (${money(x.valor)} · ${x.ob})`); });
+}
+function soporteDeMovimiento(obId, m){
+  const tol = Math.max(5000, m.valor*0.02);
+  return S.soportes.filter(x=>x.estado==='PENDIENTE' && x.ob===obId && Math.abs(x.valor - m.valor) <= tol && Math.abs(aFecha(x.fecha) - aFecha(m.fecha)) <= 7*DIA)
+    .sort((a,b)=>Math.abs(aFecha(a.fecha) - aFecha(m.fecha)) - Math.abs(aFecha(b.fecha) - aFecha(m.fecha)) || Math.abs(a.valor - m.valor) - Math.abs(b.valor - m.valor))[0] || null;
+}
 /** Recaudo marca un soporte que nunca apareció en el extracto: deja de esperar y queda "No llegó". */
 function marcarSoporteNoLlego(spId, motivo, uId){
   const s = S.soportes.find(x=>x.id===spId); if(!s || s.estado!=='PENDIENTE') return false;
@@ -310,7 +327,8 @@ function identificarManual(movId, obId, uId, spId){
   const p = {id:'PG'+String(S.seq.pago++).padStart(6,'0'), ob:obId, ced:o.ced, fecha:m.fecha, valor:m.valor, canal:'Consignación', cuenta:m.cuenta,
     origen:'MANUAL', estado: m.cuenta==='PAS' ? 'EN_TRANSITO' : 'IDENTIFICADO', casa:a?.casa||'INT', asesor:a?.asesor||null, acuerdo:acuerdoVigente(obId)?.id||null, tipo:'Abono', mov:m.id};
   S.pagos.push(p); m.estado = 'CONCILIADO'; m.pago = p.id;
-  const sp = spId && S.soportes.find(s=>s.id===spId && s.estado==='PENDIENTE'); if(sp){ sp.estado = 'CONCILIADO'; sp.mov = m.id; p.origen = 'SOPORTE'; }
+  const sp = (spId && S.soportes.find(s=>s.id===spId && s.estado==='PENDIENTE')) || soporteDeMovimiento(obId, m);   // 1.6: el comprobante de esa obligación se cierra con este movimiento
+  if(sp){ sp.estado = 'CONCILIADO'; sp.mov = m.id; if(spId) p.origen = 'SOPORTE'; else sp.cerradoCon = 'aplicación manual o solicitud'; cerrarDuplicadosSoporte(sp); }
   auditar(uId, 'Identificación manual', `${m.id} (${money(m.valor)}) asignado a ${obId} · ${tit(o.ced).nombre}`);
   indexar(); if(p.estado==='IDENTIFICADO') aplicarPago(p, uId);   // plata sin dueño asignada: se aplica de una vez
   indexar(); guardar(); return p;
@@ -334,8 +352,10 @@ function aplicarPago(p, uId){
   /* pago desagregado: al saldo va solo la solución; honorarios e IVA son de la casa (quedan guardados en el pago) */
   p.desg = desgGuardado(desglosePago(p, ac)); let neto = p.desg.sol;
   let resto = p.valor, cerrado = false; const saldoAntes = o.saldo;
+  let excedente = 0;   // auditoría 13/12 (1.7): lo que sobra no baja saldo ni causa honorarios; queda para revisar la devolución
   if(ac && ac.estado==='VIGENTE'){
     for(const c of ac.cuotas){ if(resto<=0) break; const falta = c.valor - c.pagado; if(falta>0){ const x = Math.min(falta, resto); c.pagado += x; resto -= x; c.pagoId = p.id; } }
+    if(resto > 0 && ac.cuotas.every(c=>c.pagado >= c.valor)){ excedente = resto; p.desg = desgGuardado(desglosePago({...p, valor:p.valor - resto, desg:null}, ac)); neto = p.desg.sol; }
     if(ac.cuotas.every(c=>c.pagado >= c.valor)){
       ac.estado = 'CUMPLIDO';
       if(ac.desg?.hon > 0){   // el pago que cumple el acuerdo absorbe el redondeo: solución, honorarios e IVA suman exacto lo pactado
@@ -344,11 +364,15 @@ function aplicarPago(p, uId){
         if(sU >= 0 && hU >= 0 && iU >= 0 && Math.abs(sU - p.desg.sol) <= tol && Math.abs(hU - p.desg.hon) <= tol){ p.desg = {...p.desg, sol:sU, hon:hU, iva:iU}; neto = sU; }
       }
       /* el abono es un pago parcial sin descuento: cumplirlo no condona el resto de la deuda (verificación 2026-10-22) */
-      if(ac.modalidad !== 'ABONO'){ o.condonado += Math.max(0, o.saldo - neto); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
+      if(ac.modalidad !== 'ABONO'){ if(neto > o.saldo){ excedente += neto - o.saldo; p.desg.sol -= neto - o.saldo; neto = o.saldo; }
+        o.condonado += Math.max(0, o.saldo - neto); o.saldo = 0; o.estado = 'PAGADA'; cerrado = true; }
       else if(o.estado === 'ACUERDO' && !acuerdoVigente(o.id)) o.estado = 'ACTIVA';   // abono cumplido: vuelve a gestión con el saldo que queda
     }
   }
-  if(!cerrado){ o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  if(!cerrado){ if(neto > o.saldo){ excedente += neto - o.saldo; p.desg.sol -= neto - o.saldo; neto = o.saldo; }
+    o.saldo = Math.max(0, o.saldo - neto); if(o.saldo===0){ o.estado='PAGADA'; cerrado = true; } }
+  if(excedente > 0){ p.excedente = Math.round(excedente); p.saldoAFavor = true;
+    auditar(uId || 'SISTEMA', 'Pago con excedente', `${p.id} de ${money(p.valor)} a ${o.id}: sobran ${money(p.excedente)} sobre lo que se debía · revisar devolución o aplicarlo a otra obligación del titular`); }
   if(reactivado && ac.estado==='VIGENTE'){                      // ¿el pago lo puso por debajo de la regla?
     if(cuotasQueRompen(ac) >= reglaDeAcuerdo(ac)) ac.estado = 'INCUMPLIDO';
     else { delete ac.incumplidoTs; delete ac.rotoPorSistema; if(o.estado==='ACTIVA') o.estado = 'ACUERDO'; } }
@@ -356,7 +380,7 @@ function aplicarPago(p, uId){
   o.saldoADA = (o.saldoADA ?? saldoAntes) - (saldoAntes - o.saldo);   // puede quedar negativa: la diferencia por explicar no se pierde
   p.estado = 'APLICADO'; p.aplicadoTs = ahora();
   if(cerrado){
-    const ug = ultimaGestion(o.id), tipOk = !ug || ['ACT','CPT','SMP'].includes(ug.tip) || (ac && ac.modalidad==='TOTAL');
+    const ug = ultimaGestion(o.id), tipOk = !ug || ['ACT','ACC','CPT','CPC','CPA','CPP','PNR','SMP'].includes(ug.tip) || (ac && ac.modalidad==='TOTAL');   // auditoría 13/12 (1.8)
     const val = ['Pago aplicado y obligación en cero'];
     if(ac) val.push(ac.modalidad==='TOTAL' ? 'Acuerdo de pago total cumplido' : 'Plan de cuotas cumplido');
     let fueraVigencia = false;
@@ -607,6 +631,15 @@ function lotesPasarela(){
   return [...m.values()].map(l=>({...l, llega:sumarHabiles(l.fecha, cfg().pasarela.diasCaida), atrasado: sumarHabiles(l.fecha, cfg().pasarela.diasCaida) < iso(HOY),
     dif: (S.cfg.pasarelaDif||{})[l.fecha] || null})).sort((a,b)=>a.fecha.localeCompare(b.fecha));
 }
+function abonoPasarelaEnBanco(total, fechaLote){
+  const hasta = sumarHabiles(fechaLote, 5);
+  return S.movimientos.filter(m=>m.cuenta!=='PAS' && (m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE') && m.valor===total && m.fecha >= fechaLote && m.fecha <= hasta)
+    .sort((a,b)=>(/pasarel/i.test(b.desc||'') - /pasarel/i.test(a.desc||'')) || a.fecha.localeCompare(b.fecha))[0] || null;
+}
+/** Liga los abonos de lotes ya confirmados que estaban esperando el extracto (lo llama conciliarCuenta). */
+function ligarAbonosPasarela(){
+  (S.lotesSinAbono||[]).slice().forEach(l=>{ const m = abonoPasarelaEnBanco(l.total, l.fecha); if(m){ m.estado = 'ABONO_PASARELA'; m.lote = l.fecha; S.lotesSinAbono = S.lotesSinAbono.filter(x=>x!==l); } });
+}
 function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
   const l0 = lotesPasarela().find(x=>x.fecha===fechaLote); if(!l0) return {ok:false, motivo:'No hay lote en tránsito de esa fecha'};
   const l = llegaron ? {...l0, pagos:l0.pagos.filter(p=>llegaron.includes(p.id)), total:sum(l0.pagos.filter(p=>llegaron.includes(p.id)), p=>p.valor)} : l0;
@@ -615,6 +648,10 @@ function confirmarAbonoPasarela(fechaLote, valorBanco, uId, llegaron){
     auditar(uId, 'Pasarela con diferencia', `Lote del ${fecha(fechaLote)}: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)}`);
     guardar(); return {ok:false, motivo:`No cuadra: la pasarela reportó ${money(l.total)} y el banco abonó ${money(valorBanco)} (diferencia ${money(l.total - valorBanco)})`};
   }
+  /* auditoría 13/12 (1.6): el abono de este lote en el extracto del banco queda ligado y deja de ser "plata sin dueño";
+     si el extracto aún no llega, el lote queda esperando su abono y conciliarCuenta lo liga al cargarlo */
+  const abono = abonoPasarelaEnBanco(l.total, fechaLote);
+  if(abono){ abono.estado = 'ABONO_PASARELA'; abono.lote = fechaLote; } else (S.lotesSinAbono ||= []).push({fecha:fechaLote, total:l.total, ts:ahora()});
   l.pagos.forEach(p=>{ p.estado = 'IDENTIFICADO'; p.abonoBancoTs = ahora(); });
   indexar(); l.pagos.forEach(p=>aplicarPago(p, uId));                  // confirmado en el banco: se aplica de una vez
   const noLlego = l0.pagos.filter(p=>!l.pagos.includes(p));

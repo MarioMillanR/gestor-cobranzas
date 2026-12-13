@@ -67,6 +67,23 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Ola 1 de la auditoría aplicada (aprobada por Mario: "Sí, ola 1"), en verificación; todavía SIN publicar.**
+  - API:
+    - una casa con un periodo anterior ya no ve obligaciones reasignadas (SUPERADA);
+    - el permiso del tablero se revisa antes de la caché;
+    - el asesor ya no recibe el capital;
+    - mi-cartera trae los pagos de 12 meses con su asesor.
+  - Front:
+    - cada titular tiene su propia lista de teléfonos y terceros (los fijos se copian por fila);
+    - comprobantes duplicados o que quedaban vivos se cierran, y el repetido se rechaza;
+    - el abono de la pasarela queda ligado al banco;
+    - el extracto ya no se duplica entre CSV y Excel;
+    - el sobrepago queda como excedente para devolver, sin honorarios;
+    - el paz y salvo acepta las confirmaciones nuevas;
+    - arreglados aplicarSugerencia, "Cambiar el acuerdo", la escala única del semáforo, Confirma promesa una sola vez y el estado en Mis solicitudes;
+    - 192 interpolaciones pasan por jsq().
+  - Probado en local: los pagos llegan con su asesor (octubre $ 11.295.494) y las listas ya no se comparten. Faltan los cinco auditores.
+
 - **2026-12-13** · **Auditoría completa terminada** (`docs/auditoria-2026-12-13.md`). Las cifras de la API cuadran al peso con la base (tablero, casa 72, cargue). Hallazgos graves en vivo:
   - teléfonos y terceros compartidos entre titulares sin ficha completa (forma compacta del 12/12);
   - cada casa toma su último periodo, así que unas 79.000 obligaciones quedan en dos casas;

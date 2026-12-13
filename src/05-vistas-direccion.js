@@ -19,11 +19,11 @@ const COLS_OB = [
 const filaOb = o => { const a = S.asig[o.id]; return {id:o.id, ced:o.ced, nombre:tit(o.ced).nombre, banco:o.banco, producto:o.producto, franja:franjaDe(o).nombre, dias:diasMora(o),
   capital:o.capital, saldo:o.saldo, casaN:a ? casa(a.casa).nombre : '—', asesorN:a ? usr(a.asesor).nombre : '—', estado: o.esp ? ESPECIALES[o.esp].nombre : estadoOb(o)}; };
 const estadoOb = o => ({ACTIVA:'En gestión', ACUERDO:'Con acuerdo vigente', PAGADA:'Pagada', DEVUELTA:'Devuelta al banco'})[o.estado] || o.estado;
-const verDatosObs = (titulo, obs) => verDatos(titulo, COLS_OB, obs.map(filaOb), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['capital','saldo']});
+const verDatosObs = (titulo, obs) => verDatos(titulo, COLS_OB, obs.map(filaOb), {click:f=>`cerrarModal();verTitular('${jsq(f.ced)}')`, totales:['capital','saldo']});
 const COLS_PAGO = [{k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'id', t:'Pago'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'ob', t:'Obligación'}, {k:'canal', t:'Canal'},
   {k:'tipo', t:'Tipo'}, {k:'casaN', t:'Casa'}, {k:'estado', t:'Estado'}, {k:'valor', t:'Valor', num:1, tipo:'money'}];
 const filaPago = p => ({...p, nombre:tit(p.ced)?.nombre || '—', casaN:casa(p.casa).nombre, estado:estadoPago(p)});
-const verDatosPagos = (titulo, ps) => verDatos(titulo, COLS_PAGO, ps.map(filaPago).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['valor']});
+const verDatosPagos = (titulo, ps) => verDatos(titulo, COLS_PAGO, ps.map(filaPago).sort((a,b)=>b.fecha.localeCompare(a.fecha)), {click:f=>`cerrarModal();verTitular('${jsq(f.ced)}')`, totales:['valor']});
 
 /* ================================================================ TABLERO */
 /* TABLERO CON LA CARTERA REAL (2026-12-12): cifras calculadas en el servidor sobre las tablas cb_* (toda la empresa para
@@ -75,7 +75,7 @@ VISTAS.tablero = function(){
   const prev = periodosAnteriores(3), prevM = periodosAnteriores(1)[0];
   const recPrevMismoDia = sum(pagosPeriodo(prevM, p=>fP(p) && +p.fecha.slice(8) <= HOY.getDate()), p=>p.valor);
   head(coord ? `Tablero · ${esc(casa(cId).nombre)}` : 'Tablero de dirección', `${mesNombre(per)} · corte al ${fecha(HOY)} · día ${HOY.getDate()} de ${ult}`,
-    `<button class="btn btn-sec btn-sm" onclick="verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${per}', ${cId?`p=>p.casa==='${cId}'`:'()=>true'}))">${svg('descargar')} Recaudo del mes</button>`);
+    `<button class="btn btn-sec btn-sm" onclick="verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${jsq(per)}', ${cId?`p=>p.casa==='${jsq(cId)}'`:'()=>true'}))">${svg('descargar')} Recaudo del mes</button>`);
 
   /* series del acumulado diario */
   const actual = acumuladoDiario(per, fP, HOY.getDate());
@@ -107,7 +107,7 @@ VISTAS.tablero = function(){
   const nSinA = cId ? 0 : sinAsignar().length;
   return `${avisoComprobantes()}${nSinA ? `<div class="alerta al-fucsia">${svg('alerta')}<div style="flex:1"><b>${num(nSinA)} obligaciones sin asignar</b><p>Entraron por el cargue de cartera nueva y nadie las gestiona todavía (${money(sum(sinAsignar(), o=>o.saldo))}).</p></div><button class="btn btn-sm" onclick="ir('reparto')">${svg('reparto')} Asignar</button></div>` : ''}
   <div class="kpis k6">
-    ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${per}', ${cId?`p=>p.casa==='${cId}'`:'()=>true'}))`})}
+    ${kpi(0,'Recaudo del mes', cuenta(rec), `${varPct(recPrevMismoDia ? (rec/recPrevMismoDia-1)*100 : 0)} vs ${MESES[+prevM.slice(5)-1]} al mismo día`, {ic:'recaudo', w:clamp(rec/meta*100,0,100), click:`verDatosPagos('Recaudo de ${mesNombre(per)}', pagosPeriodo('${jsq(per)}', ${cId?`p=>p.casa==='${jsq(cId)}'`:'()=>true'}))`})}
     ${kpi(1,'Proyección de cierre', cuenta(pr.proyeccion), `${pct(meta ? pr.proyeccion/meta*100 : 0)} de la meta de ${money(meta)}`, {ic:'diana', c: alertaProy ? 'var(--fucsia)' : 'var(--menta)', w:clamp(pr.proyeccion/meta*100,0,100)})}
     ${kpi(2,'Cartera en gestión', cuenta(sum(vivas,o=>o.saldo)), `${num(vivas.length)} obligaciones · ${num(unico(vivas.map(o=>o.ced)).length)} titulares`, {ic:'cartera', c:'var(--azul)', click:`verDatosObs('Cartera en gestión', S.obligaciones.filter(o=>enMarcador(o) && alcance()(o)))`})}
     ${kpi(3,'Acuerdos vigentes', cuenta(sum(acs,porRecaudarAcuerdo)), `${num(acs.length)} acuerdos por recaudar · cumplimiento ${pct(cumplimientoAcuerdos(acs))}`, {ic:'acuerdo', click:`ir('acuerdos')`})}
@@ -137,7 +137,7 @@ VISTAS.tablero = function(){
 
   <div class="grid2">
     ${card(cId ? 'Recaudo por asesor' : 'Recaudo por casa de cobranza', cId ? 'Mes en curso' : 'Mes en curso · % de su meta', grafBarrasH(porGrupo.map((g,i)=>({l:g.l, v:g.v, c: i===0 ? COL.menta : COL.azul,
-      extra: g.meta ? `${pct(g.v/g.meta*100)} de ${money(g.meta)}` : '', onclick:`verDatosPagos('Recaudo · ${esc(g.l)}', pagosPeriodo('${per}', p=>p.${cId?'asesor':'casa'}==='${g.id}'))`}))),
+      extra: g.meta ? `${pct(g.v/g.meta*100)} de ${money(g.meta)}` : '', onclick:`verDatosPagos('Recaudo · ${esc(g.l)}', pagosPeriodo('${jsq(per)}', p=>p.${cId?'asesor':'casa'}==='${jsq(g.id)}'))`}))),
       {acc:`<button class="btn btn-sec btn-xs" onclick="ir('productividad')">${svg('productividad')} Productividad</button>`})}
     ${card('Recaudo mensual frente a la meta', 'Seis meses cerrados y el mes en curso', `${grafBarras(mensual, {alto:250})}
       <div class="leyenda"><span><i style="background:${COL.menta}"></i>Recaudo</span><span><i style="background:${COL.azul}"></i>Meta</span></div>`)}
@@ -198,7 +198,7 @@ VISTAS.cartera = function(){
   const dif = diferenciasSaldo();
   head('Cartera y portafolios', 'Lo que se compró, lo que se ha recuperado y si los saldos cuadran',
     `<button class="btn btn-sec btn-sm" onclick="verDatosObs('Base completa de obligaciones', S.obligaciones)">${svg('descargar')} Base completa</button>`);
-  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`], ...(puedeBaseMaestra() ? [['base','Base maestra']] : [])].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()">${t}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[...(veCompra() ? [['portafolios','Portafolios']] : []),['composicion','Composición'],['auditoria',`Auditoría de saldos<span class="cnt">${dif.length}</span>`], ...(puedeBaseMaestra() ? [['base','Base maestra']] : [])].map(([k,t])=>`<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis k5">
     ${kpi(0,'Capital comprado', cuenta(capTot), `${S.portafolios.length} portafolios · ${num(S.obligaciones.length)} obligaciones`, {ic:'banco', c:'var(--azul)'})}
     ${veCompra() ? kpi(1,'Precio pagado', cuenta(precioTot), `${pct(precioTot/capTot*100)} del capital`, {ic:'cartera', c:'var(--azul)'}) : ''}
@@ -216,8 +216,8 @@ VISTAS.cartera = function(){
           <div class="dt"><div class="dt-l">Recaudo acumulado</div><div class="dt-v pos">${cuenta(rc)}</div><div class="dt-s">${pct(rc/p.precio*100)} del precio</div></div>
           <div class="dt"><div class="dt-l">Saldo de capital</div><div class="dt-v">${money(saldo)}</div><div class="dt-s">${num(os.filter(enMarcador).length)} en gestión</div></div></div>
           <div style="margin-top:16px"><div class="fila-sp mini" style="margin-bottom:6px"><span>Recuperación del precio pagado</span><b class="dato" style="color:var(--txt)">${pct(rc/p.precio*100)}</b></div>${barra(rc/p.precio*100, rc>=p.precio?'var(--menta)':'var(--azul)', .3+i*.15)}</div>
-          <div class="fila" style="margin-top:14px"><button class="btn btn-sec btn-xs" onclick="verDatosObs('Obligaciones · ${jsq(p.banco)}', S.obligaciones.filter(o=>o.port==='${p.id}'))">${svg('ojo')} Ver obligaciones</button>
-          <button class="btn btn-sec btn-xs" onclick="verDatosPagos('Recaudo · ${jsq(p.banco)}', S.pagos.filter(x=>ob(x.ob)?.port==='${p.id}'))">${svg('recaudo')} Ver recaudo</button></div>
+          <div class="fila" style="margin-top:14px"><button class="btn btn-sec btn-xs" onclick="verDatosObs('Obligaciones · ${jsq(p.banco)}', S.obligaciones.filter(o=>o.port==='${jsq(p.id)}'))">${svg('ojo')} Ver obligaciones</button>
+          <button class="btn btn-sec btn-xs" onclick="verDatosPagos('Recaudo · ${jsq(p.banco)}', S.pagos.filter(x=>ob(x.ob)?.port==='${jsq(p.id)}'))">${svg('recaudo')} Ver recaudo</button></div>
         </div></div>`; }).join('')}</div>`;
   }else if(tab==='composicion'){
     const tipos = ['Monoproducto','Multiproducto','Multibanco'].map(t=>{ const ceds = unico(vivas.map(o=>o.ced)).filter(c=>tipoCartera(c)===t); return {l:t, n:ceds.length, v:sum(ceds, saldoTitular)}; });
@@ -226,12 +226,12 @@ VISTAS.cartera = function(){
     const maxCelda = Math.max(...S.portafolios.flatMap(p=>FRANJAS.map(f=>sum(vivas.filter(o=>o.port===p.id && franjaDe(o).id===f.id),o=>o.saldo))));
     cuerpo = `${card('Saldo en gestión por portafolio y franja de mora', 'Intensidad = concentración del saldo', `<div class="tbl-wrap"><table class="t"><thead><tr><th>Portafolio</th>${FRANJAS.map(f=>`<th class="num">${f.nombre}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>
       ${S.portafolios.map((p,i)=>{ const fila = FRANJAS.map(f=>{ const os = vivas.filter(o=>o.port===p.id && franjaDe(o).id===f.id); return {v:sum(os,o=>o.saldo), n:os.length, f}; });
-        return `<tr class="anim" style="--i:${i}"><td><b>${esc(p.banco)}</b><div class="mini">${p.id}</div></td>${fila.map(c=>`<td class="num" style="background:rgba(163,17,88,${(c.v/maxCelda*.32).toFixed(3)});cursor:pointer" onclick="verDatosObs('${jsq(p.banco)} · ${c.f.nombre}', S.obligaciones.filter(o=>enMarcador(o) && o.port==='${p.id}' && franjaDe(o).id==='${c.f.id}'))" ${tipAttr(`${num(c.n)} obligaciones`)}>${money(c.v)}</td>`).join('')}<td class="num"><b>${money(sum(fila,c=>c.v))}</b></td></tr>`; }).join('')}
+        return `<tr class="anim" style="--i:${i}"><td><b>${esc(p.banco)}</b><div class="mini">${p.id}</div></td>${fila.map(c=>`<td class="num" style="background:rgba(163,17,88,${(c.v/maxCelda*.32).toFixed(3)});cursor:pointer" onclick="verDatosObs('${jsq(p.banco)} · ${c.f.nombre}', S.obligaciones.filter(o=>enMarcador(o) && o.port==='${jsq(p.id)}' && franjaDe(o).id==='${jsq(c.f.id)}'))" ${tipAttr(`${num(c.n)} obligaciones`)}>${money(c.v)}</td>`).join('')}<td class="num"><b>${money(sum(fila,c=>c.v))}</b></td></tr>`; }).join('')}
       </tbody><tfoot><tr><td>TOTAL</td>${FRANJAS.map(f=>`<td class="num">${money(sum(vivas.filter(o=>franjaDe(o).id===f.id),o=>o.saldo))}</td>`).join('')}<td class="num">${money(sum(vivas,o=>o.saldo))}</td></tr></tfoot></table></div>`, {flush:true})}
       <div class="grid3">
         ${card('Tipo de cartera del titular', 'Mono, multiproducto y multibanco', grafBarrasH(tipos.map((t,i)=>({l:t.l, v:t.v, c:SERIES[i], extra:`${num(t.n)} titulares`}))))}
         ${card('Saldo por producto', 'Obligaciones en gestión', grafBarrasH(prods.slice(0,3).map((p,i)=>({l:p.l, v:p.v, c:SERIES[i], extra:`${num(p.n)} obligaciones`})).concat(prods.length>3?[{l:'Otros productos', v:sum(prods.slice(3),p=>p.v), c:COL.gris, extra:`${num(sum(prods.slice(3),p=>p.n))} obligaciones`}]:[])))}
-        ${card('Fuera del marcador', 'Estados especiales: no se llaman', esp.map((e,i)=>`<div class="item click" style="--i:${i};--c:var(--azul)" onclick="verDatosObs('${e.l}', S.obligaciones.filter(o=>o.esp==='${e.k}'))"><div class="item-ic">${svg('candado')}</div><div class="item-b"><b>${e.l}</b><p>${num(e.n)} obligaciones</p></div><div class="item-v"><b>${money(e.v)}</b></div></div>`).join(''))}
+        ${card('Fuera del marcador', 'Estados especiales: no se llaman', esp.map((e,i)=>`<div class="item click" style="--i:${i};--c:var(--azul)" onclick="verDatosObs('${jsq(e.l)}', S.obligaciones.filter(o=>o.esp==='${jsq(e.k)}'))"><div class="item-ic">${svg('candado')}</div><div class="item-b"><b>${e.l}</b><p>${num(e.n)} obligaciones</p></div><div class="item-v"><b>${money(e.v)}</b></div></div>`).join(''))}
       </div>`;
   }else if(tab==='base' && puedeBaseMaestra()){
     cuerpo = vistaBaseMaestra();                                       // descarga en el formato del cliente y cargue de novedades (09)
@@ -251,7 +251,7 @@ VISTAS.cartera = function(){
         {k:'dif', t:'Diferencia', num:1, tipo:'money', html:f=>`<b class="${f.dif<0?'neg':'azul'}">${money(f.dif)}</b>`}],
         dif.map(x=>({tipo:x.o.difTipo || 'Diferencia sin clasificar', id:x.o.id, ced:x.o.ced, nombre:tit(x.o.ced).nombre, banco:x.o.banco, capital:x.o.capital,
           pagos:x.o.pagadoAntes + sum((IX.pagDe[x.o.id]||[]).filter(p=>p.estado==='APLICADO'),p=>desglosePago(p).sol), condonado:x.o.condonado, esperado:x.esperado, ada:x.ada, dif:x.dif})).sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif)),
-        {click:f=>`verTitular('${f.ced}')`, totales:['esperado','ada','dif'], alto:460}), {flush:true})}`;
+        {click:f=>`verTitular('${jsq(f.ced)}')`, totales:['esperado','ada','dif'], alto:460}), {flush:true})}`;
   }
   return kpis + tabs + cuerpo;
 };
@@ -291,7 +291,7 @@ VISTAS.reparto = function(){
         {k:'n', t:'Obligaciones', num:1, tipo:'num'}, {k:'saldo', t:'Saldo asignado', num:1, tipo:'money'}, {k:'rec', t:'Recaudo del mes', num:1, tipo:'money'},
         {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'avance', t:'% meta', num:1, tipo:'pct', html:f=>f.meta?`<div style="min-width:90px">${barra(f.avance, f.avance>=45?'var(--menta)':'var(--fucsia)')}<span class="mini">${pct(f.avance)}</span></div>`:'<span class="mini">—</span>'},
         {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Honorarios + IVA del mes', num:1, tipo:'money'}], filas,
-        {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${f.id}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
+        {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${jsq(f.id)}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
       ${card('Participación del saldo', 'Cómo quedó repartido', `${grafDona(filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>({l:f.casa, v:f.saldo, c:i<3?SERIES[i]:COL.gris})), `<div style="font-size:10px;color:var(--suave)">Repartido</div><div style="font-size:12px;font-weight:700">${money(tot)}</div>`)}
         <div class="leyenda" style="justify-content:center">${filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>`<span><i style="background:${i<3?SERIES[i]:COL.gris}"></i>${esc(f.casa)}</span>`).join('')}</div>
         <div class="alerta al-azul" style="margin:14px 0 0">${svg('info')}<div><b>Regla de reparto</b><p>Insolvencias a la casa jurídica · saldos mayores a ${money(30000000)} al equipo interno · lo que tiene acuerdo se queda con quien lo logró · el resto por participación de cada casa.</p></div></div>`)}
@@ -413,7 +413,7 @@ function vistaMiDashboard(){
 }
 function dashMes(per){
   const u = SES.id, d = datosDashboard(u, per), actual = per === PER_ACTUAL, mt = metaAsesor(u);
-  const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;   // cualquier mes abre su detalle (antes solo el mes en curso)
+  const clic = (tipo, f='') => `detDash('${jsq(tipo)}','${jsq(u)}','${jsq(per)}','${jsq(per)}','${jsq(f)}')`;   // cualquier mes abre su detalle (antes solo el mes en curso)
   const CLIC = 'Clic en una barra o porción para ver el detalle';
   const pCont = d.gest ? d.dir/d.gest*100 : 0, pEf = d.efect !== null && d.dir ? d.efect/d.dir*100 : null, pr = d.proms || [];
   const tiles = `<div class="tiles tiles-boton">
@@ -447,7 +447,7 @@ function dashMes(per){
 function dashAcuerdosRecaudo(d, per, u){
   const actual = per === PER_ACTUAL, [y, m] = per.split('-').map(Number), fin = new Date(y, m, 0).getDate();
   const ult = actual ? Math.max(HOY.getDate(), ...d.pagos.map(p=>+p.fecha.slice(8, 10))) : fin;   // un pago con fecha posterior a hoy también entra en la línea y en Datos
-  const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;
+  const clic = (tipo, f='') => `detDash('${jsq(tipo)}','${jsq(u)}','${jsq(per)}','${jsq(per)}','${jsq(f)}')`;
   const porEst = Object.keys(COL_AC_DASH).map(e=>{ const l = d.acs.filter(a=>estadoAcDash(a)===e); return {l:e, v:l.length, valor:sum(l, valorLogrado), c:COL_AC_DASH[e], onclick:clic('acuerdos','e:'+e)}; });
   const porMod = [['TOTAL','Pago total'],['CUOTAS','A cuotas'],['ABONO','Abono']].map(([k, l], i)=>{ const x = d.acs.filter(a=>a.modalidad===k); return {l, v:x.length, valor:sum(x, valorLogrado), valorLey:sum(x, valorLogrado), c:SERIES[i], tip:`${l}<br><b>${num(x.length)}</b> acuerdos<br>Valor acordado: <b>${money(sum(x, valorLogrado))}</b>`, onclick:clic('acuerdos','m:'+k)}; });
   const proms = EST_PRO.map(([k, l, c])=>{ const x = (d.proms||[]).filter(p=>p.estado===k); return {l, v:x.length, valor:sum(x, p=>p.prometido), c, onclick:clic('promesas','p:'+k)}; });
@@ -520,7 +520,7 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
       .sort((a,b)=>b.ts-a.ts);
     cols = [{k:'id', t:'Acuerdo'}, {k:'ts', t:'Fecha', tipo:'fechahora', txt:x=>fechaHora(x.ts), val:x=>x.ts}, titular, {k:'ob', t:'Obligación'}, {k:'modalidad', t:'Modalidad'}, {k:'valor', t:'Valor acordado', num:1, tipo:'money'},
       {k:'pagado', t:'Pagado', num:1, tipo:'money'}, {k:'avance', t:'Cuotas pagas'}, {k:'estado', t:'Estado', html:x=>ayuda(`<span class="bdg bdg-${BDG_AC_DASH[x.estado]||'gris'}">${esc(x.estado)}</span>`, 'acuerdo:'+x.estado) + (x.vSuma === 0 && x.valor ? '<div class="mini">no suma al total (cambiado sin cuota completa)</div>' : '')},
-      {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${x.id}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
+      {k:'doc', t:'Documento', html:x=>`<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verDocAcuerdo('${jsq(x.id)}')">${svg('documento', 13)} Ver acuerdo</button>`, txt:()=>''}];
     tot = ['valor','pagado'];
     if(tiene('e')) etq.push(f('e').toLowerCase()); if(tiene('m')) etq.push(MOD_TXT[f('m')]?.toLowerCase()); if(tiene('cumplido')) etq.push('pagados completos');
   } else {
@@ -535,12 +535,12 @@ function detDash(tipo, quien, desde, hasta, filtro=''){
     if(ds.some(d=>d.proms === null)) aviso = `<div class="alerta al-azul">${svg('info')}<div><b>Sin registro de promesas en parte del período</b><p>Las promesas existen desde el ${fecha(inicioDetalle())}, cuando empezó el registro de gestiones una por una.</p></div></div>`;
   }
   const periodo = dia ? fecha(dia) : desde === hasta ? mesNombre(desde) : `${mesNombre(desde)} a ${mesNombre(hasta)}`;
-  const volver = GRAF._abierta ? `<button class="btn btn-sec btn-sm" onclick="verGraf('${GRAF._abierta}','${GRAF[GRAF._abierta]?.pest||'graf'}')">${svg('atras')} Volver a la gráfica</button>` : '';
+  const volver = GRAF._abierta ? `<button class="btn btn-sec btn-sm" onclick="verGraf('${jsq(GRAF._abierta)}','${GRAF[GRAF._abierta]?.pest||'graf'}')">${svg('atras')} Volver a la gráfica</button>` : '';
   delete TX['det-dash'];
   modal(`<div class="modal-h"><div class="fila" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="t-ic t-${anim}" style="--c:var(--${c})">${svg(ic, 22)}</span>
       <div><h3>${titulo}${etq.filter(Boolean).length ? ' · ' + esc(etq.filter(Boolean).join(' · ')) : ''}</h3><p>${periodo} · ${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el cliente` : 'Sin registros'}</p></div></div>
     <div class="fila" style="gap:10px;flex-wrap:nowrap">${volver}<button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div></div>
-    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${x.ced}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
+    <div class="modal-b">${aviso}${filas.length ? tablaX('det-dash', cols, filas, {...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {}), click:x=>`abrirDesdeIndicador('${jsq(x.ced)}')`, titulo, totales:tot.length ? tot : null, sinFull:1}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'full');
 }
 function dashHistorico(meses){
   const u = SES.id, ds = meses.map(p=>datosDashboard(u, p)), etq = meses.map(mesCorto);
@@ -548,7 +548,7 @@ function dashHistorico(meses){
   const tot = {rec:sum(ds, d=>d.rec), acs:acsTodos.length, proms:promsTodas.length, gest:sum(ds, d=>d.gest)}, conResumen = ds.some(d=>d.resumen), inicio = inicioDetalle();
   const cumpl = acsTodos.filter(a=>a.estado==='CUMPLIDO').length, incum = acsTodos.filter(a=>a.estado==='INCUMPLIDO').length;
   const desdeDet = meses.find(conDetalle), de = meses[0], a = meses[meses.length-1];
-  const clic = (tipo, f='', d1=de, d2=a) => `detDash('${tipo}','${u}','${d1}','${d2}','${f}')`;
+  const clic = (tipo, f='', d1=de, d2=a) => `detDash('${jsq(tipo)}','${jsq(u)}','${jsq(d1)}','${jsq(d2)}','${jsq(f)}')`;
   const tiles = `<div class="tiles">
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo del período', v:cuenta(tot.rec), s:`${meses.length} ${meses.length===1 ? 'mes' : 'meses'} · promedio ${money(tot.rec/Math.max(1, meses.length))}`, click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(tot.gest,'num'), s: conResumen ? 'meses cerrados: resumen mensual' : 'con detalle', click:clic('gestiones')})}
@@ -605,7 +605,7 @@ VISTAS.productividad = function(){
     ${kpi(4,'Recaudo de su cartera', cuenta(tot.r), 'pagos del mes', {ic:'recaudo', click:`verIndicador('recaudo','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
   </div>
   <div class="g-12">
-    ${card('Ranking por recaudo', 'Mes en curso · cumplimiento de la meta de cada asesor', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, onclick:`verIndicador('recaudo','${f.id}','mes')`,
+    ${card('Ranking por recaudo', 'Mes en curso · cumplimiento de la meta de cada asesor', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, onclick:`verIndicador('recaudo','${jsq(f.id)}','mes')`,
       extra:`${f.metaR ? pct(f.pctMeta,0)+' de '+money(f.metaR) : 'sin meta'} · ${num(f.gestiones)} gestiones`}))))}
     ${card('Detalle por asesor', 'Contactabilidad = contacto directo ÷ gestiones · efectividad = contacto efectivo ÷ directo', tablaX('prodAse', [
       {k:'nombre', t:'Asesor', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'casa', t:'Casa'}, {k:'gestiones', t:'Gestiones', num:1, tipo:'num'},
@@ -613,7 +613,7 @@ VISTAS.productividad = function(){
       {k:'contactabilidad', t:'Contactabilidad', num:1, tipo:'pct'}, {k:'efectividad', t:'Efectividad', num:1, tipo:'pct'},
       {k:'acuerdos', t:'Acuerdos', num:1, tipo:'num'}, {k:'recaudo', t:'Recaudo', num:1, tipo:'money'},
       {k:'metaR', t:'Meta de recaudo del mes', num:1, tipo:'money'}, {k:'pctMeta', t:'% de la meta', num:1, tipo:'pct'}, {k:'metaG', t:'Meta de gestiones diarias', num:1, tipo:'num'}],
-      filas, {totales:['gestiones','acuerdos','recaudo','metaR'], click:f=>`verIndicador('gestiones','${f.id}','mes')`}), {flush:true})}
+      filas, {totales:['gestiones','acuerdos','recaudo','metaR'], click:f=>`verIndicador('gestiones','${jsq(f.id)}','mes')`}), {flush:true})}
   </div>
   ${!cId ? card('Casas frente a su meta', 'Recaudo del mes y cumplimiento de la meta de cada casa', grafBarrasH(S.casas.map(c=>({c, r:recaudoPeriodo(per, p=>p.casa===c.id), m:metaDe(per, c.id)})).sort((a,b)=>b.r-a.r)
     .map((x,i)=>({l:x.c.nombre, v:x.r, c:i<3?COL.menta:COL.azul, extra: x.m ? `${pct(x.r/x.m*100,0)} de ${money(x.m)}` : 'sin meta de recaudo'})))) : ''}
@@ -697,14 +697,14 @@ VISTAS.campanas = function(){
         ${kpi(i*4+3,'Recaudado', cuenta(sum(pagos,p=>p.valor)), 'dentro de la vigencia', {ic:'recaudo'})}
       </div>
       <div class="dt" style="font-family:var(--f-dato);font-size:12.5px"><span class="ante">Mensaje</span><div style="margin-top:6px">${esc(c.mensaje)}</div></div>`,
-      {acc:`<span class="bdg ${vig?'bdg-menta vivo':'bdg-gris'}">${vig?'Vigente':'Vencida'}</span>${c.extensiones?.length?`<span class="bdg bdg-azul">extendida</span>`:''}${puede ? `<button class="btn btn-sec btn-xs" onclick="modalExtenderCampana('${c.id}')">${svg('calendario')} Extender</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDatosCampana('${c.id}')">${svg('ojo')} Ver datos</button>`});
+      {acc:`<span class="bdg ${vig?'bdg-menta vivo':'bdg-gris'}">${vig?'Vigente':'Vencida'}</span>${c.extensiones?.length?`<span class="bdg bdg-azul">extendida</span>`:''}${puede ? `<button class="btn btn-sec btn-xs" onclick="modalExtenderCampana('${jsq(c.id)}')">${svg('calendario')} Extender</button>` : ''}<button class="btn btn-sec btn-xs" onclick="verDatosCampana('${jsq(c.id)}')">${svg('ojo')} Ver datos</button>`});
   }).join('');
 };
 function verDatosCampana(id){
   const c = S.campanas.find(x=>x.id===id);
   verDatos(`Campaña ${c.id}`, [{k:'ob', t:'Obligación'}, {k:'nombre', t:'Titular'}, {k:'ced', t:'Cédula'}, {k:'saldo', t:'Saldo actual', num:1, tipo:'money'}, {k:'valor', t:'Valor promo', num:1, tipo:'money'}, {k:'pago', t:'Pagó en vigencia', num:1, tipo:'money'}, {k:'casaN', t:'Casa'}],
     c.items.map(it=>{ const o = ob(it.ob); return {ob:it.ob, ced:o.ced, nombre:tit(o.ced).nombre, saldo:o.saldo, valor:it.valor, pago:sum(S.pagos.filter(p=>p.ob===it.ob && p.fecha>=c.desde && p.fecha<=c.hasta),p=>p.valor), casaN:casa(S.asig[it.ob]?.casa).nombre}; }),
-    {click:f=>`cerrarModal();verTitular('${f.ced}')`, totales:['saldo','valor','pago']});
+    {click:f=>`cerrarModal();verTitular('${jsq(f.ced)}')`, totales:['saldo','valor','pago']});
 }
 function modalCampana(){
   R._campItems = null;
@@ -744,7 +744,7 @@ VISTAS.usuarios = function(){
   const tabla = card(coord ? 'Asesores' : 'Usuarios', 'Un usuario desactivado no puede entrar; su historial se conserva', tablaX('usuarios', [
       {k:'nombre', t:'Nombre', html:f=>`<b>${esc(f.nombre)}</b>`}, {k:'usuario', t:'Usuario'}, {k:'doc', t:'Cédula', txt:f=>f.doc || '—'}, {k:'rolN', t:'Perfil'}, {k:'casaN', t:'Casa'}, {k:'cargaN', t:'Obligaciones', num:1, tipo:'num'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.activo?'bdg-menta':'bdg-gris'}">${f.estadoN}</span>`},
-      {k:'acc', t:'', noXl:1, html:f=>f.editable ? `<div class="fila" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalCedulaUsuario('${f.id}')">Cédula</button><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarActivo('${f.id}')">${f.activo?'Desactivar':'Activar'}</button></div>` : ''}],
+      {k:'acc', t:'', noXl:1, html:f=>f.editable ? `<div class="fila" style="gap:6px;flex-wrap:nowrap"><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();modalCedulaUsuario('${jsq(f.id)}')">Cédula</button><button class="btn btn-sec btn-xs" onclick="event.stopPropagation();cambiarActivo('${jsq(f.id)}')">${f.activo?'Desactivar':'Activar'}</button></div>` : ''}],
     lista.map(u=>({id:u.id, nombre:u.nombre, usuario:u.usuario, doc:u.doc || '', rolN:ROLES[u.rol].nombre, casaN:casa(u.casa)?.nombre||'—', cargaN:Object.values(S.asig).filter(a=>a.asesor===u.id).length,
       activo:activo(u), estadoN:activo(u)?'Activo':'Desactivado', editable: puedeEditarUsuario(u)}))), {flush:true});
   if(coord) return tabla;
@@ -795,7 +795,7 @@ function modalCedulaUsuario(id){
   modal(`<div class="modal-h"><div><h3>Cédula de ${esc(u.nombre)}</h3><p>${ROLES[u.rol].nombre} · ${esc(casa(u.casa).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Cédula${u.rol==='asesor' ? ' *' : ''}</label><input class="inp" id="cdU" inputmode="numeric" value="${esc(u.doc || '')}" placeholder="Solo números"></div>
       <p class="mini" style="margin-top:8px">El cargue de asignación identifica al asesor por su cédula.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCedulaUsuario('${id}')">${svg('check')} Guardar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCedulaUsuario('${jsq(id)}')">${svg('check')} Guardar</button></div>`);
 }
 function guardarCedulaUsuario(id){
   const u = S.usuarios.find(x=>x.id === id); if(!u || !puedeEditarUsuario(u)) return toast('err','Sin permiso');
@@ -956,7 +956,7 @@ function tarjetaGuiones(editable){
   const gs = cfg().guiones; editable = editable && SES.rol==='direccion';
   return card('Guiones de llamada', 'Salen plegados en "Ingresar gestión" según el tipo de cliente · los de la demo son textos de ejemplo', `
     ${gs.map((g,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:var(--azul)">${svg('documento')}</div><div class="item-b"><b>${esc(g.nombre)}</b><p>${esc(APLICA_GUION[g.aplica]||g.aplica)} · ${g.perfil.length} preguntas · ${g.objeciones.length} objeciones · ${g.cierre.length} puntos de cierre</p></div>
-      ${editable ? `<button class="btn btn-sec btn-xs" onclick="editarGuion('${g.id}')">${svg('engranaje')} Editar</button>` : ''}</div>`).join('') || vacio('Sin guiones')}
+      ${editable ? `<button class="btn btn-sec btn-xs" onclick="editarGuion('${jsq(g.id)}')">${svg('engranaje')} Editar</button>` : ''}</div>`).join('') || vacio('Sin guiones')}
     ${editable ? `<button class="btn btn-sec btn-bloque" style="margin-top:12px" onclick="editarGuion(null)">${svg('mas')} Nuevo guion</button>` : ''}`);
 }
 function editarGuion(id){
@@ -971,7 +971,7 @@ function editarGuion(id){
       <div class="campo span2"><label>Objeciones (objeción | respuesta)</label><textarea class="inp" id="guOb" rows="5">${esc(g.objeciones.map(x=>x.o+' | '+x.r).join('\n'))}</textarea></div>
       <div class="campo span2"><label>Lista de cierre (antes de colgar)</label><textarea class="inp" id="guCi" rows="4">${esc(g.cierre.join('\n'))}</textarea></div>
     </div></div>
-    <div class="modal-f">${id && cfg().guiones.length > 1 ? `<button class="btn btn-fu" onclick="borrarGuion('${id}')">${svg('x')} Quitar</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarGuion(${id?`'${id}'`:'null'})">${svg('check')} Guardar</button></div>`, 'lg');
+    <div class="modal-f">${id && cfg().guiones.length > 1 ? `<button class="btn btn-fu" onclick="borrarGuion('${jsq(id)}')">${svg('x')} Quitar</button>` : ''}<button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarGuion(${id?`'${jsq(id)}'`:'null'})">${svg('check')} Guardar</button></div>`, 'lg');
 }
 function guardarGuion(id){
   if(SES.rol!=='direccion') return;
@@ -1065,7 +1065,7 @@ function modalExtenderCampana(cid){
   modal(`<div class="modal-h"><div><h3>Extender la vigencia</h3><p>${esc(c.nombre)} · hoy vence el ${fecha(c.hasta)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Nueva fecha de vencimiento *</label><input class="inp" type="date" id="exH" min="${iso(new Date(aFecha(c.hasta > iso(HOY) ? c.hasta : iso(HOY)).getTime()+DIA))}" value="${sumarHabiles(c.hasta > iso(HOY) ? c.hasta : iso(HOY), 5)}"></div>
       <p class="mini" style="margin-top:8px">Los pagos que entren hasta la nueva fecha cumplen la promoción. El cambio queda en la auditoría.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="extenderCampana('${c.id}')">${svg('check')} Extender</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="extenderCampana('${jsq(c.id)}')">${svg('check')} Extender</button></div>`);
 }
 function extenderCampana(cid){
   const c = S.campanas.find(x=>x.id===cid), h = $('#exH').value; if(!c || !puedePromo()) return cerrarModal();
@@ -1147,14 +1147,14 @@ VISTAS.informes = function(){
     pro:f=>`${num(sum(f,x=>x.n))} promesas · ${num(sum(f,x=>x.cum))} cumplidas · ${num(sum(f,x=>x.inc))} incumplidas`, exc:f=>`${num(sum(f,x=>x.n))} radicadas · ${num(sum(f,x=>x.apr))} aprobadas`};
   return `<div class="g-inf">${R.map((r,i)=>`<div class="card" style="animation-delay:${i*.05}s"><div class="card-h"><div><h2>${r.titulo}</h2><p>${r.desc}</p></div></div>
     <div class="card-b"><div style="font-size:14px;font-weight:600;margin-bottom:12px">${resumen[r.id](r.filas)}</div>
-      <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${r.id}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${r.id}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
+      <div class="fila" style="gap:8px"><button class="btn btn-sec btn-sm" onclick="verInforme('${jsq(r.id)}')">${svg('ojo')} Ver</button><button class="btn btn-sm" onclick="bajarInforme('${jsq(r.id)}')">${svg('descargar')} Excel</button></div></div></div>`).join('')}</div>
     <p class="mini" style="margin-top:14px">Los informes usan los mismos datos de las pantallas: lo que suma un informe es lo mismo que muestran Productividad, Acuerdos y el tablero.</p>`;
 };
 function verInforme(id){
   const r = informesDatos().find(x=>x.id===id); if(!r) return;
   modal(`<div class="modal-h"><div><h3>${r.titulo}</h3><p>${r.desc} · ${mesNombre(PER_ACTUAL)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${tablaX('inf_'+id, r.cols, r.filas, {totales:r.totales, archivo:'informe_'+id+'_'+PER_ACTUAL, titulo:r.titulo})}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${id}')">${svg('descargar')} Excel</button></div>`, 'xl');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button><button class="btn" onclick="bajarInforme('${jsq(id)}')">${svg('descargar')} Excel</button></div>`, 'xl');
 }
 const hojaInforme = r => { const cols = conCedula(r.cols, r.filas).filter(c=>c.t);   // mismas columnas que el Excel de la tabla (con el tipo de documento)
   return {nombre:r.titulo, cols:cols.map(c=>({t:c.t, tipo:c.tipo||'txt'})), filas:r.filas.map(f=>cols.map(c=>c.k==='tipoDoc' ? c.txt(f) : f[c.k])),

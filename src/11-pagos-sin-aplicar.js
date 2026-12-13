@@ -100,8 +100,8 @@ function tablaPlataSinDueno(id, movs, modo){
       est: rp ? (cartera ? 'Solicitud en revisión' : rp.u === SES.id ? 'La pediste: en revisión' : 'Otro asesor la pidió') : 'Disponible'}; })
     .sort((a,b)=>b.dias - a.dias || b.valor - a.valor);
   /* el botón va primero para que siempre se vea, aunque la tabla no quepa a lo ancho */
-  const cols = [{k:'acc', t:'', noXl:1, html:f=> cartera ? (puede ? `<button class="btn btn-xs" onclick="event.stopPropagation();abrirAplicarPago('${f.id}')">${svg('check')} Aplicar pago</button>` : '')
-      : f.rp ? '' : `<button class="btn btn-xs" onclick="event.stopPropagation();abrirReclamo('${f.id}')">${svg('documento')} Es de mi cliente</button>`},
+  const cols = [{k:'acc', t:'', noXl:1, html:f=> cartera ? (puede ? `<button class="btn btn-xs" onclick="event.stopPropagation();abrirAplicarPago('${jsq(f.id)}')">${svg('check')} Aplicar pago</button>` : '')
+      : f.rp ? '' : `<button class="btn btn-xs" onclick="event.stopPropagation();abrirReclamo('${jsq(f.id)}')">${svg('documento')} Es de mi cliente</button>`},
     {k:'fecha', t:'Fecha', tipo:'fecha'}, {k:'dias', t:'Días', num:1, tipo:'num'}, {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'cuentaN', t:'Cuenta'}, {k:'tipo', t:'Tipo'},
     {k:'desc', t:'Descripción del banco'}, {k:'ref', t:'Referencia', soloXl:1},
     ...(cartera ? [{k:'pista', t:'Posible dueño'}] : []),
@@ -111,7 +111,7 @@ function tablaPlataSinDueno(id, movs, modo){
 /** Pestañas por cuenta (filtro rápido); clave = variable de R donde queda la cuenta elegida. */
 function chipsCuentas(movs, sel, clave){
   return `<div class="tabs">${[[null,`Todas las cuentas<span class="cnt">${movs.length}</span>`], ...unico(movs.map(m=>m.cuenta)).map(c=>[c, `${esc(nombreCuenta(cuentaDe(c)))}<span class="cnt">${movs.filter(m=>m.cuenta===c).length}</span>`])]
-    .map(([c,x])=>`<button class="tab ${sel===c?'on':''}" onclick="R.${clave}=${c?`'${c}'`:'null'};render()">${x}</button>`).join('')}</div>`;
+    .map(([c,x])=>`<button class="tab ${sel===c?'on':''}" onclick="R.${clave}=${c?`'${jsq(c)}'`:'null'};render()">${x}</button>`).join('')}</div>`;
 }
 
 /* ---------------------------------------------------------------- vista del asesor */
@@ -125,8 +125,9 @@ VISTAS.sinaplicar = function(){
   const EST_SOP = {CONCILIADO:'APLICADO', NO_LLEGO:'RECHAZADO'};
   const mias = [
     ...recl.map(r=>({...r, clase:'Consignación que encontré', nombre:tit(r.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(r.cuenta)), estadoN:ESTADO_RECLAMO[r.estado], motivo:r.estado==='APLICADO' ? `Aplicado el ${fechaHora(r.decTs)}` : (r.motivo||'')})),
-    ...sops.map(x=>{ const g = x.gestion && S.gestiones.find(y=>y.id===x.gestion), est = EST_SOP[x.estado] || 'PENDIENTE', adj = (S.adjuntos||[]).find(m=>m.ref?.tipo==='soporte' && m.ref.id===x.id);
-      return {...x, clase: g ? `Comprobante de mi gestión · ${TIP[g.tip]?.n || g.tip}` : 'Soporte cargado en la ficha', nombre:tit(x.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(x.cuenta)), estado:est, estadoN:estadoSoporte(x),
+    ...sops.filter(x=>!(x.estado==='PENDIENTE' && recl.some(r=>r.estado==='PENDIENTE' && r.ob===x.ob && Math.abs(r.valor - x.valor) <= Math.max(5000, x.valor*0.02))))   // el mismo pago ya va en una solicitud: no se cuenta dos veces
+      .map(x=>{ const g = x.gestion && S.gestiones.find(y=>y.id===x.gestion), est = EST_SOP[x.estado] || 'PENDIENTE', adj = (S.adjuntos||[]).find(m=>m.ref?.tipo==='soporte' && m.ref.id===x.id);
+      return {...x, estado: x.estado==='DUPLICADO' ? 'ANULADO' : est, clase: g ? `Comprobante de mi gestión · ${TIP[g.tip]?.n || g.tip}` : 'Soporte cargado en la ficha', nombre:tit(x.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(x.cuenta)), estado:est, estadoN:estadoSoporte(x),
         motivo: x.estado==='CONCILIADO' ? 'Aplicado al saldo' : x.estado==='NO_LLEGO' ? 'El pago no llegó al banco' : x.alertaTs ? 'No se pudo aplicar: verifica con el cliente' : 'Pendiente de aplicación', adj: adj ? [adj.id] : x.adj}; }),
   ].sort((a,b)=>b.ts-a.ts);
   const enRev = mias.filter(r=>r.estado==='PENDIENTE'), apl = mias.filter(r=>r.estado==='APLICADO');
@@ -140,9 +141,9 @@ VISTAS.sinaplicar = function(){
   const tabla = card('Consignaciones sin aplicar', `${vis.length} por ${money(sum(vis,m=>m.valor))}${sel ? ' · ' + esc(nombreCuenta(cuentaDe(sel))) : ''} · filtra por fecha, días, cuenta o tipo en cada columna`, tablaPlataSinDueno('psdA', vis, 'asesor'), {flush:true});
   const mis = card('Mis solicitudes', 'Todo lo que mandaste a aplicar: comprobantes de tus gestiones y consignaciones que encontraste, con su estado', mias.length ? tablaX('spaMias', [
       {k:'ts', t:'Enviada', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'clase', t:'Tipo'}, {k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'cuentaN', t:'Cuenta'},
-      {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'estadoN', t:'Estado', html:f=>bdgReclamo(f)}, {k:'motivo', t:'Respuesta de cartera'},
-      {k:'comp', t:'Comprobante', noXl:1, html:f=>f.adj?.[0] ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verAdjunto('${f.adj[0]}')">${svg('ojo')} Ver</button>` : '—'}],
-      mias, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Aún no has enviado pagos a aplicar', 'Cuando confirmes un pago en la gestión o pidas una consignación, aquí ves su estado.'), {flush:true});
+      {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='APLICADO'?'bdg-menta':(f.estado==='PENDIENTE'||f.estado==='PORCONFIRMAR')?'bdg-azul':'bdg-fucsia'}">${esc(f.estadoN)}</span>`}, {k:'motivo', t:'Respuesta de cartera'},
+      {k:'comp', t:'Comprobante', noXl:1, html:f=>f.adj?.[0] ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verAdjunto('${jsq(f.adj[0])}')">${svg('ojo')} Ver</button>` : '—'}],
+      mias, {totales:['valor'], click:f=>`verTitular('${jsq(f.ced)}')`}) : vacio('Aún no has enviado pagos a aplicar', 'Cuando confirmes un pago en la gestión o pidas una consignación, aquí ves su estado.'), {flush:true});
   return kpis + regla + chips + tabla + mis;
 };
 
@@ -161,7 +162,7 @@ function pintarReclamo(){
       <div class="campo"><label>1. ¿De qué obligación es? *</label>
         ${o ? `<div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)}</b><p>${o.ced} · ${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}</p></div><button class="btn btn-sec btn-xs" onclick="RECL.ob=null;pintarReclamo()">Cambiar</button></div>`
         : `<div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="reclQ" value="${esc(RECL.q)}" placeholder="Busca en tu cartera: cédula, nombre u obligación" oninput="RECL.q=this.value;clearTimeout(RECL.t);RECL.t=setTimeout(()=>{pintarReclamo();const i=$('#reclQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
-          <div style="margin-top:8px">${q.length < 3 ? '<span class="mini">Escribe al menos 3 letras o números. Solo salen los clientes de tu cartera.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="RECL.ob='${x.id}';pintarReclamo()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('No está en tu cartera', 'Solo puedes pedir pagos para obligaciones asignadas a ti.')}</div>`}</div>
+          <div style="margin-top:8px">${q.length < 3 ? '<span class="mini">Escribe al menos 3 letras o números. Solo salen los clientes de tu cartera.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="RECL.ob='${jsq(x.id)}';pintarReclamo()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('No está en tu cartera', 'Solo puedes pedir pagos para obligaciones asignadas a ti.')}</div>`}</div>
       <div class="campo"><label>2. Comprobante de pago (PDF o foto) *</label><input class="inp" type="file" id="reclF" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
       <div class="campo"><label>Nota para cartera (opcional)</label><input class="inp" id="reclN" maxlength="200" placeholder="Ej.: el cliente consignó en efectivo en la sucursal"></div>
     </div>
@@ -191,8 +192,8 @@ function vistaPlataSinDueno(){
   const sol = card(`Solicitudes de asesores con comprobante`, pend.length ? `${pend.length} por ${money(sum(pend,r=>r.valor))} · revisa el comprobante contra el movimiento y aplica o rechaza` : 'Los asesores piden aquí los pagos de sus clientes, siempre con el comprobante', pend.length ? pend.map((r,i)=>{ const m = S.movimientos.find(x=>x.id===r.mov), o = ob(r.ob);
     return `<div class="item" style="--i:${i};--c:var(--azul)"><div class="item-ic">${svg('documento')}</div>
       <div class="item-b"><b>${money(r.valor)} → ${esc(tit(r.ced)?.nombre||'')} · ${r.ob}</b><p>Lo pide ${esc(usr(r.u).nombre)} el ${fechaHora(r.ts)} · consignación del ${fecha(m?.fecha)} en ${esc(nombreCuenta(cuentaDe(r.cuenta)))}${m?.desc ? ' · ' + esc(m.desc) : ''} · saldo de la obligación ${money(o?.saldo||0)}${r.nota ? `<br>Nota: ${esc(r.nota)}` : ''}</p></div>
-      <div class="fila" style="gap:6px;flex-wrap:nowrap">${r.adj?.[0] ? `<button class="btn btn-sec btn-sm" onclick="verAdjunto('${r.adj[0]}')">${svg('ojo')} Comprobante</button>` : ''}
-        ${puede ? `<button class="btn btn-sec btn-sm" onclick="modalRechazarReclamo('${r.id}')">Rechazar</button><button class="btn btn-sm" onclick="confirmarAprobarReclamo('${r.id}')">${svg('check')} Aplicar</button>` : ''}</div></div>`; }).join('') : vacio('No hay solicitudes por revisar'));
+      <div class="fila" style="gap:6px;flex-wrap:nowrap">${r.adj?.[0] ? `<button class="btn btn-sec btn-sm" onclick="verAdjunto('${jsq(r.adj[0])}')">${svg('ojo')} Comprobante</button>` : ''}
+        ${puede ? `<button class="btn btn-sec btn-sm" onclick="modalRechazarReclamo('${jsq(r.id)}')">Rechazar</button><button class="btn btn-sm" onclick="confirmarAprobarReclamo('${jsq(r.id)}')">${svg('check')} Aplicar</button>` : ''}</div></div>`; }).join('') : vacio('No hay solicitudes por revisar'));
   const cts = unico(sinId.map(m=>m.cuenta)), sel = cts.includes(R.psdCta) ? R.psdCta : null, vis = sinId.filter(m=>!sel || m.cuenta===sel);
   const lista = card('Plata sin dueño', `${vis.length} por ${money(sum(vis,m=>m.valor))} · entró al banco sin comprobante que la cruce · filtra por fecha, días, cuenta o tipo y pulsa "Aplicar pago"`,
     chipsCuentas(sinId, sel, 'psdCta').replace('class="tabs"', 'class="tabs" style="padding:0 16px"') + tablaPlataSinDueno('psdC', vis, 'cartera'), {flush:true});
@@ -221,9 +222,9 @@ function pintarAplOb(){
     box.innerHTML = `<div class="item" style="--c:var(--menta)"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(o.ced).nombre)} · ${o.ced}</b><p>${o.id} · ${esc(o.banco)} · saldo ${money(o.saldo)}${ac ? ` · acuerdo ${ac.id}` : ''} · asesor ${a?.asesor ? esc(usr(a.asesor).nombre) : 'sin asignar'}</p></div><button class="btn btn-sec btn-xs" onclick="APL.ob=null;APL.sp=null;pintarAplOb()">Cambiar</button></div>`;
     return; }
   const pis = pistasPago(m), q = APL.q, ok = normTxt(q).length >= 3, res = ok ? S.obligaciones.filter(x=>x.estado!=='DEVUELTA' && x.estado!=='PAGADA' && coincideBusqueda(x.ced, q)).slice(0, 10) : [];
-  box.innerHTML = `${pis.length ? `<div class="ante" style="margin:2px 0 6px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pis.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.ob}';APL.sp=${x.spId ? `'${x.spId}'` : 'null'};pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>` : ''}
+  box.innerHTML = `${pis.length ? `<div class="ante" style="margin:2px 0 6px">Posibles dueños (el sistema solo sugiere: tú decides)</div>${pis.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${jsq(x.ob)}';APL.sp=${x.spId ? `'${jsq(x.spId)}'` : 'null'};pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)} · ${x.ob}</b><p>${esc(x.motivo)}</p></div>${svg('flecha')}</div>`).join('')}<div class="sep"></div>` : ''}
     <div class="buscador"><span>${svg('buscar')}</span><input class="inp" id="aplQ" value="${esc(q)}" placeholder="Busca por cédula, nombre u obligación" oninput="APL.q=this.value;clearTimeout(APL.t);APL.t=setTimeout(()=>{pintarAplOb();const i=$('#aplQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)"></div>
-    <div style="margin-top:8px">${!ok ? '<span class="mini">Escribe al menos 3 letras o números.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${x.id}';APL.sp=null;pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('Sin resultados')}</div>`;
+    <div style="margin-top:8px">${!ok ? '<span class="mini">Escribe al menos 3 letras o números.</span>' : res.length ? res.map((x,i)=>`<div class="item click" style="--i:${i}" onclick="APL.ob='${jsq(x.id)}';APL.sp=null;pintarAplOb()"><div class="item-ic">${svg('persona')}</div><div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${x.ced} · ${x.id} · ${esc(x.banco)}</p></div><div class="item-v"><b>${money(x.saldo)}</b><span>saldo</span></div></div>`).join('') : vacio('Sin resultados')}</div>`;
 }
 async function aplicarPagoManualUI(){
   if(!puedeCartera()) return toast('err','Sin permiso');
@@ -247,13 +248,13 @@ function confirmarAprobarReclamo(id){
   modal(`<div class="modal-h"><div><h3>Aplicar ${money(r.valor)}</h3><p>Solicitud ${r.id} de ${esc(usr(r.u).nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><p>Se aplica a <b>${esc(tit(r.ced).nombre)}</b> (${r.ced}), obligación <b>${r.ob}</b>, saldo ${money(o?.saldo||0)}. Confirma que revisaste el comprobante.</p>
       <div style="margin-top:10px">${listaAdjuntos(adjuntosDe(a=>(r.adj||[]).includes(a.id)))}</div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="aprobarReclamoUI('${id}')">${svg('check')} Aplicar el pago</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="aprobarReclamoUI('${jsq(id)}')">${svg('check')} Aplicar el pago</button></div>`);
 }
 function aprobarReclamoUI(id){ const x = aprobarReclamo(id, SES.id); cerrarModal(); render(); x.err ? toast('err','No se aplicó', x.err) : x.p.estado === 'APLICADO' ? toast('ok','Pago aplicado','Se descontó del saldo del cliente y le avisa al asesor en Mis solicitudes') : toast('ok','Queda por confirmar','Se aplica al saldo cuando se vea el abono en el banco'); }
 function modalRechazarReclamo(id){
   const r = reclamos().find(x=>x.id===id); if(!r) return;
   modal(`<div class="modal-h"><div><h3>Rechazar la solicitud</h3><p>${r.id} · ${esc(usr(r.u).nombre)} · ${money(r.valor)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b"><div class="campo"><label>Motivo (lo ve el asesor) *</label><input class="inp" id="rrM" placeholder="Ej.: el comprobante es de otra fecha y otro valor"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn btn-fu" onclick="rechazarReclamoUI('${id}')">Rechazar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn btn-fu" onclick="rechazarReclamoUI('${jsq(id)}')">Rechazar</button></div>`);
 }
 function rechazarReclamoUI(id){ const x = rechazarReclamo(id, SES.id, $('#rrM')?.value || ''); if(x.err) return toast('err', x.err); cerrarModal(); render(); toast('ok','Solicitud rechazada','El asesor ve el motivo en Mis solicitudes'); }

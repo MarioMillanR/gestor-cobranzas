@@ -1151,3 +1151,4 @@ details.ant .mini{margin-top:3px}
 .tiles-boton .tile[role="button"]:hover{border-color:var(--c);transform:translateY(-2px)}
 .t-ver{display:none}
 .tiles-boton .t-ver{display:inline-flex;align-items:center;gap:3px;position:absolute;right:12px;bottom:7px;font-size:11.5px;font-weight:600;color:var(--c)}
+.bdg-amarillo{background:#FFF4D6;color:#8A6200;border-color:#F0D98A}

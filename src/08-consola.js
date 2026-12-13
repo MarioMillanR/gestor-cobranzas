@@ -49,7 +49,7 @@ function filtrarCola(cola){
 function itemsCola(lista){
   if(!lista.length) return `<div class="vacio" style="padding:24px 10px">${svg('check',28)}<div><b>Nada pendiente aquí</b></div><div class="mini">Prueba con el filtro "Todos".</div></div>`;
   return lista.slice(0, 200).map((x,i)=>{ const t = tit(x.o.ced);
-    return `<button class="cola-it ${R.sel===x.o.ced?'on':''} ${gestionadoHoy(x.o.ced)?'hecha':''}" style="--i:${i};--c:var(--${x.col==='gris'?'tenue':x.col})" onclick="selTitular('${x.o.ced}')" data-ced="${x.o.ced}">
+    return `<button class="cola-it ${R.sel===x.o.ced?'on':''} ${gestionadoHoy(x.o.ced)?'hecha':''}" style="--i:${i};--c:var(--${x.col==='gris'?'tenue':x.col})" onclick="selTitular('${jsq(x.o.ced)}')" data-ced="${x.o.ced}">
       <div class="n"><span>${esc(t.nombre)}</span><b>${money(x.saldo)}</b></div>
       <div class="r"><i></i>${esc(x.razon)}${x.n>1?` · ${x.n} obligaciones`:''}</div></button>`; }).join('');
 }
@@ -105,6 +105,7 @@ function selTitular(ced){
    registradas en el mes por el asesor; todo sobre la cartera del asesor;
    días sin gestión = desde la última gestión de cualquier usuario sobre el cliente; alerta a los 30 días. */
 const SIN_GESTION_ALERTA = 30, SIN_GESTION_AVISO = 15;
+const SEMAFORO_GESTION = {verde:5, amarillo:SIN_GESTION_ALERTA};   // b03 · una sola escala para color, insignia y rango
 const diasEntre = (a, b) => Math.round((aFecha(iso(b)) - aFecha(iso(a))) / DIA);
 function carteraAsesor(){
   const mias = S.obligaciones.filter(o=>S.asig[o.id]?.asesor===SES.id), porTit = agrupar(mias, o=>o.ced);
@@ -113,9 +114,9 @@ function carteraAsesor(){
     const t = tit(ced), ges = (IX.obsDe[ced]||os).flatMap(o=>gestionesDe(o.id)).sort((a,b)=>b.ts-a.ts), ug = ges[0];   // el cliente completo, aunque otra obligación la gestione otro asesor
     const activas = os.filter(o=>!obPagada(o) && o.estado!=='DEVUELTA'), esp = os.find(o=>o.esp);
     const proms = promesasDe(ced).filter(p=>os.some(o=>o.id===p.ob)), acs = os.flatMap(o=>acuerdosDe(o.id));
-    const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO');
+    const pagosMes = os.flatMap(o=>IX.pagDe[o.id]||[]).filter(p=>p.fecha.startsWith(per) && p.estado!=='EN_TRANSITO' && p.estado!=='RECHAZADO' && p.asesor===SES.id);   // auditoría 13/12: igual que el recaudo del mes
     const sinGes = ug ? diasEntre(ug.ts, HOY) : null;
-    const rango = sinGes===null ? 'Nunca gestionado' : sinGes <= 7 ? 'Al día (0 a 7 días)' : sinGes <= SIN_GESTION_AVISO ? '8 a 15 días' : sinGes <= SIN_GESTION_ALERTA ? '16 a 30 días' : 'Más de 30 días';
+    const rango = sinGes===null ? 'Nunca gestionado' : sinGes <= SEMAFORO_GESTION.verde ? `Al día (0 a ${SEMAFORO_GESTION.verde} días)` : sinGes <= SEMAFORO_GESTION.amarillo ? `${SEMAFORO_GESTION.verde+1} a ${SEMAFORO_GESTION.amarillo} días` : `Más de ${SEMAFORO_GESTION.amarillo} días`;   // auditoría 13/12: misma escala que el color
     /* una fila por obligación, cada dato en su columna */
     os.forEach(o=>{
       const a = acuerdosDe(o.id).slice().sort((x,y)=>x.ts-y.ts).pop(), pr = proms.filter(p=>p.ob===o.id).sort((x,y)=>x.g.ts-y.g.ts).pop();
@@ -172,7 +173,6 @@ const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Mascul
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
 /* b03 (Mario 13/12, propuesta por validar): color de la fila según los días sin gestión. Verde 0 a 5, amarillo 6 a 30,
    rojo suave más de 30 o nunca. Lo que no se llama (especial, pagada, devuelta) va sin color. */
-const SEMAFORO_GESTION = {verde:5, amarillo:SIN_GESTION_ALERTA};
 const semaforoGestion = x => !x.alerta ? 'neutra' : x.sinGes===null || x.sinGes > SEMAFORO_GESTION.amarillo ? 'roja' : x.sinGes > SEMAFORO_GESTION.verde ? 'amarilla' : 'verde';
 const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia', 'Renegociado':'gris'};
 const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
@@ -181,7 +181,7 @@ function tablaCartera(){
   const f = R.cartF && filtrosCartera(d)[R.cartF], q = (R.cartQ||'').trim();
   const filas = d.obs.filter(x=>(!f || f[1].has(x.ced)) && (!q || coincideBusqueda(x.ced, q)));
   const bdg = (txt, c) => c ? `<span class="bdg bdg-${c}">${esc(txt)}</span>` : `<span class="mini">${esc(txt)}</span>`;
-  const colSinGes = x => !x.alerta ? 'gris' : x.sinGes===null || x.sinGes > SIN_GESTION_ALERTA ? 'fucsia' : x.sinGes > SIN_GESTION_AVISO ? 'azul' : 'menta';
+  const colSinGes = x => ({roja:'fucsia', amarilla:'amarillo', verde:'menta', neutra:'gris'})[semaforoGestion(x)];
   const vac = v => v === '' || v === null || v === undefined ? '<span class="vacio-g">—</span>' : esc(v);   // vacío = guion
   return tablaX('carteraAse', [
     {k:'nombre', t:'Cliente', html:x=>`<span class="cli">${caraDe(x.genero)}<span>${esc(x.nombre)}</span></span>`},
@@ -199,7 +199,7 @@ function tablaCartera(){
     {k:'acuerdo', t:'Acuerdo (plan de cuotas)', html:x=>x.acuerdo==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'acuerdo:No tiene') : ayuda(bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]), 'acuerdo:'+x.acuerdo) + (x.acuerdoTxt ? ` <span class="sub-g">${esc(x.acuerdoTxt)}</span>` : '')},
     {k:'promesa', t:'Promesa (fecha de pago)', html:x=>x.promesa==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'promesa:No tiene') : ayuda(bdg(x.promesa, COLOR_PROMESA[x.promesa]), 'promesa:'+x.promesa) + (x.promesaF ? ` <span class="sub-g">${fechaCorta(x.promesaF)}</span>` : '')},
     {k:'estado', t:'Estado', html:x=>`<span class="bdg bdg-${x.estado==='En gestión' ? 'azul' : x.estado==='Pagada' ? 'menta' : 'gris'}">${esc(x.estado)}</span>`},
-  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000, barraExt:1, claseFila:x=>'fila-'+semaforoGestion(x)});
+  ], filas, {click:x=>`selTitular('${jsq(x.ced)}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000, barraExt:1, claseFila:x=>'fila-'+semaforoGestion(x)});
 }
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
@@ -207,7 +207,7 @@ function inicioAsesor(){
   const acs = d.acsMes, cum = acs.filter(x=>x.a.estado==='CUMPLIDO').length, inc = acs.filter(x=>x.a.estado==='INCUMPLIDO').length, vig = acs.filter(x=>x.a.estado==='VIGENTE').length;
   const ps = d.promsMes, pc = ps.filter(x=>['cumplida','parcial'].includes(x.p.estado)).length, pi = ps.filter(x=>x.p.estado==='incumplida').length, pv = ps.filter(x=>x.p.estado==='vigente').length, pcf = ps.filter(x=>x.p.estado==='porconfirmar').length;
   const on = k => (R.cartF ?? null)===k ? ' on' : '';   // sin filtro (undefined o null) = Cartera asignada
-  const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${k}')"><b>${num(n)}</b> ${et}</button>`;
+  const chip = (k, n, et, c) => `<button class="t-chip${on(k)}" style="--c:var(--${c})" onclick="event.stopPropagation();filtrarCartera('${jsq(k)}')"><b>${num(n)}</b> ${et}</button>`;
   /* tarjeta compacta: ícono animado + título legible + cifra + detalle */
   const tile = (i, o) => `<div class="tile ${o.clase||''}${o.k!==undefined ? on(o.k) : ''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''} ${o.title ? `title="${o.title}"` : ''}>
       <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span>
@@ -261,7 +261,7 @@ VISTAS.gestion = function(){
     <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
     <aside class="cola ${abierta?'on':''}" aria-label="${nomC}">
       <div class="cola-h"><h3>${nomC} <span>${cola ? num(cola.length)+' titulares' : ''}</span><button class="btn-ic" onclick="abrirCola(false)" aria-label="Cerrar">${svg('x')}</button></h3>
-        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${k}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
+        ${cola ? `<div class="cola-f">${FILTROS_COLA.map(([k,t,f])=>`<button data-k="${k}" class="${(R.colaF||'prioridad')===k && !(R.colaQ||'').trim()?'on':''}" onclick="R.colaF='${jsq(k)}';R.colaQ='';R.colaAbierta=true;render()">${t}<em>${cola.filter(f).length}</em></button>`).join('')}</div>` : ''}
         <div class="buscador cola-busca"><span>${svg('buscar')}</span><input class="inp" id="colaQ2" placeholder="Nombre, cédula u obligación" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" aria-label="Buscar en ${nomC.toLowerCase()}"></div>
         <div class="mini" id="colaTit">${esc(textoBusqueda(R.colaQ||'', lista, !!cola))}</div></div>
       <div class="cola-l" id="colaL">${itemsCola(lista)}</div>
@@ -281,7 +281,7 @@ function jornada(cola){
   const rec = recaudoPeriodo(PER_ACTUAL, p=>ases.includes(p.asesor)), metaMes = sum(metaIds, u=>metaAsesor(u).recaudo);
   const pend = cola.filter(x=>x.prio>=70 && !gestionadoHoyCasa(x.o.ced)).length;
   const proms = gs.filter(g=>g.tip==='PRO');                  // promesas de pago obtenidas hoy (fase de correcciones)
-  const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${t}','${q}','${r}')"`;
+  const q = SES.rol==='asesor' ? SES.id : 'casa:'+SES.casa, clic = (t, r) => `role="button" tabindex="0" title="Ver el detalle" onclick="verIndicador('${jsq(t)}','${jsq(q)}','${jsq(r)}')"`;
   return `<div class="jornada">
     <div class="jor" style="--i:0" ${clic('gestiones','hoy')}>${svg('telefono')}<div><b>${num(gs.length)}</b> <span>de ${num(metaDia)} gestiones hoy</span>${barra(gs.length/metaDia*100,'var(--menta)',.3)}</div></div>
     <div class="jor" style="--i:1;--c:var(--azul)" ${clic('directos','hoy')}>${svg('persona')}<div><b>${num(dir)}</b> <span>contactos directos · ${pct(gs.length?dir/gs.length*100:0,0)}</span></div></div>
@@ -328,10 +328,10 @@ function fichaCentro(ced){
       <div class="fbloques fcli2-datos fcli2-uno">
         ${bloque('Tipo de cartera', tipoCartera(ced), `${obs.length} ${obs.length===1?'obligación':'obligaciones'}<br>${unico(obs.map(o=>o.banco)).length} ${unico(obs.map(o=>o.banco)).length===1?'banco':'bancos'}`)}
       </div>
-      <div class="fcli2-sec"><span class="fcli2-tit">Contacto</span>${puedeGestionar() ? `<button class="btn-link" onclick="abrirConfirmarDatos('${ced}')">${svg('check',12)} Confirmar datos</button>` : ''}</div>
+      <div class="fcli2-sec"><span class="fcli2-tit">Contacto</span>${puedeGestionar() ? `<button class="btn-link" onclick="abrirConfirmarDatos('${jsq(ced)}')">${svg('check',12)} Confirmar datos</button>` : ''}</div>
       ${tarjetasContacto(t)}
       ${perfilEnFicha(t)}
-      <button class="btn btn-sec btn-sm fcli2-cuentas" onclick="verCuentasPago('${ced}')">${svg('recaudo')} Cuentas de pago</button>
+      <button class="btn btn-sec btn-sm fcli2-cuentas" onclick="verCuentasPago('${jsq(ced)}')">${svg('recaudo')} Cuentas de pago</button>
       ${puedeGestionar() ? `<button class="btn btn-grande fcli2-gest" ${gestionable?'':'disabled'} onclick="abrirGestion()">${svg('mas')} Ingresar gestión</button>` : ''}
     </div></aside>
 
@@ -339,15 +339,15 @@ function fichaCentro(ced){
   <div class="card"><div class="card-h"><div><h2>Obligaciones</h2><p>${obs.length > 1 ? `${obs.length} obligaciones: ` : '1 obligación, '}${resumenObligaciones(obs).map(x=>`<b class="${x.k==='acuerdo_al_dia'||x.k==='pagada'?'pos':x.k==='mora'||x.k==='acuerdo_caido'?'neg':''}">${obs.length > 1 ? x.n+' ' : ''}${x.t}</b>`).join(' · ')}</p></div></div><div class="card-b flush"><div class="tbl-wrap"><table class="t t-obl"><thead><tr><th>Obligación</th><th>Banco y producto</th>${verCapital ? '<th class="num">Capital comprado</th>' : ''}<th class="num">Cuota</th><th class="num">Saldo</th><th class="num">Días de mora</th><th>Estado</th></tr></thead><tbody>
     ${obs.map((o,i)=>{ const ac = acuerdoVigente(o.id), av = ac && avanceAcuerdo(ac), pc = ac && proximaCuota(ac);
       const aDoc = ac || acuerdosDe(o.id).slice().sort((x,y)=>y.ts-x.ts)[0];   // el documento del acuerdo vigente o del último
-      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${o.id}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td>${verCapital ? `<td class="num">${money(o.capital)}</td>` : ''}
+      return `<tr class="anim ${R.obDet===o.id?'ob-sel':''}" style="--i:${i}"><td><b>${o.id}</b><div class="mini">Nro. ${o.numOrig}</div><button class="btn-link" onclick="abrirDetalleOb('${jsq(o.id)}')">Ver detalle</button></td><td>${esc(o.banco)}<div class="mini">${esc(o.producto)}</div></td>${verCapital ? `<td class="num">${money(o.capital)}</td>` : ''}
       <td class="num">${pc ? `<b>${money(pc.valor)}</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : ac ? `<b class="pos">Pagado</b><div class="mini">acuerdo · ${av.texto}</div><div class="mini">orig. ${money(cuotaOriginal(o))}</div>` : `${money(cuotaOriginal(o))}<div class="mini">original</div>`}</td>
       <td class="num"><b>${money(o.saldo)}</b></td><td class="num">${num(diasMora(o))}</td>
-      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}${aDoc ? `<div><button class="btn-link" onclick="verDocAcuerdo('${aDoc.id}')">Ver acuerdo</button></div>` : ''}</td>
+      <td>${pagareDe(o).codeudor ? `<div class="mini jud-m">${svg('persona',11)} Con codeudor</div>` : ''}${procesoJud(o) ? `<div class="mini jud-m">${svg('balanza',11)} ${esc(procesoJud(o).terminado ? 'Proceso terminado' : 'Proceso judicial')}</div>` : ''}${o.esp?`<span class="bdg bdg-azul">${ESPECIALES[o.esp].nombre}</span>`:ac?`<span class="bdg ${colEstadoAcuerdo(ac)}">${av.alDia ? 'Acuerdo al día' : `Acuerdo · ${av.vencidas} caída${av.vencidas>1?'s':''}`}</span>`:`<span class="bdg ${o.estado==='PAGADA'?'bdg-menta':'bdg-gris'}">${estadoOb(o)}</span>`}${aDoc ? `<div><button class="btn-link" onclick="verDocAcuerdo('${jsq(aDoc.id)}')">Ver acuerdo</button></div>` : ''}</td>
 </tr>`; }).join('')}</tbody></table></div>
 </div></div>
 
   <div class="tabs tabs-sobrias tabs-grid">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
-    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()"><span class="tab-ic">${svg(ICO_TAB[k]?.[0]||'info', 14)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
+    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()"><span class="tab-ic">${svg(ICO_TAB[k]?.[0]||'info', 14)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
   ${cuerpo}
     </div>
   </div>`;
@@ -377,8 +377,8 @@ function chipAsesor(obs){
    desplegables y "+ Agregar" en cada una. Agregar desde la ficha usa las mismas reglas que "Nuevos datos" en la gestión. */
 function tarjetasContacto(t){
   const ced = t.ced, puede = puedeGestionar();
-  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic">${svg(ic,15)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${ced}','${campo}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
-  const tels = t.tels.length ? t.tels.map(x=>`<div class="ct-it"><span class="ct-v">${esc(x)}</span><small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}${puede ? `<button class="dato-baja" onclick="abrirBajaTel('${ced}','${esc(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',12)}</button>` : ''}</div>`).join('')
+  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic">${svg(ic,15)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${jsq(ced)}','${jsq(campo)}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
+  const tels = t.tels.length ? t.tels.map(x=>`<div class="ct-it"><span class="ct-v">${esc(x)}</span><small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}${puede ? `<button class="dato-baja" onclick="abrirBajaTel('${jsq(ced)}','${jsq(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',12)}</button>` : ''}</div>`).join('')
     : `<div class="ct-vacio">Sin teléfonos activos</div>`;
   return `<div class="ct-lista">
     ${tarjeta('tel', 'telefono', 'Teléfonos', t.tels.length, tels, bajasTel(t))}
@@ -396,7 +396,7 @@ function abrirAgregarDato(ced, campo){
       <div class="campo"><label>Tipo</label><select class="inp" id="adT">${tipos.map(x=>`<option>${x}</option>`).join('')}</select></div>
       ${campo==='tel' ? '' : `<div class="campo"><label>Cómo queda</label><select class="inp" id="adR"><option value="principal">Principal${n ? ' (el actual pasa a adicional)' : ''}</option><option value="adicional" ${n?'':'disabled'}>Adicional</option></select><span class="mini">${n} de ${MAX_DATO[campo]} activos</span></div>`}
     </div><p class="mini" style="margin-top:10px">Queda en el historial del cliente. No cuenta como gestión de cobro: si salió de una llamada, regístralo en "Ingresar gestión → Nuevos datos".</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarAgregarDato('${ced}','${campo}')">${svg('check')} Agregar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarAgregarDato('${jsq(ced)}','${jsq(campo)}')">${svg('check')} Agregar</button></div>`);
 }
 function guardarAgregarDato(ced, campo){
   if(!puedeGestionar()) return cerrarModal();
@@ -457,20 +457,20 @@ function contenidoGestion(ced){
   const t = G.tip && TIP[G.tip], neg = t?.neg || G.tip==='EXC', promo = G.ob && promoVigente(G.ob);
 
   /* 1 · estado (contactabilidad) */
-  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${k}'){G.contacto='${k}';G.tip=null;delete G.grupo;limpiarDetalle();}pintarPanel()">
+  const col1 = Object.entries(TIPIF).map(([k,g])=>`<button class="nodo ${G.contacto===k?'on':''}" style="--c:${COL_CONT[k]}" onclick="if(G.contacto!=='${jsq(k)}'){G.contacto='${jsq(k)}';G.tip=null;delete G.grupo;limpiarDetalle();}pintarPanel()">
     <span class="nodo-ic">${svg(g.ic,16)}</span><span class="nodo-t"><b>${g.nombre}</b><small>${g.ayuda}</small></span>${G.contacto===k?svg('flecha',15):''}</button>`).join('');
   /* 2 · subestado (resultado) */
   let col2 = `<div class="arbol-vacio">${svg('atras',18)}<span>Primero elige el estado</span></div>`;
   if(G.contacto){
     const items = Object.entries(TIPIF[G.contacto].items).filter(([c,v])=>!v.oculto && confDisponible(c, G.ob, ced)), grupos = unico(items.map(([,v])=>v.sub||''));
-    const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
+    const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${jsq(c)}'){G.tip='${jsq(c)}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
     /* grupos que se expanden y contraen (pedido de Mario 2026-10-17: la lista era demasiado larga). Uno abierto a la vez;
        de entrada todos cerrados, salvo el grupo del subestado ya elegido. G.grupo = '' significa "todos cerrados". */
     const abierto = G.grupo !== undefined ? G.grupo : (G.tip ? TIP[G.tip].sub || '' : '');
     col2 = grupos.length === 1 && !grupos[0] ? items.map(boton).join('')
       : grupos.map(gr=>{ const its = items.filter(([,v])=>(v.sub||'')===gr), on = abierto===gr, elegido = its.find(([c])=>c===G.tip);
           return `<div class="acc ${on?'on':''} ${elegido?'con-sel':''}">
-            <button class="acc-h" aria-expanded="${on}" onclick="G.grupo=${on?"''":`'${gr}'`};pintarPanel()"><span>${gr}</span><em>${elegido && !on ? esc(elegido[1].n) : its.length}</em>${svg('flecha',13)}</button>
+            <button class="acc-h" aria-expanded="${on}" onclick="G.grupo=${on?"''":`'${jsq(gr)}'`};pintarPanel()"><span>${gr}</span><em>${elegido && !on ? esc(elegido[1].n) : its.length}</em>${svg('flecha',13)}</button>
             ${on ? `<div class="acc-b">${its.map(boton).join('')}</div>` : ''}</div>`; }).join('');
   }
   /* 3 · detalle */
@@ -530,7 +530,7 @@ function contenidoGestion(ced){
       </div>
     </div>
     <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled title="Elige primero el estado y el subestado">${svg('candado')} Elige estado y subestado</button>`
-      : neg ? `<button class="btn" onclick="abrirNegociacion('${ced}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
+      : neg ? `<button class="btn" onclick="abrirNegociacion('${jsq(ced)}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
 /* b21 (Mario 13/12): una confirmación solo existe si antes hubo el acuerdo o la promesa de ese tipo sobre la obligación.
@@ -539,7 +539,7 @@ function confPrevio(c, obId, ced){
   const ac = obId && acuerdoVigente(obId);
   if(c==='CPT') return ac && ac.modalidad==='TOTAL' ? `Acuerdo ${ac.id} · pago total de ${money(ac.valor)}` : null;
   if(c==='CPC'){ const pc = ac && ac.modalidad==='CUOTAS' && proximaCuota(ac); return ac && ac.modalidad==='CUOTAS' ? `Acuerdo ${ac.id} · ${avanceAcuerdo(ac).texto} cuotas${pc ? ` · próxima ${money(pc.valor)} el ${fechaCorta(pc.fecha)}` : ''}` : null; }
-  if(c==='CPP'){ const pr = promesasDe(ced).find(p=>p.ob===obId && p.estado!=='cumplida'); return pr ? `Promesa de ${money(pr.prometido)} para el ${fechaCorta(pr.fecha)} (${({vigente:'por pagar', porconfirmar:'por confirmar', incumplida:'vencida', parcial:'pagó una parte'})[pr.estado]||pr.estado})` : null; }
+  if(c==='CPP'){ const pr = promesasDe(ced).find(p=>p.ob===obId && ['vigente','porconfirmar'].includes(p.estado) && !gestionesDe(obId).some(g=>g.tip==='CPP' && g.ts > p.g.ts)); return pr ? `Promesa de ${money(pr.prometido)} para el ${fechaCorta(pr.fecha)} (${({vigente:'por pagar', porconfirmar:'por confirmar', incumplida:'vencida', parcial:'pagó una parte'})[pr.estado]||pr.estado})` : null; }
   return '';
 }
 const confDisponible = (c, obId, ced) => !['CPT','CPC','CPP'].includes(c) || !!confPrevio(c, obId, ced);
@@ -568,6 +568,7 @@ function guardarGestionConsola(siguiente){
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
   if(t.conf && G.sp && adjInvalido(G.spFile)) return toast('err','Comprobante no válido', adjInvalido(G.spFile));
   if(t.conf && !G.spFile) return toast('err','Falta el comprobante','Toda confirmación de pago lleva el comprobante: así le llega a quien aplica los pagos.');   // a18 · b26
+  if(t.conf && soporteRepetido(o.id, G.valor, G.spF||iso(HOY))) return toast('err','Ese comprobante ya está cargado', 'Hay un comprobante pendiente de la misma obligación, por el mismo valor y en fechas cercanas: es el mismo pago.');
   if(['CPT','CPC','CPP'].includes(G.tip) && !confPrevio(G.tip, o.id, ced)) return toast('err','No hay qué confirmar','Esa obligación no tiene el acuerdo o la promesa de ese tipo. Usa "Pago no registrado".');
   if(!(G.nota||'').trim()) return toast('err','Escribe la observación','Toda gestión lleva el detalle de lo que pasó (qué dijo, compromisos o por qué no hubo contacto).');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
@@ -618,7 +619,7 @@ function guardarGestionConsola(siguiente){
 }
 function abrirNegociacion(ced){
   const av = acuerdoVigente(G.ob); if(av && R.reemplazo?.ob !== G.ob) return modalAcuerdoVigente(av.id);   // ya tiene acuerdo vigente: se avisa (Mario 2026-10-22)
-  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : 'TOTAL', mods: G.tip==='ACT' ? ['TOTAL'] : G.tip==='ACC' ? ['CUOTAS'] : ['TOTAL','CUOTAS'], exc: G.tip==='EXC'};
+  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : 'TOTAL', mods: R.reemplazo?.ob===G.ob ? ['TOTAL','CUOTAS'] : G.tip==='ACT' ? ['TOTAL'] : G.tip==='ACC' ? ['CUOTAS'] : ['TOTAL','CUOTAS'], exc: G.tip==='EXC' && R.reemplazo?.ob!==G.ob};   // auditoría 13/12: el cambio de acuerdo deja las dos modalidades
   modal(`<div class="modal-h"><div><h3>Negociación · ${esc(tit(ced).nombre)}</h3><p>Política del mes y atribución de tu cargo, en vivo. Al crear el acuerdo queda registrada la gestión.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${panelNegociacion(ced, IX.obsDe[ced]||[])}</div>`, 'xl');
   if($('#ngOb')) calcNegociacion(true);
@@ -677,7 +678,7 @@ function verIndicador(tipo, quien, rango){
   }
   const cuando = tipo==='pendientes' ? 'hoy' : rango==='hoy' ? 'hoy' : mesNombre(PER_ACTUAL);
   modal(`<div class="modal-h"><div><h3>${titulo} · ${esc(quienTxt)} · ${cuando}</h3><p>${filas.length ? `${num(filas.length)} ${filas.length===1?'registro':'registros'} · clic en una fila para abrir el titular` : 'Sin registros'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${f.ced}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
+    <div class="modal-b">${filas.length ? tablaX('ind-'+tipo, cols, filas, {click:f=>`abrirDesdeIndicador('${jsq(f.ced)}')`, titulo, totales:tot.length?tot:null, alto:520, ...(tipo==='acuerdos' ? {totFn:{valor:fs=>sum(fs, f=>f.vSuma)}, totNota:'Nota: el total de valor acordado no suma los acuerdos incumplidos por cambio (cuentan en la cantidad, no en el valor).'} : {})}) : vacio('No hay registros', 'Cuando los haya, aparecerán aquí.')}</div>`, 'xl');
 }
 function abrirDesdeIndicador(ced){
   cerrarModal();
@@ -713,7 +714,7 @@ function abrirAlertas(){
   modal(`<div class="modal-h"><div><h3>Promesas y agendas para atender</h3><p>${textoAlertas(al)} · ${cfg().alertas.bloqueo ? `la política exige ${al.length===1?'gestionarla':'gestionarlas'} antes de seguir` : 'ya llegó la hora del compromiso'}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${al.map((x,i)=>`<div class="item" style="--i:${i}"><div class="item-ic" style="--c:${x.g.tip==='PRO'?'var(--menta)':'var(--azul)'}">${svg(x.g.tip==='PRO'?'acuerdo':'reloj')}</div>
       <div class="item-b"><b>${esc(tit(x.ced).nombre)}</b><p>${esc(x.que)} · registrado el ${fechaHora(x.g.ts)} por ${esc(x.g.u===SES.id?'ti':usr(x.g.u).nombre)}</p></div>
-      <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${x.ced}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
+      <button class="btn btn-sm" onclick="cerrarModal();irAlerta('${jsq(x.ced)}')">Gestionar</button></div>`).join('')}</div>`, 'lg');
 }
 function irAlerta(ced){ if(R.vista!=='gestion'){ verTitular(ced); return; } const sc = $('#colaL')?.scrollTop || 0; R.colaAbierta = false; R.colaQ = ''; R.sel = ced; R.tab = null; G = {ced}; detenerLlamada(); render(); scrollTo({top:0, behavior:'instant'}); const l = $('#colaL'); if(l) l.scrollTop = sc; }
 /** true si la política de bloqueo impide abrir ese titular (y avisa). */
@@ -774,7 +775,7 @@ function abrirBajaTel(ced, x){
     <div class="modal-b"><p class="mini" style="margin-bottom:12px">Sale de la lista para llamar, pero queda en el histórico del titular con el motivo.</p>
       <div class="campo"><label>Motivo *</label><select class="inp" id="btMot">${MOTIVOS_BAJA_TEL.map(m=>`<option>${m}</option>`).join('')}</select></div>
       <div class="campo" style="margin-top:10px"><label>Detalle</label><input class="inp" id="btNota" placeholder="Ej.: contestó otra persona, lo compró hace un mes"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaTel('${ced}','${esc(x)}')">${svg('check')} Dar de baja</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaTel('${jsq(ced)}','${jsq(x)}')">${svg('check')} Dar de baja</button></div>`);
 }
 function darBajaTel(ced, x){
   const t = tit(ced); if(!t.tels.includes(x)) return cerrarModal();
@@ -835,7 +836,7 @@ function abrirBajaDato(ced, campo, idx=-1){
     <div class="modal-b"><p class="mini" style="margin-bottom:12px">Queda en el histórico del titular con el motivo. Registra ${campo==='email'?'uno nuevo':'una nueva'} con "+ Agregar" o con "Nuevos datos" en la gestión.</p>
       <div class="campo"><label>Motivo *</label><select class="inp" id="bdMot">${MOTIVOS_BAJA_DATO.map(m=>`<option>${m}</option>`).join('')}</select></div>
       <div class="campo" style="margin-top:10px"><label>Detalle</label><input class="inp" id="bdNota" placeholder="Ej.: el titular dice que ya no lo usa"></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaDato('${ced}','${campo}',${idx})">${svg('check')} Dar de baja</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaDato('${jsq(ced)}','${jsq(campo)}',${idx})">${svg('check')} Dar de baja</button></div>`);
 }
 function darBajaDato(ced, campo, idx=-1){
   const t = tit(ced); if(!puedeGestionar()) return cerrarModal();
@@ -891,7 +892,7 @@ function abrirConfirmarDatos(ced){
   if(!it.length) return toast('err','Sin datos activos','Registra primero un dato con "+ Agregar".');
   modal(`<div class="modal-h"><div><h3>Confirmar datos con el cliente</h3><p>${esc(t.nombre)} · marca lo que el titular confirmó en esta llamada</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${it.map(([k,v,txt],i)=>`<label class="tx-chk" style="display:flex;margin-bottom:8px"><input type="checkbox" class="cdChk" data-k="${k}" data-v="${esc(v)}" ${t.confirm?.[k]?.[v]?'checked':''}> ${esc(txt)}${confirmadoTxt(t,k,v)}</label>`).join('')}</div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarConfirmacion('${ced}')">${svg('check')} Guardar</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarConfirmacion('${jsq(ced)}')">${svg('check')} Guardar</button></div>`);
 }
 function guardarConfirmacion(ced){
   if(!puedeGestionar()) return toast('err','Sin permiso');
@@ -913,23 +914,23 @@ function panelPys(ced){
   return card('Paz y salvo', `${l.length} documento(s) · se envían solos a los 3 días hábiles del pago total al correo del acuerdo`, tablaX('pysTit', [
       {k:'id', t:'Paz y salvo'}, {k:'ob', t:'Obligación'}, {k:'fechaPago', t:'Pago total', tipo:'fecha'},
       {k:'estadoN', t:'Estado', html:f=>`<span class="bdg ${f.estado==='EMITIDO'?'bdg-menta':f.estado==='RETENIDO'?'bdg-fucsia':'bdg-azul'}">${f.estadoN}</span>`},
-      {k:'envio', t:'Envío'}, {k:'acc', t:'', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><button class="btn btn-sec btn-xs" onclick="verPys('${f.id}')">${svg('ojo')} Ver</button>${f.estado==='EMITIDO' && puede ? `<button class="btn btn-xs" onclick="elegirCorreo('${ced}','pys','${f.id}')">${svg('correo')} Reenviar</button>` : ''}</div>`}],
+      {k:'envio', t:'Envío'}, {k:'acc', t:'', noXl:1, html:f=>`<div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><button class="btn btn-sec btn-xs" onclick="verPys('${jsq(f.id)}')">${svg('ojo')} Ver</button>${f.estado==='EMITIDO' && puede ? `<button class="btn btn-xs" onclick="elegirCorreo('${jsq(ced)}','pys','${jsq(f.id)}')">${svg('correo')} Reenviar</button>` : ''}</div>`}],
     l.map(p=>({id:p.id, ced:p.ced, ob:p.ob, fechaPago:p.fechaPago, estado:p.estado, estadoN:({PROGRAMADO:'Programado', RETENIDO:'Retenido', EMITIDO:'Enviado'})[p.estado] || p.estado,
       envio: p.estado==='EMITIDO' ? (p.enviadoA || p.correo || tit(p.ced)?.email ? `${p.envios?.length ? fechaHora(p.envios.at(-1).ts) + ' · ' : ''}${p.enviadoA || p.correo || tit(p.ced)?.email}` : 'Sin correo: no se pudo enviar')
         : p.estado==='RETENIDO' ? `Retenido: ${p.motivo || 'revisar'}` : `Se envía el ${fecha(p.emision)} a ${p.correo || tit(p.ced)?.email || 'sin correo'}`, acc:''})),
-    {click:f=>`verPys('${f.id}')`}), {flush:true});
+    {click:f=>`verPys('${jsq(f.id)}')`}), {flush:true});
 }
 function panelDocumentos(ced, obs){
   const docs = adjuntosDe(m=>m.ced===ced).sort((a,b)=>b.ts-a.ts), acs = obs.flatMap(o=>acuerdosDe(o.id)), exs = obs.flatMap(o=>IX.excDe[o.id]||[]);
   const refTxt = m => m.ref.tipo==='titular' ? 'Titular' : m.ref.tipo==='obligacion' ? 'Obligación '+m.ref.id : m.ref.tipo==='acuerdo' ? 'Acuerdo '+m.ref.id : m.ref.tipo==='excepcion' ? 'Excepción '+m.ref.id : m.ref.tipo==='reclamo' ? 'Solicitud de pago '+m.ref.id : m.ref.tipo==='aplicacion' ? 'Aplicación de pago '+m.ref.id : 'Soporte '+m.ref.id;
   const pysDoc = S.pys.filter(p=>p.ced===ced);
-  return `${pysDoc.length ? card('Documentos generados por el sistema', 'Paz y salvo cliente', pysDoc.map(p=>`<div class="fila-sp" style="padding:6px 0"><span>${svg('pazysalvo',14)} <b>Paz y salvo cliente</b> · ${esc(p.id)} · ${esc(p.ob)} · ${({PROGRAMADO:'programado', RETENIDO:'retenido', EMITIDO:'enviado'})[p.estado]||''}</span><button class="btn btn-sec btn-xs" onclick="verPys('${p.id}')">${svg('ojo')} Ver</button></div>`).join('')) : ''}<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
-      <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${m.id}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${m.id}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
+  return `${pysDoc.length ? card('Documentos generados por el sistema', 'Paz y salvo cliente', pysDoc.map(p=>`<div class="fila-sp" style="padding:6px 0"><span>${svg('pazysalvo',14)} <b>Paz y salvo cliente</b> · ${esc(p.id)} · ${esc(p.ob)} · ${({PROGRAMADO:'programado', RETENIDO:'retenido', EMITIDO:'enviado'})[p.estado]||''}</span><button class="btn btn-sec btn-xs" onclick="verPys('${jsq(p.id)}')">${svg('ojo')} Ver</button></div>`).join('')) : ''}<div class="g-21">${card('Documentos del titular', `${docs.length} documento(s) · se guardan en este equipo (en producción, en la nube)`, docs.length ? `<div class="tl">${docs.map((m,i)=>`<div class="tl-it" style="--i:${Math.min(i,12)};--c:var(--azul)"><b>${esc(m.nombre)}</b><div class="mini">${esc(m.categoria)} · ${refTxt(m)} · ${tamTxt(m.tam)} · ${fechaHora(m.ts)} · ${esc(usr(m.u).nombre)}</div>
+      <div style="margin-top:4px">${m.guardado ? `<button class="btn btn-sec btn-xs" onclick="verAdjunto('${jsq(m.id)}')">${svg('ojo')} Ver</button> <button class="btn btn-sec btn-xs" onclick="bajarAdjunto('${jsq(m.id)}')">${svg('descargar')} Descargar</button>` : '<span class="mini">(solo se guardó el nombre)</span>'}</div></div>`).join('')}</div>` : vacio('Sin documentos', 'Adjunta comprobantes, acuerdos firmados, cartas o documentos jurídicos.'))}
     ${puedeGestionar() || SES.rol==='recaudo' ? card('Adjuntar documento', 'PDF o imagen, máximo 5 MB por archivo', `<div class="form-g">
       <div class="campo"><label>Tipo de documento</label><select class="inp" id="dcCat">${CATEGORIAS_DOC.map(c=>`<option>${c}</option>`).join('')}</select></div>
       <div class="campo"><label>Asociar a</label><select class="inp" id="dcRef"><option value="titular|${ced}">Titular</option>${obs.map(o=>`<option value="obligacion|${o.id}">Obligación ${o.id}</option>`).join('')}${acs.map(a=>`<option value="acuerdo|${a.id}">Acuerdo ${a.id}</option>`).join('')}${exs.map(e=>`<option value="excepcion|${e.id}">Excepción ${e.id}</option>`).join('')}</select></div>
       <div class="campo span2"><label>Archivos *</label><input class="inp" type="file" id="dcArch" multiple accept="image/*,application/pdf"></div></div>
-      <button class="btn btn-bloque" style="margin-top:12px" onclick="adjuntarDocumento('${ced}')">${svg('subir')} Adjuntar</button>`) : ''}</div>`;
+      <button class="btn btn-bloque" style="margin-top:12px" onclick="adjuntarDocumento('${jsq(ced)}')">${svg('subir')} Adjuntar</button>`) : ''}</div>`;
 }
 async function adjuntarDocumento(ced){
   const f = $('#dcArch')?.files; if(!f?.length) return toast('err','Elige al menos un archivo');
@@ -1010,19 +1011,19 @@ function filasDato(t, campo){
   const act = datosActivos(t, campo), ic = campo==='email' ? 'correo' : 'casa', ced = t.ced;
   if(!act.length) return `<div class="contacto-f">${svg(ic,15)} <span class="neg">${campo==='email' ? 'Sin correo activo' : 'Sin dirección activa'}</span>${campo==='direccion' ? ` · ${esc(t.ciudad)}` : ''}</div>`;
   return act.map(x=>`<div class="contacto-f ${x.principal ? '' : 'dato-adic'}">${svg(ic,15)} <span>${esc(x.v)}${campo==='direccion' && x.principal ? ` · ${esc(t.ciudad)}` : ''} <small class="tel-tipo">${esc(x.tipo || '')}</small>${x.principal && act.length > 1 ? ' <small class="bdg bdg-gris">Principal</small>' : ''}${confirmadoTxt(t, campo, x.v)}</span>
-    ${puedeGestionar() ? `${!x.principal ? `<button class="btn-link dato-pp" onclick="hacerPrincipal('${ced}','${campo}',${x.idx})">Hacer principal</button>` : ''}<button class="dato-baja" onclick="abrirBajaDato('${ced}','${campo}',${x.idx})" title="Ya no sirve" aria-label="Dar de baja">${svg('x',12)}</button>` : ''}</div>`).join('');
+    ${puedeGestionar() ? `${!x.principal ? `<button class="btn-link dato-pp" onclick="hacerPrincipal('${jsq(ced)}','${jsq(campo)}',${x.idx})">Hacer principal</button>` : ''}<button class="dato-baja" onclick="abrirBajaDato('${jsq(ced)}','${jsq(campo)}',${x.idx})" title="Ya no sirve" aria-label="Dar de baja">${svg('x',12)}</button>` : ''}</div>`).join('');
 }
 
 /* ---------------------------------------------------------------- PROCESO JUDICIAL EN LA FICHA (bloque 3, 2026-10-21) */
 function grupoJudicial(o, grupo, fila){
   const pj = procesoJud(o), puede = puedeGestionar();
-  if(!pj) return grupo('Proceso judicial', [fila('Judicialización', 'No'), puede && enMarcador(o) && !o.esp && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirProcesoJud('${o.id}')">${svg('balanza')} Registrar proceso judicial</button>` : '']);
+  if(!pj) return grupo('Proceso judicial', [fila('Judicialización', 'No'), puede && enMarcador(o) && !o.esp && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirProcesoJud('${jsq(o.id)}')">${svg('balanza')} Registrar proceso judicial</button>` : '']);
   return grupo('Proceso judicial', [fila('Judicialización', 'Sí'), fila('Tipo de proceso', esc(pj.tipo)), fila('Etapa', `<span class="${pj.terminado ? 'mini' : ''}">${esc(pj.etapa)}</span>`),
     fila('Radicado', pj.radicado ? `<span class="dato">${esc(pj.radicado)}</span>` : '—'), fila('Juzgado', esc(`${pj.juzgadoNum||''} ${pj.juzgadoTipo}`.trim())), fila('Ciudad del juzgado', esc(pj.juzgadoCiudad||'—')),
     fila('Abogado apoderado', pj.abogado ? esc(pj.abogado) + (pj.firma ? `<div class="mini">${esc(pj.firma)}</div>` : '') : 'Sin registrar'), fila('Contacto del abogado', `${esc(pj.abogadoTel||'')}<div class="mini">${esc(pj.abogadoCorreo||'')}</div>`),
     fila('Presentación de la demanda', pj.fDemanda ? fecha(pj.fDemanda) : '—'), fila('Última actuación', pj.fUltAct ? fecha(pj.fUltAct) : '—'),
     pj.acts.length ? `<div class="mini" style="margin-top:4px">${pj.acts.length} actuación(es) registrada(s): ${pj.acts.slice(-3).reverse().map(a=>`${fecha(a.fecha)} · ${esc(a.etapa)}`).join(' · ')}</div>` : '',
-    puede && !pj.terminado && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirActuacion('${o.id}')">${svg('mas')} Registrar actuación</button>` : pj.terminado ? '<div class="mini" style="margin-top:4px">Proceso terminado: no admite más actuaciones.</div>' : '']);
+    puede && !pj.terminado && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirActuacion('${jsq(o.id)}')">${svg('mas')} Registrar actuación</button>` : pj.terminado ? '<div class="mini" style="margin-top:4px">Proceso terminado: no admite más actuaciones.</div>' : '']);
 }
 function abrirActuacion(obId){
   if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
@@ -1033,7 +1034,7 @@ function abrirActuacion(obId){
       <div class="campo"><label>Fecha de la actuación *</label><input class="inp" type="date" id="jaF" value="${iso(HOY)}" max="${iso(HOY)}" min="${pj.fDemanda||''}"></div>
       <div class="campo span2"><label>Detalle *</label><textarea class="inp" id="jaN" rows="2" placeholder="Ej.: el juzgado aprobó la liquidación del crédito"></textarea></div></div>
       <p class="mini" style="margin-top:8px">El catálogo de etapas es un supuesto por confirmar con la directora.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarActuacion('${obId}')">${svg('check')} Guardar actuación</button></div>`);
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarActuacion('${jsq(obId)}')">${svg('check')} Guardar actuación</button></div>`);
 }
 function guardarActuacion(obId){
   if(!puedeGestionar()) return toast('err','Sin permiso');
@@ -1065,7 +1066,7 @@ function abrirProcesoJud(obId){
       <div class="campo"><label>Abogado apoderado</label><input class="inp" id="jpAb"></div>
       <div class="campo"><label>Teléfono del abogado</label><input class="inp" id="jpAT" placeholder="3001234567"></div>
       <div class="campo"><label>Correo del abogado</label><input class="inp" id="jpAC" placeholder="abogado@firma.com"></div></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarProcesoJud('${obId}')">${svg('check')} Registrar</button></div>`, 'lg');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarProcesoJud('${jsq(obId)}')">${svg('check')} Registrar</button></div>`, 'lg');
 }
 function guardarProcesoJud(obId){
   if(!puedeGestionar()) return toast('err','Sin permiso');
@@ -1097,7 +1098,7 @@ function grupoCentrales(o, grupo, fila){
     fila('Reportado en centrales', si(c.reportado)), fila('Central de riesgo', esc(c.central||'Ninguna')),
     c.codDatacredito ? fila('Código Datacrédito', `<span class="dato">${esc(c.codDatacredito)}</span>`) : '', c.codTransunion ? fila('Código TransUnion', `<span class="dato">${esc(c.codTransunion)}</span>`) : '',
     c.alertas.length ? `<div class="cent-al">${c.alertas.map(a=>`<div>${svg('alerta',12)} ${esc(a)}</div>`).join('')}</div>` : '',
-    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirCentrales('${o.id}')">${svg('engranaje')} Actualizar cesión y centrales</button>` : '',
+    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirCentrales('${jsq(o.id)}')">${svg('engranaje')} Actualizar cesión y centrales</button>` : '',
     (o.centHist||[]).length ? `<div class="mini" style="margin-top:4px">${o.centHist.length} cambio(s) registrado(s); el último: ${fechaHora(o.centHist[o.centHist.length-1].ts)}</div>` : '']);
 }
 const CAMPOS_CENT = [['notifCesion','Notificación de la cesión'],['autCentrales','Autorización de centrales'],['pagareRecibido','Pagaré recibido'],['autReporte','Autorización de reporte'],
@@ -1118,7 +1119,7 @@ function abrirCentrales(obId){
       <div class="campo"><label>Código Datacrédito</label><input class="inp" id="ceCD" value="${esc(c.codDatacredito||'')}"></div>
       <div class="campo"><label>Código TransUnion</label><input class="inp" id="ceCT" value="${esc(c.codTransunion||'')}"></div></div>
       <p class="mini" style="margin-top:8px">Regla para reportar (supuesto por confirmar): autorización de reporte + notificación previa + mora de menos de 8 años.</p></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCentrales('${obId}')">${svg('check')} Guardar</button></div>`, 'lg');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarCentrales('${jsq(obId)}')">${svg('check')} Guardar</button></div>`, 'lg');
 }
 function guardarCentrales(obId){
   if(!puedeCentrales()) return toast('err','Sin permiso');
@@ -1158,7 +1159,7 @@ function grupoPagare(o, grupo, fila){
     fila('Codeudor', cd ? `${esc(cd.nombre)}<div class="mini">${esc(cd.tipoDoc||'CC')} ${esc(cd.ced)}</div>` : 'No'),
     cd ? fila('Contacto del codeudor', `${esc(cd.tel||'—')}<div class="mini">${esc(cd.correo||'')}</div>`) : '',
     fila('Otra garantía', esc(p.otraGarantia || 'No')),
-    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirPagare('${o.id}')">${svg('engranaje')} Actualizar pagaré y garantías</button>` : '',
+    puedeCentrales() && alcance()(o) ? `<button class="btn btn-sec btn-xs" style="margin-top:6px" onclick="abrirPagare('${jsq(o.id)}')">${svg('engranaje')} Actualizar pagaré y garantías</button>` : '',
     (o.pagHist||[]).length ? `<div class="mini" style="margin-top:4px">${o.pagHist.length} cambio(s) registrado(s); el último: ${fechaHora(o.pagHist[o.pagHist.length-1].ts)}</div>` : '']);
 }
 function abrirPagare(obId){
@@ -1180,7 +1181,7 @@ function abrirPagare(obId){
       <div class="campo"><label>Nombre del codeudor</label><input class="inp" id="pgCdNom" value="${esc(cd.nombre||'')}"></div>
       <div class="campo"><label>Teléfono del codeudor</label><input class="inp" id="pgCdTel" value="${esc(cd.tel||'')}"></div>
       <div class="campo"><label>Correo del codeudor</label><input class="inp" id="pgCdCor" value="${esc(cd.correo||'')}"></div></div></div>
-    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPagare('${obId}')">${svg('check')} Guardar</button></div>`, 'lg');
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarPagare('${jsq(obId)}')">${svg('check')} Guardar</button></div>`, 'lg');
 }
 function guardarPagare(obId){
   if(!puedeCentrales()) return toast('err','Sin permiso');
