@@ -67,6 +67,17 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Revisión 2 de Mario: "arreglaste unas cosas y dañaste otra"** (`docs/retroalimentaciones/mario-millan/2026-12-13-asesor-2.md`). Las dos filas de tres eran la franja de indicadores de arriba, no las pestañas. Arreglos:
+  - pestañas otra vez en una fila;
+  - botones ajustados al texto e íconos grandes con movimiento;
+  - el asesor encima de la fecha;
+  - verde de la paleta DATAMARK360 (#00A876 en vez del #2F7D20 del cliente);
+  - ingresos adicionales en lista desplegable;
+  - sin el texto "cerca o lejos del pago";
+  - el menú lateral siempre se oculta solo.
+
+  Probado en local. Durante la prueba se rompió y se corrigió la posición de la lista desplegable: un comentario se había tragado una línea. Lección: entender cuál bloque señala Mario en el fotograma antes de cambiar.
+
 - **2026-12-13** · **Ola 2 de la auditoría verificada** (2f00d2d; aprobada por Mario: "Sí, ola 2"). Cifras que cuadran con su detalle:
   - recaudo, plata sin dueño, acuerdos del mes, sin gestión, portafolio y tablas de acuerdos;
   - festivos de Colombia;

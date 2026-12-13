@@ -246,7 +246,7 @@ VISTAS.gestion = function(){
   if(G.ced !== R.sel) G = {ced:R.sel};
   if(R.sel) R.recientes = unico([R.sel, ...(R.recientes||[])]).slice(0, 8);
   const titulo = SES.rol==='asesor' ? 'Gestión de cobro' : SES.rol==='coordinador' ? 'Gestión de cobro · '+esc(casa(SES.casa).nombre) : 'Consultar titular';
-  head(titulo, cola ? 'Elige a quién llamar en tu cartera y registra la gestión con "Ingresar gestión"' : 'Busca por cédula, nombre u obligación');
+  head(titulo, cola ? 'Elige a quién llamar en tu cartera y registra la gestión con "Ingresar gestión"' : 'Busca por cédula, nombre u obligación', '', R.sel && IX.obsDe[R.sel]?.length ? chipAsesor(IX.obsDe[R.sel]) : '');
   if(SES.rol==='asesor') setTimeout(revisarAlertas, 400);
   return `${cola ? jornada(cola) : ''}${SES.rol==='asesor' ? avisoAlertas() : ''}
   ${(()=>{ const nomC = cola ? (SES.rol==='asesor' ? 'Mi cartera' : 'Cartera de la casa') : 'Titulares', abierta = !!R.colaAbierta;
@@ -255,7 +255,6 @@ VISTAS.gestion = function(){
       ${SES.rol==='asesor' ? `<button class="btn cola-volver" onclick="R.sel=null;G={};detenerLlamada();render();scrollTo({top:0,behavior:'instant'})">${svg('atras')} Mi cartera</button>` : ''}
       <button class="btn btn-sec cola-btn" onclick="abrirCola(!R.colaAbierta)" aria-expanded="${abierta}">${svg('menu')} <b>${nomC}</b>${cola ? `<em>${num(cola.length)}</em>` : ''}<span class="mini">${resumen}</span></button>
       <div class="buscador busca-pro"><span>${svg('buscar')}</span><input class="inp" id="colaQ" placeholder="${cola ? 'Buscar en '+nomC.toLowerCase()+' por nombre, cédula u obligación' : 'Cédula, nombre u obligación'}" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" onfocus="if(this.value.trim()) abrirCola(true)"></div>
-      ${R.sel && IX.obsDe[R.sel]?.length ? chipAsesor(IX.obsDe[R.sel]) : ''}
     </div>
   <div class="consola">
     <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
@@ -346,8 +345,8 @@ function fichaCentro(ced){
 </tr>`; }).join('')}</tbody></table></div>
 </div></div>
 
-  <div class="tabs tabs-sobrias tabs-grid">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
-    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()"><span class="tab-ic">${svg(ICO_TAB[k]?.[0]||'info', 14)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
+  <div class="tabs tabs-sobrias tabs-fila">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
+    return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${jsq(k)}';render()"><span class="tab-ic ic-vivo ic-${ICO_TAB[k]?.[1]||'flota'}">${svg(ICO_TAB[k]?.[0]||'info', 17)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
   ${cuerpo}
     </div>
   </div>`;
@@ -377,7 +376,7 @@ function chipAsesor(obs){
    desplegables y "+ Agregar" en cada una. Agregar desde la ficha usa las mismas reglas que "Nuevos datos" en la gestión. */
 function tarjetasContacto(t){
   const ced = t.ced, puede = puedeGestionar();
-  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic">${svg(ic,15)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${jsq(ced)}','${jsq(campo)}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
+  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic ic-vivo ic-late">${svg(ic,17)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${jsq(ced)}','${jsq(campo)}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
   const tels = t.tels.length ? t.tels.map(x=>`<div class="ct-it"><span class="ct-v">${esc(x)}</span><small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}${puede ? `<button class="dato-baja" onclick="abrirBajaTel('${jsq(ced)}','${jsq(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',12)}</button>` : ''}</div>`).join('')
     : `<div class="ct-vacio">Sin teléfonos activos</div>`;
   return `<div class="ct-lista">
@@ -861,6 +860,7 @@ const ACTIVIDADES = ['Empleado','Independiente','Pensionado','Desempleado','Hoga
    separado por comas, igual que antes, para no romper los perfiles ya registrados. */
 const INGRESOS_ADIC = ['Arriendos','Prima','Pensión','Pensión del cónyuge','Aporte de familiares','Trabajo independiente o rebusque','Horas extra o bonificaciones','Comisiones','Cesantías','Subsidio del Estado','Venta de bienes','Remesas del exterior','Cuota alimentaria','Intereses o rendimientos','Ingresos ocasionales'];
 const adicLista = v => String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+function aplicarAdic(l){ G.pf.adi = l.join(', '); pintarPanel(); }
 function alternarAdic(x){ const l = adicLista(G.pf.adi); G.pf.adi = (l.includes(x) ? l.filter(y=>y!==x) : [...l, x]).join(', '); pintarPanel(); }
 function perfilEnGestion(ced){
   const prev = tit(ced).perfil || {}; G.pf ||= {act:prev.act||'', ing:prev.ing||'', cap:prev.cap||'', adi:prev.adi||'', ayu:prev.ayu||''};
@@ -871,7 +871,7 @@ function perfilEnGestion(ced){
       <div class="campo"><label>Actividad económica</label><select class="inp" onchange="G.pf.act=this.value"><option value="">Sin dato</option>${ACTIVIDADES.map(a=>`<option ${f.act===a?'selected':''}>${a}</option>`).join('')}</select></div>
       <div class="campo"><label>Ingresos mensuales aproximados</label><input class="inp num" value="${f.ing?money(f.ing):''}" placeholder="$ 0" oninput="G.pf.ing=soloNum(this.value)||''"></div>
       <div class="campo"><label>Capacidad de pago mensual</label><input class="inp num" value="${f.cap?money(f.cap):''}" placeholder="$ 0" oninput="G.pf.cap=soloNum(this.value)||''"></div>
-      <div class="campo span2"><label>Ingresos adicionales <span class="mini">· marca los que tenga</span></label><div class="chips-sel">${[...INGRESOS_ADIC, ...adicLista(f.adi).filter(x=>!INGRESOS_ADIC.includes(x))].map(x=>`<button type="button" class="${adicLista(f.adi).includes(x)?'on':''}" onclick="alternarAdic('${jsq(x)}')">${esc(x)}</button>`).join('')}</div></div>
+      <div class="campo"><label>Ingresos adicionales</label>${filtroPill('pfAdi', 'Ingresos adicionales', [...INGRESOS_ADIC, ...adicLista(f.adi).filter(x=>!INGRESOS_ADIC.includes(x))].map(x=>({v:x, t:x})), adicLista(f.adi), 'aplicarAdic', {ic:'recaudo', todos:'Ninguno', pista:'Marca todos los que tenga'})}</div>
     </div></details>`;
 }
 function perfilEnFicha(t){

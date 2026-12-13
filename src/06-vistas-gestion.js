@@ -535,7 +535,7 @@ function evGestion(g){
 }
 const TXT_PESO = {alto:'Cerca del pago', medio:'En proceso', bajo:'Lejos del pago'};
 function tlItem(e, i){
-  return `<div class="tl-it ${e.peso?'tl-peso tl-'+e.peso:''}" style="--i:${i};--c:${e.c}" ${e.g?`data-g="${esc(e.g.id)}"`:''}><div class="fila-sp" style="gap:8px;align-items:flex-start"><b>${esc(e.t)}</b>${e.peso?`<span class="bdg-peso">${TXT_PESO[e.peso]}</span>`:''}</div><div class="mini">${e.f ? fecha(e.f) : fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`;
+  return `<div class="tl-it ${e.peso?'tl-peso tl-'+e.peso:''}" style="--i:${i};--c:${e.c}" ${e.g?`data-g="${esc(e.g.id)}"`:''}><div class="fila-sp" style="gap:8px;align-items:flex-start"><b>${esc(e.t)}</b></div><div class="mini">${e.f ? fecha(e.f) : fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`;
 }
 /** Mejor gestión del cliente: la de mayor peso; entre iguales, la más reciente. */
 function mejorGestion(gs){ return gs.slice().sort((a,b)=>pesoTip(b.tip)-pesoTip(a.tip) || b.ts-a.ts)[0] || null; }

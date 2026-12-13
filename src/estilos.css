@@ -11,10 +11,10 @@
   /* TEMA DEL CLIENTE (2026-10-21, colores del logo; la directora pidió magenta como principal y un color por módulo).
      Plantilla: para otra empresa se cambia solo este bloque y el de .oscuro. Contraste sobre blanco ≥ 4,8 en todos. */
   --marca:#A31158;                      /* magenta: botones, menú, pestañas, foco */
-  --menta:#2F7D20;                      /* verde del logo: positivo, cumplido, pagado */
+  --menta:#00A876;                      /* verde de la paleta DATAMARK360 (Mario 13/12: el verde oscuro del logo del cliente no va): positivo, cumplido, pagado */
   --azul:#0B6E80;                       /* petróleo: información y segunda serie */
   --fucsia:#C21F32;                     /* rojo del logo: negativo, vencido, alerta */
-  --mod-inicio:var(--marca); --mod-cobranza:#0B6E80; --mod-cartera:#B35A00; --mod-recaudo:#2F7D20; --mod-config:#562D7E;
+  --mod-inicio:var(--marca); --mod-cobranza:#0B6E80; --mod-cartera:#B35A00; --mod-recaudo:#00A876; --mod-config:#562D7E;
   --marca-bg:color-mix(in srgb,var(--marca) 10%,transparent);
   --menta-bg:color-mix(in srgb,var(--menta) 11%,transparent); --azul-bg:color-mix(in srgb,var(--azul) 10%,transparent);
   --fucsia-bg:color-mix(in srgb,var(--fucsia) 10%,transparent); --gris-bg:rgba(121,130,143,.12);
@@ -1094,10 +1094,6 @@ details.ant .mini{margin-top:3px}
 .tabs-grid .tab .tab-ic{width:28px;height:28px}
 .tabs-grid .tab .cnt{margin-left:auto}
 @media (max-width:620px){ .tabs.tabs-sobrias.tabs-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
-.tab{font-size:14.5px;padding:9px 15px}
-.btn-xs{padding:6px 11px;font-size:12.5px;border-radius:8px}
-.btn-sec{border-color:color-mix(in srgb,var(--marca) 22%,var(--linea));color:var(--txt-f)}
-.btn-sec:hover{border-color:var(--marca);color:var(--marca)}
 /* b12 · pestaña Pagos: el formulario del soporte debajo, a todo el ancho */
 .pagos-tit{display:flex;flex-direction:column;gap:16px}
 .soporte-g{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1152,3 +1148,34 @@ details.ant .mini{margin-top:3px}
 .t-ver{display:none}
 .tiles-boton .t-ver{display:inline-flex;align-items:center;gap:3px;position:absolute;right:12px;bottom:7px;font-size:11.5px;font-weight:600;color:var(--c)}
 .bdg-amarillo{background:#FFF4D6;color:#8A6200;border-color:#F0D98A}
+
+/* ================================================================ REVISIÓN DE MARIO 2026-12-13 (2) · lo que quedó mal
+   docs/retroalimentaciones/mario-millan/2026-12-13-asesor-2.md */
+/* c01 · la franja de indicadores de arriba en dos filas de tres fichas (sin moverse de lado) */
+.jornada{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible;flex-wrap:wrap}
+.jor{white-space:normal;min-width:0;flex:none}
+@media (max-width:760px){ .jornada{grid-template-columns:1fr 1fr} }
+/* c02/c03 · pestañas de la ficha en UNA fila que se mueve de lado; botones ajustados al texto e iconos grandes */
+.tabs.tabs-sobrias.tabs-fila{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;border-bottom:0;padding:2px 2px 6px;margin:16px 0 14px;scrollbar-width:thin}
+.tabs-fila .tab{flex:none;padding:4px 10px 4px 4px;gap:7px;border:1.5px solid var(--linea);border-radius:999px;background:var(--sup);font-size:13.5px;color:var(--tit-gris)}
+.tabs-fila .tab:hover{border-color:color-mix(in srgb,var(--marca) 45%,var(--linea));background:var(--sup)}
+.tabs-fila .tab.on{border-color:var(--marca);background:color-mix(in srgb,var(--marca) 7%,var(--sup));color:var(--marca)}
+.tabs-fila .tab .tab-ic{width:32px;height:32px;border-radius:50%;background:var(--marca-bg);color:var(--marca)}
+.tabs-fila .tab .cnt{margin-left:2px}
+/* c07 · iconos con movimiento (los mismos movimientos de las tarjetas de arriba) */
+.ic-vivo svg{transform-origin:center}
+.ic-flota svg{animation:icFlota 3.2s ease-in-out infinite}
+.ic-late svg{animation:icLate 2.4s ease-in-out infinite}
+.ic-gira svg{animation:icGira 6s linear infinite}
+.ic-moneda svg{animation:icMoneda 4s ease-in-out infinite}
+.ic-balanceo svg{animation:icBalanceo 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){ .ic-vivo svg{animation:none} }
+.ct-ic{width:32px;height:32px}
+/* c04 · asesor asignado arriba a la derecha, encima de la fecha */
+.sup-pila{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.sup-pila .chip-asesor{padding:3px 10px 3px 4px;max-width:300px;box-shadow:none}
+.sup-pila .ca-av{width:30px;height:30px}
+.sup-pila .ca-t b{font-size:12.5px}
+.sup-pila .ca-t em{display:none}
+/* c08 · el color del peso basta: sin la etiqueta de texto */
+.bdg-peso{display:none}

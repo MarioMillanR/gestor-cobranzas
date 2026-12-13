@@ -352,9 +352,9 @@ function txCuerpo(id){
    elegidos (vacía = todos). alAplicar = nombre de una función global que recibe la lista. unico = elige uno y aplica. */
 const FP = {};
 function filtroPill(id, etiqueta, opciones, sel, alAplicar, o={}){
-  FP[id] = {opciones, sel:new Set(sel||[]), alAplicar, unico:!!o.unico, todos:o.todos ?? 'Todos'};
+  FP[id] = {opciones, sel:new Set(sel||[]), alAplicar, unico:!!o.unico, todos:o.todos ?? 'Todos', pista:o.pista};
   const el = (sel||[]).map(v=>opciones.find(x=>x.v===v)?.t).filter(Boolean);
-  const txt = !el.length ? (o.unico ? etiqueta : `${FP[id].todos}`) : el.length===1 ? el[0] : `${el.length} elegidos`;
+  const txt = !el.length ? (o.unico ? etiqueta : `${FP[id].todos}`) : el.length===1 ? el[0] : el.length===2 ? el.join(' y ') : `${el.length} elegidos`;
   return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${jsq(id)}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
 }
 function fpAbrir(ev, id){
@@ -362,11 +362,13 @@ function fpAbrir(ev, id){
   let pop = $('#fpPop'); if(!pop){ pop = document.createElement('div'); pop.id = 'fpPop'; document.body.appendChild(pop); }
   const tot = Math.max(1, sum(f.opciones, x=>x.n||0));
   pop.innerHTML = `<input class="inp" placeholder="Buscar…" oninput="fpBuscar(this.value)">
-    <div class="mini" style="margin:6px 2px">${f.unico ? 'Elige una opción' : 'Ninguno marcado = todos'}</div>
+    <div class="mini" style="margin:6px 2px">${f.pista || (f.unico ? 'Elige una opción' : 'Ninguno marcado = todos')}</div>
     <div class="fp-lista">${f.opciones.map(x=>`<label class="fp-op" data-v="${esc(normTxt(x.t))}"><input type="${f.unico?'radio':'checkbox'}" name="fp-${id}" value="${esc(x.v)}" ${f.borrador.has(x.v)?'checked':''} onchange="fpMarcar('${jsq(id)}','${jsq(x.v)}',this.checked)">
       <span class="fp-op-t">${esc(x.t)}${x.n!=null ? `<i style="width:${Math.max(4, x.n/tot*100)}%"></i>` : ''}</span>${x.n!=null ? `<em>${pct(x.n/tot*100,0)}<small>${num(x.n)}</small></em>` : ''}</label>`).join('') || '<div class="mini">Sin opciones</div>'}</div>
     ${f.unico ? '' : `<div class="fp-pie"><button class="btn-link" onclick="fpTodos('${jsq(id)}')">${esc(f.todos)}</button><span style="flex:1"></span><button class="btn btn-sec btn-xs" onclick="fpCerrar()">Cancelar</button><button class="btn btn-xs" onclick="fpAplicar('${jsq(id)}')">Aplicar</button></div>`}`;
-  const r = ev.currentTarget.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + innerWidth - 330)) + 'px'; pop.classList.add('on');
+  const r = ev.currentTarget.getBoundingClientRect(); pop.classList.add('on'); const alto = pop.offsetHeight || 360;
+  pop.style.top = ((r.bottom + 6 + alto > innerHeight && r.top - 6 - alto > 0) ? r.top + window.scrollY - 6 - alto : r.bottom + window.scrollY + 6) + 'px';   /* si no cabe abajo, se abre hacia arriba */
+  pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + innerWidth - 330)) + 'px'; pop.classList.add('on');
   setTimeout(()=>document.addEventListener('click', fpFuera), 0);
 }
 function fpFuera(e){ if(!e.target.closest('#fpPop')) fpCerrar(); }
@@ -478,7 +480,7 @@ document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if($('#tx
    Marca: serie 1 menta, serie 2 azul, serie 3 fucsia; positivo menta, negativo fucsia.
    Cada gráfica entra con movimiento (barras que crecen, líneas que se trazan, arcos que giran). */
 /* las gráficas viven en el área clara: paleta DATAMARK360 para fondo blanco ("blanco" = cuarta serie, gris oscuro) */
-const COL = {menta:'#2F7D20', azul:'#0B6E80', fucsia:'#C21F32', marca:'#A31158', blanco:'#39424F', gris:'#A3AAB5', linea:'#E1E5EB'};   // tema del cliente (2026-10-21)
+const COL = {menta:'#00A876', azul:'#0B6E80', fucsia:'#C21F32', marca:'#A31158', blanco:'#39424F', gris:'#A3AAB5', linea:'#E1E5EB'};   // tema del cliente (2026-10-21)
 const SERIES = [COL.menta, COL.azul, COL.fucsia, COL.blanco];
 const tipAttr = html => `data-tip="${esc(html)}"`;
 function escalaNice(max){ if(max<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))), n = max/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; }

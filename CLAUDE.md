@@ -152,6 +152,7 @@ trivial: poner `[trivial]` en su mensaje.
 - **Revisión del asesor (Mario 2026-12-12):** en línea la fecha es la real (no usar `--hoy` al publicar); el asesor nunca ve el capital comprado; no hay botón "Llamar" mientras no haya marcador; ninguna lista lleva la opción "Otro"; todo campo de pesos se formatea al escribir (`input.pesos` o `input.num[placeholder="$ 0"]`); el correo nunca se da por enviado si la Plataforma no lo confirmó; la API de mi-cartera y la página se publican juntas (forma compacta con `fijos`).
 - **Área de trabajo en CLARO** (decisión de Mario 2026-10-16: se usa horas seguidas). Menú lateral y portada en
   oscuro (clase `.oscuro`).
+- **Verde = paleta DATAMARK360 (Mario 2026-12-13):** el positivo `--menta` y `COL.menta` es #00A876 (menta DATAMARK360 sobre claro), no el verde oscuro #2F7D20 del logo del cliente. Iconografía con movimiento (`ic-vivo`) en pestañas y tarjetas; botones ajustados al texto (espacio mínimo entre el borde y el texto) e íconos grandes. El menú lateral siempre es angosto y se abre al pasar el mouse. Las pestañas de la ficha van en UNA fila con desplazamiento lateral; la franja de indicadores de arriba (jornada) va en 2 filas de 3.
 - **Colores del CLIENTE** (2026-10-21; Mario los sacó del logo del cliente y la directora pidió magenta como
   principal y un color por módulo). Es una maqueta para iterar.
   - Viven en el bloque "TEMA DEL CLIENTE" de `:root` y de `.oscuro` en `estilos.css`; es una plantilla: para otra

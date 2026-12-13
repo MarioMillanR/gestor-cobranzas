@@ -146,10 +146,13 @@ function verTitular(ced){ if(typeof bloqueoPorAlertas==='function' && bloqueoPor
 
 /* a01 (Mario 2026-12-12): el menú lateral se oculta (queda una franja de íconos redondos que se despliega al pasar el
    mouse) y vuelve con el botón ☰. Por defecto oculto, para que la pantalla de trabajo tenga más espacio; se recuerda. */
-const menuAngosto = () => { try{ return localStorage.getItem('gc_menu') !== 'completo'; }catch(e){ return true; } };
-function cambiarMenu(){ try{ localStorage.setItem('gc_menu', menuAngosto() ? 'completo' : 'angosto'); }catch(e){} render(); }
+/* Revisión de Mario 13/12 (2): el menú SIEMPRE queda angosto (solo íconos) y se abre al pasar el mouse; el botón lo abre
+   un momento (no queda fijo). Antes, si alguien lo dejaba en "completo", quedaba fijo para siempre. */
+const menuAngosto = () => true;
+function cambiarMenu(){ const a = $('.app'); if(a) a.classList.toggle('rail-abierto'); }
+document.addEventListener('click', e=>{ const a = $('.app.rail-abierto'); if(a && !e.target.closest('.lateral') && !e.target.closest('.btn-rail')) a.classList.remove('rail-abierto'); });
 let HEAD = {t:'', s:'', acc:''};
-const head = (t, s='', acc='') => { HEAD = {t, s, acc}; };
+const head = (t, s='', acc='', pila='') => { HEAD = {t, s, acc, pila}; };   // pila: va encima de la fecha (asesor asignado, Mario 13/12)
 /* color por módulo (pedido de la directora, 2026-10-21) */
 const MODULO_DE = {tablero:'inicio', gestion:'cobranza', comite:'cobranza', acuerdos:'cobranza', productividad:'cobranza', informes:'cobranza',
   cartera:'cartera', reparto:'cartera', conciliacion:'recaudo', pazysalvos:'recaudo', sinaplicar:'recaudo', politicas:'config', campanas:'config', usuarios:'config', auditoria:'config'};
@@ -173,9 +176,9 @@ function render(){
     <main class="principal">
       <header class="superior">
         <button class="btn-ic btn-menu" onclick="$('.app').classList.toggle('menu-on')" aria-label="Menú">${svg('menu')}</button>
-        <button class="btn-ic btn-rail" onclick="cambiarMenu()" title="${menuAngosto() ? 'Mostrar el menú completo' : 'Ocultar el menú (solo íconos)'}" aria-label="Mostrar u ocultar el menú">${svg('menu')}</button>
+        <button class="btn-ic btn-rail" onclick="cambiarMenu()" title="Mostrar el menú" aria-label="Mostrar u ocultar el menú">${svg('menu')}</button>
         <div style="min-width:0"><h1>${HEAD.t}</h1>${HEAD.s?`<div class="sub">${HEAD.s}</div>`:''}</div>
-        <div class="sup-acc">${HEAD.acc}<span class="chip-fecha">${svg('calendario',13)} ${fechaCorta(HOY)} ${HOY.getFullYear()}</span>
+        <div class="sup-acc">${HEAD.acc}<div class="sup-pila">${HEAD.pila||''}<span class="chip-fecha">${svg('calendario',13)} ${fechaCorta(HOY)} ${HOY.getFullYear()}</span></div>
           <button class="btn-ic" title="Reiniciar datos de demostración" onclick="confirmarReinicio()">${svg('reiniciar')}</button></div>
       </header>
       <section class="contenido" id="cont">${cuerpo}</section>
