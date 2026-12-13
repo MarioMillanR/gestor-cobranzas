@@ -67,6 +67,13 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Olas 1 y 2 publicadas en prueba-cobranzas** (botón de Mario 14:41; página 9c541ec9 verificada por Infraestructura). Prueba rápida:
+  - mi-cartera del asesor 1,5 s y trae los pagos;
+  - tablero del asesor responde 403, como debe;
+  - mi-cartera del coordinador 10,4 s.
+
+  La página con las correcciones de diseño de Mario (36c4270, 3b2c2250) llegó después y necesita otro botón. El real sigue esperando el "pásalo".
+
 - **2026-12-13** · **Revisión 2 de Mario: "arreglaste unas cosas y dañaste otra"** (`docs/retroalimentaciones/mario-millan/2026-12-13-asesor-2.md`). Las dos filas de tres eran la franja de indicadores de arriba, no las pestañas. Arreglos:
   - pestañas otra vez en una fila;
   - botones ajustados al texto e íconos grandes con movimiento;
