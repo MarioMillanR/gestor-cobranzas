@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Real del cliente al día** (Mario: "pásalo al real"; botón 17:42). Ahora tiene la misma página (e145aa5, 91885b96) y la misma API (e9547e43) que la prueba, **sin cartera**. Infraestructura lo verificó: tablero 200 en 0,8 s, mi-cartera vacía en 0,3 s, el correo no se envía y las migraciones 0011 y 0012 se aplicaron sin sembrar nada. Pendiente: asignar casa a asesores y supervisores cuando se cargue la cartera (sin casa reciben 409).
+
 - **2026-12-13** · **Fecha nueva del comité en vivo en prueba-cobranzas** (e145aa5; Infraestructura verificó la página 91885b96 a las 17:14; API sin cambio). Prueba rápida: mi-cartera del asesor en 1,2 s, tablero del asesor 403 y salud 200.
 
 - **2026-12-13** · **Cuotas de fin de mes y fechas de excepción en vivo en prueba-cobranzas** (9d6f9ee; botón de Mario 16:57, Infraestructura verificó la página ca633f4e a las 17:02; API sin cambio). Prueba rápida: mi-cartera del asesor en 1,3 s, tablero del asesor 403 y salud 200.
