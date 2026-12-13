@@ -118,7 +118,17 @@ function chipsCuentas(movs, sel, clave){
 VISTAS.sinaplicar = function(){
   head('Pagos sin aplicar', 'Plata que llegó al banco y nadie ha podido aplicar · si es de tu cliente, pídela con el comprobante');
   const movs = plataSinDueno().filter(sePuedePedir), cts = unico(movs.map(m=>m.cuenta)), sel = cts.includes(R.spaCta) ? R.spaCta : null;
-  const vis = movs.filter(m=>!sel || m.cuenta===sel), mias = reclamos().filter(r=>r.u===SES.id).sort((a,b)=>b.ts-a.ts);
+  const vis = movs.filter(m=>!sel || m.cuenta===sel), recl = reclamos().filter(r=>r.u===SES.id);
+  /* b26 (Mario 13/12): "Mis solicitudes" junta los dos tipos: los comprobantes que el asesor cargó en la gestión
+     (confirmaciones de pago y pago no registrado) y las consignaciones sin aplicar que encontró y pidió. */
+  const sops = S.soportes.filter(x=>x.u===SES.id);
+  const EST_SOP = {CONCILIADO:'APLICADO', NO_LLEGO:'RECHAZADO'};
+  const mias = [
+    ...recl.map(r=>({...r, clase:'Consignación que encontré', nombre:tit(r.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(r.cuenta)), estadoN:ESTADO_RECLAMO[r.estado], motivo:r.estado==='APLICADO' ? `Aplicado el ${fechaHora(r.decTs)}` : (r.motivo||'')})),
+    ...sops.map(x=>{ const g = x.gestion && S.gestiones.find(y=>y.id===x.gestion), est = EST_SOP[x.estado] || 'PENDIENTE', adj = (S.adjuntos||[]).find(m=>m.ref?.tipo==='soporte' && m.ref.id===x.id);
+      return {...x, clase: g ? `Comprobante de mi gestión · ${TIP[g.tip]?.n || g.tip}` : 'Soporte cargado en la ficha', nombre:tit(x.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(x.cuenta)), estado:est, estadoN:estadoSoporte(x),
+        motivo: x.estado==='CONCILIADO' ? 'Aplicado al saldo' : x.estado==='NO_LLEGO' ? 'El pago no llegó al banco' : x.alertaTs ? 'No se pudo aplicar: verifica con el cliente' : 'Pendiente de aplicación', adj: adj ? [adj.id] : x.adj}; }),
+  ].sort((a,b)=>b.ts-a.ts);
   const enRev = mias.filter(r=>r.estado==='PENDIENTE'), apl = mias.filter(r=>r.estado==='APLICADO');
   const kpis = `<div class="kpis k3">
     ${kpi(0,'Sin aplicar en los bancos', cuenta(sum(movs,m=>m.valor)), `${movs.length} consignaciones en ${cts.length} cuenta(s)`, {ic:'alerta', c:'var(--fucsia)'})}
@@ -128,12 +138,11 @@ VISTAS.sinaplicar = function(){
   const regla = `<div class="alerta al-azul">${svg('info')}<div><b>Para pedir un pago tienes que anexar el comprobante</b><p>Revisa en la tabla en qué cuenta entró, la fecha y el valor. Si es de tu cliente, pulsa "Es de mi cliente", elige la obligación y anexa el comprobante de pago (PDF o foto). Cartera lo revisa y lo aplica; sin comprobante no se aplica.</p></div></div>`;
   const chips = chipsCuentas(movs, sel, 'spaCta');
   const tabla = card('Consignaciones sin aplicar', `${vis.length} por ${money(sum(vis,m=>m.valor))}${sel ? ' · ' + esc(nombreCuenta(cuentaDe(sel))) : ''} · filtra por fecha, días, cuenta o tipo en cada columna`, tablaPlataSinDueno('psdA', vis, 'asesor'), {flush:true});
-  const mis = card('Mis solicitudes', 'Lo que pediste con comprobante y lo que respondió cartera', mias.length ? tablaX('spaMias', [
-      {k:'ts', t:'Pedida', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'cuentaN', t:'Cuenta'},
+  const mis = card('Mis solicitudes', 'Todo lo que mandaste a aplicar: comprobantes de tus gestiones y consignaciones que encontraste, con su estado', mias.length ? tablaX('spaMias', [
+      {k:'ts', t:'Enviada', tipo:'fechahora', txt:f=>fechaHora(f.ts), val:f=>f.ts}, {k:'clase', t:'Tipo'}, {k:'nombre', t:'Cliente'}, {k:'ob', t:'Obligación'}, {k:'cuentaN', t:'Cuenta'},
       {k:'valor', t:'Valor', num:1, tipo:'money'}, {k:'estadoN', t:'Estado', html:f=>bdgReclamo(f)}, {k:'motivo', t:'Respuesta de cartera'},
       {k:'comp', t:'Comprobante', noXl:1, html:f=>f.adj?.[0] ? `<button class="btn btn-sec btn-xs" onclick="event.stopPropagation();verAdjunto('${f.adj[0]}')">${svg('ojo')} Ver</button>` : '—'}],
-      mias.map(r=>({...r, nombre:tit(r.ced)?.nombre||'—', cuentaN:nombreCuenta(cuentaDe(r.cuenta)), estadoN:ESTADO_RECLAMO[r.estado], motivo:r.estado==='APLICADO' ? `Aplicado el ${fechaHora(r.decTs)}` : (r.motivo||'')})),
-      {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Aún no has pedido pagos', 'Cuando pidas uno con su comprobante, aquí ves la respuesta de cartera.'), {flush:true});
+      mias, {totales:['valor'], click:f=>`verTitular('${f.ced}')`}) : vacio('Aún no has enviado pagos a aplicar', 'Cuando confirmes un pago en la gestión o pidas una consignación, aquí ves su estado.'), {flush:true});
   return kpis + regla + chips + tabla + mis;
 };
 

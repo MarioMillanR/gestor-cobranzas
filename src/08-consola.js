@@ -131,6 +131,10 @@ function carteraAsesor(){
     });
     return {ced, nombre:t.nombre, n:os.length, saldo:sum(os, o=>o.saldo), sinGes, esp:!!esp, activa:activas.length > 0, proms, acs, recMes:sum(pagosMes, p=>p.valor)};
   });
+  /* b01 (Mario 13/12): orden de trabajo = primero lo nunca gestionado, luego de más a menos días sin gestión; lo que no se
+     llama (especiales, pagadas, devueltas) al final. Lo que se gestiona baja solo y la lista se va "vaciando". */
+  const llave = x => !x.alerta ? -2 : x.sinGes===null ? 1e9 : x.sinGes;
+  obs.sort((a,b)=>llave(b)-llave(a) || b.saldo-a.saldo);
   /* indicadores: acuerdos que se trabajan en el mes (creados en el mes o con cuotas que vencen en el mes) y promesas
      registradas en el mes, sobre la cartera del asesor */
   const acsMes = filas.flatMap(f=>f.acs.filter(a=>cuentaComoLogrado(a) && (iso(a.ts).startsWith(per) || a.cuotas.some(c=>c.fecha.startsWith(per)))).map(a=>({a, ced:f.ced})));   // un renegociado no suma
@@ -151,6 +155,7 @@ function filtrosCartera(d){
     proIncumplida:['Promesas incumplidas', ceds(d.promsMes.filter(x=>x.p.estado==='incumplida'))],
     proVigente:['Promesas por vencer', ceds(d.promsMes.filter(x=>x.p.estado==='vigente'))],
     proConfirmar:['Promesas pendientes de confirmación', ceds(d.promsMes.filter(x=>x.p.estado==='porconfirmar'))],
+    proHoyTodas:['Promesas de hoy (para hoy o hechas hoy)', new Set(d.filas.filter(f=>f.proms.some(p=>(p.fecha===hoy && p.estado==='vigente') || (p.g.u===SES.id && iso(p.g.ts)===hoy))).map(f=>f.ced))],
     proHoy:['Promesas para hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.fecha===hoy && p.estado==='vigente')).map(f=>f.ced))],
     proHechaHoy:['Promesas hechas hoy', new Set(d.filas.filter(f=>f.proms.some(p=>p.g.u===SES.id && iso(p.g.ts)===hoy)).map(f=>f.ced))],
     sinGestion:[`Sin gestión hace más de ${SIN_GESTION_ALERTA} días`, new Set(d.filas.filter(f=>!f.esp && f.saldo > 0 && (f.sinGes===null || f.sinGes > SIN_GESTION_ALERTA)).map(f=>f.ced))],
@@ -165,6 +170,10 @@ const CARA = {
   '':`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13.5" r="5.8" fill="var(--c)" opacity=".75"/><path d="M7.5 30c.8-4.8 4.2-7.4 8.5-7.4s7.7 2.6 8.5 7.4" fill="var(--c)"/></svg>`};
 const caraDe = g => `<span class="cara cara-${g==='Femenino' ? 'f' : g==='Masculino' ? 'm' : 'n'}">${CARA[g] || CARA['']}</span>`;
 const colorFranja = x => x.franja==='Pagada' ? 'menta' : x.franja==='Devuelta' ? 'gris' : x.mora > 1440 ? 'fucsia' : x.mora > 720 ? 'azul' : 'gris';
+/* b03 (Mario 13/12, propuesta por validar): color de la fila según los días sin gestión. Verde 0 a 5, amarillo 6 a 30,
+   rojo suave más de 30 o nunca. Lo que no se llama (especial, pagada, devuelta) va sin color. */
+const SEMAFORO_GESTION = {verde:5, amarillo:SIN_GESTION_ALERTA};
+const semaforoGestion = x => !x.alerta ? 'neutra' : x.sinGes===null || x.sinGes > SEMAFORO_GESTION.amarillo ? 'roja' : x.sinGes > SEMAFORO_GESTION.verde ? 'amarilla' : 'verde';
 const COLOR_ACUERDO = {'Pagado completo':'menta', 'Al día':'azul', 'Con cuota vencida':'fucsia', 'Incumplido':'fucsia', 'Renegociado':'gris'};
 const COLOR_PROMESA = {'Pagó':'menta', 'Pagó una parte':'azul', 'Paga hoy':'marca', 'Por pagar':'azul', 'No pagó':'fucsia', 'Pendiente de confirmación':'marca'};
 function tablaCartera(){
@@ -190,7 +199,7 @@ function tablaCartera(){
     {k:'acuerdo', t:'Acuerdo (plan de cuotas)', html:x=>x.acuerdo==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'acuerdo:No tiene') : ayuda(bdg(x.acuerdo, COLOR_ACUERDO[x.acuerdo]), 'acuerdo:'+x.acuerdo) + (x.acuerdoTxt ? ` <span class="sub-g">${esc(x.acuerdoTxt)}</span>` : '')},
     {k:'promesa', t:'Promesa (fecha de pago)', html:x=>x.promesa==='No tiene' ? ayuda('<span class="vacio-g">No tiene</span>', 'promesa:No tiene') : ayuda(bdg(x.promesa, COLOR_PROMESA[x.promesa]), 'promesa:'+x.promesa) + (x.promesaF ? ` <span class="sub-g">${fechaCorta(x.promesaF)}</span>` : '')},
     {k:'estado', t:'Estado', html:x=>`<span class="bdg bdg-${x.estado==='En gestión' ? 'azul' : x.estado==='Pagada' ? 'menta' : 'gris'}">${esc(x.estado)}</span>`},
-  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000});
+  ], filas, {click:x=>`selTitular('${x.ced}')`, alto:640, titulo:'Mi cartera', archivo:'mi_cartera', max:1000, barraExt:1, claseFila:x=>'fila-'+semaforoGestion(x)});
 }
 function inicioAsesor(){
   const d = carteraAsesor(); R._cart = d;
@@ -211,14 +220,18 @@ function inicioAsesor(){
       s:`${d.meta ? pct(d.rec/d.meta*100,0)+' de tu meta' : 'Sin meta'} · ${num(F.pagoMes[1].size)} clientes con pago`})}
     ${tile(1, {k:null, c:'azul', ic:'cartera', anim:'flota', tit:'Cartera asignada', v:cuenta(saldo), s:`${num(d.filas.length)} clientes · ${num(d.obs.length)} obligaciones · saldo de capital`, title:'Ver toda la cartera, de mayor a menor saldo', click:"R.cartF=null;R.cartQ='';TX.carteraAse=Object.assign(TX.carteraAse||{filtros:{}},{orden:{k:'saldo',dir:-1}});render()"})}
     ${tile(3, {clase:'tile-alerta', k:'sinGestion', c:'fucsia', ic:'alerta', anim:'balanceo', tit:'Sin gestión', v:`${cuenta(F.sinGestion[1].size,'num')} <small>clientes</small>`, s:`Más de ${SIN_GESTION_ALERTA} días o nunca gestionados`, click:"filtrarCartera('sinGestion')"})}
-    ${tile(4, {c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoy[1].size,'num')}`, chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
+    ${tile(4, {k:'proHoyTodas', c:'marca', ic:'reloj', anim:'gira', tit:'Promesas de hoy', v:`${cuenta(F.proHoyTodas[1].size,'num')}`, click:"filtrarCartera('proHoyTodas')", chips:chip('proHoy', F.proHoy[1].size, 'para hoy', 'marca') + chip('proHechaHoy', F.proHechaHoy[1].size, 'hechas hoy', 'menta')})}
     ${tile(5, {k:'acTodos', c:'menta', ic:'acuerdo', anim:'flota', tit:'Acuerdos de pago del mes', v:`${cuenta(acs.length,'num')} <small>${money(sum(acs, x=>valorLogrado(x.a)))}</small>`, click:"filtrarCartera('acTodos')",
       chips:chip('acCumplido', cum, 'cumplidos', 'menta') + chip('acIncumplido', inc, 'incumplidos', 'fucsia') + chip('acVigente', vig, 'vigentes', 'azul')})}
     ${tile(6, {k:'proTodas', c:'azul', ic:'calendario', anim:'late', tit:'Promesas de pago del mes', v:`${cuenta(ps.length,'num')} <small>${money(sum(ps, x=>x.p.prometido))}</small>`, click:"filtrarCartera('proTodas')",
       chips:chip('proCumplida', pc, 'cumplidas', 'menta') + chip('proIncumplida', pi, 'incumplidas', 'fucsia') + chip('proVigente', pv, 'por vencer', 'azul') + (pcf ? chip('proConfirmar', pcf, 'por confirmar', 'marca') : '')})}
   </div>
-  <div class="card" id="cartTabla"><div class="card-h"><div><h2>Toda mi cartera</h2><p>${R.cartF ? `Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} ${F[R.cartF]?.[1].size===1 ? 'cliente' : 'clientes'}) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button>` : 'Una fila por obligación. Ordena y filtra desde cada encabezado; pulsa una fila para gestionar al cliente'}</p></div>
-    <div class="buscador busca-pro" style="min-width:min(380px,100%)"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por nombre, cédula u obligación" value="${esc(R.cartQ||'')}" oninput="buscarCartera(this.value)"></div></div>
+  <div class="card" id="cartTabla"><div class="cart-h">
+    <h2>Toda mi cartera</h2>
+    <div class="buscador busca-pro"><span>${svg('buscar')}</span><input class="inp" placeholder="Buscar por nombre, cédula u obligación" value="${esc(R.cartQ||'')}" oninput="buscarCartera(this.value)"></div>
+    <div class="cart-barra" id="txb-carteraAse"></div></div>
+    ${R.cartF ? `<div class="cart-filtro">Filtrado: <b>${esc(F[R.cartF]?.[0]||'')}</b> (${num(F[R.cartF]?.[1].size||0)} ${F[R.cartF]?.[1].size===1 ? 'cliente' : 'clientes'}) · <button class="btn-link" onclick="R.cartF=null;render()">quitar filtro</button></div>` : ''}
+    <div class="semaforo-ley"><span class="sl sl-roja">Nunca o más de ${SEMAFORO_GESTION.amarillo} días sin gestión</span><span class="sl sl-amarilla">${SEMAFORO_GESTION.verde+1} a ${SEMAFORO_GESTION.amarillo} días</span><span class="sl sl-verde">0 a ${SEMAFORO_GESTION.verde} días</span></div>
     <div class="card-b flush" id="cartTablaCuerpo">${tablaCartera()}</div></div>`;
 }
 
@@ -242,6 +255,7 @@ VISTAS.gestion = function(){
       ${SES.rol==='asesor' ? `<button class="btn cola-volver" onclick="R.sel=null;G={};detenerLlamada();render();scrollTo({top:0,behavior:'instant'})">${svg('atras')} Mi cartera</button>` : ''}
       <button class="btn btn-sec cola-btn" onclick="abrirCola(!R.colaAbierta)" aria-expanded="${abierta}">${svg('menu')} <b>${nomC}</b>${cola ? `<em>${num(cola.length)}</em>` : ''}<span class="mini">${resumen}</span></button>
       <div class="buscador busca-pro"><span>${svg('buscar')}</span><input class="inp" id="colaQ" placeholder="${cola ? 'Buscar en '+nomC.toLowerCase()+' por nombre, cédula u obligación' : 'Cédula, nombre u obligación'}" value="${esc(R.colaQ||'')}" oninput="buscarCola(this.value)" onfocus="if(this.value.trim()) abrirCola(true)"></div>
+      ${R.sel && IX.obsDe[R.sel]?.length ? chipAsesor(IX.obsDe[R.sel]) : ''}
     </div>
   <div class="consola">
     <div class="cola-velo ${abierta?'on':''}" onclick="abrirCola(false)"></div>
@@ -299,7 +313,7 @@ function fichaCentro(ced){
   <div class="ficha2">
     <aside class="card fcli2"><div class="card-b">
       <div class="fcli2-top"><div class="ficha-av">${iniciales(t.nombre)}</div><div style="min-width:0"><h2 title="${esc(t.nombre)}">${esc(t.nombre)}</h2>
-        <div class="mini">${esc(t.tipoDoc||'CC')} ${ced}${edadDe(t)!=null ? ' · '+edadDe(t)+' años' : ''} · ${esc(t.ciudad||'')}${t.depto ? ', '+esc(t.depto) : ''}</div></div></div>
+        <div class="mini">${esc(t.tipoDoc||'CC')} ${ced}${edadDe(t)!=null ? ' · '+edadDe(t)+' años' : ''}</div>${t.ciudad||t.depto ? `<div class="mini fcli2-ciudad">${svg('casa',12)} ${esc([t.ciudad, t.depto].filter(Boolean).join(' · '))}</div>` : ''}</div></div>
       <div class="fila fcli2-bdg">
         ${esp?`<span class="bdg bdg-azul">${svg('candado',11)} ${ESPECIALES[esp.esp].nombre} · no se llama</span>`:''}
         ${promo?`<span class="bdg bdg-menta vivo">SMS promo: paga ${money(promo.valor)} hasta el ${fechaCorta(promo.campana.hasta)}</span>`:''}
@@ -308,18 +322,14 @@ function fichaCentro(ced){
         ${ug?`<span class="bdg bdg-gris">Última gestión: ${esc(TIP[ug.tip]?.n||'')} · ${fechaCorta(ug.ts)}</span>`:''}
       </div>
       <div class="fcli2-saldo"><span class="ante">Saldo total</span><b class="fsaldo-v">${cuenta(saldo)}</b>
-        <div class="fcli2-mini"><span>Mora máxima <b class="dato">${num(Math.max(...obs.map(diasMora)))} días</b></span><span>Pagado <b class="dato pos">${money(pagado)}</b></span>${verCapital ? `<span>Capital comprado <b class="dato">${money(sum(obs,o=>o.capital))}</b></span>` : ''}</div></div>
-      <div class="fbloques fcli2-datos">
-        ${bloque('Tipo de cartera', tipoCartera(ced), `${obs.length} obligación(es) · ${unico(obs.map(o=>o.banco)).length} banco(s)`)}
-        ${bloqueAsesor(obs, bloque)}
+        <div class="fcli2-mini"><span>Mora máxima <b class="dato">${num(Math.max(...obs.map(diasMora)))} días</b></span><span>Pagado <b class="dato pos">${money(pagado)}</b></span>${verCapital ? `<span>Capital comprado <b class="dato">${money(sum(obs,o=>o.capital))}</b></span>` : ''}</div>
+        ${(()=>{ const pm = puedeGestionar() && SES.rol!=='direccion' ? pagoMinimoAtrib(obs, SES.rol) : null; return pm && pm.n ? `<div class="pago-min" title="Pago total más bajo que puedes aceptar sin pedir aprobación: descuento hasta tu atribución, sin pasar el máximo de la política${pm.promo ? '; incluye el valor del SMS promo vigente' : ''}">
+          <span>Pago mínimo con tu atribución</span><b class="dato">${money(pm.total)}</b><small>pago total · hasta ${pct(pm.desc,0)} de descuento${pm.total !== pm.sol ? ` · solución ${money(pm.sol)}` : ''}</small></div>` : ''; })()}</div>
+      <div class="fbloques fcli2-datos fcli2-uno">
+        ${bloque('Tipo de cartera', tipoCartera(ced), `${obs.length} ${obs.length===1?'obligación':'obligaciones'}<br>${unico(obs.map(o=>o.banco)).length} ${unico(obs.map(o=>o.banco)).length===1?'banco':'bancos'}`)}
       </div>
-      <div class="fcli2-sec"><span class="ante">Contacto</span>${puedeGestionar() ? `<button class="btn-link" onclick="abrirConfirmarDatos('${ced}')">${svg('check',12)} Confirmar datos</button>` : ''}</div>
-      <div class="contacto-l">
-        ${t.tels.length ? t.tels.map(x=>`<span class="tel-fila"><span class="tel tel-dato">${svg('telefono')} ${esc(x)} <small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}</span>${puedeGestionar() ? `<button class="tel-baja" onclick="abrirBajaTel('${ced}','${esc(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',13)}</button>` : ''}</span>`).join('')
-          : `<span class="mini neg">Sin teléfonos activos: registra uno nuevo con "Localizado → Nuevo teléfono"</span>`}${bajasTel(t)}
-        ${filasDato(t, 'email')}${anteriores(t.emailsAnt, 'correo')}
-        ${filasDato(t, 'direccion')}${anteriores(t.direccionesAnt, 'dirección')}
-      </div>
+      <div class="fcli2-sec"><span class="fcli2-tit">Contacto</span>${puedeGestionar() ? `<button class="btn-link" onclick="abrirConfirmarDatos('${ced}')">${svg('check',12)} Confirmar datos</button>` : ''}</div>
+      ${tarjetasContacto(t)}
       ${perfilEnFicha(t)}
       <button class="btn btn-sec btn-sm fcli2-cuentas" onclick="verCuentasPago('${ced}')">${svg('recaudo')} Cuentas de pago</button>
       ${puedeGestionar() ? `<button class="btn btn-grande fcli2-gest" ${gestionable?'':'disabled'} onclick="abrirGestion()">${svg('mas')} Ingresar gestión</button>` : ''}
@@ -336,7 +346,7 @@ function fichaCentro(ced){
 </tr>`; }).join('')}</tbody></table></div>
 </div></div>
 
-  <div class="tabs tabs-sobrias">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
+  <div class="tabs tabs-sobrias tabs-grid">${tabs.map(([k,tt])=>{ const m = /^(.*) \((\d+)\)$/.exec(tt), et = m ? m[1] : tt;
     return `<button class="tab ${tab===k?'on':''}" onclick="R.tab='${k}';render()"><span class="tab-ic">${svg(ICO_TAB[k]?.[0]||'info', 14)}</span>${et}${m ? `<span class="cnt">${m[2]}</span>` : ''}</button>`; }).join('')}</div>
   ${cuerpo}
     </div>
@@ -352,6 +362,62 @@ function bloqueAsesor(obs, bloque){
   if(mias) return bloque('Asesor asignado', `Tú · ${esc(usr(SES.id).nombre)}`, otros.length ? `y ${otros.length===1 ? esc(usr(otros[0]).nombre) : otros.length+' asesores más'} en otras obligaciones` : esc(casa(asig[0].casa).nombre));
   const a = asig[0];
   return bloque('Asesor asignado', esc(usr(a.asesor).nombre) + (otros.length > 1 ? ` y ${otros.length-1} más` : ''), esc(casa(a.casa).nombre) + (SES.rol==='asesor' ? ' · no es tu titular' : ''));
+}
+
+/* b13 (Mario 13/12): el asesor asignado va arriba, junto al buscador, con una carita animada (diseño propio, distinto al
+   de Telemercadeo: anillo con audífono). Si hay obligaciones de otros asesores, lo dice. */
+function chipAsesor(obs){
+  const asig = obs.map(o=>S.asig[o.id]).filter(Boolean); if(!asig.length) return '';
+  const mias = asig.some(a=>a.asesor===SES.id), otros = unico(asig.filter(a=>a.asesor!==SES.id).map(a=>a.asesor)), a = asig.find(x=>x.asesor===SES.id) || asig[0];
+  const nombre = mias ? `Tú · ${usr(SES.id).nombre}` : usr(a.asesor).nombre;
+  const sub = mias && otros.length ? `y ${otros.length===1 ? usr(otros[0]).nombre : otros.length+' asesores más'} en otras obligaciones` : casa(a.casa).nombre + (!mias && SES.rol==='asesor' ? ' · no es tu titular' : '');
+  return `<div class="chip-asesor" title="Asesor asignado"><span class="ca-av">${svg('auricular',17)}<i></i></span><span class="ca-t"><small>Asesor asignado</small><b>${esc(nombre)}</b><em>${esc(sub)}</em></span></div>`;
+}
+/* b08 (Mario 13/12): contacto en tres tarjetas (teléfonos, correos, direcciones), letra más grande, con los dados de baja
+   desplegables y "+ Agregar" en cada una. Agregar desde la ficha usa las mismas reglas que "Nuevos datos" en la gestión. */
+function tarjetasContacto(t){
+  const ced = t.ced, puede = puedeGestionar();
+  const tarjeta = (campo, ic, tit, n, cuerpo, bajas) => `<div class="ct-card"><div class="ct-h"><span class="ct-ic">${svg(ic,15)}</span><b>${tit}</b><em>${n}</em>${puede ? `<button class="ct-mas" onclick="abrirAgregarDato('${ced}','${campo}')" title="Agregar ${tit.toLowerCase()}">${svg('mas',13)} Agregar</button>` : ''}</div><div class="ct-b">${cuerpo}</div>${bajas||''}</div>`;
+  const tels = t.tels.length ? t.tels.map(x=>`<div class="ct-it"><span class="ct-v">${esc(x)}</span><small class="tel-tipo">${esc(tipoTel(t,x))}</small>${confirmadoTxt(t,'tel',x)}${puede ? `<button class="dato-baja" onclick="abrirBajaTel('${ced}','${esc(x)}')" title="Dar de baja este número" aria-label="Dar de baja ${esc(x)}">${svg('x',12)}</button>` : ''}</div>`).join('')
+    : `<div class="ct-vacio">Sin teléfonos activos</div>`;
+  return `<div class="ct-lista">
+    ${tarjeta('tel', 'telefono', 'Teléfonos', t.tels.length, tels, bajasTel(t))}
+    ${tarjeta('email', 'correo', 'Correos', datosActivos(t,'email').length, filasDato(t, 'email'), anteriores(t.emailsAnt, 'correo'))}
+    ${tarjeta('direccion', 'casa', 'Direcciones', datosActivos(t,'direccion').length, filasDato(t, 'direccion'), anteriores(t.direccionesAnt, 'dirección'))}
+  </div>`;
+}
+function abrirAgregarDato(ced, campo){
+  if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
+  const t = tit(ced), nombre = {tel:'teléfono', email:'correo', direccion:'dirección'}[campo], n = campo==='tel' ? t.tels.length : datosActivos(t, campo).length;
+  const tipos = campo==='tel' ? TIPOS_TEL : campo==='email' ? TIPOS_CORREO : TIPOS_DIR;
+  modal(`<div class="modal-h"><div><h3>Agregar ${nombre}</h3><p>${esc(t.nombre)} · ${docCorto(ced)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
+    <div class="modal-b"><div class="form-g">
+      <div class="campo span2"><label>${nombre[0].toUpperCase()+nombre.slice(1)} nuevo *</label><input class="inp" id="adV" placeholder="${campo==='tel'?'3001234567':campo==='email'?'nombre@correo.com':'Calle, número y ciudad'}" autofocus></div>
+      <div class="campo"><label>Tipo</label><select class="inp" id="adT">${tipos.map(x=>`<option>${x}</option>`).join('')}</select></div>
+      ${campo==='tel' ? '' : `<div class="campo"><label>Cómo queda</label><select class="inp" id="adR"><option value="principal">Principal${n ? ' (el actual pasa a adicional)' : ''}</option><option value="adicional" ${n?'':'disabled'}>Adicional</option></select><span class="mini">${n} de ${MAX_DATO[campo]} activos</span></div>`}
+    </div><p class="mini" style="margin-top:10px">Queda en el historial del cliente. No cuenta como gestión de cobro: si salió de una llamada, regístralo en "Ingresar gestión → Nuevos datos".</p></div>
+    <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarAgregarDato('${ced}','${campo}')">${svg('check')} Agregar</button></div>`);
+}
+function guardarAgregarDato(ced, campo){
+  if(!puedeGestionar()) return cerrarModal();
+  const t = tit(ced), v = ($('#adV')?.value||'').trim(), tipo = $('#adT')?.value, ts = ahora();
+  if(!v) return toast('err','Escribe el dato nuevo');
+  let txt;
+  if(campo==='tel'){
+    const d = v.replace(/\D/g,''); if(!/^\d{7,10}$/.test(d)) return toast('err','Teléfono no válido','Escribe de 7 a 10 dígitos.');
+    if(t.tels.some(x=>x.replace(/\D/g,'')===d)) return toast('info','Ese teléfono ya está activo');
+    t.tels.push(d); (t.telInfo ||= {})[d] = {tipo: TIPOS_TEL.includes(tipo) ? tipo : 'Celular', desde:ts, u:SES.id};
+    (t.telsBaja||[]).forEach(b=>{ if(b.v===d && !b.reactivado){ b.reactivado = ts; b.uReact = SES.id; } }); txt = `Teléfono ${d}`;
+  } else {
+    if(campo==='email' && !/^[^\s@'"<>`]+@[^\s@'"<>`]+\.[^\s@'"<>`]{2,}$/.test(v)) return toast('err','Correo no válido','Revisa el formato nombre@dominio.com (sin comillas ni espacios).');
+    const r = agregarDato(t, campo, v, tipo, $('#adR')?.value==='adicional' ? 'adicional' : 'principal', ts, SES.id);
+    if(r.res==='tope') return toast('err', `Ya hay ${MAX_DATO[campo]} ${campo==='email'?'correos activos':'direcciones activas'}`, 'Da de baja uno antes de agregar otro.');
+    if(r.res==='ya') return toast('info', 'Ese dato ya está activo');
+    txt = `${campo==='email'?'Correo':'Dirección'} ${r.v} (${r.rol})`;
+  }
+  (t.altas ||= []).unshift({campo, v:txt, ts, u:SES.id});
+  auditar(SES.id, 'Dato de contacto agregado', `${ced} · ${txt} · desde la ficha`); guardar(); cerrarModal(); render();
+  toast('ok','Dato agregado', txt);
 }
 
 /* datos de contacto reemplazados: no se borran, quedan como histórico (retroalimentación 2026-10-17) */
@@ -396,7 +462,7 @@ function contenidoGestion(ced){
   /* 2 · subestado (resultado) */
   let col2 = `<div class="arbol-vacio">${svg('atras',18)}<span>Primero elige el estado</span></div>`;
   if(G.contacto){
-    const items = Object.entries(TIPIF[G.contacto].items), grupos = unico(items.map(([,v])=>v.sub||''));
+    const items = Object.entries(TIPIF[G.contacto].items).filter(([c,v])=>!v.oculto && confDisponible(c, G.ob, ced)), grupos = unico(items.map(([,v])=>v.sub||''));
     const boton = ([c,v]) => `<button class="nodo nodo-s ${G.tip===c?'on':''}" style="--c:${colTip(c)}" onclick="if(G.tip!=='${c}'){G.tip='${c}';limpiarDetalle();}pintarPanel()"><span class="nodo-t"><b>${v.n}</b></span>${G.tip===c?svg('flecha',14):''}</button>`;
     /* grupos que se expanden y contraen (pedido de Mario 2026-10-17: la lista era demasiado larga). Uno abierto a la vez;
        de entrada todos cerrados, salvo el grupo del subestado ya elegido. G.grupo = '' significa "todos cerrados". */
@@ -423,12 +489,13 @@ function contenidoGestion(ced){
     if(t.agenda && G.tip!=='PRO') d.push(`<div class="campo"><label>Próximo contacto *</label><input class="inp" type="date" id="gcAg" value="${G.agenda||''}" min="${iso(HOY)}" onchange="G.agenda=this.value"><span class="mini">Obligatorio: vuelve a tu cartera ese día</span></div>
       <div class="campo"><label>Hora</label><input class="inp" type="time" id="gcHora" value="${G.hora||'10:00'}" onchange="G.hora=this.value"></div>`);
     if(t.conf){
-      if(G.sp===undefined) G.sp = true;   // soporte del pago desde la misma ventana (retroalimentación 2026-10-17)
-      d.push(`<div class="campo"><label>Valor que dice haber pagado${G.sp?' *':''}</label><input class="inp num" id="gcVal" value="${G.valor?money(G.valor):''}" placeholder="$ 0" oninput="G.valor=soloNum(this.value)"></div>
-      <label class="tx-chk"><input type="checkbox" id="gcSp" ${G.sp?'checked':''} onchange="G.sp=this.checked;pintarPanel()"> Cargar el soporte del pago para que recaudo lo cruce con el extracto</label>
+      G.sp = true;   // b26 (Mario 13/12): toda confirmación lleva el comprobante, que llega a quien aplica los pagos y queda en "Mis solicitudes"
+      const previo = confPrevio(G.tip, G.ob, ced);
+      d.push(`${previo ? `<div class="conf-previo">${svg('acuerdo',14)} <span>Confirma: <b>${esc(previo)}</b></span></div>` : t.pnr ? `<div class="conf-previo">${svg('info',14)} <span>Pago sin acuerdo ni promesa previos: el comprobante va a quien aplica los pagos.</span></div>` : ''}
+      <div class="campo"><label>Valor que dice haber pagado *</label><input class="inp num" id="gcVal" value="${G.valor?money(G.valor):''}" placeholder="$ 0" oninput="G.valor=soloNum(this.value)"></div>
       ${G.sp ? `<div class="campo"><label>Fecha del pago</label><input class="inp" type="date" id="gcSpF" value="${G.spF||iso(HOY)}" max="${iso(HOY)}" onchange="G.spF=this.value"></div>
       <div class="campo"><label>Cuenta donde consignó</label><select class="inp" id="gcSpC" onchange="G.spC=this.value">${cuentasBanco().map(c=>`<option value="${c.id}" ${G.spC===c.id?'selected':''}>${esc(nombreCuenta(c))}</option>`).join('')}</select></div>
-      <div class="campo"><label>Comprobante</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''; G.spFile=this.files[0]||null">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
+      <div class="campo"><label>Comprobante *</label><input class="inp" type="file" id="gcSpA" accept="image/*,application/pdf" onchange="G.spA=this.files[0]?.name||''; G.spFile=this.files[0]||null">${G.spA?`<span class="mini">Adjunto: ${esc(G.spA)}</span>`:''}</div>` : ''}`);
     }
     if(G.contacto==='DIRECTO' && !neg && !t.conf && !t.esp) d.push(`<div class="campo"><label>Motivo de no pago</label><select class="inp" id="gcMnp" onchange="G.mnp=this.value||null"><option value="">No lo informa</option>${motivosNP().map(m=>`<option ${G.mnp===m?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`);
     if(t.esp) d.push(`<div class="alerta al-azul" style="margin:0">${svg('candado')}<div><b>Sale del marcador</b><p>Al guardar, la obligación queda como "${ESPECIALES[t.esp].nombre}" y no se vuelve a llamar.</p></div></div>`);
@@ -459,13 +526,23 @@ function contenidoGestion(ced){
         <div class="chips" style="margin-top:6px">${(FRASES[G.contacto]||[]).map(fz=>`<button onclick="G.nota=((G.nota||'')+' ${fz}.').trim();pintarPanel()">+ ${fz}</button>`).join('')}</div></div>` : ''}
       ${G.contacto==='DIRECTO' && G.tip && !t.conf ? perfilEnGestion(ced) : ''}
       <div class="gestm-hist"><div class="ante" style="margin-bottom:8px">Histórico reciente</div>
-        ${recientes.length ? recientes.map(g=>`<div class="gh" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"><span class="punto" style="--c:${COL_CONT[g.contacto]||'var(--tenue)'}"></span><b>${esc(TIPIF[g.contacto]?.nombre||'')} → ${esc(TIP[g.tip]?.n||g.tip)}</b><span class="mini">${fechaHora(g.ts)} · ${esc(autorGestion(g))}${g.canal?` · ${esc(g.canal)}`:''}${g.tel?` · tel. ${esc(g.tel)}`:''}</span>${g.nota?`<span class="gh-n">${esc(g.nota)}</span>`:''}</div>`).join('') : '<span class="mini">Sin gestiones anteriores</span>'}
+        ${recientes.length ? `<div class="tl">${recientes.map(evGestion).map(tlItem).join('')}</div>` : '<span class="mini">Sin gestiones anteriores</span>'}
       </div>
     </div>
     <div class="modal-f gestm-f">${ruta}<div class="fila" style="gap:8px"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button>${!G.tip ? `<button class="btn" disabled title="Elige primero el estado y el subestado">${svg('candado')} Elige estado y subestado</button>`
       : neg ? `<button class="btn" onclick="abrirNegociacion('${ced}')">${svg('acuerdo')} Abrir simulador de negociación</button>`
       : `<button class="btn btn-sec" onclick="guardarGestionConsola(true)">Guardar y siguiente cliente ${svg('flecha')}</button><button class="btn" onclick="guardarGestionConsola(false)">${svg('check')} Guardar gestión</button>`}</div></div>`;
 }
+/* b21 (Mario 13/12): una confirmación solo existe si antes hubo el acuerdo o la promesa de ese tipo sobre la obligación.
+   "Pago no registrado" (PNR) es justamente el caso sin nada previo. Una excepción aprobada ya es un acuerdo total o a cuotas. */
+function confPrevio(c, obId, ced){
+  const ac = obId && acuerdoVigente(obId);
+  if(c==='CPT') return ac && ac.modalidad==='TOTAL' ? `Acuerdo ${ac.id} · pago total de ${money(ac.valor)}` : null;
+  if(c==='CPC'){ const pc = ac && ac.modalidad==='CUOTAS' && proximaCuota(ac); return ac && ac.modalidad==='CUOTAS' ? `Acuerdo ${ac.id} · ${avanceAcuerdo(ac).texto} cuotas${pc ? ` · próxima ${money(pc.valor)} el ${fechaCorta(pc.fecha)}` : ''}` : null; }
+  if(c==='CPP'){ const pr = promesasDe(ced).find(p=>p.ob===obId && p.estado!=='cumplida'); return pr ? `Promesa de ${money(pr.prometido)} para el ${fechaCorta(pr.fecha)} (${({vigente:'por pagar', porconfirmar:'por confirmar', incumplida:'vencida', parcial:'pagó una parte'})[pr.estado]||pr.estado})` : null; }
+  return '';
+}
+const confDisponible = (c, obId, ced) => !['CPT','CPC','CPP'].includes(c) || !!confPrevio(c, obId, ced);
 /* datos del paso Detalle que dependen del subestado: se limpian al cambiarlo */
 function limpiarDetalle(){ ['valor','agenda','hora','sp','spF','spC','spA','spFile','dato','telTipo','datoTipo','datoRol','chk'].forEach(k=>delete G[k]); }   // el perfil (G.pf) se conserva
 function pintarPanel(){
@@ -490,7 +567,8 @@ function guardarGestionConsola(siguiente){
   if(t.conf && G.sp && !(G.valor > 0)) return toast('err','Escribe el valor pagado','Recaudo lo necesita para cruzar el soporte con el extracto.');
   if(t.conf && G.sp && (G.spF||iso(HOY)) > iso(HOY)) return toast('err','La fecha del pago no puede ser futura');
   if(t.conf && G.sp && adjInvalido(G.spFile)) return toast('err','Comprobante no válido', adjInvalido(G.spFile));
-  if(t.conf && G.sp && !G.spFile) return toast('err','Falta el comprobante','Adjunta el soporte del pago, o desmarca "Cargar el soporte" si el cliente no lo tiene.');   // a18
+  if(t.conf && !G.spFile) return toast('err','Falta el comprobante','Toda confirmación de pago lleva el comprobante: así le llega a quien aplica los pagos.');   // a18 · b26
+  if(['CPT','CPC','CPP'].includes(G.tip) && !confPrevio(G.tip, o.id, ced)) return toast('err','No hay qué confirmar','Esa obligación no tiene el acuerdo o la promesa de ese tipo. Usa "Pago no registrado".');
   if(!(G.nota||'').trim()) return toast('err','Escribe la observación','Toda gestión lleva el detalle de lo que pasó (qué dijo, compromisos o por qué no hubo contacto).');
   const auto = G.tip==='PRO' ? `Promete pagar ${money(G.valor)} el ${fecha(G.agenda||sumarHabiles(iso(HOY),2))}.`
     : t.agenda ? `${G.tip==='VLL' ? 'Volver a llamar' : t.n+': volver a llamar'} el ${fecha(G.agenda||sumarHabiles(iso(HOY),1))} a las ${G.hora||'10:00'}.`
@@ -528,7 +606,7 @@ function guardarGestionConsola(siguiente){
   }
   if(t.esp){ o.esp = t.esp; auditar(SES.id, 'Estado especial', `${o.id} marcado como ${ESPECIALES[o.esp].nombre}: sale del marcador`); }
   S.gestiones.push(g); auditar(SES.id, 'Gestión', `${ced} · ${TIPIF[G.contacto].nombre} → ${t.n}`); indexar(); guardar();
-  detenerLlamada(); cerrarModal(); toast('ok', 'Gestión guardada', `${tit(ced).nombre} · ${t.n}${g.soporte ? ' · soporte enviado a recaudo' : ''}`);
+  detenerLlamada(); cerrarModal(); toast('ok', 'Gestión guardada', `${tit(ced).nombre} · ${t.n}${g.soporte ? ' · el comprobante quedó en Mis solicitudes para aplicar' : ''}`);
   if(siguiente){
     const cola = colaConsola(), lista = cola ? filtrarCola(cola) : [];
     const i = lista.findIndex(x=>x.o.ced===ced), prox = lista.slice(i+1).find(x=>!gestionadoHoy(x.o.ced)) || lista.find(x=>!gestionadoHoy(x.o.ced) && x.o.ced!==ced);
@@ -540,7 +618,7 @@ function guardarGestionConsola(siguiente){
 }
 function abrirNegociacion(ced){
   const av = acuerdoVigente(G.ob); if(av && R.reemplazo?.ob !== G.ob) return modalAcuerdoVigente(av.id);   // ya tiene acuerdo vigente: se avisa (Mario 2026-10-22)
-  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : G.tip==='ABO' ? 'ABONO' : 'TOTAL'};
+  R._negArch = null; R.neg = {ob:G.ob, modalidad: G.tip==='ACC' ? 'CUOTAS' : 'TOTAL', mods: G.tip==='ACT' ? ['TOTAL'] : G.tip==='ACC' ? ['CUOTAS'] : ['TOTAL','CUOTAS'], exc: G.tip==='EXC'};
   modal(`<div class="modal-h"><div><h3>Negociación · ${esc(tit(ced).nombre)}</h3><p>Política del mes y atribución de tu cargo, en vivo. Al crear el acuerdo queda registrada la gestión.</p></div><button class="btn-ic" onclick="cerrarModal()">${svg('x')}</button></div>
     <div class="modal-b">${panelNegociacion(ced, IX.obsDe[ced]||[])}</div>`, 'xl');
   if($('#ngOb')) calcNegociacion(true);
@@ -754,7 +832,7 @@ const MOTIVOS_BAJA_DATO = ['No pertenece al titular','Dato errado','Desactualiza
 function abrirBajaDato(ced, campo, idx=-1){
   const t = tit(ced), nombre = campo==='email' ? 'correo' : 'dirección', d = idx < 0 ? t[campo] : (t[ADIC[campo]]||[])[idx]?.v;
   modal(`<div class="modal-h"><div><h3>Dar de baja ${campo==='email'?'el correo':'la dirección'}</h3><p>${esc(d||'')} · ${esc(t.nombre)}</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
-    <div class="modal-b"><p class="mini" style="margin-bottom:12px">Queda en el histórico del titular con el motivo. Registra ${campo==='email'?'uno nuevo':'una nueva'} con "Localizado".</p>
+    <div class="modal-b"><p class="mini" style="margin-bottom:12px">Queda en el histórico del titular con el motivo. Registra ${campo==='email'?'uno nuevo':'una nueva'} con "+ Agregar" o con "Nuevos datos" en la gestión.</p>
       <div class="campo"><label>Motivo *</label><select class="inp" id="bdMot">${MOTIVOS_BAJA_DATO.map(m=>`<option>${m}</option>`).join('')}</select></div>
       <div class="campo" style="margin-top:10px"><label>Detalle</label><input class="inp" id="bdNota" placeholder="Ej.: el titular dice que ya no lo usa"></div></div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="darBajaDato('${ced}','${campo}',${idx})">${svg('check')} Dar de baja</button></div>`);
@@ -778,15 +856,21 @@ function darBajaDato(ced, campo, idx=-1){
    La asesora experta (p13-14, p24): "no es ofrecer por ofrecer": antes de negociar se perfila al cliente (actividad,
    ingresos, capacidad de pago, ayudas). Opcional; queda en el titular con fecha y quién lo tomó, y en la gestión. */
 const ACTIVIDADES = ['Empleado','Independiente','Pensionado','Desempleado','Hogar'];
+/* b17 (Mario 13/12): ingresos adicionales como lista de opciones (se pueden marcar varias). Se guardan como texto
+   separado por comas, igual que antes, para no romper los perfiles ya registrados. */
+const INGRESOS_ADIC = ['Arriendos','Prima','Pensión','Pensión del cónyuge','Aporte de familiares','Trabajo independiente o rebusque','Horas extra o bonificaciones','Comisiones','Cesantías','Subsidio del Estado','Venta de bienes','Remesas del exterior','Cuota alimentaria','Intereses o rendimientos','Ingresos ocasionales'];
+const adicLista = v => String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+function alternarAdic(x){ const l = adicLista(G.pf.adi); G.pf.adi = (l.includes(x) ? l.filter(y=>y!==x) : [...l, x]).join(', '); pintarPanel(); }
 function perfilEnGestion(ced){
   const prev = tit(ced).perfil || {}; G.pf ||= {act:prev.act||'', ing:prev.ing||'', cap:prev.cap||'', adi:prev.adi||'', ayu:prev.ayu||''};
-  const f = G.pf;
-  return `<details class="perfil-g" ${prev.ts?'':'open'}><summary>Perfil de pago del cliente <span class="mini">${prev.ts ? `· último: ${fechaHora(prev.ts)} por ${esc(nombreU(prev.u))}` : '· opcional, ayuda a ofrecer lo que puede pagar'}</span></summary>
+  const f = G.pf, resumen = [prev.act, prev.ing ? 'ingresos '+money(prev.ing) : '', prev.cap ? 'puede pagar '+money(prev.cap) : ''].filter(Boolean).join(' · ');
+  /* b16: el perfil se pide una sola vez; después sale cerrado con los datos guardados y se abre solo para actualizarlo */
+  return `<details class="perfil-g" ${prev.ts?'':'open'}><summary>Perfil de pago del cliente <span class="mini">${prev.ts ? `· ya registrado (${fechaHora(prev.ts)} por ${esc(nombreU(prev.u))})${resumen ? ': '+esc(resumen) : ''} · ábrelo solo si cambió` : '· opcional, ayuda a ofrecer lo que puede pagar'}</span></summary>
     <div class="form-g" style="margin-top:10px">
       <div class="campo"><label>Actividad económica</label><select class="inp" onchange="G.pf.act=this.value"><option value="">Sin dato</option>${ACTIVIDADES.map(a=>`<option ${f.act===a?'selected':''}>${a}</option>`).join('')}</select></div>
       <div class="campo"><label>Ingresos mensuales aproximados</label><input class="inp num" value="${f.ing?money(f.ing):''}" placeholder="$ 0" oninput="G.pf.ing=soloNum(this.value)||''"></div>
       <div class="campo"><label>Capacidad de pago mensual</label><input class="inp num" value="${f.cap?money(f.cap):''}" placeholder="$ 0" oninput="G.pf.cap=soloNum(this.value)||''"></div>
-      <div class="campo"><label>Ingresos adicionales</label><input class="inp" value="${esc(f.adi||'')}" placeholder="Ej.: arriendo, prima, pensión del cónyuge" oninput="G.pf.adi=this.value"></div>
+      <div class="campo span2"><label>Ingresos adicionales <span class="mini">· marca los que tenga</span></label><div class="chips-sel">${[...INGRESOS_ADIC, ...adicLista(f.adi).filter(x=>!INGRESOS_ADIC.includes(x))].map(x=>`<button type="button" class="${adicLista(f.adi).includes(x)?'on':''}" onclick="alternarAdic('${jsq(x)}')">${esc(x)}</button>`).join('')}</div></div>
     </div></details>`;
 }
 function perfilEnFicha(t){
@@ -804,7 +888,7 @@ function confirmadoTxt(t, tipo, v){
 function abrirConfirmarDatos(ced){
   if(!puedeGestionar()) return toast('err','Sin permiso','Tu perfil solo consulta.');
   const t = tit(ced), it = [...t.tels.map(x=>['tel',x,`Teléfono ${x}`]), ...datosActivos(t,'email').map(x=>['email',x.v,`Correo ${x.v}`]), ...datosActivos(t,'direccion').map(x=>['direccion',x.v,`Dirección ${x.v}`])];
-  if(!it.length) return toast('err','Sin datos activos','Registra primero un dato con Localizado.');
+  if(!it.length) return toast('err','Sin datos activos','Registra primero un dato con "+ Agregar".');
   modal(`<div class="modal-h"><div><h3>Confirmar datos con el cliente</h3><p>${esc(t.nombre)} · marca lo que el titular confirmó en esta llamada</p></div><button class="btn-ic" onclick="cerrarModal()" aria-label="Cerrar">${svg('x')}</button></div>
     <div class="modal-b">${it.map(([k,v,txt],i)=>`<label class="tx-chk" style="display:flex;margin-bottom:8px"><input type="checkbox" class="cdChk" data-k="${k}" data-v="${esc(v)}" ${t.confirm?.[k]?.[v]?'checked':''}> ${esc(txt)}${confirmadoTxt(t,k,v)}</label>`).join('')}</div>
     <div class="modal-f"><button class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="guardarConfirmacion('${ced}')">${svg('check')} Guardar</button></div>`);

@@ -1021,3 +1021,133 @@ details.ant .mini{margin-top:3px}
 .jornada{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
 .jor{flex:1 0 auto;white-space:nowrap;padding:7px 12px}
 .tabs.tabs-sobrias{flex-wrap:nowrap;overflow-x:auto}
+
+/* ================================================================ REVISIÓN DE MARIO 2026-12-13 (módulo del asesor, segunda pasada)
+   docs/retroalimentaciones/mario-millan/2026-12-13-asesor.md · b01–b27 */
+/* b04 · encabezado de "Toda mi cartera" en una sola fila: título, buscador a la izquierda y botones de la tabla */
+.cart-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px 10px}
+.cart-h h2{font-family:var(--f-tit);font-size:24px;color:var(--tit-gris);margin:0;white-space:nowrap}
+.cart-h .buscador{flex:0 1 420px;min-width:240px}
+.cart-barra{margin-left:auto}
+.cart-barra .tx-barra{padding:0;border:0;background:none;gap:12px;margin:0}
+.cart-filtro{padding:0 18px 8px;font-size:13px;color:var(--txt2)}
+/* b03 · semáforo por días sin gestión (rojo suave, amarillo, verde) */
+.semaforo-ley{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 8px}
+.sl{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--txt2);padding:3px 10px;border-radius:999px;border:1px solid var(--linea);background:var(--sup)}
+.sl::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--sc)}
+.sl-roja{--sc:#F6D3D7}.sl-amarilla{--sc:#FBE9B7}.sl-verde{--sc:#D6EDCF}
+#tx-carteraAse tbody tr.fila-roja td{background:#FDF1F2;border-color:#F1C9CE}
+#tx-carteraAse tbody tr.fila-amarilla td{background:#FFF9E8;border-color:#F3E1A8}
+#tx-carteraAse tbody tr.fila-verde td{background:#F2FAEF;border-color:#CFE8C6}
+#tx-carteraAse tbody tr.fila-roja td:first-child{box-shadow:inset 4px 0 0 #E3A0A8}
+#tx-carteraAse tbody tr.fila-amarilla td:first-child{box-shadow:inset 4px 0 0 #E2C35A}
+#tx-carteraAse tbody tr.fila-verde td:first-child{box-shadow:inset 4px 0 0 #8CC77C}
+#tx-carteraAse tbody tr[class*="fila-"]:hover td{filter:brightness(.98)}
+/* b05 · ciudad y departamento en su renglón */
+.fcli2-ciudad{display:flex;align-items:center;gap:4px;margin-top:1px}
+.fcli2-ciudad svg{color:var(--suave)}
+/* b06 · bloque de saldo resaltado y pago mínimo con la atribución */
+.fcli2-saldo{background:linear-gradient(135deg,color-mix(in srgb,var(--marca) 9%,var(--sup)),color-mix(in srgb,var(--marca) 3%,var(--sup)));border:1.5px solid color-mix(in srgb,var(--marca) 28%,var(--linea));box-shadow:0 4px 14px color-mix(in srgb,var(--marca) 10%,transparent)}
+.fcli2-saldo .fsaldo-v{color:var(--marca)}
+.pago-min{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--sup);border:1px dashed color-mix(in srgb,var(--menta) 55%,var(--linea));display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:baseline}
+.pago-min span{font-size:12px;font-weight:600;color:var(--txt2)}
+.pago-min b{font-size:18px;color:var(--menta)}
+.pago-min small{grid-column:1/-1;font-size:11px;color:var(--suave);margin-top:2px}
+.fcli2-uno{grid-template-columns:1fr}
+/* b08 · contacto en tarjetas, letra más grande */
+.fcli2-tit{font-family:var(--f-tit);font-size:17px;font-weight:700;color:var(--tit-gris);letter-spacing:.02em}
+.ct-lista{display:flex;flex-direction:column;gap:10px}
+.ct-card{border:1px solid var(--linea);border-radius:12px;background:var(--sup);overflow:hidden}
+.ct-h{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--sup2);border-bottom:1px solid var(--linea)}
+.ct-h b{font-size:14px;color:var(--tit-gris)}
+.ct-h em{font-style:normal;font-family:var(--f-dato);font-size:12px;font-weight:600;background:var(--sup);border:1px solid var(--linea);border-radius:20px;padding:0 8px;color:var(--suave)}
+.ct-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--marca-bg);color:var(--marca);flex:none}
+.ct-mas{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--marca);background:var(--sup);border:1.5px solid color-mix(in srgb,var(--marca) 35%,var(--linea));border-radius:999px;padding:3px 10px;cursor:pointer}
+.ct-mas:hover{background:var(--marca);color:#fff;border-color:var(--marca)}
+.ct-b{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.ct-it{display:flex;align-items:center;gap:8px;font-size:14.5px}
+.ct-v{font-family:var(--f-dato);font-weight:600;color:var(--txt-f);font-size:15px}
+.ct-it .dato-baja{margin-left:auto}
+.ct-vacio{font-size:13px;color:var(--fucsia)}
+.ct-card .contacto-f{font-size:14px;color:var(--txt-f)}
+.ct-card .contacto-f .dato-baja{margin-left:auto}
+.ct-card details.ant{margin:0;padding:6px 10px 8px;border-top:1px dashed var(--linea);font-size:12.5px}
+/* b13 · asesor asignado arriba, con carita animada (anillo con audífono) */
+.chip-asesor{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;border-radius:999px;background:var(--sup);border:1.5px solid color-mix(in srgb,var(--azul) 30%,var(--linea));box-shadow:0 2px 10px color-mix(in srgb,var(--azul) 10%,transparent);flex:none;max-width:340px}
+.ca-av{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:conic-gradient(from 210deg,var(--azul),var(--marca),var(--azul));flex:none;animation:ca-flota 3.2s ease-in-out infinite}
+.ca-av svg{position:relative;z-index:1}
+.ca-av i{position:absolute;inset:3px;border-radius:50%;background:var(--azul)}
+.ca-av::after{content:'';position:absolute;right:-1px;bottom:1px;width:10px;height:10px;border-radius:50%;background:var(--menta);border:2px solid var(--sup)}
+.ca-t{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.ca-t small{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.ca-t b{font-size:13.5px;color:var(--txt-f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ca-t em{font-style:normal;font-size:11.5px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes ca-flota{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.ca-av{animation:none}}
+/* columna izquierda un poco más angosta para dar aire a la derecha (b12) */
+.ficha2{grid-template-columns:minmax(280px,330px) minmax(0,1fr)}
+/* b09 / b14 · pestañas en dos filas de tres, botones más grandes y visibles */
+.tabs.tabs-sobrias.tabs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-bottom:0;overflow:visible;margin:18px 0 18px}
+.tabs-grid .tab{justify-content:flex-start;border:1.5px solid var(--linea);border-radius:12px;background:var(--sup);padding:11px 14px;font-size:14.5px;color:var(--tit-gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs-grid .tab:hover{border-color:color-mix(in srgb,var(--marca) 45%,var(--linea));background:var(--sup);color:var(--txt-f)}
+.tabs-grid .tab.on{border-color:var(--marca);background:color-mix(in srgb,var(--marca) 7%,var(--sup));color:var(--marca);box-shadow:0 0 0 3px color-mix(in srgb,var(--marca) 12%,transparent)}
+.tabs-grid .tab .tab-ic{width:28px;height:28px}
+.tabs-grid .tab .cnt{margin-left:auto}
+@media (max-width:620px){ .tabs.tabs-sobrias.tabs-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.tab{font-size:14.5px;padding:9px 15px}
+.btn-xs{padding:6px 11px;font-size:12.5px;border-radius:8px}
+.btn-sec{border-color:color-mix(in srgb,var(--marca) 22%,var(--linea));color:var(--txt-f)}
+.btn-sec:hover{border-color:var(--marca);color:var(--marca)}
+/* b12 · pestaña Pagos: el formulario del soporte debajo, a todo el ancho */
+.pagos-tit{display:flex;flex-direction:column;gap:16px}
+.soporte-g{grid-template-columns:repeat(4,minmax(0,1fr))}
+.soporte-g .span2{grid-column:span 2}
+@media (max-width:900px){ .soporte-g{grid-template-columns:1fr 1fr} }
+/* b11 · historial con el color del peso de la tipificación y botón "Mejor gestión" */
+.tl-it.tl-peso{background:color-mix(in srgb,var(--c) 6%,var(--sup));border:1px solid color-mix(in srgb,var(--c) 22%,var(--linea));border-left:4px solid var(--c);border-radius:10px;padding:9px 12px;margin-bottom:9px}
+.tl-it.tl-peso::before{top:13px;background:var(--c)}
+.bdg-peso{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c);background:var(--sup);border:1px solid color-mix(in srgb,var(--c) 40%,var(--linea));border-radius:20px;padding:1px 8px;white-space:nowrap}
+.tl-it.tl-brilla{animation:tl-brilla 1.6s ease}
+@keyframes tl-brilla{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}}
+.mejor-g{display:flex;align-items:center;gap:9px;padding:7px 14px 7px 9px;border-radius:12px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 8%,var(--sup));color:var(--c);cursor:pointer;flex:none;text-align:left}
+.mejor-g:hover{background:color-mix(in srgb,var(--c) 15%,var(--sup))}
+.mejor-g span{display:flex;flex-direction:column;line-height:1.15}
+.mejor-g small{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.mejor-g b{font-size:13.5px;color:var(--txt-f)}
+.mejor-g em{font-style:normal;font-size:11.5px;color:var(--suave)}
+.gestm-hist .tl{padding-left:20px}
+/* b21 / b22 · a qué se refiere la confirmación */
+.conf-previo{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--menta-bg,#EEF7EA);color:var(--txt-f)}
+.conf-previo svg{color:var(--menta);flex:none;margin-top:1px}
+/* b17 · ingresos adicionales como opciones */
+.chips-sel{display:flex;flex-wrap:wrap;gap:6px}
+.chips-sel button{font-size:12.5px;padding:5px 11px;border-radius:999px;border:1.5px solid var(--linea);background:var(--sup);color:var(--txt2);cursor:pointer}
+.chips-sel button:hover{border-color:var(--marca)}
+.chips-sel button.on{background:var(--marca);border-color:var(--marca);color:#fff;font-weight:600}
+/* b25 / b27 · filtro en cápsula con lista desplegable */
+.ac-filtros{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ac-filtros .tabs{margin-bottom:0;padding-bottom:2px}
+.fpill{display:inline-flex;align-items:center;gap:9px;padding:5px 12px 5px 5px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--c) 30%,var(--linea));background:var(--sup);color:var(--txt-f);cursor:pointer;box-shadow:0 2px 8px color-mix(in srgb,var(--c) 8%,transparent);max-width:100%}
+.fpill:hover,.fpill.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 6%,var(--sup))}
+.fp-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,var(--sup));color:var(--c);flex:none}
+.fp-t{display:flex;flex-direction:column;line-height:1.1;text-align:left;min-width:0}
+.fp-t small{font-size:10.5px;font-weight:600;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+.fp-t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpill em{font-style:normal;font-size:11px;color:var(--suave);white-space:nowrap}
+.fpill i{font-style:normal;color:var(--c);font-size:12px}
+#fpPop{position:absolute;z-index:130;width:320px;background:var(--sup);border:1px solid var(--linea);border-radius:14px;box-shadow:var(--sombra);padding:10px;display:none}
+#fpPop.on{display:block;animation:subir .18s var(--curva)}
+.fp-lista{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.fp-op{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;cursor:pointer;font-size:13px}
+.fp-op:hover{background:var(--sup2)}
+.fp-op-t{display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--txt-f)}
+.fp-op-t i{display:block;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--marca),color-mix(in srgb,var(--marca) 45%,var(--azul)))}
+.fp-op em{font-style:normal;font-family:var(--f-dato);font-weight:700;color:var(--marca);text-align:right;font-size:12.5px;display:flex;flex-direction:column}
+.fp-op em small{font-weight:500;color:var(--suave);font-size:10.5px}
+.fp-pie{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--linea)}
+/* b27 · indicadores del dashboard como botones bien definidos */
+.tiles.tiles-boton{gap:14px}
+.tiles-boton .tile[role="button"]{border:1.5px solid color-mix(in srgb,var(--c) 30%,var(--linea));box-shadow:0 3px 12px color-mix(in srgb,var(--c) 10%,transparent);position:relative;padding:12px 14px 26px}
+.tiles-boton .tile[role="button"]:hover{border-color:var(--c);transform:translateY(-2px)}
+.t-ver{display:none}
+.tiles-boton .t-ver{display:inline-flex;align-items:center;gap:3px;position:absolute;right:12px;bottom:7px;font-size:11.5px;font-weight:600;color:var(--c)}

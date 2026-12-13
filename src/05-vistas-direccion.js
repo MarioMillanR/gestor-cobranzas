@@ -382,10 +382,14 @@ const resumenProm = l => { const n = (k, s, p) => { const c = l.filter(x=>x.esta
 const saldoObs = gs => sum(unico(gs.map(g=>g.ob)), id=>ob(id)?.saldo || 0);
 /* tarjeta compacta con ícono animado (mismo estilo de Mi cartera) */
 const tileDash = (i, o) => `<div class="tile ${o.clase||''}" style="--i:${i};--c:var(--${o.c})" ${o.click ? `role="button" tabindex="0" onclick="${o.click}"` : ''}>
-  <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span><div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}</div></div>`;
+  <span class="t-ic t-${o.anim}">${svg(o.ic, 19)}</span><div class="t-cuerpo"><div class="t-tit">${o.tit}</div><div class="t-v">${o.v}</div>${o.s ? `<div class="t-s">${o.s}</div>` : ''}</div>${o.click ? `<span class="t-ver">Ver detalle ${svg('flecha',12)}</span>` : ''}</div>`;
 const leyenda = items => `<div class="leyenda">${items.map(([t, c, on])=>`<span ${on?`class="click" role="button" tabindex="0" onclick="${on}"`:''}><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
 function donaConteo(datos, centro, vacio){ const d = datos.filter(x=>x.v > 0);
   return d.length ? `${grafDona(d, centro, {fmt:v=>num(v)})}${leyenda(d.map(x=>[`${x.l} · ${num(x.v)}${(x.valorCred ?? x.valorLey) !== undefined ? ` · ${money(x.valorCred ?? x.valorLey)}` : ''}`, x.c, x.onclick]))}` : `<div class="vacio" style="padding:30px">${vacio}</div>`; }
+/* b27 (Mario 13/12): el mes del dashboard se elige con la misma cápsula que Mis acuerdos */
+function dashElegirMes(l){ if(l[0]){ R.dashModo='mes'; R.dashMes=l[0]; render(); } }
+function dashElegirDesde(l){ if(l[0]){ R.dashModo='hist'; R.dashDesde=l[0]; render(); } }
+function dashElegirHasta(l){ if(l[0]){ R.dashModo='hist'; R.dashHasta=l[0]; render(); } }
 function vistaMiDashboard(){
   const meses = mesesDashboard(SES.id), modo = R.dashModo === 'hist' ? 'hist' : 'mes';
   const mes = meses.includes(R.dashMes) ? R.dashMes : PER_ACTUAL;
@@ -398,12 +402,12 @@ function vistaMiDashboard(){
     <div class="dash-modo ${modo==='mes'?'on':''}" role="button" tabindex="0" onclick="R.dashModo='mes';render()">
       <span class="t-ic t-late" style="--c:var(--marca)">${svg('calendario', 22)}</span>
       <div><div class="dash-tit">Mi dashboard del mes</div><div class="t-s">Escoge el mes que quieres revisar</div>
-        <select class="inp dash-sel" onclick="event.stopPropagation()" onchange="R.dashModo='mes';R.dashMes=this.value;render()" aria-label="Mes">${opMes}</select></div></div>
+        <div onclick="event.stopPropagation()">${filtroPill('dashMes', mesNombre(mes), meses.slice().reverse().map(p=>({v:p, t:mesNombre(p)})), [mes], 'dashElegirMes', {unico:1, ic:'calendario'})}</div></div></div>
     <div class="dash-modo ${modo==='hist'?'on':''}" role="button" tabindex="0" onclick="R.dashModo='hist';render()">
       <span class="t-ic t-flota" style="--c:var(--azul)">${svg('productividad', 22)}</span>
       <div><div class="dash-tit">Mi dashboard histórico</div><div class="t-s">Toda mi producción, mes a mes</div>
-        <div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()"><select class="inp dash-sel" onchange="R.dashModo='hist';R.dashDesde=this.value;render()" aria-label="Desde">${opRango(desde)}</select>
-          <span class="mini">a</span><select class="inp dash-sel" onchange="R.dashModo='hist';R.dashHasta=this.value;render()" aria-label="Hasta">${opRango(hasta)}</select></div></div></div>
+        <div class="fila" style="gap:6px;flex-wrap:nowrap" onclick="event.stopPropagation()">${filtroPill('dashDesde', mesNombre(desde), meses.map(p=>({v:p, t:mesNombre(p)})), [desde], 'dashElegirDesde', {unico:1, ic:'calendario', c:'azul'})}
+          <span class="mini">a</span>${filtroPill('dashHasta', mesNombre(hasta), meses.map(p=>({v:p, t:mesNombre(p)})), [hasta], 'dashElegirHasta', {unico:1, ic:'calendario', c:'azul'})}</div></div></div>
   </div>`;
   return modos + (modo === 'mes' ? dashMes(mes) : dashHistorico(meses.filter(p=>p >= desde && p <= hasta)));
 }
@@ -412,7 +416,7 @@ function dashMes(per){
   const clic = (tipo, f='') => `detDash('${tipo}','${u}','${per}','${per}','${f}')`;   // cualquier mes abre su detalle (antes solo el mes en curso)
   const CLIC = 'Clic en una barra o porción para ver el detalle';
   const pCont = d.gest ? d.dir/d.gest*100 : 0, pEf = d.efect !== null && d.dir ? d.efect/d.dir*100 : null, pr = d.proms || [];
-  const tiles = `<div class="tiles">
+  const tiles = `<div class="tiles tiles-boton">
     ${tileDash(0, {clase:'tile-destacado', c:'marca', ic:'recaudo', anim:'moneda', tit:'Recaudo de mi cartera', v:cuenta(d.rec), s: d.meta ? `${pct(d.rec/d.meta*100,0)} de la meta de ${money(d.meta)}` : 'Sin meta', click:clic('recaudo')})}
     ${tileDash(1, {c:'azul', ic:'telefono', anim:'balanceo', tit:'Gestiones', v:cuenta(d.gest,'num'), s:`meta diaria ${num(mt.gestDia)}`, click:clic('gestiones')})}
     ${tileDash(2, {c:'menta', ic:'persona', anim:'late', tit:'Contactabilidad', v:`${pct(pCont)}`, s:`${num(d.dir)} contactos directos`, click:clic('gestiones','directo')})}

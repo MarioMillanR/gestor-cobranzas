@@ -126,6 +126,18 @@ function planDesagregado(solucion, mod, n, f0, casaId, fijo){
   return {dz, plan: mod==='CUOTAS' ? planCuotas(dz.total, n, f0) : [{n:1, fecha:f0, valor:dz.total, pagado:0}]};
 }
 const desgGuardado = dz => ({sol:dz.sol, hon:dz.hon, iva:dz.iva, pctHon:dz.pctHon, pctIva:dz.pctIva});
+/** b06 (Mario 13/12): lo mínimo que el asesor puede aceptar en pago total sin pedir aprobación, por obligación viva:
+    saldo con el descuento hasta su atribución (nunca por encima del máximo de la política), redondeado como el simulador,
+    más honorarios e IVA de la casa. Si hay SMS promo vigente y es menor, manda la promo. */
+function pagoMinimoAtrib(obs, rol){
+  const at = S.atrib[rol==='coordinador' ? 'coordinador' : 'asesor'] || 0;
+  return obs.filter(o=>!o.esp && o.estado!=='DEVUELTA' && o.estado!=='PAGADA' && o.saldo > 0).reduce((acc, o)=>{
+    const d = Math.min(at, descuentoMaxPolitica(o, 'TOTAL', 1)), sol = Math.round(o.saldo*(1-d/100)/1000)*1000;
+    const dz = desglosar(sol, honDeCasa(S.asig[o.id]?.casa)), promo = promoVigente(o.id);
+    const v = promo && promo.valor < dz.total ? promo.valor : dz.total;
+    return {total:acc.total + v, sol:acc.sol + (promo && promo.valor < dz.total ? desglosarBruto(promo.valor, honDeCasa(S.asig[o.id]?.casa)).sol : sol), n:acc.n + 1, desc:Math.max(acc.desc, d), promo:acc.promo || (promo && promo.valor < dz.total)};
+  }, {total:0, sol:0, n:0, desc:0, promo:false});
+}
 /** Liquidación a casas del mes: de lo recaudado, qué es de la empresa (solución) y qué se le paga a cada casa
     (honorarios + IVA). Hoy se hace a mano y tarda unos 30 días (la directora, 07/11). */
 function liquidacionCasas(per){

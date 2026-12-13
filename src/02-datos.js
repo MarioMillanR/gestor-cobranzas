@@ -60,20 +60,31 @@ const ESPECIALES = {
 const TIPIF = {
   DIRECTO: {nombre:'Contacto directo', ayuda:'Habló con el titular', ic:'persona', items:{
     ACT:{n:'Acuerdo de pago total', ef:1, neg:'TOTAL', sub:'Negociación'}, ACC:{n:'Acuerdo de pago a cuotas', ef:1, neg:'CUOTAS', sub:'Negociación'},
-    ABO:{n:'Abono', ef:1, neg:'ABONO', sub:'Negociación'}, PRO:{n:'Promesa de pago', ef:1, agenda:1, sub:'Negociación'}, EXC:{n:'Trámite de excepción', ef:1, sub:'Negociación'},
-    CPT:{n:'Confirma pago total', ef:0, conf:1, sub:'Confirmación de pago'}, CPC:{n:'Confirma pago de cuota', ef:0, conf:1, sub:'Confirmación de pago'}, CPA:{n:'Confirma abono', ef:0, conf:1, sub:'Confirmación de pago'},
+    ABO:{n:'Abono', ef:1, neg:'ABONO', sub:'Negociación', oculto:1}, PRO:{n:'Promesa de pago', ef:1, agenda:1, sub:'Negociación'}, EXC:{n:'Trámite de excepción', ef:1, sub:'Negociación'},
+    CPT:{n:'Confirma pago total', ef:0, conf:1, sub:'Confirmación de pago'}, CPC:{n:'Confirma pago de cuota', ef:0, conf:1, sub:'Confirmación de pago'}, CPA:{n:'Confirma abono', ef:0, conf:1, sub:'Confirmación de pago', oculto:1},
+    CPP:{n:'Confirma promesa de pago', ef:0, conf:1, sub:'Confirmación de pago'}, PNR:{n:'Pago no registrado', ef:0, conf:1, pnr:1, sub:'Confirmación de pago'},
     PNE:{n:'Posible negociación', ef:0, agenda:1, sub:'Seguimiento'}, VPA:{n:'Voluntad de pago', ef:0, agenda:1, sub:'Seguimiento'},
     VLL:{n:'Volver a llamar', ef:0, agenda:1, sub:'Seguimiento'}, NEG:{n:'Negativa de pago', ef:0, sub:'Seguimiento'},
     RCL:{n:'Reclamación / PQR', ef:0, esp:'PQR', sub:'Novedad jurídica'}, INS:{n:'Ley de insolvencia', ef:0, esp:'INSOLVENCIA', sub:'Novedad jurídica'}, LIQ:{n:'Liquidación patrimonial', ef:0, esp:'LIQUIDACION', sub:'Novedad jurídica'} }},
   TERCERO: {nombre:'Contacto indirecto', ayuda:'Habló con un tercero', ic:'comite', items:{
     MST:{n:'Deja mensaje con el tercero', ef:0}, INF:{n:'Tercero da información del titular', ef:0}, TNC:{n:'Tercero no conoce al titular', ef:0}, TFA:{n:'Tercero informa fallecimiento', ef:0, esp:'FALLECIDO'} }},
-  LOCALIZADO: {nombre:'Localizado', ayuda:'Encontró un dato nuevo', ic:'buscar', items:{
+  LOCALIZADO: {nombre:'Nuevos datos', ayuda:'Encontró un dato nuevo', ic:'buscar', items:{
     LOC:{n:'Nuevo teléfono', ef:0, dato:'Teléfono'}, LCO:{n:'Nuevo correo', ef:0, dato:'Correo'}, LDI:{n:'Nueva dirección', ef:0, dato:'Dirección'} }},
   BUZON: {nombre:'Mensaje en buzón', ayuda:'Dejó mensaje', ic:'sms', items:{
     BUZ:{n:'Mensaje en buzón de voz', ef:0}, MSJ:{n:'Mensaje por WhatsApp o SMS', ef:0} }},
   NO_CONTACTO: {nombre:'No contacto', ayuda:'No logró hablar', ic:'x', items:{
     NCT:{n:'No contesta', ef:0, agenda:1}, APA:{n:'Apagado / fuera de servicio', ef:0}, ERR:{n:'Número errado', ef:0}, NEX:{n:'Número no existe', ef:0} }},
 };
+/* Revisión de Mario 2026-12-13 (b20–b23): Abono y Confirma abono salen del árbol (abono = promesa); las gestiones viejas
+   con esos códigos se siguen viendo (oculto:1). Confirmación de pago queda igual a la negociación (total, cuota, promesa)
+   más "Pago no registrado" (PNR): un pago sin acuerdo previo, con su comprobante. "Localizado" se llama "Nuevos datos". */
+/* Peso de cada tipificación (b11, propuesta de Claude por validar con Mario y la Dra.): 10 = lo más cerca del pago,
+   1 = lo más lejos. Da la "mejor gestión" del cliente y el color del histórico: verde 7–10, amarillo 4–6, rojo 1–3. */
+const PESO_TIP = {ACT:10, ACC:10, ABO:10, SMP:10, CPT:10, CPC:10, CPA:10, CPP:10, PRO:9, EXC:9, PNR:9, PNE:7, VPA:7, VLL:6, INF:6, MST:5,
+  LOC:4, LCO:4, LDI:4, BUZ:3, MSJ:3, NEG:2, RCL:2, NCT:2, APA:1, ERR:1, NEX:1, TNC:1, TFA:1, INS:1, LIQ:1};
+const pesoTip = c => PESO_TIP[c] ?? 3;
+const nivelPeso = c => { const p = pesoTip(c); return p >= 7 ? 'alto' : p >= 4 ? 'medio' : 'bajo'; };
+const COLOR_PESO = {alto:'var(--menta)', medio:'#C48A00', bajo:'var(--fucsia)'};
 const TIP = Object.fromEntries(Object.entries(TIPIF).flatMap(([g,o])=>Object.entries(o.items).map(([k,v])=>[k,{...v, g}])));
 TIP.SMP = {n:'Confirmación SMS promo', ef:0, g:'DIRECTO', restringida:1};
 const PARENTESCOS = ['Cónyuge','Madre','Padre','Hijo(a)','Hermano(a)','Compañero(a) de trabajo','Vecino(a)','Otro familiar','Amigo(a)'];

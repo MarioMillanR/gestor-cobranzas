@@ -90,6 +90,8 @@ const IC = {
   filtro:'<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',
   engranaje:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   balanza:'<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>',
+  estrella:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  auricular:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19c0 1.5-1.8 2.5-4 2.5h-2"/>',
 };
 const svg = (n, s=18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.info}</svg>`;
 
@@ -336,14 +338,50 @@ function txCuerpo(id){
   const st = TX[id], vis = st.cols.filter(c=>!c.soloXl), fs = txVisibles(id), nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
   const flecha = k => st.orden?.k===k ? (st.orden.dir>0?' ▲':' ▼') : '';
   const totales = st.opts.totales ? `<tfoot><tr>${vis.map((c,i)=>`<td class="${c.num?'num':''}">${i===0 ? 'TOTAL' : st.opts.totales.includes(c.k) ? txTotal(st, c, fs) : ''}</td>`).join('')}</tr></tfoot>` : '';
+  const barraFuera = st.opts.barraExt && !st.full;   // la barra va en el encabezado de la tarjeta (#txb-id), Mario 13/12
+  if(barraFuera) requestAnimationFrame(()=>{ const b = $('#txb-'+id); if(b) b.innerHTML = txBarra(id); });
   return `${st.full ? `<div class="tx-full-h"><b>${esc(st.opts.titulo||'Tabla')}</b><span class="mini">Filtra y ordena desde cada encabezado · Esc para cerrar</span></div>` : ''}
-  <div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
+  ${barraFuera ? '' : txBarra(id, fs)}
+  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
+  <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''} ${st.opts.claseFila ? st.opts.claseFila(f) : ''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
+}
+/* ---------------------------------------------------------------- filtro en cápsula (Mario 2026-12-13, b25/b27)
+   Botón redondeado que abre una lista con buscador, casillas, cantidad y barra de proporción, "Todos", Cancelar y
+   Aplicar (el estilo que mostró en Telemercadeo; diseño propio). opciones = [{v, t, n}]; sel = lista de valores
+   elegidos (vacía = todos). alAplicar = nombre de una función global que recibe la lista. unico = elige uno y aplica. */
+const FP = {};
+function filtroPill(id, etiqueta, opciones, sel, alAplicar, o={}){
+  FP[id] = {opciones, sel:new Set(sel||[]), alAplicar, unico:!!o.unico, todos:o.todos ?? 'Todos'};
+  const el = (sel||[]).map(v=>opciones.find(x=>x.v===v)?.t).filter(Boolean);
+  const txt = !el.length ? (o.unico ? etiqueta : `${FP[id].todos}`) : el.length===1 ? el[0] : `${el.length} elegidos`;
+  return `<button type="button" class="fpill ${el.length && !o.unico ? 'on' : ''}" style="--c:var(--${o.c||'marca'})" onclick="fpAbrir(event,'${id}')"><span class="fp-ic">${svg(o.ic||'filtro',14)}</span><span class="fp-t">${o.unico ? '' : `<small>${esc(etiqueta)}</small>`}<b>${esc(txt)}</b></span><em>${opciones.length} ${opciones.length===1?'opción':'opciones'}</em><i>▾</i></button>`;
+}
+function fpAbrir(ev, id){
+  ev.stopPropagation(); const f = FP[id]; f.borrador = new Set(f.sel);
+  let pop = $('#fpPop'); if(!pop){ pop = document.createElement('div'); pop.id = 'fpPop'; document.body.appendChild(pop); }
+  const tot = Math.max(1, sum(f.opciones, x=>x.n||0));
+  pop.innerHTML = `<input class="inp" placeholder="Buscar…" oninput="fpBuscar(this.value)">
+    <div class="mini" style="margin:6px 2px">${f.unico ? 'Elige una opción' : 'Ninguno marcado = todos'}</div>
+    <div class="fp-lista">${f.opciones.map(x=>`<label class="fp-op" data-v="${esc(normTxt(x.t))}"><input type="${f.unico?'radio':'checkbox'}" name="fp-${id}" value="${esc(x.v)}" ${f.borrador.has(x.v)?'checked':''} onchange="fpMarcar('${id}','${jsq(x.v)}',this.checked)">
+      <span class="fp-op-t">${esc(x.t)}${x.n!=null ? `<i style="width:${Math.max(4, x.n/tot*100)}%"></i>` : ''}</span>${x.n!=null ? `<em>${pct(x.n/tot*100,0)}<small>${num(x.n)}</small></em>` : ''}</label>`).join('') || '<div class="mini">Sin opciones</div>'}</div>
+    ${f.unico ? '' : `<div class="fp-pie"><button class="btn-link" onclick="fpTodos('${id}')">${esc(f.todos)}</button><span style="flex:1"></span><button class="btn btn-sec btn-xs" onclick="fpCerrar()">Cancelar</button><button class="btn btn-xs" onclick="fpAplicar('${id}')">Aplicar</button></div>`}`;
+  const r = ev.currentTarget.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.scrollX + innerWidth - 330)) + 'px'; pop.classList.add('on');
+  setTimeout(()=>document.addEventListener('click', fpFuera), 0);
+}
+function fpFuera(e){ if(!e.target.closest('#fpPop')) fpCerrar(); }
+function fpCerrar(){ $('#fpPop')?.classList.remove('on'); document.removeEventListener('click', fpFuera); }
+function fpBuscar(q){ const k = normTxt(q); $$('#fpPop .fp-op').forEach(l=>l.style.display = l.dataset.v.includes(k) ? '' : 'none'); }
+function fpMarcar(id, v, on){ const f = FP[id]; if(f.unico){ f.borrador = new Set([v]); return fpAplicar(id); } if(on) f.borrador.add(v); else f.borrador.delete(v); }
+function fpTodos(id){ FP[id].borrador = new Set(); $$('#fpPop input').forEach(i=>i.checked = false); }
+function fpAplicar(id){ const f = FP[id]; f.sel = new Set(f.borrador); fpCerrar(); window[f.alAplicar]?.([...f.sel]); }
+
+function txBarra(id, fs){
+  const st = TX[id]; fs ||= txVisibles(id); const nf = Object.keys(st.filtros).length, max = st.opts.max || 400;
+  return `<div class="tx-barra"><span class="mini">${fs.length===st.filas.length ? `${num(st.filas.length)} ${st.filas.length===1?'fila':'filas'}` : `${num(fs.length)} de ${num(st.filas.length)} filas`}${nf?` · ${nf} filtro${nf>1?'s':''}`:''}${fs.length>max?` · se muestran las primeras ${num(max)} (el Excel trae todas)`:''}</span>
     <div class="fila" style="gap:6px">${nf||st.orden?`<button class="btn btn-sec btn-xs" onclick="txLimpiar('${id}')">${svg('x')} Quitar filtros</button>`:''}
     <button class="btn btn-sec btn-xs" onclick="txDescargar('${id}')">${svg('descargar')} Excel</button>
-    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>
-  <div class="tx-wrap" style="${st.opts.alto && !st.full ? 'max-height:'+st.opts.alto+'px' : ''}"><table class="t"><thead><tr>${vis.map(c=>`<th class="${c.num?'num':''}">${c.t?`<button class="tx-th ${st.filtros[c.k]||st.orden?.k===c.k?'on':''}" onclick="txAbrir(event,'${id}','${c.k}')">${esc(c.t)}${flecha(c.k)}<i>▾</i></button>`:''}</th>`).join('')}</tr></thead>
-  <tbody>${fs.slice(0,max).map((f,i)=>`<tr class="anim ${st.opts.click?'click':''}" style="--i:${i}" ${st.opts.click?`onclick="${st.opts.click(f)}"`:''}>${vis.map(c=>`<td class="${c.num?'num':''}">${c.html ? c.html(f) : esc(txTxt(c,f))}</td>`).join('')}</tr>`).join('')
-    || `<tr><td colspan="${vis.length}" class="vacio">Ninguna fila cumple los filtros</td></tr>`}</tbody>${totales}</table></div>`;
+    ${st.opts.sinFull ? '' : `<button class="btn ${st.full?'':'btn-sec '}btn-xs" onclick="txAmpliar('${id}')">${st.full ? svg('x')+' Cerrar' : svg('ampliar')+' Pantalla completa'}</button>`}</div></div>`;
 }
 function txTotal(st, c, fs){ const v = st.opts.totFn?.[c.k] ? st.opts.totFn[c.k](fs) : sum(fs, f=>f[c.k]);
   return c.tipo==='money' ? money(v) : c.tipo==='pct' ? pct(v) : num(v); }
