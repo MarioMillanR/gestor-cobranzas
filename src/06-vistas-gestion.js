@@ -157,7 +157,7 @@ function panelNegociacion(ced, obs){
   const mods = R.neg?.mods || ['TOTAL','CUOTAS'];
   const sel = rp ? rp.ob : R.neg?.ob && vivas.some(o=>o.id===R.neg.ob) ? R.neg.ob : vivas[0].id, mod = mods.includes(R.neg?.modalidad) ? R.neg.modalidad : mods[0];
   const avisos = (rp ? `<div class="alerta al-azul">${svg('reiniciar')}<div style="flex:1"><b>Estás cambiando el acuerdo ${esc(rp.ac)}</b><p>El nuevo acuerdo parte del saldo de hoy (${money(ob(rp.ob).saldo)}): lo pagado ya bajó la deuda. Al crearlo, el anterior queda ${cuotaCompletaPagada(S.acuerdos.find(x=>x.id===rp.ac)) ? '"Renegociado"' : '"Incumplido" (no pagó ninguna cuota completa)'}. Motivo: ${esc(rp.motivo)}</p></div><button class="btn btn-sec btn-sm" onclick="R.reemplazo=null;cerrarModal();render()">Cancelar el cambio</button></div>` : '')
-    + (conAc.length ? `<div class="alerta al-azul">${svg('info')}<div style="flex:1"><b>${conAc.length === 1 ? `La obligación ${conAc[0].id} tiene` : `${conAc.length} obligaciones tienen`} un acuerdo vigente</b><p>No se puede ingresar otro acuerdo sobre ${conAc.length === 1 ? 'ella' : 'ellas'}; si el cliente quiere cambiarlo, usa "Cambiar el acuerdo".</p></div>${conAc.map(o=>`<button class="btn btn-sec btn-sm" onclick="modalAcuerdoVigente('${acuerdoVigente(o.id).id}')">${esc(o.id)}</button>`).join('')}</div>` : '');
+    + (conAc.length ? `<div class="alerta al-azul">${svg('info')}<div style="flex:1"><b>${conAc.length === 1 ? `La obligación ${conAc[0].id} tiene` : `${conAc.length} obligaciones tienen`} un acuerdo vigente</b><p>No se puede ingresar otro acuerdo sobre ${conAc.length === 1 ? 'ella' : 'ellas'}; si el cliente quiere cambiarlo, usa "Cambiar el acuerdo".</p></div>${conAc.map(o=>`<button class="btn btn-sec btn-sm" onclick="modalAcuerdoVigente('${jsq(acuerdoVigente(o.id).id)}')">${esc(o.id)}</button>`).join('')}</div>` : '');
   return avisos + `<div class="g-21">
     ${card('Simulador de negociación', 'Política del mes + atribución de tu cargo, en vivo', `<div class="form-g">
       <div class="campo span2"><label>Obligación</label><select class="inp" id="ngOb" onchange="calcNegociacion(true)">${vivas.map(o=>`<option value="${o.id}" ${o.id===sel?'selected':''}>${o.id} · ${esc(o.banco)} · ${esc(o.producto)} · saldo ${money(o.saldo)} · ${num(diasMora(o))} días</option>`).join('')}</select></div>
@@ -532,7 +532,7 @@ function evGestion(g){
 }
 const TXT_PESO = {alto:'Cerca del pago', medio:'En proceso', bajo:'Lejos del pago'};
 function tlItem(e, i){
-  return `<div class="tl-it ${e.peso?'tl-peso tl-'+e.peso:''}" style="--i:${i};--c:${e.c}" ${e.g?`data-g="${e.g.id}"`:''}><div class="fila-sp" style="gap:8px;align-items:flex-start"><b>${esc(e.t)}</b>${e.peso?`<span class="bdg-peso">${TXT_PESO[e.peso]}</span>`:''}</div><div class="mini">${e.f ? fecha(e.f) : fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`;
+  return `<div class="tl-it ${e.peso?'tl-peso tl-'+e.peso:''}" style="--i:${i};--c:${e.c}" ${e.g?`data-g="${esc(e.g.id)}"`:''}><div class="fila-sp" style="gap:8px;align-items:flex-start"><b>${esc(e.t)}</b>${e.peso?`<span class="bdg-peso">${TXT_PESO[e.peso]}</span>`:''}</div><div class="mini">${e.f ? fecha(e.f) : fechaHora(e.ts)} · ${esc(e.s)}</div>${e.p?`<p>${esc(e.p)}</p>`:''}</div>`;
 }
 /** Mejor gestión del cliente: la de mayor peso; entre iguales, la más reciente. */
 function mejorGestion(gs){ return gs.slice().sort((a,b)=>pesoTip(b.tip)-pesoTip(a.tip) || b.ts-a.ts)[0] || null; }

@@ -360,7 +360,7 @@ function aplicarPago(p, uId){
       ac.estado = 'CUMPLIDO';
       if(ac.desg?.hon > 0){   // el pago que cumple el acuerdo absorbe el redondeo: solución, honorarios e IVA suman exacto lo pactado
         const cad = cadenaAcuerdo(ac), ant = S.pagos.filter(x=>x!==p && cad.has(x.acuerdo) && x.estado==='APLICADO' && x.desg && (x.aplicadoTs||0) >= ac.ts);
-        const sU = ac.desg.sol - sum(ant, x=>x.desg.sol), hU = ac.desg.hon - sum(ant, x=>x.desg.hon), iU = p.valor - sU - hU, tol = 2*ac.cuotas.length + 2;
+        const sU = ac.desg.sol - sum(ant, x=>x.desg.sol), hU = ac.desg.hon - sum(ant, x=>x.desg.hon), iU = p.valor - excedente - sU - hU, tol = 2*ac.cuotas.length + 2;
         if(sU >= 0 && hU >= 0 && iU >= 0 && Math.abs(sU - p.desg.sol) <= tol && Math.abs(hU - p.desg.hon) <= tol){ p.desg = {...p.desg, sol:sU, hon:hU, iva:iU}; neto = sU; }
       }
       /* el abono es un pago parcial sin descuento: cumplirlo no condona el resto de la deuda (verificación 2026-10-22) */
@@ -633,7 +633,7 @@ function lotesPasarela(){
 }
 function abonoPasarelaEnBanco(total, fechaLote){
   const hasta = sumarHabiles(fechaLote, 5);
-  return S.movimientos.filter(m=>m.cuenta!=='PAS' && (m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE') && m.valor===total && m.fecha >= fechaLote && m.fecha <= hasta)
+  return S.movimientos.filter(m=>m.cuenta!=='PAS' && (m.estado==='SIN_IDENTIFICAR' || m.estado==='PENDIENTE') && m.valor===total && m.fecha >= fechaLote && m.fecha <= hasta).filter(m=>/pasarel/i.test(`${m.desc||''} ${m.ref||''}`))   // solo se liga solo si el banco dice que es de la pasarela; si no, lo decide recaudo
     .sort((a,b)=>(/pasarel/i.test(b.desc||'') - /pasarel/i.test(a.desc||'')) || a.fecha.localeCompare(b.fecha))[0] || null;
 }
 /** Liga los abonos de lotes ya confirmados que estaban esperando el extracto (lo llama conciliarCuenta). */

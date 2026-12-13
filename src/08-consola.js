@@ -49,7 +49,7 @@ function filtrarCola(cola){
 function itemsCola(lista){
   if(!lista.length) return `<div class="vacio" style="padding:24px 10px">${svg('check',28)}<div><b>Nada pendiente aquí</b></div><div class="mini">Prueba con el filtro "Todos".</div></div>`;
   return lista.slice(0, 200).map((x,i)=>{ const t = tit(x.o.ced);
-    return `<button class="cola-it ${R.sel===x.o.ced?'on':''} ${gestionadoHoy(x.o.ced)?'hecha':''}" style="--i:${i};--c:var(--${x.col==='gris'?'tenue':x.col})" onclick="selTitular('${jsq(x.o.ced)}')" data-ced="${x.o.ced}">
+    return `<button class="cola-it ${R.sel===x.o.ced?'on':''} ${gestionadoHoy(x.o.ced)?'hecha':''}" style="--i:${i};--c:var(--${x.col==='gris'?'tenue':x.col})" onclick="selTitular('${jsq(x.o.ced)}')" data-ced="${esc(x.o.ced)}">
       <div class="n"><span>${esc(t.nombre)}</span><b>${money(x.saldo)}</b></div>
       <div class="r"><i></i>${esc(x.razon)}${x.n>1?` · ${x.n} obligaciones`:''}</div></button>`; }).join('');
 }

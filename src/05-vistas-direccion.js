@@ -137,7 +137,7 @@ VISTAS.tablero = function(){
 
   <div class="grid2">
     ${card(cId ? 'Recaudo por asesor' : 'Recaudo por casa de cobranza', cId ? 'Mes en curso' : 'Mes en curso · % de su meta', grafBarrasH(porGrupo.map((g,i)=>({l:g.l, v:g.v, c: i===0 ? COL.menta : COL.azul,
-      extra: g.meta ? `${pct(g.v/g.meta*100)} de ${money(g.meta)}` : '', onclick:`verDatosPagos('Recaudo · ${esc(g.l)}', pagosPeriodo('${jsq(per)}', p=>p.${cId?'asesor':'casa'}==='${jsq(g.id)}'))`}))),
+      extra: g.meta ? `${pct(g.v/g.meta*100)} de ${money(g.meta)}` : '', onclick:`verDatosPagos('Recaudo · ${jsq(g.l)}', pagosPeriodo('${jsq(per)}', p=>p.${cId?'asesor':'casa'}==='${jsq(g.id)}'))`}))),
       {acc:`<button class="btn btn-sec btn-xs" onclick="ir('productividad')">${svg('productividad')} Productividad</button>`})}
     ${card('Recaudo mensual frente a la meta', 'Seis meses cerrados y el mes en curso', `${grafBarras(mensual, {alto:250})}
       <div class="leyenda"><span><i style="background:${COL.menta}"></i>Recaudo</span><span><i style="background:${COL.azul}"></i>Meta</span></div>`)}
@@ -186,7 +186,7 @@ function lecturaAutomatica(cId){
   const exc = S.excepciones.filter(e=>e.estado==='EN_ESTUDIO' && (!cId || e.casa===cId));
   if(exc.length) out.push({ic:'comite', c:'var(--azul)', t:`${exc.length} excepciones esperan decisión`, p:`La más antigua entró el ${fechaHora(Math.min(...exc.map(e=>e.ts)))}. Cada día sin respuesta enfría la negociación.`, v:sum(exc,e=>e.propuesta.valor), acc:`ir('comite')`});
   if(!out.length) return vacio('Sin hallazgos', 'Todo está al día.');
-  return out.sort((a,b)=>b.v-a.v).slice(0,7).map((x,i)=>`<div class="item click" style="--i:${i};--c:${x.c}" onclick="${x.acc}"><div class="item-ic">${svg(x.ic)}</div><div class="item-b"><b style="white-space:normal">${x.t}</b><p>${x.p}</p></div><div class="item-v">${svg('flecha',16)}</div></div>`).join('');
+  return out.sort((a,b)=>b.v-a.v).slice(0,7).map((x,i)=>`<div class="item click" style="--i:${i};--c:${x.c}" onclick="${x.acc}"><div class="item-ic">${svg(x.ic)}</div><div class="item-b"><b style="white-space:normal">${esc(x.t)}</b><p>${esc(x.p)}</p></div><div class="item-v">${svg('flecha',16)}</div></div>`).join('');
 }
 
 /* ================================================================ CARTERA Y PORTAFOLIOS */
@@ -291,7 +291,7 @@ VISTAS.reparto = function(){
         {k:'n', t:'Obligaciones', num:1, tipo:'num'}, {k:'saldo', t:'Saldo asignado', num:1, tipo:'money'}, {k:'rec', t:'Recaudo del mes', num:1, tipo:'money'},
         {k:'meta', t:'Meta del mes', num:1, tipo:'money'}, {k:'avance', t:'% meta', num:1, tipo:'pct', html:f=>f.meta?`<div style="min-width:90px">${barra(f.avance, f.avance>=45?'var(--menta)':'var(--fucsia)')}<span class="mini">${pct(f.avance)}</span></div>`:'<span class="mini">—</span>'},
         {k:'comision', t:'Honorarios', num:1, txt:f=>f.comision+' %'}, {k:'comisionV', t:'Honorarios + IVA del mes', num:1, tipo:'money'}], filas,
-        {click:f=>`verDatosObs('Cartera · ${esc(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${jsq(f.id)}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
+        {click:f=>`verDatosObs('Cartera · ${jsq(f.casa)}', S.obligaciones.filter(o=>S.asig[o.id]?.casa==='${jsq(f.id)}' && o.estado!=='PAGADA'))`, totales:['n','saldo','rec','comisionV']}), {flush:true})}
       ${card('Participación del saldo', 'Cómo quedó repartido', `${grafDona(filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>({l:f.casa, v:f.saldo, c:i<3?SERIES[i]:COL.gris})), `<div style="font-size:10px;color:var(--suave)">Repartido</div><div style="font-size:12px;font-weight:700">${money(tot)}</div>`)}
         <div class="leyenda" style="justify-content:center">${filas.filter(f=>f.saldo).sort((a,b)=>b.saldo-a.saldo).map((f,i)=>`<span><i style="background:${i<3?SERIES[i]:COL.gris}"></i>${esc(f.casa)}</span>`).join('')}</div>
         <div class="alerta al-azul" style="margin:14px 0 0">${svg('info')}<div><b>Regla de reparto</b><p>Insolvencias a la casa jurídica · saldos mayores a ${money(30000000)} al equipo interno · lo que tiene acuerdo se queda con quien lo logró · el resto por participación de cada casa.</p></div></div>`)}
@@ -598,11 +598,11 @@ VISTAS.productividad = function(){
   const tot = {g:sum(filas,f=>f.gestiones), d:sum(filas,f=>f.directos), e:sum(filas,f=>f.efectivos), r:sum(filas,f=>f.recaudo), a:sum(filas,f=>f.acuerdos)};
   const top = [...filas].sort((a,b)=>b.recaudo-a.recaudo);
   return `<div class="kpis k5">
-    ${kpi(0,'Gestiones', cuenta(tot.g,'num'), `${ases.length} asesores`, {ic:'telefono', click:`verIndicador('gestiones','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
-    ${kpi(1,'Contactabilidad', `<span data-cuenta="${tot.g?tot.d/tot.g*100:0}" data-fmt="pct">${pct(tot.g?tot.d/tot.g*100:0)}</span>`, `${num(tot.d)} contactos directos`, {ic:'persona', c:'var(--azul)', w:tot.g?tot.d/tot.g*100:0, click:`verIndicador('directos','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
+    ${kpi(0,'Gestiones', cuenta(tot.g,'num'), `${ases.length} asesores`, {ic:'telefono', click:`verIndicador('gestiones','${jsq(cId ? 'casa:'+cId : 'todos')}','mes')`})}
+    ${kpi(1,'Contactabilidad', `<span data-cuenta="${tot.g?tot.d/tot.g*100:0}" data-fmt="pct">${pct(tot.g?tot.d/tot.g*100:0)}</span>`, `${num(tot.d)} contactos directos`, {ic:'persona', c:'var(--azul)', w:tot.g?tot.d/tot.g*100:0, click:`verIndicador('directos','${jsq(cId ? 'casa:'+cId : 'todos')}','mes')`})}
     ${kpi(2,'Efectividad', `<span data-cuenta="${tot.d?tot.e/tot.d*100:0}" data-fmt="pct">${pct(tot.d?tot.e/tot.d*100:0)}</span>`, 'sin contar confirmaciones dos veces', {ic:'diana', w:tot.d?tot.e/tot.d*100:0})}
-    ${kpi(3,'Acuerdos del mes', cuenta(tot.a,'num'), money(sum(filas,f=>f.valorAcuerdos)), {ic:'acuerdo', click:`verIndicador('acuerdos','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
-    ${kpi(4,'Recaudo de su cartera', cuenta(tot.r), 'pagos del mes', {ic:'recaudo', click:`verIndicador('recaudo','${cId ? 'casa:'+cId : 'todos'}','mes')`})}
+    ${kpi(3,'Acuerdos del mes', cuenta(tot.a,'num'), money(sum(filas,f=>f.valorAcuerdos)), {ic:'acuerdo', click:`verIndicador('acuerdos','${jsq(cId ? 'casa:'+cId : 'todos')}','mes')`})}
+    ${kpi(4,'Recaudo de su cartera', cuenta(tot.r), 'pagos del mes', {ic:'recaudo', click:`verIndicador('recaudo','${jsq(cId ? 'casa:'+cId : 'todos')}','mes')`})}
   </div>
   <div class="g-12">
     ${card('Ranking por recaudo', 'Mes en curso · cumplimiento de la meta de cada asesor', grafBarrasH(top.slice(0,8).map((f,i)=>({l:f.nombre, v:f.recaudo, c:i<3?COL.menta:COL.azul, onclick:`verIndicador('recaudo','${jsq(f.id)}','mes')`,
