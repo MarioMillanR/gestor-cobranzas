@@ -370,30 +370,31 @@ def buscar(cur, u: dict, q: str) -> dict:
     if len(dig) < max(3, len(q.replace(" ", "")) * 0.8):     # números solo si la búsqueda es casi toda numérica
         dig = ""
     esc = lambda v: re.sub(r"([\\%_\[])", r"\\\1", v)
-    cur.execute(f"""SELECT DISTINCT TOP 50 t.identificacion, t.nombre, t.ciudad FROM cb_titulares t
+    cur.execute(f"""SELECT DISTINCT TOP 50 t.id, t.identificacion, t.nombre, t.ciudad FROM cb_titulares t
                     JOIN cb_obligaciones o ON o.titular_id=t.id AND o.empresa_id=t.empresa_id
                     LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
-                    WHERE t.empresa_id=?{cond} AND (t.identificacion LIKE ? ESCAPE '\\' OR t.nombre LIKE ? ESCAPE '\\' OR o.operacion LIKE ? ESCAPE '\\'
+                    WHERE t.empresa_id=?{cond} AND (t.identificacion LIKE ? ESCAPE '\\' OR t.nombre LIKE ? ESCAPE '\\' OR o.operacion LIKE ? ESCAPE '\\' OR o.operacion LIKE ? ESCAPE '\\'
                       OR (? <> '' AND t.id IN (SELECT titular_id FROM cb_telefonos WHERE empresa_id=? AND numero LIKE ?)))""",
-                per, emp, *par, esc(dig or q) + "%", "%" + esc(q) + "%", esc(dig or q) + "%", dig, emp, (dig or "x") + "%")
+                per, emp, *par, esc(dig or q) + "%", "%" + esc(q) + "%", esc(dig or q) + "%", esc(q) + "%", dig, emp, (dig or "x") + "%")   # auditoría 13/12: operaciones con letras
     halla = filas(cur)[:20]
     if not halla:
         return {"titulares": [], "obligaciones": [], "asig": {}}
     compras, casas = _catalogos(cur, emp)
     ve = u["perfil"] in VEN_COMPRA
-    ceds = [r["identificacion"] for r in halla]
+    ids = [r["id"] for r in halla]   # auditoría 13/12: por id del titular (un titular sin cédula también trae sus obligaciones)
     cur.execute(f"""SELECT {COLS_O}, a.casa_id, a.desde FROM cb_obligaciones o JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
                     LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
-                    WHERE o.empresa_id=? AND t.identificacion IN ({','.join('?' * len(ceds))}){cond}""", per, emp, *ceds, *par)
+                    WHERE o.empresa_id=? AND t.id IN ({','.join('?' * len(ids))}){cond}""", per, emp, *ids, *par)
     obls, asig = [], {}
     for r in filas(cur):
         o = {k: v for k, v in obligacion_s(r, ctx, compras, ve).items() if k in LISTA_O}
+        o["ced"] = r["identificacion"] or f"SIN-{r['titular_id']}"
         o["_parcial"] = 1
         obls.append(o)
         if r["casa_id"]:
             asig[o["id"]] = {"casa": _cid(r["casa_id"]), "asesor": asesor_de_titular(ctx, r["titular_id"]) if r["casa_id"] == ctx["casa"] else None,
                              "desde": _iso(r["desde"]) or _iso(per)}
-    return {"titulares": [{"ced": r["identificacion"], "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or "", "tels": [], "terceros": [],
+    return {"titulares": [{"ced": r["identificacion"] or f"SIN-{r['id']}", "nombre": _titulo(r["nombre"]), "ciudad": _titulo(r["ciudad"]) or "", "tels": [], "terceros": [],
                            "deCargue": True, "_srv": 1, "_parcial": 1} for r in halla], "obligaciones": obls, "asig": asig}
 
 
