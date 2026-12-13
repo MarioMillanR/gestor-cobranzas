@@ -6163,21 +6163,30 @@ function tarjetaExcepcion(e, i){
     <p style="margin:14px 0 8px;font-size:13px">${esc(e.motivo)}</p>
     <div class="fila" style="gap:6px">${e.soportes.length ? e.soportes.map(s=>`<span class="bdg bdg-gris">${svg('check',11)} ${esc(s)}</span>`).join('') : '<span class="mini">Sin soportes marcados</span>'}</div>
     <div style="margin-top:8px">${listaAdjuntos(adjuntosDe(m=>m.ref.tipo==='excepcion' && m.ref.id===e.id), 'Sin archivos adjuntos')}</div>
+    ${fechaVencidaExc(e) ? `<div class="campo" style="margin-top:12px;max-width:340px"><label>El primer pago era el ${fecha(e.propuesta.f0)} y ya pasó: fecha nueva del primer pago (acuérdala con el titular)</label><input class="inp" type="date" id="fexc-${e.id}" min="${iso(HOY)}"></div>` : ''}
     <div class="fila" style="margin-top:14px;justify-content:flex-end"><input class="inp" id="nota-${e.id}" placeholder="Nota de la decisión (obligatoria para negar o reconsiderar)" style="flex:1;min-width:220px">
       <button class="btn btn-fu btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','NEGADO')">${svg('x')} Negar</button>
       <button class="btn btn-az btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','RECONSIDERADO')">${svg('reiniciar')} Reconsiderar</button>
       <button class="btn btn-sm" onclick="decidirExcepcion('${jsq(e.id)}','APROBADO')">${svg('check')} Aprobar</button></div>
   </div></div>`;
 }
+const fechaVencidaExc = e => !!e.propuesta.f0 && e.propuesta.f0 < iso(HOY);   // Mario 13/12: si el comité aprueba después de la fecha del primer pago, pide otra fecha
 function decidirExcepcion(id, estado){
   const e = S.excepciones.find(x=>x.id===id), nota = $('#nota-'+id).value.trim();
   if(estado!=='APROBADO' && !nota) return toast('err','Escribe la nota','Al negar o reconsiderar, el asesor necesita saber por qué.');
+  let fNueva = '';
+  if(estado==='APROBADO' && fechaVencidaExc(e)){
+    fNueva = $('#fexc-'+id)?.value || '';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(fNueva)) return toast('err','Falta la fecha nueva del primer pago', `El primer pago era el ${fecha(e.propuesta.f0)} y ya pasó. Acuerda con el titular la fecha nueva.`);
+    if(fNueva < iso(HOY)) return toast('err','La fecha nueva ya pasó','Elige hoy o una fecha futura.');
+  }
   if(estado==='APROBADO' && e.reemplaza){   // cambio de acuerdo: ¿sigue aplicando?
     const vj = S.acuerdos.find(a=>a.id===e.reemplaza), vigE = acuerdoVigente(e.ob);
     if(!vj || !(vj.estado==='VIGENTE' || vj.estado==='INCUMPLIDO') || (vigE && vigE.id !== e.reemplaza))
       return toast('err','Ya no se puede aprobar este cambio', `El acuerdo ${e.reemplaza} ya ${vj?.estado==='REEMPLAZADO' ? `fue cambiado por ${vj.reemplazadoPor}` : vj?.estado==='CUMPLIDO' ? 'se cumplió' : 'no está vigente'}. Niégalo con una nota o pide reconsiderar.`);
   }
-  e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: nota || 'Aprobado por comité.'});
+  if(fNueva){ e.f0Anterior = e.propuesta.f0; e.propuesta.f0 = fNueva; }
+  e.estado = estado; e.decisiones.push({ts:ahora(), u:SES.id, estado, nota: (nota || 'Aprobado por comité.') + (fNueva ? ` Primer pago movido del ${fecha(e.f0Anterior)} al ${fecha(fNueva)}.` : '')});
   const o = ob(e.ob);
   const vig = acuerdoVigente(o.id);
   if(estado==='APROBADO' && enMarcador(o) && (!vig || vig.id === e.reemplaza)){   // (un cambio que ya no aplica se detuvo arriba)
