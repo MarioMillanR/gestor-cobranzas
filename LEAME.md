@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Auditoría completa pedida por Mario** ("aquí no podemos cometer ninguna clase de error"): seis auditores independientes en paralelo, cada uno con un frente: reglas y cifras, API y cuadre contra la base, dashboards e indicadores, flujo del dinero (recaudo, conciliación y paz y salvo), seguridad y permisos, y errores de ejecución. Ninguno cambia el código. Claude verifica cada hallazgo y los arreglos esperan la aprobación de Mario. Según Mario, los cambios del 13/12 ya están en la instancia real y en la demo.
+
 - **2026-12-13** · **372895e publicado en prueba-cobranzas** (botón de Mario 12:18; index 39520037 verificado por Infraestructura a las 12:21; la API no cambió; mi-cartera del asesor 1,1 s). Falta que Mario revise la segunda pasada del asesor en vivo.
 
 - **2026-12-13** · **Instancia real (11:34, Mario: "Pásalo al real")**: tiene la página 0d05b06 y el correo D18, pero sigue SIN cartera (0 obligaciones, 11 usuarios); cargarla es decisión aparte de Mario. 372895e quedó preparado en Plataforma (3b3e729) para prueba-cobranzas y espera el botón de Mario. Infraestructura anotó D19 (plantilla) en ARQUITECTURA.md, pendiente de la confirmación de Mario allá.
