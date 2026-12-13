@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Cuotas de fin de mes y fechas de excepción en vivo en prueba-cobranzas** (9d6f9ee; botón de Mario 16:57, Infraestructura verificó la página ca633f4e a las 17:02; API sin cambio). Prueba rápida: mi-cartera del asesor en 1,3 s, tablero del asesor 403 y salud 200.
+
 - **2026-12-13** · **Excepción aprobada después de la fecha del primer pago: se pide otra fecha** (Mario: "Pedir otra fecha"). Si la fecha ya pasó, la tarjeta del comité muestra el campo "fecha nueva del primer pago" y no deja aprobar sin ella; la decisión anota el cambio y el acuerdo arranca en la fecha nueva. Probado en el navegador; en verificación, sin publicar.
 
 - **2026-12-13** · **Excepción aprobada con las mismas fechas que se simularon** (hallazgo del auditor de reglas; Mario: "Sí, corrígelo"). La excepción guardaba la fecha de la primera cuota ya corrida a día hábil, y al aprobarla el plan se recalculaba desde ahí: en 536 de 1.618 planes las cuotas cambiaban de día. Ahora guarda la fecha que eligió el asesor. Venía desde el cambio a día hábil, ya publicado en la prueba. Verificado por el auditor (0 diferencias en 19.416 combinaciones; antes 6.300). Página CA633F4E pasada a Infraestructura junto con las cuotas de fin de mes; falta el botón de Mario. Pendiente de decisión: excepción aprobada después de la fecha del primer pago.
