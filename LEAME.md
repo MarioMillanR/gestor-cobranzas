@@ -67,7 +67,7 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
-- **2026-12-13** · **Excepción aprobada con las mismas fechas que se simularon** (hallazgo del auditor de reglas; Mario: "Sí, corrígelo"). La excepción guardaba la fecha de la primera cuota ya corrida a día hábil, y al aprobarla el plan se recalculaba desde ahí: en 536 de 1.618 planes las cuotas cambiaban de día. Ahora guarda la fecha que eligió el asesor. Venía desde el cambio a día hábil, ya publicado en la prueba. En verificación; sin publicar.
+- **2026-12-13** · **Excepción aprobada con las mismas fechas que se simularon** (hallazgo del auditor de reglas; Mario: "Sí, corrígelo"). La excepción guardaba la fecha de la primera cuota ya corrida a día hábil, y al aprobarla el plan se recalculaba desde ahí: en 536 de 1.618 planes las cuotas cambiaban de día. Ahora guarda la fecha que eligió el asesor. Venía desde el cambio a día hábil, ya publicado en la prueba. Verificado por el auditor (0 diferencias en 19.416 combinaciones; antes 6.300). Página CA633F4E pasada a Infraestructura junto con las cuotas de fin de mes; falta el botón de Mario. Pendiente de decisión: excepción aprobada después de la fecha del primer pago.
 
 - **2026-12-13** · **Cuotas de fin de mes al día hábil anterior** (Mario: "Sí, al anterior"). Si correr una cuota al siguiente día hábil la saca de su mes, va al hábil anterior; la primera nunca va antes de hoy. Probado en 1.096 planes (2026–2028): 0 errores, ningún mes sin cuota ni con dos. En verificación independiente; sin publicar.
 
