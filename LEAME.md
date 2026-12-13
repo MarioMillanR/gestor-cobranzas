@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Diseño de la revisión 2 en vivo en prueba-cobranzas** (36c4270; botón de Mario 16:25, Infraestructura verificó la página 3b2c2250 a las 16:33; API sin cambio, e9547e43). Prueba rápida: mi-cartera del asesor en 1,2 s, tablero del asesor 403 y salud 200. El real sigue esperando el "pásalo".
+
 - **2026-12-13** · **Olas 1 y 2 publicadas en prueba-cobranzas** (botón de Mario 14:41; página 9c541ec9 verificada por Infraestructura). Prueba rápida:
   - mi-cartera del asesor 1,5 s y trae los pagos;
   - tablero del asesor responde 403, como debe;
