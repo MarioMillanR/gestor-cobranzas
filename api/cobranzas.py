@@ -257,7 +257,8 @@ def mi_cartera(cur, u: dict) -> dict:
     usados = {f"P{k}" for k in usados}
     # Auditoría 13/12 (1.5): los pagos reales llegaban sin asesor y solo al abrir la ficha, así que "Recaudo del mes" salía
     # en $ 0. Se mandan los pagos de los últimos 12 meses de la cartera visible, con el asesor de la obligación.
-    desde_p = (date.today().replace(day=1) - timedelta(days=366)).replace(day=1)
+    hoy = date.today(); mm = hoy.year * 12 + hoy.month - 1 - 11                    # el mes en curso y los 11 anteriores
+    desde_p = date(mm // 12, mm % 12 + 1, 1)
     cur.execute(f"""SELECT p.id, p.obligacion_id, t.identificacion, o.titular_id, p.fecha_pago, p.valor, p.tipo_pago, p.canal_pago, p.casa_id
                     FROM cb_pagos p JOIN cb_obligaciones o ON o.id=p.obligacion_id AND o.empresa_id=p.empresa_id
                     JOIN cb_titulares t ON t.id=o.titular_id AND t.empresa_id=o.empresa_id
@@ -417,7 +418,7 @@ def tablero(cur, u: dict, corte: str | None = None) -> dict:
         x["n"] += int(r["n"] or 0); x["v"] += _n(r["v"])
     dueno = sorted(acum.values(), key=lambda x: -x["v"])
     compras_t = q(f"""SELECT COALESCE(c.nombre, '(sin compra)') k, COUNT(*) n, COUNT(DISTINCT o.titular_id) clientes, SUM(o.capital_actual) v
-                  {base.replace('WHERE', 'LEFT JOIN cb_compras c ON c.id=o.compra_id WHERE', 1)} AND o.estado IN ('ACTIVO','ABONANDO','INSOLVENCIA')
+                  {base.replace(' WHERE o.empresa_id', ' LEFT JOIN cb_compras c ON c.id=o.compra_id WHERE o.empresa_id', 1)} AND o.estado IN ('ACTIVO','ABONANDO','INSOLVENCIA')
                   GROUP BY c.nombre ORDER BY v DESC""")
     casas = filas(cur.execute(f"""SELECT COALESCE(k.nombre, '(sin casa vigente)') k, COUNT(*) n, SUM(o.capital_actual) v FROM cb_obligaciones o
                   LEFT JOIN cb_asignaciones a ON a.obligacion_id=o.id AND a.empresa_id=o.empresa_id AND a.periodo=?{sup}
