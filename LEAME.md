@@ -67,6 +67,19 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Auditoría completa terminada** (`docs/auditoria-2026-12-13.md`). Las cifras de la API cuadran al peso con la base (tablero, casa 72, cargue). Hallazgos graves en vivo:
+  - teléfonos y terceros compartidos entre titulares sin ficha completa (forma compacta del 12/12);
+  - cada casa toma su último periodo, así que unas 79.000 obligaciones quedan en dos casas;
+  - la caché del tablero se salta el permiso;
+  - el asesor recibe el capital comprado;
+  - el recaudo del asesor sale en $0 en la cartera real;
+  - la misma plata se puede aplicar dos veces;
+  - el sobrepago pierde el excedente;
+  - el paz y salvo queda retenido con las confirmaciones nuevas;
+  - cuatro errores de lo hecho hoy.
+
+  Organizado en olas 1 a 3, más decisiones de negocio. Ningún arreglo hasta que Mario lo apruebe.
+
 - **2026-12-13** · **Auditoría completa pedida por Mario** ("aquí no podemos cometer ninguna clase de error"): seis auditores independientes en paralelo, cada uno con un frente: reglas y cifras, API y cuadre contra la base, dashboards e indicadores, flujo del dinero (recaudo, conciliación y paz y salvo), seguridad y permisos, y errores de ejecución. Ninguno cambia el código. Claude verifica cada hallazgo y los arreglos esperan la aprobación de Mario. Según Mario, los cambios del 13/12 ya están en la instancia real y en la demo.
 
 - **2026-12-13** · **372895e publicado en prueba-cobranzas** (botón de Mario 12:18; index 39520037 verificado por Infraestructura a las 12:21; la API no cambió; mi-cartera del asesor 1,1 s). Falta que Mario revise la segunda pasada del asesor en vivo.
