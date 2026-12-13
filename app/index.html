@@ -5772,7 +5772,7 @@ function confirmarNegociacion(){
   if(!jus) return toast('err','Escribe la justificación','El comité decide con base en ella y los soportes.');
   const a = S.asig[o.id];
   const e = {id:'EXC-'+String(S.seq.exc++).padStart(5,'0'), ob:o.id, ced:o.ced, u:SES.id, casa:a?.casa||SES.casa, ts:ahora(), nivel:nv.nivel,
-    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0:plan[0].fecha, desg:desgGuardado(dz)}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[],
+    propuesta:{modalidad:mod, cuotas:n, descPct:d, valor, saldo:o.saldo, f0, desg:desgGuardado(dz)}, motivo:jus, soportes:sop, estado:'EN_ESTUDIO', decisiones:[],
     ...(rp ? {reemplaza:rp.ac, reemplazoMotivo:rp.motivo} : {})};   // cambio de acuerdo: el anterior sigue vigente hasta que se apruebe
   S.excepciones.push(e); R.reemplazo = null;
   if(archivos?.length) guardarAdjuntos(archivos, {tipo:'excepcion', id:e.id}, o.ced, 'Soporte de excepción').then(()=>{ guardar(); if(R.vista==='comite') render(); });
