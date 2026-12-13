@@ -67,6 +67,20 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Ola 2 de la auditoría verificada** (2f00d2d; aprobada por Mario: "Sí, ola 2"). Cifras que cuadran con su detalle:
+  - recaudo, plata sin dueño, acuerdos del mes, sin gestión, portafolio y tablas de acuerdos;
+  - festivos de Colombia;
+  - cuotas mensuales;
+  - redondeo hacia arriba;
+  - "Sin dato" donde no hay base para calcular;
+  - fecha de mora sin inventar;
+  - titulares sin cédula con llave SIN-<id>;
+  - gestiones registradas a la cédula;
+  - búsqueda por operación con letras;
+  - fecha del primer pago obligatoria.
+
+  Pasada a Infraestructura junto con la ola 1: API e9547e43 y página 9c541ec9, con sha calculados antes de enviarlos. Quedan para decidir: las cuotas que caen en domingo o festivo, y las 525 obligaciones sin casa.
+
 - **2026-12-13** · **Ola 1 verificada por los seis auditores** (ce558aa). Durante la verificación salieron tres regresiones, ya corregidas: el excedente que se iba como IVA de la casa, el abono de la pasarela que se ligaba a la transferencia de un tercero y el tablero de las casas superadas que daba error de SQL. Las cifras cuadran: casa 72 sin cambios; pagos por asesor al peso contra SQL; 152.448 obligaciones vistas por alguna casa + 525 sin casa = 152.973, sin duplicar. Se pasaron a Infraestructura la API (sha 7ae040ce) y la página (sha 0dc79413) para publicarlas juntas con el botón de Mario. Error de proceso: Claude mandó primero unos sha inventados y los corrigió en un segundo mensaje. Lección: calcular el sha ANTES de escribir el mensaje.
 
 - **2026-12-13** · **Ola 1 de la auditoría aplicada (aprobada por Mario: "Sí, ola 1"), en verificación; todavía SIN publicar.**
