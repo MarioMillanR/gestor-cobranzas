@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-14** · **REAL DE SOLUCIONA IGUAL A LA PRUEBA** (Mario a Infraestructura: "Sí, reemplázalo"). El estado guardado del real ya es el estado base (el mismo de la prueba); la demostración quedó respaldada en la Plataforma. Tablero 200 con 152.973 y el capital. Código, cartera, casas y estado iguales a la prueba. Observación (r1316, por decidir): el estado base guarda las claves de los 24 usuarios del prototipo; el ingreso real no las usa.
+
 - **2026-12-14** · **Casas del real asignadas** (Mario a Infraestructura: "Sí, asígnalas igual que en la prueba"). Asesores en la casa interna (id 100; 5.217 obligaciones cada uno, Mi cartera en 1,7–2,0 s, tablero 403) y supervisores en la 72 (34.515 titulares, Mi cartera en 4,4–7,0 s, tablero 4,7 s). Ningún correo. Falta (r1315): quitar la demostración ficticia del estado guardado del real, con el sí de Mario.
 
 - **2026-12-14** · **Casas del real: igual que la prueba** (Mario: "Igual que la prueba"). Pedido a Infraestructura: los 2 asesores a la casa interna (100) y los 2 supervisores a la 72, con prueba rápida, y revisar sin cambiar nada qué tiene el estado del aplicativo del real. Falta su confirmación. Infraestructura revisó el estado del real sin tocarlo: es la DEMOSTRACIÓN sembrada (891 acuerdos, 2.626 pagos, 6.302 gestiones, 74 excepciones y 24 usuarios ficticios), no el estado base. Infraestructura pide el sí de Mario en su chat para las casas y para reemplazarlo por el estado base (con respaldo), como en la prueba.
