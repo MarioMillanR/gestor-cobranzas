@@ -67,7 +67,7 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
-- **2026-12-14** · **Casas del real: igual que la prueba** (Mario: "Igual que la prueba"). Pedido a Infraestructura: los 2 asesores a la casa interna (100) y los 2 supervisores a la 72, con prueba rápida, y revisar sin cambiar nada qué tiene el estado del aplicativo del real. Falta su confirmación.
+- **2026-12-14** · **Casas del real: igual que la prueba** (Mario: "Igual que la prueba"). Pedido a Infraestructura: los 2 asesores a la casa interna (100) y los 2 supervisores a la 72, con prueba rápida, y revisar sin cambiar nada qué tiene el estado del aplicativo del real. Falta su confirmación. Infraestructura revisó el estado del real sin tocarlo: es la DEMOSTRACIÓN sembrada (891 acuerdos, 2.626 pagos, 6.302 gestiones, 74 excepciones y 24 usuarios ficticios), no el estado base. Infraestructura pide el sí de Mario en su chat para las casas y para reemplazarlo por el estado base (con respaldo), como en la prueba.
 
 - **2026-12-13** · **CARTERA REAL CARGADA EN EL REAL** (Mario a Infraestructura: "Sí, cárgala"; copia bcp 19:44–20:37, 5.313.782 filas en 28 tablas). Los 26 conteos de `conteos.py` son idénticos a la fuente: 152.973 obligaciones, 128.782 titulares, capital $535.128.332.549,73, pagado $13.149.150.468,43, 2.870.370 gestiones, 20.416 pagos, 38 casas. Estadísticas FULLSCAN hechas. Humo: tablero 200 (0,3 s con caché), buscar 1,1 s, salud 200, ningún correo. Falta: casa de los 2 asesores y 2 supervisores (decisión de Mario) y decidir qué hacer con el estado del aplicativo del real (4,2 MB, no se tocó).
 
