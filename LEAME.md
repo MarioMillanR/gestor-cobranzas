@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-13** · **Cargue de la cartera en el real pedido a Infraestructura** (Mario: "carga la cartera en el real"). Misma base que la prueba (copia desde cobranzas_dev), sin el estado de prueba, con los conteos de referencia (152.973 obligaciones; capital $535.128.332.549,73). Las casas de los 11 usuarios del real no se asignan hasta que Mario decida cada una; Infraestructura manda la lista.
+
 - **2026-12-13** · **Real del cliente al día** (Mario: "pásalo al real"; botón 17:42). Ahora tiene la misma página (e145aa5, 91885b96) y la misma API (e9547e43) que la prueba, **sin cartera**. Infraestructura lo verificó: tablero 200 en 0,8 s, mi-cartera vacía en 0,3 s, el correo no se envía y las migraciones 0011 y 0012 se aplicaron sin sembrar nada. Pendiente: asignar casa a asesores y supervisores cuando se cargue la cartera (sin casa reciben 409).
 
 - **2026-12-13** · **Fecha nueva del comité en vivo en prueba-cobranzas** (e145aa5; Infraestructura verificó la página 91885b96 a las 17:14; API sin cambio). Prueba rápida: mi-cartera del asesor en 1,2 s, tablero del asesor 403 y salud 200.
