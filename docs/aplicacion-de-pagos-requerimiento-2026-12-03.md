@@ -81,6 +81,12 @@ En `01_insumo/06_extractos_y_comprobantes/`, ignorado por git:
 - `01_comprobantes/dup_TXT3`: 36 archivos, subconjunto exacto de la casa B (lo que llegó por correo).
 - `02_extractos_bancarios/PAGO.xlsx`: **extracto bancario consolidado** (correo TXT_2): 1.894 créditos del 1/09 al 16/11, de 5 cuentas (4 carteras), con columnas de cartera, cédula (416 identificados, 1.478 sin cédula), casa y marca manual. Trae abonos de intereses de la cuenta que no son recaudo. Es la base para el cruce contra comprobantes y PAGOS de las casas.
 
+- `02_extractos_bancarios/CUENTAS_recibido_2026-12-14.xlsx` (Mario, 14/12; no estaba antes ni en el proyecto ni en Drive): **el mapa de cuentas de recaudo y un extracto de muestra por formato**. Hoja CUENTAS: las **7 cuentas** de la compradora, cada una con su cartera (PAGO.xlsx solo traía 5). Una hoja por formato de extracto:
+  - formato consolidado (las mismas columnas de PAGO.xlsx: cuenta, referencias, fecha, valor, descripción, cartera, cédula, llave, naturaleza, casa, marca manual): 4 cuentas, 212 movimientos del 1 al 7/12;
+  - formato de banco con código de banco y oficina, código de movimiento, documento y tres referencias (la segunda trae la cédula y la tercera el nombre): 1 cuenta, 9 movimientos del 7/12;
+  - dos formatos cortos de las carteras de terceros (cuenta, referencias, fecha, valor, descripción, naturaleza, casa; uno trae además una referencia con la cédula): 1 cuenta cada uno, 5 movimientos de diciembre y 3 de octubre.
+  Es la base para reemplazar los formatos de ejemplo de `FORMATOS_EXTRACTO` y las cuentas de `S.cfg.cuentas` en `10-conciliacion.js` (por aprobar con Mario).
+
 Hay tres tipos de soporte:
 
 | Tipo | Qué trae | Cómo cruzaría |

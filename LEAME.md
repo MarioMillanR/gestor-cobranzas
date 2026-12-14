@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-14** · **Archivo CUENTAS recibido (conciliación)**. No estaba ni en el proyecto ni en Drive (revisado por nombre, por huella SHA-256 y por los números de cuenta dentro de todos los insumos). Copiado a `01_insumo/06_extractos_y_comprobantes/02_extractos_bancarios/CUENTAS_recibido_2026-12-14.xlsx` (huella 81badefc…, igual a la de Descargas). Trae las 7 cuentas de recaudo con su cartera (PAGO.xlsx tenía 5) y una muestra de cada uno de los 4 formatos de extracto (diciembre, y octubre en una cuenta). Estructura en `docs/aplicacion-de-pagos-requerimiento-2026-12-03.md`.
+
 - **2026-12-14** · **REAL DE SOLUCIONA IGUAL A LA PRUEBA** (Mario a Infraestructura: "Sí, reemplázalo"). El estado guardado del real ya es el estado base (el mismo de la prueba); la demostración quedó respaldada en la Plataforma. Tablero 200 con 152.973 y el capital. Código, cartera, casas y estado iguales a la prueba. Observación (r1316, por decidir): el estado base guarda las claves de los 24 usuarios del prototipo; el ingreso real no las usa.
 
 - **2026-12-14** · **Casas del real asignadas** (Mario a Infraestructura: "Sí, asígnalas igual que en la prueba"). Asesores en la casa interna (id 100; 5.217 obligaciones cada uno, Mi cartera en 1,7–2,0 s, tablero 403) y supervisores en la 72 (34.515 titulares, Mi cartera en 4,4–7,0 s, tablero 4,7 s). Ningún correo. Falta (r1315): quitar la demostración ficticia del estado guardado del real, con el sí de Mario.
