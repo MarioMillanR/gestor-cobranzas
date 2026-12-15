@@ -26,3 +26,6 @@ app/servidor/
 # Informe y correo de la reunión del 1/12: traen nombres reales de bancos y dueños de cartera (2026-12-03)
 05_reunion_1dic/*.docx
 05_reunion_1dic/*.txt
+
+# Actas de reunión: traen nombres reales del cliente y de las personas (2026-12-15)
+06_actas/
