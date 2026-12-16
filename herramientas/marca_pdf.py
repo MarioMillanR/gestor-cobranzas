@@ -110,9 +110,9 @@ def portada_html(p):
             + f'<div class="datos">{datos}</div></section>')
 
 
-def documento(cuerpo, portada, salida, pie):
+def documento(cuerpo, portada, salida, pie, css_extra=''):
     salida = pathlib.Path(salida)
-    css = CSS.replace('__PIE__', pie.replace("'", "’"))
+    css = CSS.replace('__PIE__', pie.replace("'", "’")) + css_extra
     cab = f'<div class="cab">{logo("claro")}<span>{esc(pie)}</span></div>'
     cierre = f'<div class="cierre">{logo("claro")}<span>DATAMARK360 · De la operación a la decisión</span></div>'
     html = (f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>{esc(portada["titulo"])}</title>'

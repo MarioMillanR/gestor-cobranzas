@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-16** · **Acta v2 despejada** (Mario: "mejores el orden del acta, todo se ve muy amontonado"). Mismo texto (verificado: los 38 compromisos idénticos a la v1; solo se agregan los títulos de grupo). Compromisos agrupados por tema, como en la presentación (saldos, pagos, negociación, usuarios, datos, más adelante; insumos y definiciones de Soluciona); datos de la reunión y acuerdos en tarjetas; letra más grande; saltos de página del Word respetados. `generar_acta.py` ahora pinta tarjetas (datos "Clave: valor", viñetas numeradas, una tarjeta por compromiso) y `marca_pdf.documento` acepta `css_extra` (no cambia los otros documentos). `Acta_Reunion_Soluciona_20261214_v2` (Word y PDF, 7 páginas). Mario autorizó usar su correo para enviar actas; falta definir desde qué cuenta y a quién, y su sí al envío.
+
 - **2026-12-16** · **Presentación con voz v2 aprobada** (Mario: "Sí, queda lista"). r1341 cerrada. Se envía junto con el acta, que sigue en borrador v1 esperando la revisión de Mario; nada se ha enviado al cliente.
 
 - **2026-12-16** · **Presentación con voz v2: voz Ava** (Mario: "La 7 (Ava)", elegida entre 10 muestras en `presentacion/muestras_voz/`). Voz `en-US-AvaMultilingualNeural` leyendo español; `presentacion_voz.py` ahora reintenta hasta 4 veces porque las voces multilingües a veces cortan la conexión. `Presentacion_Acta_Soluciona_20261214_v2.pptx` (5,5 min), verificada con video de prueba (327 s, voz en todas las láminas). La v1 queda al lado. Acceso en el Escritorio "Presentacion acta Soluciona 14-12" apunta a la v2.
