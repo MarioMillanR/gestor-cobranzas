@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-16** · **Presentación en modo automático** (Mario: "que tan pronto se abra se abra en modo presentación"): `Presentacion_Acta_Soluciona_20261214_v2.ppsx` (PowerPoint Show), es la que se adjunta; el acceso del Escritorio apunta a ella. Envío desde Zoho automatizado: tarea pendiente r1342 (Mario: "por ahora no"). Los correos de Soluciona no están en el proyecto ni en el Gmail; Mario los busca en Zoho.
+
 - **2026-12-16** · **Acta v2 despejada** (Mario: "mejores el orden del acta, todo se ve muy amontonado"). Mismo texto (verificado: los 38 compromisos idénticos a la v1; solo se agregan los títulos de grupo). Compromisos agrupados por tema, como en la presentación (saldos, pagos, negociación, usuarios, datos, más adelante; insumos y definiciones de Soluciona); datos de la reunión y acuerdos en tarjetas; letra más grande; saltos de página del Word respetados. `generar_acta.py` ahora pinta tarjetas (datos "Clave: valor", viñetas numeradas, una tarjeta por compromiso) y `marca_pdf.documento` acepta `css_extra` (no cambia los otros documentos). `Acta_Reunion_Soluciona_20261214_v2` (Word y PDF, 7 páginas). Mario autorizó usar su correo para enviar actas; falta definir desde qué cuenta y a quién, y su sí al envío.
 
 - **2026-12-16** · **Presentación con voz v2 aprobada** (Mario: "Sí, queda lista"). r1341 cerrada. Se envía junto con el acta, que sigue en borrador v1 esperando la revisión de Mario; nada se ha enviado al cliente.
