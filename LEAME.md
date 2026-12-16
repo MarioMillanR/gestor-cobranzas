@@ -67,6 +67,8 @@ Se edita `src/` y se arma con `python herramientas/construir.py` (genera `app/in
 
 Una entrada por avance, la más reciente arriba.
 
+- **2026-12-16** · **Las actas salen de este chat** (Mario: grupo de chats "Actas", un chat por proyecto, actas dentro de cada proyecto, herramientas en GitHub). Herramientas y guía en `DATAMARK360/ACTAS` (repo `datamark360/actas`, skill `actas-datamark360`); de aquí se quitaron `generar_acta.py` y `presentacion_voz.py` (`marca_pdf.py` se queda: lo usa la entrega del 1/12). El acta del 14/12 pasó a `06_actas/Acta_01_2026-12-14_retroalimentacion/` (`Acta_Soluciona_01_20261214_DATAMARK360.pdf`, `Presentacion_Soluciona_01_20261214.ppsx`, correo y `fuente/`). Las próximas actas de Cobranzas las hace el chat "Actas · Cobranzas (Soluciona)".
+
 - **2026-12-16** · **Carpeta del acta limpia** (Mario: "quítame basura, solo deja la versión definitiva"). A la papelera (recuperable): actas v1 y v2 (Word y PDF), presentación v1, muestras de voz e íconos. Quedan en `06_actas/2026-12-14_retroalimentacion/`: `Acta_Reunion_Soluciona_14dic2026_DATAMARK360.pdf`, `Presentacion_Acta_Soluciona_14dic2026.ppsx` y `correo_envio_acta.txt`; lo editable (Word v3, `.pptx`, guion, audio, capturas) en `fuente/`, que es la carpeta que usa `presentacion_voz.py` para rehacerla. Acceso del Escritorio y correo actualizados.
 
 - **2026-12-16** · **Acta final v3** (Mario: "quita la palabra borrador del acta"): igual a la v2, la portada dice solo "ACTA DE REUNIÓN". `Acta_Reunion_Soluciona_20261214_v3` (Word y PDF, 7 páginas) es la que se adjunta en `correo_envio_acta.txt`. "Borrador" solo queda en D20 y S6, donde se refiere al borrador del acuerdo que entrega Soluciona.
