@@ -180,14 +180,14 @@ class Armador:
         return e
 
     def flotar(self, sl, forma, retraso, dx=0, dy=-0.02, dur=6.0):
-        """Movimiento suave de ida y vuelta, en bucle, para que la lámina no quede quieta."""
+        """Movimiento suave de ida y vuelta durante toda la lámina (una sola pasada: un bucle frena el avance)."""
+        dur = max(getattr(self, "d", dur) - 0.5, 2.0)
         seq = sl.TimeLine.MainSequence
         e = seq.AddEffect(forma, 0, 0, 2)  # msoAnimEffectCustom
         m = e.Behaviors.Add(1)  # msoAnimTypeMotion
         m.MotionEffect.Path = f"M 0 0 L {dx} {dy} L 0 0 E"
         e.Timing.TriggerDelayTime = retraso
         e.Timing.Duration = dur
-        e.Timing.RepeatCount = 50
         e.Timing.SmoothStart = -1
         e.Timing.SmoothEnd = -1
         return e
@@ -258,7 +258,7 @@ class Armador:
         if pic.Height > h:
             pic.Height = h
         pic.Left = x + (w - pic.Width) / 2
-        pic.Top = y
+        pic.Top = y + (h - pic.Height) / 2  # centrada en el espacio
         marco.Width = pic.Width + 12
         marco.Height = pic.Height + 12
         marco.Left = pic.Left - 6
@@ -311,7 +311,7 @@ class Armador:
                 self.anim(sl, f, 2, t0, 0.6)
             self.latir(sl, v, t0 + 0.9)
         if ruta:
-            self.marco_captura(sl, ruta, 384, 140, 528, 346, 1.0)
+            self.marco_captura(sl, ruta, 372, 140, 544, 346, 1.0)
 
     def lista(self, sl, l, d):
         self.fondo_claro(sl)
@@ -355,8 +355,8 @@ class Armador:
         ruta = self.captura_ruta(l.get("captura"))
         items = l["items"]
         if ruta:
-            self.marco_captura(sl, ruta, 54, 146, 500, 340, 0.9)
-            x, w = 590, 322
+            self.marco_captura(sl, ruta, 54, 146, 560, 340, 0.9)
+            x, w = 646, 270
         else:
             x, w = 48, 864
         lapso = max(d - 4.0, 2.0)
@@ -366,7 +366,7 @@ class Armador:
             y = 146 + i * alto
             num = self.circulo(sl, x, y + 2, 26, C["menta"])
             nt = self.texto(sl, x, y + 2, 26, 26, str(i + 1), F_NUM, 12, "FFFFFF", alin=2, ancla=3)
-            t = self.texto(sl, x + 38, y, w - 38, alto - 6, it, F_TXT, 15 if w < 400 else 18, "texto")
+            t = self.texto(sl, x + 38, y, w - 38, alto - 6, it, F_TXT, 14.5 if w < 400 else 18, "texto")
             t0 = 1.8 + i * lapso / n
             self.anim(sl, num, 23, t0, 0.45)
             self.anim(sl, nt, 23, t0, 0.45)
@@ -406,34 +406,20 @@ class Armador:
 
     # ---------------- armado
     def audio(self, sl, mp3):
+        """Audio que suena solo al entrar. Se agrega PRIMERO y con AddEffect (MediaPlay): la vía antigua
+        (AnimationSettings.PlaySettings) reescribe toda la secuencia y deja cada animación esperando la voz."""
         a = sl.Shapes.AddMediaObject2(os.path.abspath(mp3), 0, -1, self.W + 20, self.H + 20, 30, 30)
-        ps = a.AnimationSettings.PlaySettings
-        ps.PlayOnEntry = -1
-        ps.HideWhileNotPlaying = -1
-        # el efecto de reproducir queda primero y "con la anterior", al entrar a la lámina
-        seq = sl.TimeLine.MainSequence
-        for k in range(1, seq.Count + 1):
-            ef = seq.Item(k)
-            if ef.Shape.Name == a.Name and ef.EffectType in (83,):  # msoAnimEffectMediaPlay
-                ef.Timing.TriggerType = 2
-                ef.Timing.TriggerDelayTime = 0.3
-                ef.MoveTo(1)
-                break
-        else:
-            for k in range(1, seq.Count + 1):
-                ef = seq.Item(k)
-                if ef.Shape.Name == a.Name:
-                    ef.Timing.TriggerType = 2
-                    ef.Timing.TriggerDelayTime = 0.3
-                    ef.MoveTo(1)
+        e = sl.TimeLine.MainSequence.AddEffect(a, 83, 0, 2)  # msoAnimEffectMediaPlay, con la anterior
+        e.Timing.TriggerDelayTime = 0.3
 
     def armar(self, salida):
         for i, l in enumerate(self.g["laminas"], 1):
             mp3 = os.path.join(self.carpeta, "audio", f"{i:02d}.mp3")
             d = duracion(mp3)
             sl = self.pres.Slides.Add(i, 12)  # ppLayoutBlank
-            getattr(self, l["tipo"])(sl, l, d)
+            self.d = d
             self.audio(sl, mp3)
+            getattr(self, l["tipo"])(sl, l, d)
             tr = sl.SlideShowTransition
             tr.EntryEffect = 1793  # ppEffectFadeSmoothly
             tr.Duration = 0.7
