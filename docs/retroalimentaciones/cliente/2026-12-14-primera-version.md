@@ -15,8 +15,8 @@ donde habla solo hay ruido, a −36 dB. Por eso lo que pidió el cliente se reco
 ("me llevo eso") y con los fotogramas. Entre los minutos 30 y 41 el cliente compartió su Excel de aplicación de pagos.
 Todo lo que sigue debe confirmarlo Mario.
 
-Acta para el cliente (fuera de git): `06_actas/2026-12-14_retroalimentacion/`, generada con
-`herramientas/generar_acta.py`.
+Acta para el cliente: en el proyecto aparte `DATAMARK360/ACTAS/Cobranzas_Soluciona/Acta_01_2026-12-14_retroalimentacion/`, generada con
+`DATAMARK360/ACTAS/herramientas/generar_acta.py` (proyecto aparte de actas).
 
 ## Compromisos de DATAMARK360 (tablero r1317–r1339)
 
