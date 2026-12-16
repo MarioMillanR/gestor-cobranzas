@@ -70,7 +70,14 @@ def paso_voz(carpeta):
     total = 0
     for i, l in enumerate(g["laminas"], 1):
         mp3 = os.path.join(carpeta, "audio", f"{i:02d}.mp3")
-        asyncio.run(_tts(l["voz"], g.get("voz", "es-CO-SalomeNeural"), g.get("velocidad", "+0%"), mp3))
+        for intento in range(4):  # las voces multilingües a veces cortan la conexión: se reintenta
+            try:
+                asyncio.run(_tts(l["voz"], g.get("voz", "es-CO-SalomeNeural"), g.get("velocidad", "+0%"), mp3))
+                break
+            except Exception as e:
+                if intento == 3:
+                    raise
+                print(f"   reintento {intento + 1}: {type(e).__name__}")
         d = duracion(mp3)
         total += d
         print(f"{i:02d}  {d:5.1f} s  {l.get('titulo', '')}")
